@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -1278,6 +1278,18 @@
   </data>
   <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
     <value>لا يمكن أن يكون وقت الانصراف قبل وقت الحضور.</value>
+  </data>
+  <data name="StaffRegionalStaffIdInUse" xml:space="preserve">
+    <value>هذا المعرّف الإقليمي مسجل لموظف آخر.</value>
+  </data>
+  <data name="StaffIbanChangePending" xml:space="preserve">
+    <value>يوجد طلب تغيير حساب مصرفي بانتظار الموافقة.</value>
+  </data>
+  <data name="StaffIbanChangeNotPending" xml:space="preserve">
+    <value>تم البت في طلب تغيير الحساب المصرفي هذا بالفعل.</value>
+  </data>
+  <data name="StaffIbanOwnRequest" xml:space="preserve">
+    <value>لا يمكن لمن طلب تغيير الحساب المصرفي أن يوافق عليه أو يرفضه.</value>
   </data>
   <data name="StudentAlreadyInYear" xml:space="preserve">
     <value>هذا الطالب مسجل بالفعل في صف لهذا العام الدراسي. انقله بدلاً من ذلك.</value>

@@ -96,3 +96,17 @@ public record StaffProfileDto
     /// <summary>The monthly allowance paid on top of basic pay (zero when none). Set with the Edit right on HR &amp; Payroll.</summary>
     public decimal MonthlyAllowance { get; init; }
 }
+
+/// <summary>One bank account change request (EDP-52). The account is never returned, only its last four characters.</summary>
+public record IbanChangeDto
+{
+    public Guid Id { get; init; }
+
+    public string IbanLast4 { get; init; } = string.Empty;
+
+    public IbanChangeStatus Status { get; init; }
+
+    public DateTimeOffset RequestedAt { get; init; }
+
+    public DateTimeOffset? DecidedAt { get; init; }
+}

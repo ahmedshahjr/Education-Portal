@@ -1,3 +1,7 @@
+using EducationPortal.Application.StaffProfiles.Commands.DecideIbanChange;
+using EducationPortal.Application.StaffProfiles.Commands.UnmaskStaffSecureField;
+using EducationPortal.Application.StaffProfiles.Dtos;
+using EducationPortal.Application.StaffProfiles.Queries.GetIbanChanges;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
@@ -44,6 +48,12 @@ public class StaffNoRightDenialTests : TestBase
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<Guid>(TeachingCommand(newPerson, campusId)));
         await Should.ThrowAsync<ForbiddenAccessException>(() =>
             TestApp.SendAsync(new SetStaffSecureDetailsCommand { Id = profileId, RegionalStaffId = "RSI-7" }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<IReadOnlyList<IbanChangeDto>>(new GetIbanChangesQuery { StaffId = profileId }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync(new DecideIbanChangeCommand { ChangeId = Guid.NewGuid(), Approve = true }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<string>(new UnmaskStaffSecureFieldCommand { Id = profileId, Field = StaffSecureField.Iban }));
     }
 
     private static OnboardStaffCommand TeachingCommand(Guid person, Guid campusId) => new()

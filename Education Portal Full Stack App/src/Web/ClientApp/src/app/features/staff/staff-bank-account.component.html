@@ -1,0 +1,60 @@
+<h2 class="mm-staff__section" i18n="@@staff.secureHeading">Staff ID and bank account</h2>
+
+@if (error(); as message) {
+  <p class="mm-staff__error" role="alert">{{ message }}</p>
+}
+
+<dl class="mm-staff__facts">
+  <dt i18n="@@staff.regionalStaffId">Regional staff ID</dt>
+  <dd>
+    <bdi>{{ revealedStaffId() ?? (profile().regionalStaffIdLast4 ? '•••• ' + profile().regionalStaffIdLast4 : '-') }}</bdi>
+    @if (canUnmask() && profile().regionalStaffIdLast4) {
+      <button mat-button type="button" (click)="reveal(staffIdField)" i18n="@@staff.revealStaffId">Show staff ID</button>
+    }
+  </dd>
+
+  <dt i18n="@@staff.iban">Bank account (IBAN)</dt>
+  <dd>
+    <bdi>{{ revealedIban() ?? (profile().ibanLast4 ? '•••• ' + profile().ibanLast4 : '-') }}</bdi>
+    @if (canUnmask() && profile().ibanLast4) {
+      <button mat-button type="button" (click)="reveal(ibanField)" i18n="@@staff.revealIban">Show bank account</button>
+    }
+  </dd>
+</dl>
+
+@if (changes().length > 0) {
+  <h3 class="mm-staff__section" i18n="@@staff.ibanChangesHeading">Bank account changes</h3>
+  <ul class="mm-staff__list">
+    @for (change of changes(); track change.id) {
+      <li>
+        <bdi>•••• {{ change.ibanLast4 }}</bdi>
+        <span>{{ statusLabel(change.status) }}</span>
+        <span>{{ change.requestedAt | calendarDate }}</span>
+        @if (change.status === pending && canDecide()) {
+          <button mat-button type="button" (click)="decide(change, true)" i18n="@@staff.ibanApprove">Approve</button>
+          <button mat-button type="button" (click)="decide(change, false)" i18n="@@staff.ibanReject">Reject</button>
+        }
+      </li>
+    }
+  </ul>
+}
+
+@if (canEdit()) {
+  <form class="mm-staff__form" (submit)="$event.preventDefault(); save()">
+    <mat-form-field>
+      <mat-label i18n="@@staff.regionalStaffId">Regional staff ID</mat-label>
+      <input matInput [formControl]="regionalStaffIdControl" maxlength="30" autocomplete="off" />
+      @if (regionalStaffIdControl.invalid && regionalStaffIdControl.touched) {
+        <mat-error i18n="@@staff.regionalStaffIdInvalid">Use letters, digits and dashes, up to 30 characters.</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label i18n="@@staff.iban">Bank account (IBAN)</mat-label>
+      <input matInput [formControl]="ibanControl" autocomplete="off" />
+      @if (ibanControl.invalid && ibanControl.touched) {
+        <mat-error i18n="@@staff.ibanInvalid">Enter a valid IBAN, 15 to 34 characters.</mat-error>
+      }
+    </mat-form-field>
+    <button mat-flat-button type="submit" i18n="@@staff.secureSave">Save</button>
+  </form>
+}

@@ -1,4 +1,4 @@
-﻿namespace EducationPortal.Domain.Enums;
+namespace EducationPortal.Domain.Enums;
 
 /// <summary>
 /// Security-relevant actions that are written to the security audit log (SEC-LOG-03).
@@ -267,6 +267,9 @@ public enum SecurityAuditEventType
     /// <summary>A fee invoice's late fine was waived (EDP-41). Records the invoice's id, never the reason or the student.</summary>
     FeeLateFineWaived = 91,
 
+    /// <summary>A change of a staff member's bank account was approved or rejected (EDP-52). Records the request's id, never the account.</summary>
+    StaffIbanChangeDecided = 92,
+
     /// <summary>A student's profile was edited; the details name the changed fields, never their values.</summary>
-    StudentProfileUpdated = 92,
+    StudentProfileUpdated = 93,
 }

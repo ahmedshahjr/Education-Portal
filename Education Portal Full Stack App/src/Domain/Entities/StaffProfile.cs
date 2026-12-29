@@ -289,13 +289,18 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
     /// <summary>A keyed, school-salted hash of the IBAN, used to refuse the same account for two staff members (ADR-026).</summary>
     public string? IbanBlindIndex { get; private set; }
 
-    /// <summary>Records the regional staff id, already encrypted, with its last four characters.</summary>
-    public void SetRegionalStaffId(string encrypted, string last4)
+    /// <summary>A keyed, school-salted hash of the regional staff id, used to refuse the same id for two staff members.</summary>
+    public string? RegionalStaffIdBlindIndex { get; private set; }
+
+    /// <summary>Records the regional staff id, already encrypted, with its last four characters and blind index.</summary>
+    public void SetRegionalStaffId(string encrypted, string last4, string blindIndex)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(blindIndex);
         ArgumentException.ThrowIfNullOrWhiteSpace(encrypted);
         ArgumentException.ThrowIfNullOrWhiteSpace(last4);
         RegionalStaffIdEncrypted = encrypted;
         RegionalStaffIdLast4 = last4;
+        RegionalStaffIdBlindIndex = blindIndex;
     }
 
     /// <summary>Records the IBAN, already encrypted, with its last four characters and blind index.</summary>

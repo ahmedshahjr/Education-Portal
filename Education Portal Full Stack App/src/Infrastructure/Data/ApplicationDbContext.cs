@@ -83,6 +83,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<StaffSalaryChange> StaffSalaryChanges => Set<StaffSalaryChange>();
 
+    public DbSet<StaffIbanChange> StaffIbanChanges => Set<StaffIbanChange>();
+
     public DbSet<StaffClearanceAlert> StaffClearanceAlerts => Set<StaffClearanceAlert>();
 
     public DbSet<StaffAttendance> StaffAttendances => Set<StaffAttendance>();

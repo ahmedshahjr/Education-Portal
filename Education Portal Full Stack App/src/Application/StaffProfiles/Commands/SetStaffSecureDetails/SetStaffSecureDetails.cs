@@ -12,10 +12,10 @@ using Microsoft.EntityFrameworkCore;
 namespace EducationPortal.Application.StaffProfiles.Commands.SetStaffSecureDetails;
 
 /// <summary>
-/// Sets a staff member's regional staff id and bank account (IBAN) (EDP-52). Both are encrypted before they are stored,
-/// the IBAN also gets a blind index so the same account cannot be given to two staff members of one school, and only the
-/// last four characters of each are ever returned. Needs the HR &amp; Payroll module and the Edit right on the member's campus.
-/// Each change is recorded in the security audit log, without the values.
+/// Sets a staff member's regional staff id and requests a new bank account (IBAN) (EDP-52). Both are encrypted before they
+/// are stored and get a blind index, so one id or account cannot be given to two staff members of one school. The staff id is
+/// saved at once; the bank account waits for a second person's approval (owner dual control). Needs the HR &amp; Payroll module
+/// and the Edit right on the member's campus. Each change is recorded in the security audit log, without the values.
 /// </summary>
 [Authorize(Module = ModuleCode.HrPayroll, Right = AccessRight.Edit)]
 public record SetStaffSecureDetailsCommand
@@ -79,16 +79,30 @@ public class SetStaffSecureDetailsCommandHandler
         if (request.RegionalStaffId is not null)
         {
             var id = request.RegionalStaffId.Trim();
+            // Upper-cased so the same id typed in another case is still the same id.
+            var idIndex = await _blindIndex.HashAsync(id.ToUpperInvariant(), cancellationToken);
+            if (await _context.StaffProfiles.AnyAsync(s => s.RegionalStaffIdBlindIndex == idIndex && s.Id != profile.Id, cancellationToken))
+            {
+                throw new EducationPortal.Application.Common.Exceptions.ValidationException(
+                    [new ValidationFailure(nameof(request.RegionalStaffId), ValidationMessages.StaffRegionalStaffIdInUse)]);
+            }
+
             var encrypted = await _encryptor.EncryptAsync(id, cancellationToken);
-            profile.SetRegionalStaffId(encrypted, Last4(id));
+            profile.SetRegionalStaffId(encrypted, Last4(id), idIndex);
         }
 
         if (request.Iban is not null)
         {
             var iban = IbanRules.Normalize(request.Iban);
             var index = await _blindIndex.HashAsync(iban, cancellationToken);
-            var inUse = await _context.StaffProfiles.AnyAsync(
-                s => s.IbanBlindIndex == index && s.Id != profile.Id, cancellationToken);
+            if (await _context.StaffIbanChanges.AnyAsync(c => c.StaffProfileId == profile.Id && c.Status == IbanChangeStatus.Pending, cancellationToken))
+            {
+                throw new EducationPortal.Application.Common.Exceptions.ValidationException(
+                    [new ValidationFailure(nameof(request.Iban), ValidationMessages.StaffIbanChangePending)]);
+            }
+
+            var inUse = await _context.StaffProfiles.AnyAsync(s => s.IbanBlindIndex == index && s.Id != profile.Id, cancellationToken)
+                || await _context.StaffIbanChanges.AnyAsync(c => c.IbanBlindIndex == index && c.StaffProfileId != profile.Id && c.Status == IbanChangeStatus.Pending, cancellationToken);
             if (inUse)
             {
                 throw new EducationPortal.Application.Common.Exceptions.ValidationException(
@@ -96,7 +110,7 @@ public class SetStaffSecureDetailsCommandHandler
             }
 
             var encrypted = await _encryptor.EncryptAsync(iban, cancellationToken);
-            profile.SetIban(encrypted, Last4(iban), index);
+            _context.StaffIbanChanges.Add(StaffIbanChange.Request(profile.SchoolId, profile.CampusId, profile.Id, encrypted, Last4(iban), index));
         }
 
         await _context.SaveChangesAsync(cancellationToken);

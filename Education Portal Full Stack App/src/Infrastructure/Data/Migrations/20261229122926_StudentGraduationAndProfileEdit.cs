@@ -14,7 +14,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 columns: new[] { "Id", "Name" },
-                values: new object[] { 92, "StudentProfileUpdated" });
+                values: new object[] { 93, "StudentProfileUpdated" });
 
             migrationBuilder.InsertData(
                 schema: "lookups",
@@ -30,7 +30,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 keyColumn: "Id",
-                keyValue: 92);
+                keyValue: 93);
 
             migrationBuilder.DeleteData(
                 schema: "lookups",
