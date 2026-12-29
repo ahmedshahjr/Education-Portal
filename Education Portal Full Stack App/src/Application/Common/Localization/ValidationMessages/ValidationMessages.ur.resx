@@ -1300,6 +1300,12 @@
   <data name="PromotionSectionNotInClass" xml:space="preserve">
     <value>ہدف جماعت کا کوئی سیکشن منتخب کریں۔</value>
   </data>
+  <data name="StaffBiometricPinInvalid" xml:space="preserve">
+    <value>بایومیٹرک پن کے لیے صرف ہندسے درج کریں، زیادہ سے زیادہ 20۔</value>
+  </data>
+  <data name="StaffBiometricPinInUse" xml:space="preserve">
+    <value>یہ بایومیٹرک پن کسی اور عملے کے رکن کا ہے۔</value>
+  </data>
   <data name="HouseholdHasStudents" xml:space="preserve">
     <value>گھرانہ حذف کرنے سے پہلے تمام طلبہ کو اس سے نکالیں۔</value>
   </data>
@@ -1311,5 +1317,8 @@
   </data>
   <data name="StudentImportAdmissionNumberTaken" xml:space="preserve">
     <value>یہ داخلہ نمبر پہلے ہی کسی طالب علم کے پاس ہے۔</value>
+  </data>
+  <data name="StudentImportSectionNotFound" xml:space="preserve">
+    <value>اس کیمپس میں اس جماعت کا اس نام کا کوئی سیکشن نہیں۔</value>
   </data>
 </root>

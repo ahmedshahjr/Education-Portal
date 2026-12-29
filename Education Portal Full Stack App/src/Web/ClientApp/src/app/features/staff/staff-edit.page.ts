@@ -51,6 +51,8 @@ export class StaffEditPage implements OnInit {
       maxWeeklyPeriods: p.maxWeeklyPeriods ?? null,
       substituteEligible: p.substituteEligible ?? false,
       eligibleGradeLevels: [...(p.eligibleGradeLevels ?? [])],
+      biometricPin: p.biometricPin ?? '',
+      certifications: p.certifications ?? '',
       subjectSpecialisations: [...(p.subjectSpecialisations ?? [])],
       // NSwag types nullable enums as generated classes; the values on the wire are the enums' names.
       department: (p.department as unknown as NonTeachingDepartment | undefined) ?? null,

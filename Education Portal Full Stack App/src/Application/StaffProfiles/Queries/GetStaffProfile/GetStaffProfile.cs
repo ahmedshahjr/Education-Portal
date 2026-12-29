@@ -37,8 +37,25 @@ public class GetStaffProfileQueryHandler
         var person = await _context.UserDetails.AsNoTracking().FirstAsync(u => u.Id == staff.UserDetailsId, cancellationToken);
         var campus = await _context.Campuses.AsNoTracking().FirstAsync(c => c.Id == staff.CampusId, cancellationToken);
 
+        var homerooms = await (
+            from assignment in _context.HomeroomAssignments.AsNoTracking()
+            join offering in _context.ClassOfferings.AsNoTracking() on assignment.ClassOfferingId equals offering.Id
+            where assignment.TeacherUserDetailsId == staff.UserDetailsId
+            orderby offering.AcademicYear descending, offering.Level, assignment.Section
+            select new HomeroomSectionDto { ClassLevel = offering.Level, Section = assignment.Section, AcademicYear = offering.AcademicYear })
+            .ToListAsync(cancellationToken);
+
+        var photoVersion = await _context.StaffPhotos.AsNoTracking()
+            .Where(p => p.StaffProfileId == staff.Id)
+            .Select(p => p.Version)
+            .FirstOrDefaultAsync(cancellationToken);
+
         return new StaffProfileDto
         {
+            PhotoVersion = photoVersion,
+            BiometricPin = staff.BiometricPin,
+            Certifications = staff.Certifications,
+            HomeroomSections = homerooms,
             Id = staff.PublicId,
             PersonId = person.PublicId,
             EmployeeCode = staff.EmployeeCode,

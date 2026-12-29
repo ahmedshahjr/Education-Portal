@@ -6,6 +6,9 @@ import {
   adultOnValidator,
   departmentForApi,
   requiredOnTrack,
+  STAFF_BIOMETRIC_PIN_MAX_LENGTH,
+  STAFF_BIOMETRIC_PIN_PATTERN,
+  STAFF_CERTIFICATIONS_MAX_LENGTH,
   shiftForApi,
   STAFF_DESIGNATION_MAX_LENGTH,
   STAFF_QUALIFICATION_MAX_LENGTH,
@@ -30,13 +33,15 @@ export function createEmploymentForm(fb: FormBuilder, destroyRef: DestroyRef, to
     department: [null as NonTeachingDepartment | null, [requiredOnTrack(StaffTrack.NonTeaching)]],
     designation: ['', [requiredOnTrack(StaffTrack.NonTeaching), Validators.maxLength(STAFF_DESIGNATION_MAX_LENGTH)]],
     shiftRoster: [null as ShiftRoster | null, [requiredOnTrack(StaffTrack.NonTeaching)]],
+    biometricPin: ['', [Validators.maxLength(STAFF_BIOMETRIC_PIN_MAX_LENGTH), Validators.pattern(STAFF_BIOMETRIC_PIN_PATTERN)]],
+    certifications: ['', Validators.maxLength(STAFF_CERTIFICATIONS_MAX_LENGTH)],
   });
 
   form.controls.track.valueChanges.pipe(takeUntilDestroyed(destroyRef)).subscribe((track) => {
     if (track === StaffTrack.Teaching) {
       form.patchValue({ department: null, designation: '', shiftRoster: null }, { emitEvent: false });
     } else {
-      form.patchValue({ highestQualification: '', maxWeeklyPeriods: null, substituteEligible: false, eligibleGradeLevels: [], subjectSpecialisations: [] }, { emitEvent: false });
+      form.patchValue({ highestQualification: '', maxWeeklyPeriods: null, substituteEligible: false, eligibleGradeLevels: [], subjectSpecialisations: [], certifications: '' }, { emitEvent: false });
     }
     for (const name of ['highestQualification', 'maxWeeklyPeriods', 'department', 'designation', 'shiftRoster'] as const) {
       form.controls[name].updateValueAndValidity();
@@ -66,5 +71,7 @@ export function employmentRequest(form: EmploymentForm) {
     department: teaching ? undefined : departmentForApi(value.department),
     designation: teaching ? undefined : value.designation?.trim(),
     shiftRoster: teaching ? undefined : shiftForApi(value.shiftRoster),
+    biometricPin: value.biometricPin?.trim() || undefined,
+    certifications: teaching ? value.certifications?.trim() || undefined : undefined,
   };
 }

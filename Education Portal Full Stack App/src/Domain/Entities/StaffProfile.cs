@@ -21,6 +21,8 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
     public const int EncryptedValueMaxLength = 512;
     public const int IbanMaxLength = 34;
     public const int BlindIndexLength = 64;
+    public const int BiometricPinMaxLength = 20;
+    public const int CertificationsMaxLength = 500;
 
     private StaffProfile()
     {
@@ -168,6 +170,34 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
         return profile;
     }
 
+    /// <summary>Sets the number the person is enrolled under on the attendance device; blank removes it.</summary>
+    public void SetBiometricPin(string? pin)
+    {
+        var value = Trimmed(pin);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(value?.Length ?? 0, BiometricPinMaxLength, nameof(pin));
+        if (value is not null && !value.All(char.IsAsciiDigit))
+        {
+            throw new ArgumentException("A biometric PIN has digits only.", nameof(pin));
+        }
+
+        BiometricPin = value;
+    }
+
+    /// <summary>Sets a teacher's certifications; blank removes them.</summary>
+    public void SetCertifications(string? certifications)
+    {
+        if (Track != StaffTrack.Teaching)
+        {
+            throw new InvalidOperationException("Only a teaching profile has certifications.");
+        }
+
+        var value = Trimmed(certifications);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(value?.Length ?? 0, CertificationsMaxLength, nameof(certifications));
+        Certifications = value;
+    }
+
+    private static string? Trimmed(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
     /// <summary>Sets the fields of a non-teaching profile.</summary>
     public void SetNonTeachingDetails(NonTeachingDepartment department, string designation, ShiftRoster shiftRoster)
     {
@@ -226,6 +256,10 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
             throw new ArgumentException($"A staff member is at least {MinAge} years old.", nameof(dateOfBirth));
         }
     }
+
+    public string? BiometricPin { get; private set; }
+
+    public string? Certifications { get; private set; }
 
     public int SchoolId { get; private set; }
 

@@ -28,6 +28,10 @@ public interface IStaffEmploymentFields
     string? Designation { get; }
 
     ShiftRoster? ShiftRoster { get; }
+
+    string? BiometricPin { get; }
+
+    string? Certifications { get; }
 }
 
 /// <summary>The rules of the employment fields: age, and the fields of one track only.</summary>
@@ -43,6 +47,11 @@ public class StaffEmploymentFieldsValidator : AbstractValidator<IStaffEmployment
         RuleFor(c => c.DateOfBirth)
             .Must(dob => dob <= Today().AddYears(-StaffProfile.MinAge))
             .WithMessage(_ => ValidationMessages.StaffTooYoung);
+
+        RuleFor(c => c.BiometricPin)
+            .MaximumLength(StaffProfile.BiometricPinMaxLength)
+            .Matches("^\\s*[0-9]*\\s*$").WithMessage(_ => ValidationMessages.StaffBiometricPinInvalid);
+        RuleFor(c => c.Certifications).MaximumLength(StaffProfile.CertificationsMaxLength);
 
         When(c => c.Track == StaffTrack.Teaching, () =>
         {
@@ -73,6 +82,7 @@ public class StaffEmploymentFieldsValidator : AbstractValidator<IStaffEmployment
             RuleFor(c => c.ShiftRoster)
                 .NotNull().WithMessage(_ => ValidationMessages.StaffNonTeachingFieldsRequired)
                 .IsInEnum().When(c => c.ShiftRoster is not null);
+            RuleFor(c => c.Certifications).Null().WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
             RuleFor(c => c.HighestQualification).Null().WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
             RuleFor(c => c.MaxWeeklyPeriods).Null().WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
             RuleFor(c => c.SubstituteEligible).Null().WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);

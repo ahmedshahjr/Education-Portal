@@ -1,3 +1,6 @@
+using EducationPortal.Application.StaffProfiles.Queries.GetStaffPhoto;
+using EducationPortal.Application.StaffProfiles.Commands.DeleteStaffPhoto;
+using EducationPortal.Application.StaffProfiles.Commands.UploadStaffPhoto;
 using EducationPortal.Application.StaffProfiles.Commands.UpdateStaffProfile;
 using EducationPortal.Application.HrPayroll.Commands.RecordStaffClearance;
 using EducationPortal.Application.HrPayroll.Commands.DecideLeave;
@@ -319,6 +322,58 @@ public class OnboardStaffTests : TestBase
         await TestApp.RunAsUserAsync(school.Id, "nobody@edit-denied.localhost", TestApp.AdministratorPassword, []);
         TestApp.UseTenant(school.Id);
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(edit));
+    }
+
+    [Test]
+    public async Task ShouldKeepTheBiometricPinUniqueAndCertificationsForTeachersOnly()
+    {
+        var school = await SetUpSchoolAsync("Biometric", "biometric.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var first = await AddPersonAsync("Hina", "Khan", UserType.Teacher);
+        var second = await AddPersonAsync("Omar", "Ali", UserType.Teacher);
+        var id = await TestApp.SendAsync<Guid>(TeachingCommand(first, campusId) with { BiometricPin = " 1001 ", Certifications = "B.Ed" });
+
+        var profile = await TestApp.SendAsync<StaffProfileDto>(new GetStaffProfileQuery { Id = id });
+        profile.BiometricPin.ShouldBe("1001");
+        profile.Certifications.ShouldBe("B.Ed");
+        profile.HomeroomSections.ShouldBeEmpty();
+
+        var duplicate = await Should.ThrowAsync<ValidationException>(() =>
+            TestApp.SendAsync<Guid>(TeachingCommand(second, campusId) with { BiometricPin = "1001" }));
+        duplicate.Errors.ShouldContainKey("BiometricPin");
+        await Should.ThrowAsync<ValidationException>(() =>
+            TestApp.SendAsync<Guid>(TeachingCommand(second, campusId) with { BiometricPin = "12a" }));
+    }
+
+    [Test]
+    public async Task ShouldSetReplaceAndRemoveAStaffPhotoAndRefuseOtherFilesAndOtherSchools()
+    {
+        var school = await SetUpSchoolAsync("Photos", "staff-photos.localhost");
+        var other = await SetUpSchoolAsync("Photos Other", "staff-photos-other.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var id = await TestApp.SendAsync<Guid>(TeachingCommand(await AddPersonAsync("Hina", "Khan", UserType.Teacher), campusId));
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+
+        await TestApp.SendAsync(new UploadStaffPhotoCommand { Id = id, Content = png });
+        var first = (await TestApp.SendAsync<StaffPhotoContent?>(new GetStaffPhotoQuery { Id = id })).ShouldNotBeNull();
+        first.ContentType.ShouldBe("image/png");
+        await TestApp.SendAsync(new UploadStaffPhotoCommand { Id = id, Content = [.. png, 4] });
+        var profile = await TestApp.SendAsync<StaffProfileDto>(new GetStaffProfileQuery { Id = id });
+        profile.PhotoVersion.ShouldNotBeNull();
+        profile.PhotoVersion.ShouldNotBe(first.Version);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new UploadStaffPhotoCommand { Id = id, Content = [1, 2, 3] }));
+
+        TestApp.UseTenant(other.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<StaffPhotoContent?>(new GetStaffPhotoQuery { Id = id }));
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new DeleteStaffPhotoCommand { Id = id }));
+
+        await TestApp.RunAsUserAsync(school.Id, "nobody@staff-photos.localhost", TestApp.AdministratorPassword, []);
+        TestApp.UseTenant(school.Id);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new DeleteStaffPhotoCommand { Id = id }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<StaffPhotoContent?>(new GetStaffPhotoQuery { Id = id }));
     }
 
     private static OnboardStaffCommand TeachingCommand(Guid person, Guid campusId) => new()
