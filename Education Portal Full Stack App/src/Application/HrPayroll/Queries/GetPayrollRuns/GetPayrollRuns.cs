@@ -31,11 +31,13 @@ public class GetPayrollRunsQueryHandler
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
     private readonly IUser _user;
+    private readonly IIdentityService _identity;
 
-    public GetPayrollRunsQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, IUser user)
+    public GetPayrollRunsQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, IUser user, IIdentityService identity)
     {
         _campusAccess = campusAccess;
         _context = context;
+        _identity = identity;
         _tenant = tenant;
         _user = user;
     }
@@ -60,6 +62,13 @@ public class GetPayrollRunsQueryHandler
             .OrderByDescending(r => r.BillingMonth)
             .ToListAsync(cancellationToken);
 
+        // The same few people prepare and approve every month, so each account is looked up once.
+        var names = new Dictionary<string, string?>();
+        foreach (var accountId in runs.SelectMany(r => new[] { r.PreparedBy, r.ApprovedBy }).OfType<string>().Distinct())
+        {
+            names[accountId] = await AccountStaffName.ReadAsync(_context, _identity, accountId, cancellationToken);
+        }
+
         var me = _user.Id ?? string.Empty;
         return runs.Select(run => new PayrollRunSummaryDto(
             run.PublicId,
@@ -72,7 +81,7 @@ public class GetPayrollRunsQueryHandler
             run.TotalNet,
             CanApprove: run.Status == PayrollRunStatus.Draft && run.PreparedBy != me,
             run.ApprovedAt,
-            run.PreparedBy,
-            run.ApprovedBy)).ToList();
+            names.GetValueOrDefault(run.PreparedBy),
+            run.ApprovedBy is null ? null : names.GetValueOrDefault(run.ApprovedBy))).ToList();
     }
 }

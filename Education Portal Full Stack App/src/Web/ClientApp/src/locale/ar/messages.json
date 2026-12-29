@@ -3350,6 +3350,7 @@
     "payrollRuns.column.deductions": "إجمالي الاستقطاعات",
     "payrollRuns.column.net": "إجمالي الصافي",
     "payrollRuns.column.preparedBy": "أعدّه",
+    "payrollRuns.noStaffRecord": "حساب بلا سجل موظف",
     "payrollRuns.column.approvedBy": "اعتمده",
     "payrollRuns.column.status": "الحالة",
     "payrollRuns.column.actions": "الإجراءات",

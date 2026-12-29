@@ -71,6 +71,7 @@ export class PayrollRunsPage {
   private readonly formBuilder = inject(FormBuilder);
   private readonly document = inject(DOCUMENT);
 
+  protected readonly noStaffRecord = $localize`:@@payrollRuns.noStaffRecord:Account without a staff record`;
   protected readonly campuses = signal<readonly CampusDto[]>([]);
   /** The campus whose runs are listed. Set to the first campus the user may view once the campuses are loaded. */
   protected readonly selectedCampusId = signal<string | null>(null);
