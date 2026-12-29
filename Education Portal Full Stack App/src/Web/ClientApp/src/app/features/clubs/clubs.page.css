@@ -39,16 +39,8 @@
   border-bottom: 1px solid var(--mm-outline-variant);
 }
 
-.mm-clubs__table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: start;
-}
-
 .mm-clubs__table th,
 .mm-clubs__table td {
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--mm-outline-variant);
   vertical-align: middle;
 }
 

@@ -4,10 +4,12 @@ import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { problemMessages } from '../../core/http/problem-details';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { ToastService } from '../../shared/services/toast.service';
+import { trackByStudent } from '../../shared/models/track-by-student';
 import { classLevelLabel } from '../school-page/school-page.labels';
 import {
   CampusesClient,
@@ -50,12 +52,13 @@ interface PromotionRow {
  */
 @Component({
   selector: 'app-year-end-promotions-page',
-  imports: [PageHeaderComponent, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatSelectModule, MatButtonModule],
+  imports: [MatTableModule, PageHeaderComponent, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatSelectModule, MatButtonModule],
   templateUrl: './year-end-promotions.page.html',
   styleUrl: './year-end-promotions.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class YearEndPromotionsPage {
+  protected readonly trackByStudent = trackByStudent;
   private readonly offerings = inject(ClassOfferingsClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly enrolments = inject(EnrolmentsClient);

@@ -169,47 +169,65 @@
     </mat-select>
   </mat-form-field>
 
-  <table class="staff-attendance__table">
-    <thead>
-      <tr>
-        <th i18n="@@staffAttendance.col.date">Date</th>
-        <th i18n="@@staffAttendance.col.staff">Staff member</th>
-        <th i18n="@@staffAttendance.col.code">Employee code</th>
-        <th i18n="@@staffAttendance.col.status">Status</th>
-        <th i18n="@@staffAttendance.col.remarks">Remarks</th>
-        <th i18n="@@staffAttendance.col.checkIn">Check-in</th>
-        <th i18n="@@staffAttendance.col.checkOut">Check-out</th>
-        <th i18n="@@staffAttendance.col.track">Track</th>
-        <th i18n="@@staffAttendance.col.department">Department</th>
-        <th i18n="@@staffAttendance.col.campus">Campus</th>
-        <th i18n="@@staffAttendance.col.shift">Shift</th>
-        <th i18n="@@staffAttendance.col.month">Month</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (row of visibleRegister(); track row.id) {
-        <tr>
-          <td>{{ row.date | calendarDate }}</td>
-          <td>{{ row.staffName }}</td>
-          <td>{{ row.employeeCode }}</td>
-          <td>{{ statusLabel(row.status) }}</td>
-          <td>{{ row.remarks }}</td>
-          <td>{{ clockLabel(row.checkIn) }}</td>
-          <td>{{ clockLabel(row.checkOut) }}</td>
-          <td>{{ trackLabel(row.track) }}</td>
-          <td>{{ departmentLabel(row.department) }}</td>
-          <td>{{ row.campusName }}</td>
-          <td>{{ shiftLabel(row.shift) }}</td>
-          <td>
+  <div class="mm-table-scroll">
+    <table mat-table [dataSource]="visibleRegister()" class="mm-mat-table staff-attendance__table">
+      <ng-container matColumnDef="date">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.date">Date</th>
+        <td mat-cell *matCellDef="let row">{{ row.date | calendarDate }}</td>
+      </ng-container>
+      <ng-container matColumnDef="staff">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.staff">Staff member</th>
+        <td mat-cell *matCellDef="let row">{{ row.staffName }}</td>
+      </ng-container>
+      <ng-container matColumnDef="code">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.code">Employee code</th>
+        <td mat-cell *matCellDef="let row">{{ row.employeeCode }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.status">Status</th>
+        <td mat-cell *matCellDef="let row">{{ statusLabel(row.status) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="remarks">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.remarks">Remarks</th>
+        <td mat-cell *matCellDef="let row">{{ row.remarks }}</td>
+      </ng-container>
+      <ng-container matColumnDef="checkIn">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.checkIn">Check-in</th>
+        <td mat-cell *matCellDef="let row">{{ clockLabel(row.checkIn) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="checkOut">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.checkOut">Check-out</th>
+        <td mat-cell *matCellDef="let row">{{ clockLabel(row.checkOut) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="track">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.track">Track</th>
+        <td mat-cell *matCellDef="let row">{{ trackLabel(row.track) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="department">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.department">Department</th>
+        <td mat-cell *matCellDef="let row">{{ departmentLabel(row.department) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="campus">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.campus">Campus</th>
+        <td mat-cell *matCellDef="let row">{{ row.campusName }}</td>
+      </ng-container>
+      <ng-container matColumnDef="shift">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.shift">Shift</th>
+        <td mat-cell *matCellDef="let row">{{ shiftLabel(row.shift) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="month">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.month">Month</th>
+        <td mat-cell *matCellDef="let row">
             <button mat-button type="button" (click)="viewMonth(row)" i18n="@@staffAttendance.action.viewMonth">View month</button>
             @if (canCorrect()) {
               <button mat-button type="button" (click)="startCorrection(row)" i18n="@@staffAttendance.action.correct">Correct</button>
             }
           </td>
-        </tr>
-      }
-    </tbody>
-  </table>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="['date', 'staff', 'code', 'status', 'remarks', 'checkIn', 'checkOut', 'track', 'department', 'campus', 'shift', 'month']"></tr>
+      <tr mat-row *matRowDef="let row; columns: ['date', 'staff', 'code', 'status', 'remarks', 'checkIn', 'checkOut', 'track', 'department', 'campus', 'shift', 'month']"></tr>
+    </table>
+  </div>
 </mat-card>
 
 @if (monthStaffName() !== null) {
@@ -232,23 +250,23 @@
         <span>{{ statusLabel(total.status) }}: {{ total.count }}</span>
       }
     </p>
-    <table class="staff-attendance__table">
-      <thead>
-        <tr>
-          <th i18n="@@staffAttendance.col.date">Date</th>
-          <th i18n="@@staffAttendance.col.status">Status</th>
-          <th i18n="@@staffAttendance.col.remarks">Remarks</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (day of monthRows(); track day.id) {
-          <tr>
-            <td>{{ day.date | calendarDate }}</td>
-            <td>{{ statusLabel(day.status) }}</td>
-            <td>{{ day.remarks }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
+    <div class="mm-table-scroll">
+      <table mat-table [dataSource]="monthRows()" class="mm-mat-table staff-attendance__table">
+        <ng-container matColumnDef="date">
+          <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.date">Date</th>
+          <td mat-cell *matCellDef="let day">{{ day.date | calendarDate }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.status">Status</th>
+          <td mat-cell *matCellDef="let day">{{ statusLabel(day.status) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="remarks">
+          <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.remarks">Remarks</th>
+          <td mat-cell *matCellDef="let day">{{ day.remarks }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="['date', 'status', 'remarks']"></tr>
+        <tr mat-row *matRowDef="let day; columns: ['date', 'status', 'remarks']"></tr>
+      </table>
+    </div>
   </mat-card>
 }

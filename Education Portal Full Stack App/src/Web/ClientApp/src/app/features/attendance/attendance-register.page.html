@@ -78,26 +78,24 @@
         }
       }
 
-      <table class="mm-ac__table">
-        <thead>
-          <tr>
-            <th scope="col" i18n="@@attendance.colRoll">Roll no.</th>
-            <th scope="col" i18n="@@attendance.colStudent">Student</th>
-            <th scope="col" i18n="@@attendance.colStatus">Status</th>
-            <th scope="col" i18n="@@attendance.colRemarks">Remarks</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of rows(); track row.studentId) {
-            <tr>
-              <td>{{ row.rollNumber ?? '' }}</td>
-              <td>
+      <div class="mm-table-scroll">
+        <table mat-table [dataSource]="rows()" [trackBy]="trackByStudent" class="mm-mat-table mm-ac__table">
+          <ng-container matColumnDef="roll">
+            <th mat-header-cell *matHeaderCellDef i18n="@@attendance.colRoll">Roll no.</th>
+            <td mat-cell *matCellDef="let row">{{ row.rollNumber ?? '' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="student">
+            <th mat-header-cell *matHeaderCellDef i18n="@@attendance.colStudent">Student</th>
+            <td mat-cell *matCellDef="let row">
                 {{ row.name }}
                 @if (row.onApprovedLeave) {
                   <span class="mm-ac__muted" i18n="@@attendance.onApprovedLeave">(on approved leave)</span>
                 }
               </td>
-              <td>
+          </ng-container>
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef i18n="@@attendance.colStatus">Status</th>
+            <td mat-cell *matCellDef="let row">
                 <mat-form-field appearance="outline">
                   <mat-label i18n="@@attendance.colStatus">Status</mat-label>
                   <mat-select [value]="row.status" (valueChange)="setStatus(row.studentId, $event)" [disabled]="locked() || registerLocked()">
@@ -107,16 +105,20 @@
                   </mat-select>
                 </mat-form-field>
               </td>
-              <td>
+          </ng-container>
+          <ng-container matColumnDef="remarks">
+            <th mat-header-cell *matHeaderCellDef i18n="@@attendance.colRemarks">Remarks</th>
+            <td mat-cell *matCellDef="let row">
                 <mat-form-field appearance="outline">
                   <mat-label i18n="@@attendance.colRemarks">Remarks</mat-label>
                   <input matInput [value]="row.remarks" [attr.maxlength]="remarksMax" [disabled]="locked() || registerLocked()" (input)="setRemarks(row.studentId, $any($event.target).value)" />
                 </mat-form-field>
               </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="['roll', 'student', 'status', 'remarks']"></tr>
+          <tr mat-row *matRowDef="let row; columns: ['roll', 'student', 'status', 'remarks']"></tr>
+        </table>
+      </div>
 
       @if (needsReason()) {
         <mat-form-field appearance="outline">

@@ -51,36 +51,32 @@
     @if (rows.length > 0) {
       <section class="student-timetable__grid-section" aria-labelledby="grid-heading">
         <h2 id="grid-heading" class="student-timetable__heading" i18n="@@studentTimetable.gridHeading">Week timetable</h2>
-        <table class="student-timetable__grid">
-          <thead>
-            <tr>
-              <th scope="col" i18n="@@studentTimetable.gridTime">Time</th>
-              @for (day of days; track day.date.getTime()) {
-                <th scope="col">{{ day.date | localDate }}</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of rows; track row.start) {
-              <tr>
-                <th scope="row">{{ time(row.start) }}</th>
-                @for (cell of row.cells; track $index) {
-                  <td>
-                    @for (lesson of cell; track lesson.id) {
-                      <div class="student-timetable__cell">
-                        <strong>{{ lesson.courseName }}</strong>
-                        <span>{{ lesson.teacherName }}</span>
-                        @if (lesson.room) {
-                          <span>{{ lesson.room }}</span>
-                        }
-                      </div>
-                    }
-                  </td>
-                }
-              </tr>
+        <div class="mm-table-scroll">
+          <table mat-table [dataSource]="rows" class="mm-mat-table student-timetable__grid">
+            <ng-container matColumnDef="time">
+              <th mat-header-cell *matHeaderCellDef i18n="@@studentTimetable.gridTime">Time</th>
+              <th mat-cell *matCellDef="let row" scope="row">{{ time(row.start) }}</th>
+            </ng-container>
+            @for (day of days; track day.date.getTime(); let column = $index) {
+              <ng-container matColumnDef="day{{ column }}">
+                <th mat-header-cell *matHeaderCellDef>{{ day.date | localDate }}</th>
+                <td mat-cell *matCellDef="let row">
+                  @for (lesson of row.cells[column]; track lesson.id) {
+                    <div class="student-timetable__cell">
+                      <strong>{{ lesson.courseName }}</strong>
+                      <span>{{ lesson.teacherName }}</span>
+                      @if (lesson.room) {
+                        <span>{{ lesson.room }}</span>
+                      }
+                    </div>
+                  }
+                </td>
+              </ng-container>
             }
-          </tbody>
-        </table>
+            <tr mat-header-row *matHeaderRowDef="gridColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: gridColumns"></tr>
+          </table>
+        </div>
       </section>
     }
   }

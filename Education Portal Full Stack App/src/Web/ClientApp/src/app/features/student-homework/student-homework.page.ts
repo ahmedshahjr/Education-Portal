@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
@@ -21,6 +22,7 @@ import { WorksheetApi } from '../homework/worksheet.api';
 @Component({
   selector: 'app-student-homework-page',
   imports: [
+    MatTableModule,
     DecimalPipe,
     LocalDatePipe,
     MatButtonModule,

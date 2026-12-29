@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, input, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { MatTableModule } from '@angular/material/table';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { MarkSheetDetailDto, MarkSheetEventDto, MarkSheetsClient } from '../../web-api-client';
@@ -8,7 +9,7 @@ import { markSheetActionLabel } from './exam-labels';
 /** Who sent, approved, sent back and reopened one mark sheet, and when (EDP-36 "History"). */
 @Component({
   selector: 'app-mark-sheet-history',
-  imports: [LocalDatePipe],
+  imports: [MatTableModule, LocalDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mark-sheet-history.component.html',
   styleUrl: '../academics/academics.css',

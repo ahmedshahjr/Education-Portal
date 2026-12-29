@@ -265,38 +265,38 @@
         @if (rows.length === 0) {
           <p class="mm-ac__muted" i18n="@@homework.noStudents">No students are enrolled in this class yet.</p>
         } @else {
-          <table class="mm-hw__table">
-            <thead>
-              <tr>
-                <th i18n="@@homework.colRollNumber">Roll #</th>
-                <th i18n="@@homework.colStudent">Student</th>
-                <th i18n="@@homework.colSubmitted">Handed in</th>
-                <th i18n="@@homework.colFile">File</th>
-                <th i18n="@@homework.colScore">Score</th>
-                <th i18n="@@homework.colFeedback">Feedback</th>
-                <th i18n="@@homework.colVerdict">Status</th>
-                <th><span class="mm-ac__muted" i18n="@@homework.colSave">Save</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of rows; track row.studentId) {
-                <tr>
-                  <td dir="ltr">{{ row.rollNumber ?? '—' }}</td>
-                  <td>{{ row.firstName }} {{ row.lastName }}</td>
-                  <td>
+          <div class="mm-table-scroll">
+            <table mat-table [dataSource]="rows" [trackBy]="trackByStudent" class="mm-mat-table mm-hw__table">
+              <ng-container matColumnDef="rollNumber">
+                <th mat-header-cell *matHeaderCellDef i18n="@@homework.colRollNumber">Roll #</th>
+                <td mat-cell *matCellDef="let row" dir="ltr">{{ row.rollNumber ?? '—' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="student">
+                <th mat-header-cell *matHeaderCellDef i18n="@@homework.colStudent">Student</th>
+                <td mat-cell *matCellDef="let row">{{ row.firstName }} {{ row.lastName }}</td>
+              </ng-container>
+              <ng-container matColumnDef="submitted">
+                <th mat-header-cell *matHeaderCellDef i18n="@@homework.colSubmitted">Handed in</th>
+                <td mat-cell *matCellDef="let row">
                     {{ submittedLabel(row) }}
                     @if (row.isLate) {
                       <span class="mm-hw__late" i18n="@@homework.handedInLate">Handed in late</span>
                     }
                   </td>
-                  <td>
+              </ng-container>
+              <ng-container matColumnDef="file">
+                <th mat-header-cell *matHeaderCellDef i18n="@@homework.colFile">File</th>
+                <td mat-cell *matCellDef="let row">
                     @for (file of row.files; track file.id) {
                       <button mat-stroked-button type="button" (click)="downloadSubmission(assignment, row, file)">{{ file.fileName }}</button>
                     } @empty {
                       <span class="mm-ac__muted" i18n="@@homework.noFile">No file</span>
                     }
                   </td>
-                  <td>
+              </ng-container>
+              <ng-container matColumnDef="score">
+                <th mat-header-cell *matHeaderCellDef i18n="@@homework.colScore">Score</th>
+                <td mat-cell *matCellDef="let row">
                     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-hw__input">
                       <input matInput
                         type="number"
@@ -310,7 +310,10 @@
                       />
                     </mat-form-field>
                   </td>
-                  <td>
+              </ng-container>
+              <ng-container matColumnDef="feedback">
+                <th mat-header-cell *matHeaderCellDef i18n="@@homework.colFeedback">Feedback</th>
+                <td mat-cell *matCellDef="let row">
                     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-hw__feedback">
                       <textarea matInput
                         rows="2"
@@ -321,7 +324,10 @@
                       ></textarea>
                     </mat-form-field>
                   </td>
-                  <td>
+              </ng-container>
+              <ng-container matColumnDef="verdict">
+                <th mat-header-cell *matHeaderCellDef i18n="@@homework.colVerdict">Status</th>
+                <td mat-cell *matCellDef="let row">
                     <mat-select
                       [value]="verdictOf(row)"
                       [attr.aria-label]="'Status of ' + row.firstName + ' ' + row.lastName"
@@ -334,7 +340,10 @@
                       }
                     </mat-select>
                   </td>
-                  <td>
+              </ng-container>
+              <ng-container matColumnDef="save">
+                <th mat-header-cell *matHeaderCellDef><span class="mm-ac__muted" i18n="@@homework.colSave">Save</span></th>
+                <td mat-cell *matCellDef="let row">
                     <button
                       mat-flat-button
                       type="button"
@@ -346,10 +355,11 @@
                       <p class="mm-hw__row-error" role="alert">{{ message }}</p>
                     }
                   </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="['rollNumber', 'student', 'submitted', 'file', 'score', 'feedback', 'verdict', 'save']"></tr>
+              <tr mat-row *matRowDef="let row; columns: ['rollNumber', 'student', 'submitted', 'file', 'score', 'feedback', 'verdict', 'save']"></tr>
+            </table>
+          </div>
         }
       }
     </mat-card-content>
