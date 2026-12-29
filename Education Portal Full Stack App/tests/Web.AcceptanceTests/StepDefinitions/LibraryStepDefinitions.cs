@@ -10,6 +10,7 @@ public sealed class LibraryStepDefinitions(LibraryPage libraryPage)
         // and login pages, so they are registered here too.
         var context = await PlaywrightSetup.Browser.NewContextAsync();
         var page = await context.NewPageAsync();
+        container.RegisterInstanceAs<IPage>(page);
         container.RegisterInstanceAs(context);
         container.RegisterInstanceAs(new RegisterSchoolPage(page));
         container.RegisterInstanceAs(new LoginPage(page));
