@@ -1,0 +1,19 @@
+<app-page-header [title]="enquiry()?.childName ?? pageTitle">
+  <a mat-stroked-button routerLink="/admissions" i18n="@@admissions.backToList">Back to enquiries</a>
+</app-page-header>
+
+@if (loadError(); as message) {
+  <p role="alert">{{ message }}</p>
+}
+
+@if (enquiry(); as open) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      @for (item of [open]; track item.id) {
+        <app-enquiry-detail [enquiry]="item" (changed)="reload()" />
+      }
+    </mat-card-content>
+  </mat-card>
+} @else if (!loadError()) {
+  <app-loading-state />
+}

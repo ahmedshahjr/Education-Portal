@@ -276,6 +276,17 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'admissions/:id',
+        canActivate: [
+          moduleGuard(MODULE_CODES.admissions),
+          rightsGuard(MODULE_CODES.admissions, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/admissions/enquiry-profile.page').then(
+            (m) => m.EnquiryProfilePage,
+          ),
+      },
+      {
         path: 'admission-documents',
         canActivate: [
           moduleGuard(MODULE_CODES.admissions),

@@ -10,6 +10,7 @@ using EducationPortal.Application.Admissions.Commands.RequestCampusVisit;
 using EducationPortal.Application.Admissions.Commands.ScheduleEnquiryAssessment;
 using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Admissions.Queries.GetAdmissionEnquiries;
+using EducationPortal.Application.Admissions.Queries.GetAdmissionEnquiry;
 using EducationPortal.Application.Admissions.Queries.GetEnquiryAssessments;
 using EducationPortal.Application.Admissions.Queries.GetEnquiryFollowUps;
 using EducationPortal.Application.Admissions.Queries.GetEnquiryOfficers;
@@ -46,7 +47,8 @@ public class AdmissionsController(
     GetOfferLetterQueryHandler getOfferLetter,
     GetEnrolmentPreviewQueryHandler getEnrolmentPreview,
     GetEnquiryOfficersQueryHandler getOfficers,
-    IOfferLetterRenderer offerLetterRenderer) : ApiControllerBase
+    IOfferLetterRenderer offerLetterRenderer,
+    GetAdmissionEnquiryQueryHandler getEnquiry) : ApiControllerBase
 {
     [HttpGet("enquiries")]
     [EndpointSummary("List admission enquiries")]
@@ -75,6 +77,16 @@ public class AdmissionsController(
         };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getEnquiries.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("enquiries/{id:guid}")]
+    [EndpointSummary("Get an admission enquiry")]
+    [EndpointDescription("Returns one enquiry. Needs the Admissions module and the View right on the enquiry's campus.")]
+    public async Task<ActionResult<AdmissionEnquiryDto>> GetEnquiry(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetAdmissionEnquiryQuery { EnquiryId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getEnquiry.Handle(query, cancellationToken));
     }
 
     [HttpGet("officers")]

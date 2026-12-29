@@ -10,6 +10,7 @@ public sealed class AdmissionsStepDefinitions(AdmissionsPage admissionsPage, Cla
         // administrator" step needs the register and login pages, so they are registered here too.
         var context = await PlaywrightSetup.Browser.NewContextAsync();
         var page = await context.NewPageAsync();
+        container.RegisterInstanceAs<IPage>(page);
         container.RegisterInstanceAs(context);
         container.RegisterInstanceAs(new RegisterSchoolPage(page));
         container.RegisterInstanceAs(new LoginPage(page));
@@ -52,6 +53,14 @@ public sealed class AdmissionsStepDefinitions(AdmissionsPage admissionsPage, Cla
     [Then("the admission enquiries list shows the child {string}")]
     public Task ThenTheAdmissionEnquiriesListShowsTheChild(string childName)
         => admissionsPage.AssertEnquiryListed(childName);
+
+    [When("the school administrator opens the enquiry of the child {string}")]
+    public Task WhenTheSchoolAdministratorOpensTheEnquiry(string childName)
+        => admissionsPage.OpenEnquiry(childName);
+
+    [Then("the enquiry has its own page for the child {string}")]
+    public Task ThenTheEnquiryHasItsOwnPage(string childName)
+        => admissionsPage.AssertEnquiryPageShown(childName);
 
     [Then("the admission enquiry form shows the phone format error")]
     public Task ThenTheAdmissionEnquiryFormShowsThePhoneFormatError()

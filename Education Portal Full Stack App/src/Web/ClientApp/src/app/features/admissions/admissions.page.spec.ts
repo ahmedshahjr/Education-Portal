@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
 import { API_BASE_URL, ClassLevel, EnquiryChannel, EnquiryStatus } from '../../web-api-client';
@@ -32,6 +33,7 @@ const setup = () => {
     providers: [
       provideHttpClient(),
       provideHttpClientTesting(),
+      provideRouter([]),
       { provide: API_BASE_URL, useValue: '' },
       { provide: CampusScopeService, useValue: { selectedId: signal('campus-1') } },
     ],
