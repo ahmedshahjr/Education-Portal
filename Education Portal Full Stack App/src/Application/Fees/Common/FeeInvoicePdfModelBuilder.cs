@@ -36,6 +36,7 @@ internal static class FeeInvoicePdfModelBuilder
             invoice.Status,
             lines,
             invoice.Tax,
-            invoice.PreviousArrears);
+            invoice.PreviousArrears,
+            await FeeInvoicePdfContextReader.ReadAsync(context, invoice, cancellationToken));
     }
 }
