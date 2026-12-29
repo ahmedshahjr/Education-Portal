@@ -1,8 +1,10 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -10,6 +12,7 @@ import { problemMessages } from '../../core/http/problem-details';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { EnquiryDetailComponent } from './enquiry-detail/enquiry-detail.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
+import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -83,7 +86,8 @@ const localDate = (key: string): Date => {
 
 @Component({
   selector: 'app-admissions-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent, EnquiryDetailComponent, LocalDatePipe],
+  providers: [provideNativeDateAdapter()],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent, EnquiryDetailComponent, LocalDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admissions.page.html',
   styleUrl: './admissions.css',
@@ -303,6 +307,13 @@ export class AdmissionsPage implements OnInit {
       next: (list) => this.officers.set(list),
       error: () => this.officers.set([]),
     });
+  }
+
+  protected readonly toPickerDate = toPickerDate;
+
+  protected chooseDate(control: FormControl<string>, date: Date | null): void {
+    control.setValue(fromPickerDate(date));
+    this.loadEnquiries();
   }
 
   /** Loads the enquiries the filters choose. An empty filter is not sent. */
