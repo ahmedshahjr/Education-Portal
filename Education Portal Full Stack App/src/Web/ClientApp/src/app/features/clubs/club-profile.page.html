@@ -1,0 +1,33 @@
+<app-page-header [title]="detail()?.club?.name ?? clubTitle">
+  <a mat-stroked-button routerLink="/clubs" i18n="@@clubs.backToList">Back to clubs</a>
+</app-page-header>
+
+@if (loadError(); as message) {
+  <p role="alert">{{ message }}</p>
+}
+
+@if (detail(); as club) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <mat-tab-group>
+        <mat-tab i18n-label="@@clubs.roster" label="Roster">
+          <ng-template matTabContent>
+            <app-club-roster [clubId]="club.club.id" [members]="club.members" [students]="students()" (changed)="reload()" />
+          </ng-template>
+        </mat-tab>
+        <mat-tab i18n-label="@@clubJoin.title" label="Club join requests">
+          <ng-template matTabContent>
+            <app-club-join-requests-list [clubId]="club.club.id" (decided)="reload()" />
+          </ng-template>
+        </mat-tab>
+        <mat-tab i18n-label="@@clubs.achievements" label="Achievements">
+          <ng-template matTabContent>
+            <app-club-achievements [club]="club.club" [achievements]="club.achievements" [students]="students()" (changed)="reload()" />
+          </ng-template>
+        </mat-tab>
+      </mat-tab-group>
+    </mat-card-content>
+  </mat-card>
+} @else if (!loadError()) {
+  <app-loading-state />
+}

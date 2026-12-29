@@ -1,0 +1,50 @@
+<ul class="mm-clubs__list">
+  @for (item of achievements(); track item.id) {
+    <li>
+      <span>{{ item.studentName }}: {{ item.title }} ({{ achievementLabel(item.category) }}, {{ item.achievedOn | calendarDate }})</span>
+    </li>
+  } @empty {
+    <li i18n="@@clubs.noAchievements">No achievements logged for this club yet.</li>
+  }
+</ul>
+
+<form class="mm-clubs__roster-form" [formGroup]="achievementForm" (ngSubmit)="logAchievement()" novalidate>
+  <mat-form-field appearance="outline">
+    <mat-label i18n="@@clubs.student">Student</mat-label>
+    <mat-select formControlName="studentId">
+      @for (student of students(); track student.id) {
+        <mat-option [value]="student.id">{{ student.firstName }} {{ student.lastName }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label i18n="@@clubs.achievementCategory">Achievement type</mat-label>
+    <mat-select formControlName="category">
+      @for (category of achievementCategories; track category) {
+        <mat-option [value]="category">{{ achievementLabel(category) }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label i18n="@@clubs.achievementTitle">Title</mat-label>
+    <input matInput formControlName="title" [maxlength]="limits.title" autocomplete="off" />
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label i18n="@@clubs.achievedOn">Date</mat-label>
+    <input matInput [matDatepicker]="achievedPicker" formControlName="achievedOn" />
+    <mat-datepicker-toggle matIconSuffix [for]="achievedPicker" />
+    <mat-datepicker #achievedPicker />
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label i18n="@@clubs.remarks">Remarks</mat-label>
+    <input matInput formControlName="remarks" [maxlength]="limits.remarks" autocomplete="off" />
+  </mat-form-field>
+
+  <div class="mm-clubs__actions">
+    <button mat-flat-button type="submit" i18n="@@clubs.logAchievement">Log achievement</button>
+  </div>
+</form>
