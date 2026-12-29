@@ -16,10 +16,13 @@ public sealed class PdfSharpFinancialStatementRenderer : IFinancialStatementPdfR
     private const double Bottom = 790;
     private const double CodeX = Left;
     private const double NameX = Left + 60;
-    private const double DebitX = Left + 300;
-    private const double CreditX = Left + 380;
-    private const double BalanceX = Left + 460;
-    private const double ColumnWidth = 75;
+    private const double DebitX = Left + 230;
+    private const double CreditX = Left + 300;
+    private const double BalanceX = Left + 370;
+    private const double LastYearX = Left + 440;
+    private const double ColumnWidth = 65;
+    private const double NameWidth = 165;
+    private const double TierIndent = 6;
 
     public byte[] Render(FinancialStatementDto statement)
     {
@@ -40,11 +43,14 @@ public sealed class PdfSharpFinancialStatementRenderer : IFinancialStatementPdfR
                 y = DrawColumnTitles(gfx, 50);
             }
 
-            gfx.DrawString(row.Code, Body, XBrushes.Black, new XRect(CodeX, y, 55, 16), XStringFormats.TopLeft);
-            gfx.DrawString(row.Name, Body, XBrushes.Black, new XRect(NameX, y, 235, 16), XStringFormats.TopLeft);
-            DrawMoney(gfx, y, row.Debit, DebitX);
-            DrawMoney(gfx, y, row.Credit, CreditX);
-            DrawMoney(gfx, y, row.Balance, BalanceX);
+            var font = row.IsGroup ? Bold : Body;
+            var indent = (row.Tier - 1) * TierIndent;
+            gfx.DrawString(row.Code, font, XBrushes.Black, new XRect(CodeX, y, 55, 16), XStringFormats.TopLeft);
+            gfx.DrawString(row.Name, font, XBrushes.Black, new XRect(NameX + indent, y, NameWidth - indent, 16), XStringFormats.TopLeft);
+            DrawMoney(gfx, y, row.Debit, DebitX, font);
+            DrawMoney(gfx, y, row.Credit, CreditX, font);
+            DrawMoney(gfx, y, row.Balance, BalanceX, font);
+            DrawMoney(gfx, y, row.ComparativeBalance, LastYearX, font);
             y += 16;
         }
 
@@ -57,7 +63,7 @@ public sealed class PdfSharpFinancialStatementRenderer : IFinancialStatementPdfR
         }
 
         y += 8;
-        gfx.DrawString("Total", Bold, XBrushes.Black, new XRect(NameX, y, 235, 16), XStringFormats.TopLeft);
+        gfx.DrawString("Total", Bold, XBrushes.Black, new XRect(NameX, y, NameWidth, 16), XStringFormats.TopLeft);
         DrawMoney(gfx, y, statement.TotalDebit, DebitX, Bold);
         DrawMoney(gfx, y, statement.TotalCredit, CreditX, Bold);
         y += 24;
@@ -74,10 +80,11 @@ public sealed class PdfSharpFinancialStatementRenderer : IFinancialStatementPdfR
     private static double DrawColumnTitles(XGraphics gfx, double y)
     {
         gfx.DrawString("Code", Bold, XBrushes.Black, new XRect(CodeX, y, 55, 16), XStringFormats.TopLeft);
-        gfx.DrawString("Account", Bold, XBrushes.Black, new XRect(NameX, y, 235, 16), XStringFormats.TopLeft);
+        gfx.DrawString("Account", Bold, XBrushes.Black, new XRect(NameX, y, NameWidth, 16), XStringFormats.TopLeft);
         gfx.DrawString("Debit", Bold, XBrushes.Black, new XRect(DebitX, y, ColumnWidth, 16), XStringFormats.TopRight);
         gfx.DrawString("Credit", Bold, XBrushes.Black, new XRect(CreditX, y, ColumnWidth, 16), XStringFormats.TopRight);
         gfx.DrawString("Balance", Bold, XBrushes.Black, new XRect(BalanceX, y, ColumnWidth, 16), XStringFormats.TopRight);
+        gfx.DrawString("Last year", Bold, XBrushes.Black, new XRect(LastYearX, y, ColumnWidth, 16), XStringFormats.TopRight);
         return y + 20;
     }
 

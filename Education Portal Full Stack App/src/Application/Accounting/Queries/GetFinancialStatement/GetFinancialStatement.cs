@@ -60,39 +60,53 @@ public class GetFinancialStatementQueryHandler
         var allowed = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Accounting, AccessRight.View, cancellationToken);
         var campusId = await LedgerScope.ResolveCampusAsync(_context, schoolId, request.CampusId, cancellationToken);
 
-        var entries = LedgerScope.PostedEntries(_context, schoolId, allowed, campusId);
-        entries = request.Kind == FinancialStatementKind.BalanceSheet
-            ? entries.Where(e => e.EntryDate <= request.To)
-            : entries.Where(e => e.EntryDate >= request.From && e.EntryDate <= request.To);
+        var posted = LedgerScope.PostedEntries(_context, schoolId, allowed, campusId);
+        var sums = await SumAsync(posted, schoolId, request.Kind, request.From, request.To, cancellationToken);
+        var earlier = await SumAsync(posted, schoolId, request.Kind, request.From.AddYears(-1), request.To.AddYears(-1), cancellationToken);
+
+        var accounts = await _context.LedgerAccounts
+            .AsNoTracking()
+            .Where(a => a.SchoolId == schoolId)
+            .Select(a => new StatementAccount(a.Id, a.ParentId, a.PublicId, a.Code, a.Name, a.Type, a.Tier))
+            .ToListAsync(cancellationToken);
+
+        var all = accounts
+            .Where(a => sums.ContainsKey(a.Id) || earlier.ContainsKey(a.Id))
+            .OrderBy(a => a.Code)
+            .Select(a =>
+            {
+                var (debit, credit) = sums.GetValueOrDefault(a.Id);
+                var (earlierDebit, earlierCredit) = earlier.GetValueOrDefault(a.Id);
+                return new FinancialStatementRowDto(a.PublicId, a.Code, a.Name, a.Type, a.Tier, debit, credit, Natural(a.Type, debit, credit), Natural(a.Type, earlierDebit, earlierCredit), IsGroup: false);
+            })
+            .ToList();
+        var rows = all.Where(r => Includes(request.Kind, r.Type)).ToList();
+
+        var statement = Build(request, rows, all);
+        return statement with { Rows = StatementTree.Arrange(accounts, rows.ToDictionary(r => r.AccountId)) };
+    }
+
+    /// <summary>The debits and credits of each account for one period. The balance sheet reads everything up to its last day.</summary>
+    private async Task<Dictionary<int, (decimal Debit, decimal Credit)>> SumAsync(
+        IQueryable<JournalEntry> posted,
+        int schoolId,
+        FinancialStatementKind kind,
+        DateOnly from,
+        DateOnly to,
+        CancellationToken cancellationToken)
+    {
+        var entries = kind == FinancialStatementKind.BalanceSheet
+            ? posted.Where(e => e.EntryDate <= to)
+            : posted.Where(e => e.EntryDate >= from && e.EntryDate <= to);
 
         var sums = await (from l in _context.JournalLines.AsNoTracking()
                           join e in entries on l.JournalEntryId equals e.Id
                           where l.SchoolId == schoolId
                           group l by l.LedgerAccountId into g
                           select new { AccountId = g.Key, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
-            .ToDictionaryAsync(x => x.AccountId, cancellationToken);
-
-        var accounts = await _context.LedgerAccounts
-            .AsNoTracking()
-            .Where(a => a.SchoolId == schoolId)
-            .Select(a => new { a.Id, a.PublicId, a.Code, a.Name, a.Type, a.Tier })
             .ToListAsync(cancellationToken);
-
-        var all = accounts
-            .Where(a => sums.ContainsKey(a.Id))
-            .OrderBy(a => a.Code)
-            .Select(a =>
-            {
-                var s = sums[a.Id];
-                return new FinancialStatementRowDto(a.PublicId, a.Code, a.Name, a.Type, a.Tier, s.Debit, s.Credit, Natural(a.Type, s.Debit, s.Credit));
-            })
-            .ToList();
-        var rows = all.Where(r => Includes(request.Kind, r.Type)).ToList();
-
-        return Build(request, rows, all);
+        return sums.ToDictionary(x => x.AccountId, x => (x.Debit, x.Credit));
     }
-
-
 
     /// <summary>The account types a statement shows: all with activity for the trial balance, income and expense for the P&amp;L, the balance sheet types otherwise.</summary>
     private static bool Includes(FinancialStatementKind kind, AccountType type) => kind switch

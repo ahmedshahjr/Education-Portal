@@ -1995,6 +1995,7 @@
     "reports.col.code": "الرقم",
     "reports.col.credit": "دائن",
     "reports.col.debit": "مدين",
+    "reports.col.lastYear": "الفترة نفسها من العام الماضي",
     "reports.col.name": "الاسم",
     "reports.from": "من",
     "reports.kind": "الكشف",
@@ -2572,7 +2573,6 @@
     "students.allCampuses": "عرض الطلاب في كل فرع تستطيع رؤيته.",
     "students.changeStatus": "تغيير الحالة",
     "students.colAdmitted": "تاريخ القبول",
-    "students.colClass": "الصف المتقدم إليه",
     "students.colGuardianPhone": "هاتف ولي الأمر",
     "students.colLevel": "المستوى",
     "students.colName": "الاسم",
@@ -4333,6 +4333,18 @@
     "fees.actions.column": "الإجراءات",
     "fees.waive.heading": "الإعفاء من غرامة التأخير",
     "fees.waive.done": "تم الإعفاء من غرامة التأخير.",
-    "fees.dialog.cancel": "إلغاء"
+    "fees.dialog.cancel": "إلغاء",
+    "students.tabOverview": "نظرة عامة",
+    "students.tabGuardians": "أولياء الأمور والأسرة",
+    "students.tabEnrolments": "سجل التسجيل",
+    "students.tabDocuments": "المستندات",
+    "students.tabStatus": "سجل الحالة",
+    "students.tabAchievements": "الإنجازات",
+    "students.actionView": "عرض",
+    "students.actionTransfer": "نقل",
+    "students.actionWithdraw": "سحب",
+    "students.colGradeSection": "الصف / الشعبة",
+    "students.colPrimaryGuardian": "ولي الأمر الأساسي",
+    "students.colActions": "الإجراءات"
   }
 }
