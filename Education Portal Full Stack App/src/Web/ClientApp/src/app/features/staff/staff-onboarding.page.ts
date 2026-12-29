@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -20,7 +21,8 @@ import {
 } from '../../web-api-client';
 import { StaffEmploymentFieldsComponent } from './staff-employment-fields.component';
 import { createEmploymentForm, employmentRequest } from './staff-employment-form';
-import { trackLabel } from './staff.logic';
+import { saveOnboardingExtras } from './staff-onboarding-extras';
+import { ibanValidator, regionalStaffIdValidator, STAFF_SALARY_MAX, trackLabel } from './staff.logic';
 
 /**
  * Onboards a teacher or other staff member on one track (EDP-52). The fields of the other track are hidden and cleared, so a
@@ -33,6 +35,7 @@ import { trackLabel } from './staff.logic';
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,
+    MatInputModule,
     MatSelectModule,
     PageHeaderComponent,
     StaffEmploymentFieldsComponent,
@@ -57,6 +60,13 @@ export class StaffOnboardingPage implements OnInit {
     person: [null as string | null, Validators.required],
     campus: [null as string | null, Validators.required],
   });
+  /** Optional: saved right after the profile exists, through their own endpoints and rules. */
+  readonly pay = this.fb.group({
+    regionalStaffId: ['', regionalStaffIdValidator()],
+    iban: ['', ibanValidator()],
+    monthlySalary: [null as number | null, [Validators.min(0.01), Validators.max(STAFF_SALARY_MAX)]],
+  });
+  protected readonly maxSalary = STAFF_SALARY_MAX;
   readonly employment = createEmploymentForm(this.fb, inject(DestroyRef), new Date());
 
   /** People of the school who can be onboarded: teachers, principals and other staff (not students or parents). */
@@ -81,7 +91,8 @@ export class StaffOnboardingPage implements OnInit {
   }
 
   save(): void {
-    if (this.form.invalid || this.employment.invalid) {
+    if (this.form.invalid || this.employment.invalid || this.pay.invalid) {
+      this.pay.markAllAsTouched();
       this.form.markAllAsTouched();
       this.employment.markAllAsTouched();
       return;
@@ -97,15 +108,31 @@ export class StaffOnboardingPage implements OnInit {
     this.busy.set(true);
     this.errors.set([]);
     this.staff.onboardStaff(command).subscribe({
-      next: (id) => {
-        this.busy.set(false);
-        this.toast.success($localize`:@@staff.onboarded:Staff member onboarded.`);
-        void this.router.navigate(['/staff', id]);
-      },
+      next: (id) => this.savePay(id),
       error: (error: unknown) => {
         this.busy.set(false);
         this.errors.set(problemMessages(error));
       },
     });
+  }
+
+  /** The profile exists by now, so a refused value is reported and the profile still opens, where it can be corrected. */
+  private savePay(id: string): void {
+    saveOnboardingExtras(this.staff, id, this.pay.getRawValue()).subscribe({
+      complete: () => {
+        this.toast.success($localize`:@@staff.onboarded:Staff member onboarded.`);
+        this.open(id);
+      },
+      error: (error: unknown) => {
+        const reason = problemMessages(error)[0] ?? '';
+        this.toast.error($localize`:@@staff.onboardedPartly:Staff member onboarded, but the staff ID, bank account or salary was not saved: ${reason}:reason:`);
+        this.open(id);
+      },
+    });
+  }
+
+  private open(id: string): void {
+    this.busy.set(false);
+    void this.router.navigate(['/staff', id]);
   }
 }

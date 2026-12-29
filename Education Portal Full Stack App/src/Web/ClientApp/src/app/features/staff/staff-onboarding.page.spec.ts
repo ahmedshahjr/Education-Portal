@@ -113,4 +113,38 @@ describe('StaffOnboardingPage', () => {
     expect(body['subjectSpecialisations']).toEqual(['Physics', 'Mathematics']);
     request.flush(json('staff-1'));
   });
+
+  const fillRequired = (page: StaffOnboardingPage) => {
+    page.form.patchValue({ person: 'p-1', campus: 'c-1' });
+    page.employment.patchValue({ dateOfBirth: new Date(1990, 4, 1), highestQualification: 'MSc', maxWeeklyPeriods: 24 });
+  };
+
+  it('refuses a biometric PIN with letters and an invalid IBAN before any request', () => {
+    const { fixture, http } = setup();
+    fillRequired(fixture.componentInstance);
+
+    fixture.componentInstance.employment.controls.biometricPin.setValue('12a');
+    fixture.componentInstance.pay.controls.iban.setValue('DE00 1234');
+    fixture.componentInstance.save();
+
+    expect(fixture.componentInstance.employment.controls.biometricPin.invalid).toBe(true);
+    expect(fixture.componentInstance.pay.controls.iban.invalid).toBe(true);
+    http.expectNone((r) => r.url === '/api/StaffProfiles');
+  });
+
+  it('saves the staff id, bank account and salary after the profile is created', async () => {
+    const { fixture, http } = setup();
+    fillRequired(fixture.componentInstance);
+    fixture.componentInstance.pay.patchValue({ regionalStaffId: 'EMP-77', iban: 'GB82 WEST 1234 5698 7654 32', monthlySalary: 90000 });
+
+    fixture.componentInstance.save();
+    http.expectOne((r) => r.method === 'POST' && r.url === '/api/StaffProfiles').flush(json('staff-1'));
+
+    await vi.waitFor(() => http.expectOne('/api/StaffProfiles/staff-1/secure-details').flush(null));
+    await vi.waitFor(() => {
+      const salary = http.expectOne('/api/StaffProfiles/staff-1/salary-changes');
+      expect(JSON.parse(salary.request.body as string)).toEqual({ staffId: 'staff-1', amount: 90000 });
+      salary.flush(json('change-1'));
+    });
+  });
 });

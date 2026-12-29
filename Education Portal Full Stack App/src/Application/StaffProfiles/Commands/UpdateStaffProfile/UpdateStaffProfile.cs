@@ -43,6 +43,12 @@ public record UpdateStaffProfileCommand : IStaffEmploymentFields
     public string? Designation { get; init; }
 
     public ShiftRoster? ShiftRoster { get; init; }
+
+    /// <summary>The number on the attendance device; optional, one person per school.</summary>
+    public string? BiometricPin { get; init; }
+
+    /// <summary>Teaching track: optional.</summary>
+    public string? Certifications { get; init; }
 }
 
 public class UpdateStaffProfileCommandValidator : AbstractValidator<UpdateStaffProfileCommand>
@@ -87,12 +93,15 @@ public class UpdateStaffProfileCommandHandler
                 request.HighestQualification!, request.MaxWeeklyPeriods!.Value, request.SubstituteEligible!.Value,
                 request.EligibleGradeLevels?.Distinct().ToList() ?? [],
                 request.SubjectSpecialisations?.Distinct().ToList() ?? []);
+            profile.SetCertifications(request.Certifications);
         }
         else
         {
             profile.SetNonTeachingDetails(request.Department!.Value, request.Designation!, request.ShiftRoster!.Value);
         }
 
+        await _context.EnsureBiometricPinFreeAsync(request.BiometricPin, profile.Id, cancellationToken);
+        profile.SetBiometricPin(request.BiometricPin);
         await _context.SaveChangesAsync(cancellationToken);
     }
 }

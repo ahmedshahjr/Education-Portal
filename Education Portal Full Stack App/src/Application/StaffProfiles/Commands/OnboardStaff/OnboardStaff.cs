@@ -55,6 +55,12 @@ public record OnboardStaffCommand : IStaffEmploymentFields
 
     /// <summary>Non-teaching track: required.</summary>
     public ShiftRoster? ShiftRoster { get; init; }
+
+    /// <summary>The number on the attendance device; optional, one person per school.</summary>
+    public string? BiometricPin { get; init; }
+
+    /// <summary>Teaching track: optional.</summary>
+    public string? Certifications { get; init; }
 }
 
 public class OnboardStaffCommandValidator : AbstractValidator<OnboardStaffCommand>
@@ -116,6 +122,13 @@ public class OnboardStaffCommandHandler
             : StaffProfile.CreateNonTeaching(
                 _tenant.SchoolId, personId, campusId, employeeCode, request.ContractType, request.DateOfBirth, request.JoiningDate, today,
                 request.Department!.Value, request.Designation!, request.ShiftRoster!.Value);
+
+        await _context.EnsureBiometricPinFreeAsync(request.BiometricPin, null, cancellationToken);
+        profile.SetBiometricPin(request.BiometricPin);
+        if (profile.Track == StaffTrack.Teaching)
+        {
+            profile.SetCertifications(request.Certifications);
+        }
 
         _context.StaffProfiles.Add(profile);
         await _context.SaveChangesAsync(cancellationToken);

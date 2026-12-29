@@ -13,6 +13,8 @@ import {
   contractLabel,
   departmentLabel,
   shiftLabel,
+  STAFF_BIOMETRIC_PIN_MAX_LENGTH,
+  STAFF_CERTIFICATIONS_MAX_LENGTH,
   STAFF_DESIGNATION_MAX_LENGTH,
   STAFF_QUALIFICATION_MAX_LENGTH,
   subjectLabel,
@@ -47,4 +49,6 @@ export class StaffEmploymentFieldsComponent {
   protected readonly shiftLabel = shiftLabel;
   protected readonly qualificationMax = STAFF_QUALIFICATION_MAX_LENGTH;
   protected readonly designationMax = STAFF_DESIGNATION_MAX_LENGTH;
+  protected readonly pinMax = STAFF_BIOMETRIC_PIN_MAX_LENGTH;
+  protected readonly certificationsMax = STAFF_CERTIFICATIONS_MAX_LENGTH;
 }
