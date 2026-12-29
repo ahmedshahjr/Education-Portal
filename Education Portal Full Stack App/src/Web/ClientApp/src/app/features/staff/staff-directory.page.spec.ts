@@ -17,7 +17,13 @@ const teacher = {
   firstName: 'Hina',
   lastName: 'Khan',
   track: 'Teaching',
+  personId: 'person-1',
+  campusId: 'campus-north',
   campusName: 'North Campus',
+  phone: '+923001234567',
+  subjectSpecialisations: ['Physics'],
+  status: 'Active',
+  compliance: 'ExpiringSoon',
   contractType: 'Permanent',
   department: undefined,
   maxWeeklyPeriods: 24,
@@ -89,5 +95,39 @@ describe('StaffDirectoryPage', () => {
     } finally {
       requestedCampus = null;
     }
+  });
+
+  it('shows subjects, compliance, status and the row actions', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/StaffProfiles').flush(json([teacher]));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const text = element.textContent ?? '';
+      expect(text).toContain('Physics');
+      expect(text).toContain('Expiring soon');
+      expect(text).toContain('Active');
+      expect(text).toContain('View 360°');
+    });
+  });
+
+  it('filters the list by status and compliance', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/StaffProfiles').flush(json([teacher, { ...teacher, id: 'staff-2', firstName: 'Omar', status: 'Exited', compliance: 'NonCompliant' }]));
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Omar Khan');
+    });
+
+    fixture.componentInstance['filterBy']({ status: 'Exited' as never, compliance: 'NonCompliant' as never });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(element.textContent).toContain('Omar Khan');
+    expect(element.textContent).not.toContain('Hina Khan');
   });
 });
