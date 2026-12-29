@@ -1234,6 +1234,9 @@
   <data name="LeaveNoCampus" xml:space="preserve">
     <value>You are not assigned to a campus, so you cannot apply for leave.</value>
   </data>
+  <data name="LeaveSelfDecision" xml:space="preserve">
+    <value>You cannot approve or reject your own leave.</value>
+  </data>
   <data name="LeaveDecisionNotPending" xml:space="preserve">
     <value>Only a pending leave request can be approved or rejected.</value>
   </data>

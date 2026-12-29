@@ -211,6 +211,10 @@ export class StaffLeavePage {
       });
   }
 
+  protected campusName(campusId: string): string {
+    return this.campusList().find((c) => c.id === campusId)?.name ?? '';
+  }
+
   protected typeLabel(type: LeaveType): string {
     return leaveTypeLabel(type);
   }
