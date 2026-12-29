@@ -4376,6 +4376,7 @@
     "households.deleteMessage": "لا يوجد طلاب في هذه الأسرة. ستُحذف نهائيًا.",
     "households.delete": "حذف",
     "households.deleted": "تم حذف الأسرة.",
+    "import.downloadErrors": "تنزيل تقرير الأخطاء",
     "import.err.admissionNumber": "استخدم الصيغة ADM-CCCC-YYYY-NNNN مع رمز هذا الفرع.",
     "import.err.admissionNumberRepeated": "رقم القبول هذا مكرر في الملف."
   }

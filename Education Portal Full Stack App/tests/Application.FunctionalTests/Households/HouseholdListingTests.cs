@@ -109,6 +109,24 @@ public class HouseholdListingTests : TestBase
     }
 
     [Test]
+    public async Task ShouldShowAGuardianAsPrimaryBeforeAnyCustodyIsSet()
+    {
+        var school = await SetUpSchoolAsync("Listing Imported", "listing-imported.localhost");
+        TestApp.UseTenant(school.Id);
+        var family = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-I" });
+        var parent = await AddParentAsync("Hina", "Khan", "+15555550113");
+        var ali = await AdmitAsync("Ali", "Khan");
+        await PlaceAsync(family, ali);
+        await TestApp.SendAsync(new LinkStudentCommand { ParentId = parent, StudentId = ali });
+
+        var list = await TestApp.SendAsync<IReadOnlyList<HouseholdListItemDto>>(new GetHouseholdsQuery());
+
+        var row = list.ShouldHaveSingleItem();
+        row.PrimaryGuardianName.ShouldBe("Hina Khan");
+        row.PrimaryGuardianPhone.ShouldBe("+15555550113");
+    }
+
+    [Test]
     public async Task ShouldFilterToMultiSiblingHouseholdsAndSearchByGuardian()
     {
         var school = await SetUpSchoolAsync("Listing Filter", "listing-filter.localhost");

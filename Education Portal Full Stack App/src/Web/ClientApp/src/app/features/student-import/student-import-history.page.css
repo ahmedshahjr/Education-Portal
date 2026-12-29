@@ -21,3 +21,8 @@
   font-family: monospace;
   font-size: 0.85em;
 }
+
+/* The report button keeps its label on one line; the table scrolls if it is too narrow (EDP-32). */
+.history__table a[download] {
+  white-space: nowrap;
+}

@@ -59,6 +59,9 @@
                 <tr mat-row *matRowDef="let error; columns: ['row', 'column', 'message']"></tr>
               </table>
             </div>
+            <div class="import__actions">
+              <button mat-stroked-button type="button" (click)="downloadErrors()" i18n="@@import.downloadErrors">Download the error report</button>
+            </div>
           }
           <div class="import__actions">
             <button mat-flat-button type="button" [disabled]="busy() || !canCommit()" (click)="importAll()" i18n="@@import.importAll">
