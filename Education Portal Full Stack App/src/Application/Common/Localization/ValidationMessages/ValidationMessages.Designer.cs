@@ -1319,6 +1319,15 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("HouseholdCodeTaken", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Take every student out of the household before deleting it.
+        /// </summary>
+        internal static string HouseholdHasStudents {
+            get {
+                return ResourceManager.GetString("HouseholdHasStudents", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to This person already has a staff profile.
@@ -1380,6 +1389,42 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string StaffIbanInvalid {
             get {
                 return ResourceManager.GetString("StaffIbanInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Another staff member already has this regional staff ID.
+        /// </summary>
+        internal static string StaffRegionalStaffIdInUse {
+            get {
+                return ResourceManager.GetString("StaffRegionalStaffIdInUse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A bank account change is already waiting for approval.
+        /// </summary>
+        internal static string StaffIbanChangePending {
+            get {
+                return ResourceManager.GetString("StaffIbanChangePending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This bank account change has already been decided.
+        /// </summary>
+        internal static string StaffIbanChangeNotPending {
+            get {
+                return ResourceManager.GetString("StaffIbanChangeNotPending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The person who requested a bank account change cannot approve or reject it.
+        /// </summary>
+        internal static string StaffIbanOwnRequest {
+            get {
+                return ResourceManager.GetString("StaffIbanOwnRequest", resourceCulture);
             }
         }
         

@@ -46,6 +46,8 @@ public class PostingQueueTests : TestBase
 
         (await TestApp.SendAsync<IReadOnlyList<PostingQueueItemDto>>(new GetPostingQueueQuery { Status = FeePostingStatus.Posted })).ShouldBeEmpty();
         (await TestApp.SendAsync<IReadOnlyList<PostingQueueItemDto>>(new GetPostingQueueQuery { Status = FeePostingStatus.Failed })).Count.ShouldBe(1);
+        (await TestApp.SendAsync<IReadOnlyList<PostingQueueItemDto>>(new GetPostingQueueQuery { Source = JournalSource.Fees })).Count.ShouldBe(1);
+        (await TestApp.SendAsync<IReadOnlyList<PostingQueueItemDto>>(new GetPostingQueueQuery { Source = JournalSource.Manual })).ShouldBeEmpty();
     }
 
     [Test]

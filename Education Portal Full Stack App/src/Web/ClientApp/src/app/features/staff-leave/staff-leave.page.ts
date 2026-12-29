@@ -7,6 +7,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
@@ -34,6 +35,7 @@ import {
 } from '../../web-api-client';
 import { leaveStatusLabel, leaveTypeLabel } from '../../shared/labels/hr-labels';
 import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
+import { LeaveBalanceTableComponent } from './leave-balance-table.component';
 
 export const LEAVE_TYPES: readonly LeaveType[] = [
   LeaveType.Annual,
@@ -66,7 +68,7 @@ function endsOnOrAfterStart(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'app-staff-leave-page',
-  imports: [CalendarDatePipe, LocalDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [LeaveBalanceTableComponent, MatTableModule, CalendarDatePipe, LocalDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   providers: [provideNativeDateAdapter()],
   templateUrl: './staff-leave.page.html',
   styleUrl: './staff-leave.page.css',

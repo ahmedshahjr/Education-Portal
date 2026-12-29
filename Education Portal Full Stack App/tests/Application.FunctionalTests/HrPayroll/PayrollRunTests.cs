@@ -1,3 +1,6 @@
+using EducationPortal.Application.StaffProfiles.Dtos;
+using EducationPortal.Application.StaffProfiles.Commands.DecideIbanChange;
+using EducationPortal.Application.StaffProfiles.Queries.GetIbanChanges;
 using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
@@ -786,6 +789,10 @@ public class PayrollRunTests : TestBase
         AsAdmin(school);
         var profile = await StaffProfileIdAsync(school.Id, person);
         await TestApp.SendAsync(new SetStaffSecureDetailsCommand { Id = profile, Iban = iban });
+        var change = (await TestApp.SendAsync<IReadOnlyList<IbanChangeDto>>(new GetIbanChangesQuery { StaffId = profile })).First();
+        AsApprover(school);
+        await TestApp.SendAsync(new DecideIbanChangeCommand { ChangeId = change.Id, Approve = true });
+        AsAdmin(school);
     }
 
     /// <summary>Creates the login account of a staff member, as staff do, with an email, and returns its id.</summary>

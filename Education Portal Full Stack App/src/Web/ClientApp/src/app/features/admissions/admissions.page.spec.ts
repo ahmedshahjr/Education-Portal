@@ -355,7 +355,7 @@ describe('AdmissionsPage', () => {
     const { fixture, http } = setupWithEnquiry();
 
     fixture.componentInstance['startReject']();
-    fixture.componentInstance['rejectForm'].patchValue({ enquiryId: 'e-1', reason: '   ' });
+    fixture.componentInstance['rejectForm'].patchValue({ enquiryId: 'e-1', outcome: EnquiryStatus.Rejected, reason: '   ' });
     fixture.componentInstance['reject']();
 
     http.expectNone((req) => req.method === 'PUT');
@@ -366,7 +366,7 @@ describe('AdmissionsPage', () => {
     const { fixture, http } = setupWithEnquiry();
 
     fixture.componentInstance['startReject']();
-    fixture.componentInstance['rejectForm'].patchValue({ enquiryId: 'e-1', reason: '  No place this year  ' });
+    fixture.componentInstance['rejectForm'].patchValue({ enquiryId: 'e-1', outcome: EnquiryStatus.Rejected, reason: '  No place this year  ' });
     fixture.componentInstance['reject']();
 
     const req = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/Admissions/enquiries/e-1/status');

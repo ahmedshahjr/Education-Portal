@@ -5,7 +5,7 @@
   <h3 class="mm-audit__heading" i18n="@@attendance.correctionsHeading">Correction log</h3>
   <app-data-table
     [data]="corrections() ?? []"
-    [columns]="data.correctionColumns"
+    [columns]="correctionColumns"
     [loading]="corrections() === null"
     [searchable]="false"
     [paginated]="false"
@@ -18,7 +18,7 @@
   <h3 class="mm-audit__heading" i18n="@@attendance.lockHistoryHeading">Lock history</h3>
   <app-data-table
     [data]="dayLocks()"
-    [columns]="data.lockColumns"
+    [columns]="lockColumns"
     [loading]="locks() === null"
     [searchable]="false"
     [paginated]="false"

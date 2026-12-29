@@ -136,6 +136,8 @@
               <dd>{{ p.previousSchool }}</dd>
             }
           </dl>
+
+          <app-student-profile-edit [profile]="p" (saved)="reloadProfile()" />
       @if (isAdministrator()) {
         <mat-card class="mm-card mm-elevated">
           <mat-card-content>

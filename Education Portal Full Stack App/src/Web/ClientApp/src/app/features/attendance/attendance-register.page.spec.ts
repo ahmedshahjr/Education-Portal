@@ -283,6 +283,19 @@ describe('AttendanceRegisterPage', () => {
     ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([]);
   });
 
+  it('keeps the same remarks field while the user types in it', async () => {
+    const ctx = await render();
+    await openRegister(ctx);
+    const field = () => ctx.element.querySelector<HTMLInputElement>('tr.mat-mdc-row input')!;
+    const before = field();
+
+    before.value = 'Unw';
+    before.dispatchEvent(new Event('input'));
+    await ctx.fixture.whenStable();
+
+    expect(field()).toBe(before);
+  });
+
   it('asks for a reason before a saved status is changed, and sends it with the change', async () => {
     const ctx = await render();
     await openRegister(ctx, dailyRegister({ saved: true, registerId: 'register-1' }));
@@ -459,6 +472,21 @@ describe('AttendanceRegisterPage', () => {
     open[open.length - 1].click();
 
     ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.params.get('sectionId') === SECOND).flush(dailyRegister({ sectionId: SECOND, sectionName: 'Grade 6 - B' }));
+  });
+
+  it('leaves the campus, section and date columns out of the audit dialog, whose title names them', async () => {
+    const ctx = await openViewAudit();
+
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      const dialog = document.querySelector('app-attendance-audit-dialog');
+      expect(dialog?.querySelector('th')).toBeTruthy();
+      const headers = Array.from(dialog!.querySelectorAll('th'), (th) => th.textContent?.trim());
+      expect(headers).toContain('Reason');
+      expect(headers).not.toContain('Campus');
+      expect(headers).not.toContain('Section');
+      expect(headers).not.toContain('Date');
+    });
   });
 
   it('shows the correction log of one saved register from its View audit button', async () => {

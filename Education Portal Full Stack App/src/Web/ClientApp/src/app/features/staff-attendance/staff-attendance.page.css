@@ -5,18 +5,6 @@
   align-items: start;
 }
 
-.staff-attendance__table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.staff-attendance__table th,
-.staff-attendance__table td {
-  padding: 8px;
-  text-align: start;
-  border-bottom: 1px solid var(--mm-outline);
-}
-
 .staff-attendance__error {
   color: var(--mm-error);
   margin: 8px 0 0;

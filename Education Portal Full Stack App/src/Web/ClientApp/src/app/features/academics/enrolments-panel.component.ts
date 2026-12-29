@@ -5,6 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { problemMessages } from '../../core/http/problem-details';
 import { ToastService } from '../../shared/services/toast.service';
 import { ClassEnrolmentDto, EnrolStudentCommand, EnrolmentsClient, SetEnrolmentRollNumberCommand } from '../../web-api-client';
@@ -14,7 +15,7 @@ import { offeringLabel, personName } from './academics.logic';
 /** Enrols a student of the school in a class offering, and sets the roll number of each student in a class (EDP-61). */
 @Component({
   selector: 'app-enrolments-panel',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [MatTableModule, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './enrolments-panel.component.html',
   styleUrl: './academics.css',

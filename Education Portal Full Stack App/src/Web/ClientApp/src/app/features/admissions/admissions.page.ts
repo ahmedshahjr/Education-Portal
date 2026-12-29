@@ -169,8 +169,12 @@ export class AdmissionsPage implements OnInit {
   protected readonly waitlist = signal<readonly ClassWaitlistEntryDto[]>([]);
   protected readonly rejectMax = ENQUIRY_CLOSING_REASON_MAX_LENGTH;
 
+  /** The two ways a school ends an enquiry: the family withdrew (Closed) or the school declines (Rejected). */
+  protected readonly outcomes = { closed: EnquiryStatus.Closed, rejected: EnquiryStatus.Rejected };
+
   protected readonly rejectForm = inject(FormBuilder).nonNullable.group({
     enquiryId: ['', Validators.required],
+    outcome: ['' as EnquiryStatus | '', Validators.required],
     reason: ['', [Validators.required, Validators.maxLength(ENQUIRY_CLOSING_REASON_MAX_LENGTH)]],
   });
 
@@ -232,6 +236,7 @@ export class AdmissionsPage implements OnInit {
   protected readonly channels = Object.values(EnquiryChannel);
 
   /** The next follow-up date and the row's buttons, defined in the page's template (EDP-28, EDP-29). */
+  private readonly parentCell = viewChild.required<TemplateRef<{ $implicit: EnquiryRow }>>('parentCell');
   private readonly nextCell = viewChild.required<TemplateRef<{ $implicit: EnquiryRow }>>('nextCell');
   private readonly actionsCell = viewChild.required<TemplateRef<{ $implicit: EnquiryRow }>>('actionsCell');
   private readonly document = inject(DOCUMENT);
@@ -241,8 +246,7 @@ export class AdmissionsPage implements OnInit {
     { key: 'child', header: $localize`:@@admissions.colChild:Child`, valueFn: (r) => r.child },
     { key: 'level', header: $localize`:@@admissions.colGrade:Grade`, valueFn: (r) => this.levelLabel(r.enquiry.level) },
     { key: 'campus', header: $localize`:@@admissions.colCampus:Campus`, valueFn: (r) => r.enquiry.campusName },
-    { key: 'parent', header: $localize`:@@admissions.colParent:Parent`, valueFn: (r) => r.parent },
-    { key: 'phone', header: $localize`:@@admissions.colPhone:Phone`, valueFn: (r) => r.phone },
+    { key: 'parent', header: $localize`:@@admissions.colParentPhone:Parent and phone`, valueFn: (r) => `${r.parent} ${r.phone}`, cell: this.parentCell() },
     { key: 'channel', header: $localize`:@@admissions.colChannel:Channel`, valueFn: (r) => r.channel },
     { key: 'status', header: $localize`:@@admissions.colStatus:Status`, valueFn: (r) => r.status },
     { key: 'officer', header: $localize`:@@admissions.colOfficer:Officer`, valueFn: (r) => r.enquiry.assignedOfficerName ?? '' },
@@ -562,7 +566,7 @@ export class AdmissionsPage implements OnInit {
   protected startReject(): void {
     this.errors.set([]);
     this.rejectErrors.set([]);
-    this.rejectForm.reset({ enquiryId: '', reason: '' });
+    this.rejectForm.reset({ enquiryId: '', outcome: '', reason: '' });
     this.adding.set(false);
     this.enrolling.set(false);
     this.rejecting.set(true);
@@ -571,7 +575,8 @@ export class AdmissionsPage implements OnInit {
   /** Closes the enquiry with the reason the school gave. The server requires the reason, and so does this form. */
   protected reject(): void {
     const value = this.rejectForm.getRawValue();
-    if (this.rejectForm.invalid || !value.reason.trim()) {
+    const outcome = value.outcome;
+    if (this.rejectForm.invalid || !outcome || !value.reason.trim()) {
       this.rejectForm.markAllAsTouched();
       return;
     }
@@ -583,7 +588,7 @@ export class AdmissionsPage implements OnInit {
         value.enquiryId,
         new ChangeEnquiryStatusCommand({
           enquiryId: value.enquiryId,
-          status: EnquiryStatus.Rejected,
+          status: outcome,
           closingReason: value.reason.trim(),
         }),
       )
@@ -591,7 +596,11 @@ export class AdmissionsPage implements OnInit {
         next: () => {
           this.rejectBusy.set(false);
           this.rejecting.set(false);
-          this.toast.success($localize`:@@admissions.rejectedDone:Enquiry rejected.`);
+          this.toast.success(
+            outcome === EnquiryStatus.Closed
+              ? $localize`:@@admissions.closedDone:Enquiry closed.`
+              : $localize`:@@admissions.rejectedDone:Enquiry rejected.`,
+          );
           this.load();
         },
         error: (err) => {

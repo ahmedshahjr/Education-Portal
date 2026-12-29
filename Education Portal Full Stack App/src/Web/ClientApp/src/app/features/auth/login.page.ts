@@ -71,14 +71,14 @@ export class LoginPage {
   }
 
   /**
-   * Opens the page after sign-in. The user's saved language (chosen on any device) now applies; when it differs from
-   * this page's, the page reloads there so its translations load.
+   * Opens the page after sign-in. The account's own locale now applies (see LocaleService); when it differs from this
+   * page's, the page reloads there to load it.
    */
   private async openDestination(): Promise<void> {
-    const languageChanged = await firstValueFrom(this.locale.languageChangedBySignIn()).catch(() => false);
+    const localeChanged = await firstValueFrom(this.locale.localeChangedBySignIn()).catch(() => false);
     await this.router.navigateByUrl(this.destination());
 
-    if (languageChanged) {
+    if (localeChanged) {
       this.locale.reloadPage();
     }
   }

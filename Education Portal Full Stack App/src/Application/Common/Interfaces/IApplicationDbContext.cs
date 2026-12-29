@@ -82,6 +82,9 @@ public interface IApplicationDbContext
     DbSet<StaffSalaryChange> StaffSalaryChanges { get; }
     DbSet<StaffProfile> StaffProfiles { get; }
 
+    /// <summary>Requested bank account changes awaiting owner approval (EDP-52).</summary>
+    DbSet<StaffIbanChange> StaffIbanChanges { get; }
+
     DbSet<StaffClearanceAlert> StaffClearanceAlerts { get; }
 
     DbSet<ChangeAuditEntry> ChangeAuditEntries { get; }

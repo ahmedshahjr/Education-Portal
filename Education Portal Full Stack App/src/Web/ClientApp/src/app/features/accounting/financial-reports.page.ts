@@ -15,6 +15,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { saveFile } from '../../shared/files/save-file';
@@ -36,6 +37,7 @@ import { requestedCampusId } from '../../shared/components/campus-filter/request
 @Component({
   selector: 'app-financial-reports-page',
   imports: [
+    MatTableModule,
     DecimalPipe,
     CalendarDatePipe,
     ReactiveFormsModule,

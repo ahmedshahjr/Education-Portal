@@ -2,6 +2,7 @@ import { formatDate } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, LOCALE_ID, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatTableModule } from '@angular/material/table';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
@@ -19,6 +20,7 @@ import { attendanceStatusLabel, buildCalendarCells, CalendarCell } from './stude
 @Component({
   selector: 'app-student-attendance-page',
   imports: [
+    MatTableModule,
     CalendarDatePipe,
     MatButtonModule,
     MatCardModule,

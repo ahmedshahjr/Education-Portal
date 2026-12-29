@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -1279,6 +1279,18 @@
   <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
     <value>چھٹی کا وقت آمد کے وقت سے پہلے نہیں ہو سکتا۔</value>
   </data>
+  <data name="StaffRegionalStaffIdInUse" xml:space="preserve">
+    <value>یہ علاقائی شناختی نمبر کسی دوسرے ملازم کے پاس پہلے سے درج ہے۔</value>
+  </data>
+  <data name="StaffIbanChangePending" xml:space="preserve">
+    <value>بینک اکاؤنٹ کی ایک تبدیلی پہلے سے منظوری کی منتظر ہے۔</value>
+  </data>
+  <data name="StaffIbanChangeNotPending" xml:space="preserve">
+    <value>اس بینک اکاؤنٹ کی تبدیلی کا فیصلہ پہلے ہی ہو چکا ہے۔</value>
+  </data>
+  <data name="StaffIbanOwnRequest" xml:space="preserve">
+    <value>بینک اکاؤنٹ کی تبدیلی کی درخواست کرنے والا شخص اسے منظور یا مسترد نہیں کر سکتا۔</value>
+  </data>
   <data name="StudentAlreadyInYear" xml:space="preserve">
     <value>یہ طالب علم اس تعلیمی سال میں پہلے ہی ایک کلاس میں ہے۔ اس کے بجائے اسے منتقل کریں۔</value>
   </data>
@@ -1287,5 +1299,8 @@
   </data>
   <data name="PromotionSectionNotInClass" xml:space="preserve">
     <value>ہدف جماعت کا کوئی سیکشن منتخب کریں۔</value>
+  </data>
+  <data name="HouseholdHasStudents" xml:space="preserve">
+    <value>گھرانہ حذف کرنے سے پہلے تمام طلبہ کو اس سے نکالیں۔</value>
   </data>
 </root>

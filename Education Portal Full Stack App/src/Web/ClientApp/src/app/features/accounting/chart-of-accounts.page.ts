@@ -12,6 +12,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { problemMessages } from '../../core/http/problem-details';
 import { ToastService } from '../../shared/services/toast.service';
 import {
@@ -41,6 +42,7 @@ import { AccountRenameForm } from './account-rename-form';
 @Component({
   selector: 'app-chart-of-accounts-page',
   imports: [
+    MatTableModule,
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,

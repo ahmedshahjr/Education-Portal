@@ -32,6 +32,8 @@ public sealed class ChangeAuditInterceptor : SaveChangesInterceptor
         typeof(JournalLine),
         typeof(Household),
         typeof(StaffClearance),
+        typeof(StaffSalaryChange),
+        typeof(StaffIbanChange),
         typeof(StudentProfile),
         typeof(TenantModule),
         typeof(Invoice),
@@ -167,7 +169,9 @@ public sealed class ChangeAuditInterceptor : SaveChangesInterceptor
     /// </summary>
     private static bool IsPersonalData(EntityEntry entry, string name) =>
         entry.Entity is UserDetails && PersonalDataProperties.Contains(name)
-        || entry.Entity is HostelOutPass && name == nameof(HostelOutPass.Reason);
+        || entry.Entity is HostelOutPass && name == nameof(HostelOutPass.Reason)
+        // The encrypted bank account and its hash never enter the history; that it changed does.
+        || entry.Entity is StaffIbanChange && name is nameof(StaffIbanChange.IbanEncrypted) or nameof(StaffIbanChange.IbanBlindIndex);
 
     public static List<PropertyChange> Describe(EntityEntry entry)
     {

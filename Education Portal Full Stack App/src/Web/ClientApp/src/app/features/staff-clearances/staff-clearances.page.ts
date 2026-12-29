@@ -7,6 +7,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { RightsService } from '../../core/rights/rights.service';
@@ -68,7 +69,7 @@ const expiryRequiredValidator: ValidatorFn = (control: AbstractControl) => {
  */
 @Component({
   selector: 'app-staff-clearances-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, CalendarDatePipe, LocalDatePipe, StatusBadgeComponent],
+  imports: [MatTableModule, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, CalendarDatePipe, LocalDatePipe, StatusBadgeComponent],
   providers: [provideNativeDateAdapter()],
   templateUrl: './staff-clearances.page.html',
   styleUrl: './staff-clearances.page.css',

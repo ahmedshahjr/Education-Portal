@@ -67,7 +67,7 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
     }
 
     /// <summary>True when the student may move from the current status to <paramref name="to"/>.</summary>
-    /// <remarks>Active and Suspended can move between each other and leave; Withdrawn and TransferredOut are final.</remarks>
+    /// <remarks>Active and Suspended can move between each other and leave; Withdrawn, TransferredOut and Graduated are final. A student graduates only through <see cref="Graduate"/>.</remarks>
     public bool CanMoveTo(StudentStatus to) => (Status, to) switch
     {
         (StudentStatus.Active, StudentStatus.Suspended) => true,
@@ -103,6 +103,42 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
     }
 
     /// <summary>
+    /// Marks the student graduated at a year-end promotion and returns the history entry, or <c>null</c> when the student has
+    /// already left. Graduation is final.
+    /// </summary>
+    public StudentStatusChange? Graduate(string reason, DateOnly effectiveDate)
+    {
+        if (Status is not (StudentStatus.Active or StudentStatus.Suspended))
+        {
+            return null;
+        }
+
+        var on = effectiveDate < AdmissionDate ? AdmissionDate : effectiveDate;
+        var change = StudentStatusChange.Create(SchoolId, UserDetailsId, Status, StudentStatus.Graduated, reason, on);
+        Status = StudentStatus.Graduated;
+        return change;
+    }
+
+    /// <summary>
+    /// Replaces the details of the admission form, under the same rules as <see cref="Create"/>. The admission date and the
+    /// class applied for are part of the admission and stay as they are.
+    /// </summary>
+    public void Correct(StudentAdmissionDetails details, DateOnly today)
+    {
+        ArgumentNullException.ThrowIfNull(details);
+        var values = Validated(details with { AdmissionDate = AdmissionDate, ClassApplied = ClassApplied }, today);
+
+        DateOfBirth = values.DateOfBirth;
+        Gender = values.Gender;
+        FatherName = values.FatherName;
+        Nationality = values.Nationality;
+        Address = values.Address;
+        City = values.City;
+        PreviousSchool = values.PreviousSchool;
+        GuardianPhone = values.GuardianPhone;
+    }
+
+    /// <summary>
     /// Creates the admission form of a student. The person must be of type <see cref="UserType.Student"/>. The student is
     /// <see cref="MinimumAgeYears"/> to <see cref="MaximumAgeYears"/> years old on the admission date; the birth date is
     /// not after <paramref name="today"/>; the admission date is not before the birth date and at most
@@ -119,6 +155,12 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
             throw new ArgumentException("Only a person of type Student can have an admission form.", nameof(person));
         }
 
+        return new StudentProfile(person, Validated(details, today));
+    }
+
+    /// <summary>The details trimmed and checked. Throws when one of them breaks a rule of the admission form.</summary>
+    private static StudentAdmissionDetails Validated(StudentAdmissionDetails details, DateOnly today)
+    {
         if (!Enum.IsDefined(details.Gender))
         {
             throw new ArgumentOutOfRangeException(nameof(details));
@@ -157,7 +199,7 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
             throw new ArgumentOutOfRangeException(nameof(details), $"The student must be {MinimumAgeYears} to {MaximumAgeYears} years old on the admission date.");
         }
 
-        return new StudentProfile(person, values);
+        return values;
     }
 
     /// <summary>The age in whole years on <paramref name="on"/>.</summary>
