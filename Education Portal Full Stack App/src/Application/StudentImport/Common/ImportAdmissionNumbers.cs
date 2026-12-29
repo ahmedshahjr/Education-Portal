@@ -56,7 +56,9 @@ public static class ImportAdmissionNumbers
         IApplicationDbContext context, int schoolId, string prefix, IReadOnlyList<PlannedStudent> students, CancellationToken cancellationToken)
     {
         // A deleted student keeps their number, so the soft-delete filter is off and the school is named instead.
-        var stored = await context.UserDetails.IgnoreQueryFilters().AsNoTracking()
+        var stored = await context.UserDetails
+            // compliance-exception: SEC-AUTHZ-03 reads deleted students' admission numbers only; the school is named in the Where and row-level security still applies
+            .IgnoreQueryFilters().AsNoTracking()
             .Where(u => u.SchoolId == schoolId && u.AdmissionNumber != null && u.AdmissionNumber.StartsWith(prefix))
             .OrderByDescending(u => u.AdmissionNumber)
             .Select(u => u.AdmissionNumber)

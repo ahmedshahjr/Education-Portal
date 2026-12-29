@@ -31,7 +31,9 @@ public sealed class ImportAdmissionNumberRules
         var given = rows.Select(r => r.Cell(StudentImportColumns.AdmissionNumber)?.ToUpperInvariant()).OfType<string>().Distinct().ToList();
 
         // The unique index covers deleted students too, so the soft-delete filter is off and the school is named instead.
-        var taken = await context.UserDetails.IgnoreQueryFilters().AsNoTracking()
+        var taken = await context.UserDetails
+            // compliance-exception: SEC-AUTHZ-03 reads deleted students' admission numbers only; the school is named in the Where and row-level security still applies
+            .IgnoreQueryFilters().AsNoTracking()
             .Where(u => u.SchoolId == schoolId && u.AdmissionNumber != null && given.Contains(u.AdmissionNumber))
             .Select(u => u.AdmissionNumber!)
             .ToListAsync(cancellationToken);
