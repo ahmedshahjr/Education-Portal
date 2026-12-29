@@ -4372,6 +4372,8 @@
     "households.deleteTitle": "یہ گھرانہ حذف کریں؟",
     "households.deleteMessage": "اس گھرانے میں کوئی طالب علم نہیں۔ اسے ہمیشہ کے لیے حذف کر دیا جائے گا۔",
     "households.delete": "حذف کریں",
-    "households.deleted": "گھرانہ حذف کر دیا گیا۔"
+    "households.deleted": "گھرانہ حذف کر دیا گیا۔",
+    "import.err.admissionNumber": "اس کیمپس کے کوڈ کے ساتھ ADM-CCCC-YYYY-NNNN کی شکل استعمال کریں۔",
+    "import.err.admissionNumberRepeated": "یہ داخلہ نمبر فائل میں ایک سے زیادہ بار ہے۔"
   }
 }
