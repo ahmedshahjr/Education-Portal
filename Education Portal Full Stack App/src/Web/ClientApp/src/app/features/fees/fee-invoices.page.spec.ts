@@ -315,10 +315,9 @@ describe('FeeInvoicesPage (integration)', () => {
       expect(element.textContent).toContain('Tuition');
       expect(element.textContent).toContain('RCP-0001');
       expect(element.textContent).toContain('Ali Khan');
-      expect(element.textContent).toContain('35.00');
-      expect(element.textContent).toContain('120.00');
-      expect(element.textContent).toContain('367.50');
     });
+    const shownTaxArrearsAndInstallment = ['35.00', '120.00', '367.50'].filter((amount) => element.textContent?.includes(amount));
+    expect(shownTaxArrearsAndInstallment).toEqual(['35.00', '120.00', '367.50']);
   });
 
   it('downloads the batch PDF for the chosen campus and billing period', async () => {
