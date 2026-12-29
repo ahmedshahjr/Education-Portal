@@ -34,6 +34,8 @@ public class ExportFinancialStatementPdfQueryValidator : AbstractValidator<Expor
     public ExportFinancialStatementPdfQueryValidator()
     {
         RuleFor(x => x.Kind).IsInEnum();
+        RuleFor(x => x.From).NotEmpty().WithMessage(_ => ValidationMessages.DateRequired);
+        RuleFor(x => x.To).NotEmpty().WithMessage(_ => ValidationMessages.DateRequired);
         RuleFor(x => x.To)
             .GreaterThanOrEqualTo(x => x.From)
             .WithMessage(_ => ValidationMessages.StatementPeriodInvalid);

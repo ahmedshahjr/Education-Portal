@@ -1,4 +1,5 @@
 import { DecimalPipe } from '@angular/common';
+import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -37,6 +38,7 @@ const REFERENCE_MAX_LENGTH = 60;
 @Component({
   selector: 'app-bank-reconciliation-page',
   imports: [
+    CalendarDatePipe,
     DecimalPipe,
     ReactiveFormsModule,
     MatButtonModule,
@@ -56,6 +58,10 @@ export class BankReconciliationPage {
   private readonly campusesClient = inject(CampusesClient);
   private readonly fb = inject(FormBuilder);
 
+  /** The bank and gateway clearing account of the standard chart. Mirrors GetPayoutReconciliationQueryHandler.ClearingCode. */
+  protected readonly clearingAccount = '1102';
+  /** The day and campus of the reconciliation on screen, which the form may have moved on from. */
+  protected readonly checked = signal<{ asAt: Date; campusName?: string } | null>(null);
   protected readonly referenceMaxLength = REFERENCE_MAX_LENGTH;
   protected readonly campuses = signal<CampusDto[]>([]);
   protected readonly result = signal<PayoutReconciliationDto | null>(null);
@@ -99,6 +105,10 @@ export class BankReconciliationPage {
     }
 
     this.loading.set(true);
+    const asked = {
+      asAt: value.asAt,
+      campusName: this.campuses().find((campus) => campus.id === value.campusId)?.name,
+    };
     this.accounting
       .getReconciliation(
         undefined,
@@ -107,6 +117,7 @@ export class BankReconciliationPage {
       )
       .subscribe({
         next: (result) => {
+          this.checked.set(asked);
           this.result.set(result);
           this.loading.set(false);
         },

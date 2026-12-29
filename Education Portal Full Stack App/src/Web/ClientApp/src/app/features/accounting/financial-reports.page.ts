@@ -215,6 +215,11 @@ export class FinancialReportsPage {
     }
   }
 
+  /** The campus of a ledger line; blank when the campus has since been deleted. */
+  protected campusName(campusId: string | undefined): string {
+    return this.campuses().find((campus) => campus.id === campusId)?.name ?? '';
+  }
+
   protected closeLedger(): void {
     this.ledger.set(null);
   }

@@ -98,6 +98,32 @@ describe('FinancialReportsPage', () => {
     });
   });
 
+  it('asks for both dates instead of failing silently', async () => {
+    fixture.componentInstance['run']();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text.match(/Choose a date\./g)?.length).toBe(2);
+  });
+
+  it('shows no net profit or balance line when the statement has none', async () => {
+    const page = fixture.componentInstance;
+    page['form'].patchValue({ from: new Date(2026, 11, 1), to: new Date(2026, 11, 31) });
+    page['run']();
+    (await statementRequests(http)).forEach((r) =>
+      r.flush(json({ ...TRIAL, netProfit: null, balanced: null })),
+    );
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Utilities');
+    });
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).not.toContain('Net profit');
+    expect(text).not.toContain('Not balanced');
+  });
+
   it('refuses a period that ends before it starts without sending it', async () => {
     const page = fixture.componentInstance;
     page['form'].patchValue({
