@@ -33,6 +33,7 @@ import {
   visibleAccounts,
 } from './chart-of-accounts.logic';
 import { AccountRenameForm } from './account-rename-form';
+import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 
 /**
  * The school's chart of accounts (EDP-44): the accounts by number, indented by tier. A user with the Create right adds
@@ -42,6 +43,7 @@ import { AccountRenameForm } from './account-rename-form';
 @Component({
   selector: 'app-chart-of-accounts-page',
   imports: [
+    AppIconComponent,
     MatTableModule,
     ReactiveFormsModule,
     MatButtonModule,
@@ -57,6 +59,8 @@ import { AccountRenameForm } from './account-rename-form';
   styleUrl: './chart-of-accounts.page.css',
 })
 export class ChartOfAccountsPage {
+  protected readonly expandLabel = $localize`:@@accounting.expand:Show child accounts`;
+  protected readonly collapseLabel = $localize`:@@accounting.collapse:Hide child accounts`;
   private readonly client = inject(AccountingClient);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);

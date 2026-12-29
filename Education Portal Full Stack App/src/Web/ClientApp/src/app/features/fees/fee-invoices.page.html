@@ -92,6 +92,11 @@
           @if (d.lateFineWaivedReason) {
             <p><span i18n="@@fees.detail.waived">Late fine waived</span>: {{ d.lateFineWaivedReason }}</p>
           }
+          <button mat-stroked-button type="button" (click)="previewPdf(d)" i18n="@@fees.detail.previewPdf">Preview PDF</button>
+          @if (d.lateFineLog.length) {
+            <h4 i18n="@@fees.detail.lateFineLog">Late fine log</h4>
+            <app-data-table [data]="d.lateFineLog" [columns]="detailLateFineColumns" />
+          }
           @if (d.installments.length) {
             <app-data-table [data]="d.installments" [columns]="detailInstallmentColumns" />
           }

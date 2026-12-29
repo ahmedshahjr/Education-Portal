@@ -63,6 +63,11 @@
   vertical-align: middle;
 }
 
+/* The arrow of a folded account points to the start of the text, which is the right in Arabic and Urdu. */
+:host-context([dir='rtl']) .chart-page__fold[aria-expanded='false'] app-icon {
+  transform: scaleX(-1);
+}
+
 .chart-page__facts {
   display: grid;
   grid-template-columns: max-content 1fr;
