@@ -1534,6 +1534,8 @@
     "library.borrower.staff": "عملہ",
     "library.borrower.student": "طالب علم",
     "library.borrowerName": "مستعیر کا نام",
+    "library.borrowersLoading": "لوڈ ہو رہا ہے...",
+    "library.borrowersNone": "اس کیمپس میں کوئی مستعیر نہیں",
     "library.column.action": "کارروائی",
     "library.removeCopyMessage": "نسخہ {$barcode} کیٹلاگ سے ہٹا دیا جائے گا۔",
     "library.copyRemoved": "نسخہ ہٹا دیا گیا ہے۔",

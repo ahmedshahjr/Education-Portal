@@ -1534,6 +1534,8 @@
     "library.borrower.staff": "موظف",
     "library.borrower.student": "طالب",
     "library.borrowerName": "اسم المستعير",
+    "library.borrowersLoading": "جارٍ التحميل...",
+    "library.borrowersNone": "لا يوجد مستعيرون في هذا الحرم",
     "library.column.action": "إجراء",
     "library.removeCopyMessage": "ستتم إزالة النسخة {$barcode} من الفهرس.",
     "library.copyRemoved": "تمت إزالة النسخة.",
