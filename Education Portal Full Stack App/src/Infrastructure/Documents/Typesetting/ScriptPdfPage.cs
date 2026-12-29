@@ -49,24 +49,53 @@ internal sealed class ScriptPdfPage
         }
 
         var rightToLeft = _rightToLeft ?? BidiRuns.IsRightToLeft(text);
-        var shaped = BidiRuns.VisualRuns(text, rightToLeft)
-            .Select(run => (Shaped: ShapedText.Shape(run.Text, ScriptFont.For(run.RightToLeft, bold), size, run.RightToLeft), run.RightToLeft))
-            .ToList();
-
-        var lineWidth = shaped.Sum(run => run.Shaped.Width);
-        var x = rightToLeft ? Width - Margin - lineWidth : Margin;
-        var baseline = new SKPoint(0, top + size);
-
-        using var paint = new SKPaint { Color = Ink, IsAntialias = true };
-        foreach (var (run, runRightToLeft) in shaped)
-        {
-            using var font = new SKFont(ScriptFont.For(runRightToLeft, bold).Typeface, size);
-            run.Draw(_canvas, new SKPoint(x, baseline.Y), font, paint);
-            x += run.Width;
-        }
+        DrawCell(new ScriptCell(text, Margin, Width - (2 * Margin), rightToLeft), top, size, bold);
 
         return top + lineHeight;
     }
+
+    /// <summary>Draws several texts side by side on one line, each inside its own cell, and returns the top edge of the next line.</summary>
+    public float WriteCells(IReadOnlyList<ScriptCell> cells, float top, float size, bool bold = false)
+    {
+        foreach (var cell in cells)
+        {
+            if (cell.Text.Length > 0)
+            {
+                DrawCell(cell, top, size, bold);
+            }
+        }
+
+        return top + (size * LineSpacing);
+    }
+
+    /// <summary>A text too wide for its cell is drawn smaller, so it never runs into the next one.</summary>
+    private void DrawCell(ScriptCell cell, float top, float size, bool bold)
+    {
+        var runs = Shape(cell.Text, size, bold);
+        var width = runs.Sum(run => run.Shaped.Width);
+        var drawnSize = size;
+        if (width > cell.Width)
+        {
+            drawnSize = size * cell.Width / width;
+            runs = Shape(cell.Text, drawnSize, bold);
+            width = runs.Sum(run => run.Shaped.Width);
+        }
+
+        var x = cell.AlignRight ? cell.Left + cell.Width - width : cell.Left;
+
+        using var paint = new SKPaint { Color = Ink, IsAntialias = true };
+        foreach (var (run, rightToLeft) in runs)
+        {
+            using var font = new SKFont(ScriptFont.For(rightToLeft, bold).Typeface, drawnSize);
+            run.Draw(_canvas, new SKPoint(x, top + size), font, paint);
+            x += run.Width;
+        }
+    }
+
+    private List<(ShapedText Shaped, bool RightToLeft)> Shape(string text, float size, bool bold) =>
+        BidiRuns.VisualRuns(text, _rightToLeft ?? BidiRuns.IsRightToLeft(text))
+            .Select(run => (Shaped: ShapedText.Shape(run.Text, ScriptFont.For(run.RightToLeft, bold), size, run.RightToLeft), run.RightToLeft))
+            .ToList();
 
     /// <summary>Draws a PNG, JPEG, WebP or ICO image inside <paramref name="box"/>, keeping its proportions. Bytes that do not decode draw nothing.</summary>
     public void DrawImage(byte[] content, SKRect box)
