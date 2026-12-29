@@ -159,4 +159,34 @@ describe('YearEndPromotionsPage', () => {
       expect(fixture.nativeElement.textContent).toContain('Promoted 2, repeated 0, graduated 0, skipped 0.');
     });
   });
+
+  it('lists only the students of the chosen section and sends the next-year section', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne(r => r.url === '/api/ClassOfferings').flush(json([offering('a', '2026-27'), offering('b', '2027-28')]));
+
+    fixture.componentInstance['chooseSource']('a');
+    http.expectOne('/api/Sections/by-class/a').flush(json([{ id: 'a-east', name: 'East', studentIds: ['s2'] }]));
+    http.expectOne(r => r.method === 'GET' && r.url.startsWith('/api/Enrolments')).flush(json([
+      { studentId: 's1', firstName: 'Ali', lastName: 'Khan', status: 'Active' },
+      { studentId: 's2', firstName: 'Sara', lastName: 'Ahmed', status: 'Active' },
+    ]));
+    fixture.componentInstance['choosePromoteTo']('b');
+    http.expectOne('/api/Sections/by-class/b').flush(json([{ id: 'b-west', name: 'West', studentIds: [] }]));
+    await vi.waitFor(() => expect(fixture.componentInstance['rows']().length).toBe(2));
+    await vi.waitFor(() => expect(fixture.componentInstance['sourceSections']().length).toBe(1));
+    await vi.waitFor(() => expect(fixture.componentInstance['promoteToSections']().length).toBe(1));
+
+    fixture.componentInstance['sourceSectionId'].set('a-east');
+    fixture.componentInstance['promoteToSectionId'].set('b-west');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('Ali Khan');
+    expect(fixture.nativeElement.textContent).toContain('East');
+    expect(fixture.nativeElement.textContent).toContain('West');
+    fixture.componentInstance['submit']();
+    const sent = JSON.parse(http.expectOne('/api/Enrolments/promotions').request.body as string);
+    expect(sent.decisions).toEqual([{ studentId: 's2', decision: 'Promote' }]);
+    expect(sent.promoteToSectionId).toBe('b-west');
+  });
 });

@@ -1276,4 +1276,7 @@
   <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
     <value>لا يمكن أن يكون وقت الانصراف قبل وقت الحضور.</value>
   </data>
+  <data name="PromotionSectionNotInClass" xml:space="preserve">
+    <value>اختر شعبة من الصف المستهدف.</value>
+  </data>
 </root>

@@ -1276,4 +1276,7 @@
   <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
     <value>The check-out cannot be before the check-in.</value>
   </data>
+  <data name="PromotionSectionNotInClass" xml:space="preserve">
+    <value>Choose a section of the target class.</value>
+  </data>
 </root>

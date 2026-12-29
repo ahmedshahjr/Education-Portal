@@ -1276,4 +1276,7 @@
   <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
     <value>چھٹی کا وقت آمد کے وقت سے پہلے نہیں ہو سکتا۔</value>
   </data>
+  <data name="PromotionSectionNotInClass" xml:space="preserve">
+    <value>ہدف جماعت کا کوئی سیکشن منتخب کریں۔</value>
+  </data>
 </root>
