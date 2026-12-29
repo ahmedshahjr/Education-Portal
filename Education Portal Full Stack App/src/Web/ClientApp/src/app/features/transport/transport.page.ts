@@ -12,7 +12,9 @@ import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../..
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { AllocationState, CampusesClient, DriverCompliance, TransportAllocationDto, TransportClient, TransportRouteDto, VehicleDto } from '../../web-api-client';
+import { AllocationState, CampusesClient, ClassLevel, DriverCompliance, TransportAllocationDto, TransportClient, TransportRouteDto, VehicleDto } from '../../web-api-client';
+import { moneyText } from '../../shared/regional/money-text';
+import { classLevelLabel } from '../school-page/school-page.labels';
 import { TransportDriverData, TransportDriverDialog } from './transport-driver.dialog';
 import { TransportFormData, TransportFormDialog } from './transport-form.dialog';
 import { calendarDateText, conductorStatusText, driverStatusText, seatStateText, TransportFormKind } from './transport.logic';
@@ -78,6 +80,8 @@ export class TransportPage {
     { key: 'seats', header: $localize`:@@transport.column.seatsTaken:Assigned / Total`, valueFn: (v) => `${v.seatsTaken} / ${v.seatCapacity}`, align: 'right' },
     { key: 'fitness', header: $localize`:@@transport.column.fitness:Fitness expiry`, valueFn: (v) => calendarDateText(v.fitnessExpiry) },
     { key: 'insurance', header: $localize`:@@transport.column.insurance:Insurance expiry`, valueFn: (v) => calendarDateText(v.insuranceExpiry) },
+    { key: 'routes', header: $localize`:@@transport.column.vehicleRoutes:Routes`, valueFn: (v) => v.routeNames ?? '' },
+    { key: 'driverName', header: $localize`:@@transport.column.driverName:Driver`, valueFn: (v) => v.driverName ?? '' },
     { key: 'driver', header: $localize`:@@transport.column.driver:Driver clearance`, valueFn: (v) => driverStatusText(v.driverStatus) },
     { key: 'conductor', header: $localize`:@@transport.column.conductor:Conductor clearance`, valueFn: (v) => conductorStatusText(v.conductorStatus) },
     { key: 'actions', header: $localize`:@@transport.column.actions:Actions`, valueFn: () => null, cell: this.removeVehicleCell() },
@@ -85,15 +89,17 @@ export class TransportPage {
 
   readonly seatColumns: DataTableColumn<TransportAllocationDto>[] = [
     { key: 'student', header: $localize`:@@transport.column.student:Student`, valueFn: (s) => s.studentName, sortable: true },
+    { key: 'class', header: $localize`:@@transport.column.class:Class / section`, valueFn: (s) => (s.level ? [classLevelLabel(s.level as unknown as ClassLevel), s.sectionName].filter(Boolean).join(' / ') : '') },
     { key: 'seatRoute', header: $localize`:@@transport.column.seatRoute:Route`, valueFn: (s) => s.routeName },
     { key: 'seatStop', header: $localize`:@@transport.column.stop:Stop`, valueFn: (s) => s.stopName },
-    { key: 'fee', header: $localize`:@@transport.column.monthlyFee:Monthly fee`, valueFn: (s) => s.monthlyFee.toFixed(2), align: 'right' },
+    { key: 'fee', header: $localize`:@@transport.column.monthlyFee:Monthly fee`, valueFn: (s) => moneyText(s.monthlyFee, s.currencyCode, s.currencyDecimals), align: 'right' },
     { key: 'seatStatus', header: $localize`:@@transport.column.seatStatus:Status`, valueFn: (s) => seatStateText(s.isActive) },
     { key: 'started', header: $localize`:@@transport.column.started:Started`, valueFn: (s) => calendarDateText(s.startedOn) },
   ];
 
   readonly routeColumns: DataTableColumn<TransportRouteDto>[] = [
     { key: 'name', header: $localize`:@@transport.column.routeName:Route`, valueFn: (r) => r.name, sortable: true },
+    { key: 'stops', header: $localize`:@@transport.column.stopCount:Stops`, valueFn: (r) => r.stopCount, align: 'right' },
   ];
 
   constructor() {

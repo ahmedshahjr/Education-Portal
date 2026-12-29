@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Hostel.Common;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
@@ -48,13 +49,15 @@ public class GetHostelRoomsQueryHandler
 
         var allowed = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Hostel, AccessRight.View, cancellationToken);
 
+        var currency = await SchoolCurrency.FindAsync(_context, schoolId, cancellationToken);
+
         return await _context.HostelRooms
             .AsNoTracking()
             .Where(r => r.SchoolId == schoolId && (buildingId == null || r.BuildingId == buildingId))
             .Where(r => allowed == null || allowed.Contains(r.CampusId))
             .Join(_context.HostelBuildings, r => r.BuildingId, b => b.Id, (r, b) => new { Room = r, BuildingPublicId = b.PublicId })
             .OrderBy(x => x.Room.RoomNumber)
-            .Select(x => new HostelRoomDto(x.Room.PublicId, x.BuildingPublicId, x.Room.RoomNumber, x.Room.BedCapacity, x.Room.MonthlyRate))
+            .Select(x => new HostelRoomDto(x.Room.PublicId, x.BuildingPublicId, x.Room.RoomNumber, x.Room.BedCapacity, x.Room.MonthlyRate, currency.CurrencyCode, currency.CurrencyDecimals))
             .ToListAsync(cancellationToken);
     }
 }
