@@ -4361,6 +4361,7 @@
     "students.editDobRestricted": "لا يغيره إلا من لديه صلاحية الاعتماد.",
     "students.editCancel": "إلغاء",
     "students.editSave": "حفظ",
-    "students.profileSaved": "تم حفظ الملف."
+    "students.profileSaved": "تم حفظ الملف.",
+    "import.downloadErrors": "تنزيل تقرير الأخطاء"
   }
 }

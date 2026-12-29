@@ -4361,6 +4361,7 @@
     "students.editDobRestricted": "صرف منظوری کا اختیار رکھنے والا صارف اسے بدل سکتا ہے۔",
     "students.editCancel": "منسوخ کریں",
     "students.editSave": "محفوظ کریں",
-    "students.profileSaved": "پروفائل محفوظ ہو گیا۔"
+    "students.profileSaved": "پروفائل محفوظ ہو گیا۔",
+    "import.downloadErrors": "غلطیوں کی رپورٹ ڈاؤن لوڈ کریں"
   }
 }

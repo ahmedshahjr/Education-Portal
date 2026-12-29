@@ -123,4 +123,35 @@ describe('StudentImportPage', () => {
       expect(text).toContain("1 linked to a sibling's household, 1 enrolments created.");
     });
   });
+
+  it('offers the row problems of the check as a CSV file', async () => {
+    const createObjectUrl = vi.fn(() => 'blob:errors');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: createObjectUrl, revokeObjectURL: vi.fn() }));
+    const { fixture, http } = setup();
+    await checkGoodFile(fixture, http);
+    await vi.waitFor(() =>
+      http.expectOne('/api/StudentImports/preview').flush({ totalRows: 1, validRows: 0, errors: [{ rowNumber: 2, column: 'Class', message: '=Bad' }] }),
+    );
+    fixture.detectChanges();
+
+    const button = [...fixture.nativeElement.querySelectorAll('button')].find((b) => (b as HTMLElement).textContent?.includes('Download the error report'));
+    (button as HTMLButtonElement).click();
+
+    const blob = createObjectUrl.mock.calls[0] as unknown as [Blob];
+    expect(await blob[0].text()).toContain('"2","Class","\'=Bad"');
+    vi.unstubAllGlobals();
+  });
+
+  it('shows why the server refused the file', async () => {
+    const { fixture, http } = setup();
+    await checkGoodFile(fixture, http);
+    await vi.waitFor(() =>
+      http
+        .expectOne('/api/StudentImports/preview')
+        .flush({ errors: { File: ['The file has no student rows.'] } }, { status: 400, statusText: 'Bad Request' }),
+    );
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('The file has no student rows.');
+  });
 });
