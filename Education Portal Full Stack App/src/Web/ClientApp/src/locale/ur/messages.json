@@ -4345,6 +4345,20 @@
     "students.actionWithdraw": "اخراج",
     "students.colGradeSection": "جماعت / سیکشن",
     "students.colPrimaryGuardian": "بنیادی سرپرست",
-    "students.colActions": "اقدامات"
+    "students.colActions": "اقدامات",
+    "students.statusGraduated": "فارغ التحصیل",
+    "students.editProfile": "تفصیلات میں ترمیم کریں",
+    "students.editFirstName": "پہلا نام",
+    "students.editMiddleName": "درمیانی نام",
+    "students.editLastName": "آخری نام",
+    "students.editPhone": "فون",
+    "students.editNationality": "قومیت",
+    "students.editCity": "شہر",
+    "students.editPhoneInvalid": "7 سے 15 ہندسوں کا فون نمبر درج کریں۔",
+    "students.editRequired": "یہ خانہ پُر کریں۔",
+    "students.editDobRestricted": "صرف منظوری کا اختیار رکھنے والا صارف اسے بدل سکتا ہے۔",
+    "students.editCancel": "منسوخ کریں",
+    "students.editSave": "محفوظ کریں",
+    "students.profileSaved": "پروفائل محفوظ ہو گیا۔"
   }
 }
