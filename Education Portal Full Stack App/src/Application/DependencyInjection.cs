@@ -29,6 +29,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<EducationPortal.Application.Households.Common.AdmissionHouseholdPlacer>();
         builder.Services.AddScoped<EducationPortal.Application.Households.Common.GuardianLinker>();
         builder.Services.AddScoped<EducationPortal.Application.Attendance.Common.AttendanceSectionScope>();
+        builder.Services.AddScoped<EducationPortal.Application.Overview.Common.OverviewCampusScope>();
 
 
         builder.Services.AddScoped<EducationPortal.Application.Dashboard.Cards.DashboardCardScope>();
