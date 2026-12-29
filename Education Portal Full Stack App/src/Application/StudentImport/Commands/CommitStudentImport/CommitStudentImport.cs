@@ -158,6 +158,10 @@ public class CommitStudentImportCommandHandler
                 _context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, campusId));
                 offerings[planned.ClassOfferingId].ReserveSeat();
                 _context.Enrolments.Add(Enrolment.Create(schoolId, person.Id, planned.ClassOfferingId));
+                if (planned.SectionId is { } sectionId)
+                {
+                    _context.SectionStudents.Add(SectionStudent.Create(schoolId, sectionId, person.Id));
+                }
             }
 
             // Every new family gets a household, saved first so that each student can point at its id (EDP-31, EDP-32). New

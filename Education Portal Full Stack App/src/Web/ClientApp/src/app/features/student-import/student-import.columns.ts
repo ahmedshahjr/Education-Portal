@@ -15,6 +15,7 @@ export const IMPORT_COLUMNS = {
   address: 'Address',
   city: 'City',
   class: 'Class',
+  section: 'Section',
   previousSchool: 'Previous school',
   guardianPhone: 'Guardian phone',
   admissionDate: 'Admission date',

@@ -25,6 +25,8 @@ public static class StudentImportColumns
     public const string Address = "Address";
     public const string City = "City";
     public const string Class = "Class";
+    /// <summary>Optional: the name of a section of the row's class. Blank leaves the student without a section.</summary>
+    public const string Section = "Section";
     public const string PreviousSchool = "Previous school";
     public const string GuardianPhone = "Guardian phone";
     public const string AdmissionDate = "Admission date";
@@ -34,7 +36,7 @@ public static class StudentImportColumns
     /// <summary>Every column, in template order.</summary>
     public static readonly IReadOnlyList<string> All =
     [
-        AdmissionNumber, FirstName, MiddleName, LastName, Phone, DateOfBirth, Gender, FatherName, Nationality, Address, City, Class,
+        AdmissionNumber, FirstName, MiddleName, LastName, Phone, DateOfBirth, Gender, FatherName, Nationality, Address, City, Class, Section,
         PreviousSchool, GuardianPhone, AdmissionDate, IdentityDocument, IdentityNumber,
     ];
 

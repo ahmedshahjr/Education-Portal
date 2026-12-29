@@ -2517,6 +2517,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This class has no section with this name on the campus..
+        /// </summary>
+        internal static string StudentImportSectionNotFound {
+            get {
+                return ResourceManager.GetString("StudentImportSectionNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Use the date format yyyy-MM-dd, for example 2015-09-01..
         /// </summary>
         internal static string StudentImportDateInvalid {

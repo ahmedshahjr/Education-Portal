@@ -16,7 +16,8 @@ public sealed record PlannedStudent(
     CreateStudentAdmissionCommand Admission,
     int ClassOfferingId,
     (IdentityDocumentType Type, string Number)? Identity,
-    string? AdmissionNumber);
+    string? AdmissionNumber,
+    int? SectionId);
 
 /// <summary>The checked rows: the students that can be created, and every problem found. Nothing is saved by planning.</summary>
 public sealed record StudentImportPlan(int TotalRows, IReadOnlyList<PlannedStudent> Students, IReadOnlyList<StudentImportRowError> Errors);
@@ -55,6 +56,8 @@ public static class StudentImportPlanner
             .ToListAsync(cancellationToken);
 
         var admissionNumbers = await ImportAdmissionNumberRules.LoadAsync(context, schoolId, campusId, rows, cancellationToken);
+
+        var sections = await ImportSections.LoadAsync(context, campusId, cancellationToken);
 
         var errors = new List<StudentImportRowError>();
         var students = new List<PlannedStudent>();
@@ -173,13 +176,23 @@ public static class StudentImportPlanner
                 }
             }
 
+            int? sectionId = null;
+            if (row.Cell(StudentImportColumns.Section) is { } sectionName && classOfferingId != 0 && !reported.Contains(StudentImportColumns.Section))
+            {
+                sectionId = sections.Find(classOfferingId, sectionName);
+                if (sectionId is null)
+                {
+                    Report(StudentImportColumns.Section, ValidationMessages.StudentImportSectionNotFound);
+                }
+            }
+
             if (rowErrors.Count > 0)
             {
                 errors.AddRange(rowErrors);
             }
             else
             {
-                students.Add(new PlannedStudent(row.RowNumber, admission, classOfferingId, identity, admissionNumber));
+                students.Add(new PlannedStudent(row.RowNumber, admission, classOfferingId, identity, admissionNumber, sectionId));
             }
         }
 

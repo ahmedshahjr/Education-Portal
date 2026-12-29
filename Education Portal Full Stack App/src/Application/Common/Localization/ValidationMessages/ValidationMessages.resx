@@ -1312,4 +1312,7 @@
   <data name="StudentImportAdmissionNumberTaken" xml:space="preserve">
     <value>A student already has this admission number.</value>
   </data>
+  <data name="StudentImportSectionNotFound" xml:space="preserve">
+    <value>This class has no section with this name on the campus.</value>
+  </data>
 </root>

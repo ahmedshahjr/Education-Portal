@@ -1312,4 +1312,7 @@
   <data name="StudentImportAdmissionNumberTaken" xml:space="preserve">
     <value>يوجد طالب لديه رقم القبول هذا بالفعل.</value>
   </data>
+  <data name="StudentImportSectionNotFound" xml:space="preserve">
+    <value>لا توجد شعبة بهذا الاسم لهذا الصف في الفرع.</value>
+  </data>
 </root>
