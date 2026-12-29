@@ -29,7 +29,7 @@ public class SchoolProfile : BaseAuditableEntity, ITenantOwned
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
 
-        return new SchoolProfile { SchoolId = schoolId, GenderPolicy = SchoolGenderPolicy.CoEducation };
+        return new SchoolProfile { SchoolId = schoolId, GenderPolicy = SchoolGenderPolicy.CoEducation, ShowFeeOnPublicPage = true };
     }
 
     public int SchoolId { get; private set; }
@@ -48,6 +48,9 @@ public class SchoolProfile : BaseAuditableEntity, ITenantOwned
 
     /// <summary>A link to a virtual tour. Optional; an absolute http or https address.</summary>
     public string? VirtualTourUrl { get; private set; }
+
+    /// <summary>The school-wide switch for fees on the public page. A class's fee shows only when this and its own switch are on.</summary>
+    public bool ShowFeeOnPublicPage { get; private set; }
 
     public bool IsPublished { get; private set; }
 
@@ -90,6 +93,9 @@ public class SchoolProfile : BaseAuditableEntity, ITenantOwned
         VisitingHours = string.IsNullOrEmpty(hours) ? null : hours;
         VirtualTourUrl = string.IsNullOrEmpty(tour) ? null : tour;
     }
+
+    /// <summary>Shows or hides every class fee on the public page.</summary>
+    public void SetFeeVisibility(bool showFeeOnPublicPage) => ShowFeeOnPublicPage = showFeeOnPublicPage;
 
     /// <summary>Shows the page to the public. A page needs a tagline and an about text first.</summary>
     public void Publish(DateTimeOffset now)

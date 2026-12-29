@@ -11,7 +11,8 @@ public sealed record SchoolProfileDto(
     string? VisitingHours,
     string? VirtualTourUrl,
     bool IsPublished,
-    DateTimeOffset? PublishedAt);
+    DateTimeOffset? PublishedAt,
+    bool ShowFeeOnPublicPage);
 
 /// <summary>A facility on the public page. <see cref="Id"/> is the public id; the kind identifies it for the school.</summary>
 public sealed record SchoolFacilityDto(Guid Id, FacilityKind Kind, string? Description);

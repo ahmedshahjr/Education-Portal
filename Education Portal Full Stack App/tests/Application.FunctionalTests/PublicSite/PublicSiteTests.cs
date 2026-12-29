@@ -3,7 +3,10 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
+using EducationPortal.Infrastructure.Data;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace EducationPortal.Application.FunctionalTests.PublicSite;
@@ -71,6 +74,71 @@ public class PublicSiteTests : TestBase
         var site = await ReadSiteAsync(SchoolDomain);
         var offering = site.GetProperty("classOfferings").EnumerateArray().Single();
         offering.GetProperty("monthlyFee").ValueKind.ShouldBe(JsonValueKind.Null);
+    }
+
+    [Test]
+    public async Task ShouldShowEachCampusPhoneNumberInTheOrderTheSchoolGaveThem()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var country = await TestApp.AddCountryAsync("PK", "Pakistan", ["en", "ur"], "en", "Asia/Karachi", "PKR");
+        var school = await TestApp.AddSchoolAsync("Public One", SchoolDomain, country.Id);
+        var (stateId, cityId) = await AddLocationAsync(country.Id);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        string[] phones = ["+92 21 1234567", "0300-1234567"];
+        var details = new
+        {
+            address = "12 Main Road",
+            stateId,
+            cityId,
+            postalCode = "75500",
+            phones,
+            schoolNumber = "SN-1",
+            shortName = "KHI",
+            latitude = 24.8607,
+            longitude = 67.0011,
+        };
+        (await admin.PostAsync("/api/Campuses", new { name = "Karachi", details })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await admin.PutAsync("/api/SchoolProfile", ValidProfile)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.PostAsync("/api/SchoolProfile/publish")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var campus = (await ReadSiteAsync(SchoolDomain)).GetProperty("campuses").EnumerateArray()
+            .Single(c => c.GetProperty("name").GetString() == "Karachi");
+
+        campus.GetProperty("phones").EnumerateArray().Select(p => p.GetString()).ShouldBe(phones);
+    }
+
+    private static async Task<(Guid StateId, Guid CityId)> AddLocationAsync(int countryId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var state = State.CreateCustom(countryId, "Sindh", null, StateType.Province);
+        context.States.Add(state);
+        await context.SaveChangesAsync();
+        var city = City.CreateCustom(state.Id, "Karachi", null, null, null);
+        context.Cities.Add(city);
+        await context.SaveChangesAsync();
+        return (state.PublicId, city.PublicId);
+    }
+
+    [Test]
+    public async Task ShouldHideEveryFeeWhenTheSchoolSwitchesFeesOffAndShowThemAgain()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Public One", SchoolDomain);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var campus = (await ReadJsonAsync(admin, "/api/Campuses")).EnumerateArray().First().GetProperty("id").GetGuid();
+        (await admin.PutAsync("/api/SchoolProfile", ProfileWithFees(false))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.PostAsync("/api/ClassOfferings", OfferingBody(campus, showFee: true))).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await admin.PostAsync("/api/SchoolProfile/publish")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        (await ReadJsonAsync(admin, "/api/SchoolProfile")).GetProperty("showFeeOnPublicPage").GetBoolean().ShouldBeFalse();
+        var hidden = (await ReadSiteAsync(SchoolDomain)).GetProperty("classOfferings").EnumerateArray().Single();
+        hidden.GetProperty("monthlyFee").ValueKind.ShouldBe(JsonValueKind.Null);
+
+        (await admin.PutAsync("/api/SchoolProfile", ProfileWithFees(true))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var shown = (await ReadSiteAsync(SchoolDomain)).GetProperty("classOfferings").EnumerateArray().Single();
+        shown.GetProperty("monthlyFee").GetDecimal().ShouldBe(5000m);
     }
 
     [Test]
@@ -212,6 +280,13 @@ public class PublicSiteTests : TestBase
         seatsAvailable = 30,
         status = "Open",
         showFee,
+    };
+
+    private static object ProfileWithFees(bool showFeeOnPublicPage) => new
+    {
+        tagline = "Learning with care",
+        about = "A school for boys and girls in Karachi.",
+        showFeeOnPublicPage,
     };
 
     private static readonly object ValidProfile = new
