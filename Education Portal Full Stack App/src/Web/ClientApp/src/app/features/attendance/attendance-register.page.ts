@@ -248,7 +248,7 @@ export class AttendanceRegisterPage implements OnInit {
     const date = row.date ? dateKey(fromApiDate(row.date)) : (this.form.getRawValue().date || dateKey(new Date()));
     this.dialog.open(AttendanceAuditDialogComponent, {
       data: { sectionId: row.sectionId, sectionName: row.sectionName ?? '', date, correctionColumns: this.correctionColumns, lockColumns: this.lockColumns },
-      width: '720px',
+      width: 'min(960px, 96vw)',
       maxWidth: '96vw',
     });
   }
