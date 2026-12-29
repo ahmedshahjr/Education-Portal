@@ -30,6 +30,7 @@ import {
 } from '../../web-api-client';
 import { markSheetStatusLabel, markSheetStatusTone } from './exam-labels';
 import { ExamReasonFormComponent } from './exam-reason-form.component';
+import { MarkSheetHistoryComponent } from './mark-sheet-history.component';
 import { canReopen, canReview, canSubmit, PaperFlag, parseMarkDraft, RETURN_REMARKS_MAX_LENGTH, savedFlagOf } from './exam-terms.logic';
 
 /** One roster row that will be saved: its mark, its flag and the remarks typed (when any). */
@@ -58,6 +59,7 @@ interface RosterChange {
     CalendarDatePipe,
     DataTableComponent,
     ExamReasonFormComponent,
+    MarkSheetHistoryComponent,
     PageHeaderComponent,
     StatusBadgeComponent,
   ],
@@ -121,6 +123,7 @@ export class MarkSheetPage implements OnInit {
     { key: 'student', header: $localize`:@@examTerms.colStudent:Student`, valueFn: (r) => r.studentName },
     { key: 'admission', header: $localize`:@@examTerms.colAdmission:Admission #`, valueFn: (r) => r.admissionNumber ?? '' },
     { key: 'marks', header: $localize`:@@examTerms.colObtained:Marks obtained`, valueFn: (r) => r.obtainedMarks ?? '' },
+    { key: 'maximum', header: $localize`:@@examTerms.colMaxMarks:Max marks`, valueFn: () => this.sheet()?.maximumMarks ?? '' },
     { key: 'grade', header: $localize`:@@examTerms.colGrade:Grade`, valueFn: (r) => r.grade ?? '' },
     { key: 'remarks', header: $localize`:@@examTerms.colRemarks:Remarks`, valueFn: (r) => r.remarks ?? '' },
     {

@@ -4304,5 +4304,17 @@
     "yearEnd.toSection": "شعبة العام القادم",
     "yearEnd.noSection": "بدون شعبة حالياً",
     "yearEnd.repeatSection": "شعبة الطلاب المعيدين"
+    "studentLogin.created": "تم إنشاء حساب الدخول. أعط الطالب البريد الإلكتروني وكلمة المرور لمرة واحدة.",
+    "examTerms.history": "السجل",
+    "examTerms.noHistory": "لم تُسجَّل أي خطوات مراجعة لكشف الدرجات هذا.",
+    "examTerms.colStep": "الخطوة",
+    "examTerms.colBy": "بواسطة",
+    "examTerms.colWhen": "الوقت",
+    "examTerms.stepSubmitted": "أُرسل للمراجعة",
+    "examTerms.stepReturned": "أُعيد للتصحيح",
+    "examTerms.stepReopened": "أُعيد فتحه",
+    "examTerms.colMaxMarks": "الدرجة العظمى",
+    "markSheets.history": "السجل",
+    "markSheets.openHistory": "عرض سجل كشف درجات {$INTERPOLATION}"
   }
 }

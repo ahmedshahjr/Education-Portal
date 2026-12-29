@@ -4,6 +4,7 @@ using EducationPortal.Application.Exams.Commands.ReviewMarkSheet;
 using EducationPortal.Application.Exams.Commands.SubmitMarkSheet;
 using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.Exams.Queries.GetMarkSheet;
+using EducationPortal.Application.Exams.Queries.GetMarkSheetHistory;
 using EducationPortal.Application.Exams.Queries.GetMarkSheetList;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -20,7 +21,8 @@ public class MarkSheetsController(
     SubmitMarkSheetCommandHandler submitMarkSheet,
     ApproveMarkSheetCommandHandler approveMarkSheet,
     ReturnMarkSheetCommandHandler returnMarkSheet,
-    ReopenMarkSheetCommandHandler reopenMarkSheet) : ApiControllerBase
+    ReopenMarkSheetCommandHandler reopenMarkSheet,
+    GetMarkSheetHistoryQueryHandler getMarkSheetHistory) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List mark sheets")]
@@ -40,6 +42,16 @@ public class MarkSheetsController(
         var query = new GetMarkSheetQuery { ExamPaperId = paperId };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMarkSheet.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("{paperId:guid}/history")]
+    [EndpointSummary("Get the history of a mark sheet")]
+    [EndpointDescription("Returns the submissions, approvals, returns and reopenings of a paper's mark sheet, oldest first. Needs the Exams module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<MarkSheetEventDto>>> GetMarkSheetHistory(Guid paperId, CancellationToken cancellationToken)
+    {
+        var query = new GetMarkSheetHistoryQuery { ExamPaperId = paperId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMarkSheetHistory.Handle(query, cancellationToken));
     }
 
     [HttpPost("submit")]

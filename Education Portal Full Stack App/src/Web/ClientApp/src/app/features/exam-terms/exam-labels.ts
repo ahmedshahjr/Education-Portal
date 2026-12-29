@@ -1,5 +1,5 @@
 import { BadgeTone } from '../../shared/components/status-badge/status-badge.component';
-import { ExamTermDto, MarkSheetStatus } from '../../web-api-client';
+import { ExamTermDto, MarkSheetAction, MarkSheetStatus } from '../../web-api-client';
 
 /** The name of a mark sheet's state, as every exam screen shows it. */
 export function markSheetStatusLabel(status: MarkSheetStatus): string {
@@ -26,6 +26,20 @@ export function markSheetStatusTone(status: MarkSheetStatus): BadgeTone {
       return 'error';
     case MarkSheetStatus.Approved:
       return 'success';
+  }
+}
+
+/** The name of one step in a mark sheet's history. */
+export function markSheetActionLabel(action: MarkSheetAction): string {
+  switch (action) {
+    case MarkSheetAction.Submitted:
+      return $localize`:@@examTerms.stepSubmitted:Sent for review`;
+    case MarkSheetAction.Approved:
+      return $localize`:@@examTerms.statusApproved:Approved`;
+    case MarkSheetAction.Returned:
+      return $localize`:@@examTerms.stepReturned:Sent back`;
+    case MarkSheetAction.Reopened:
+      return $localize`:@@examTerms.stepReopened:Reopened`;
   }
 }
 
