@@ -4,10 +4,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { submitChange } from '../../shared/forms/submit-change';
 import { ToastService } from '../../shared/services/toast.service';
 import { InventoryClient, InventoryStatus, InventoryUnitDto, RetireInventoryUnitCommand } from '../../web-api-client';
 import { RETIRE_REASON_MAX_LENGTH } from './inventory.logic';
-import { submitAssetChange } from './submit-asset-change';
 
 /** Returns a repaired asset to service, or retires one for disposal (EDP-68). */
 @Component({
@@ -52,7 +52,7 @@ export class AssetServiceFormsComponent {
     }
 
     const unitId = this.maintenanceForm.getRawValue().unitId;
-    submitAssetChange(this.inventory.finishMaintenance(unitId), {
+    submitChange(this.inventory.finishMaintenance(unitId), {
       saving: this.saving,
       toast: this.toast,
       success: $localize`:@@inventory.maintenanceDone:The asset is repaired and available.`,
@@ -70,7 +70,7 @@ export class AssetServiceFormsComponent {
     }
 
     const { unitId, reason } = this.retireForm.getRawValue();
-    submitAssetChange(this.inventory.retire(unitId, new RetireInventoryUnitCommand({ unitId, reason })), {
+    submitChange(this.inventory.retire(unitId, new RetireInventoryUnitCommand({ unitId, reason })), {
       saving: this.saving,
       toast: this.toast,
       success: $localize`:@@inventory.retired:The asset is retired.`,

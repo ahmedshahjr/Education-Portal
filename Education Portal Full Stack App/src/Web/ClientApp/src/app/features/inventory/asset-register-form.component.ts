@@ -5,10 +5,10 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { provideNativeDateAdapter } from '@angular/material/core';
+import { submitChange } from '../../shared/forms/submit-change';
 import { ToastService } from '../../shared/services/toast.service';
 import { InventoryClient, RegisterInventoryUnitCommand } from '../../web-api-client';
 import { ASSET_CATEGORY_MAX_LENGTH, ASSET_NAME_MAX_LENGTH, PURCHASE_COST_MAX, SERIAL_NUMBER_MAX_LENGTH } from './inventory.logic';
-import { submitAssetChange } from './submit-asset-change';
 
 /** The warranty cannot end before the purchase: both dates are local midnight, so a plain comparison is exact. */
 function warrantyNotBeforePurchase(control: AbstractControl): ValidationErrors | null {
@@ -59,7 +59,7 @@ export class AssetRegisterFormComponent {
     }
 
     const value = this.registerForm.getRawValue();
-    submitAssetChange(this.inventory.register(new RegisterInventoryUnitCommand({
+    submitChange(this.inventory.register(new RegisterInventoryUnitCommand({
         campusId: this.campusId(),
         serialNumber: value.serialNumber,
         name: value.name,

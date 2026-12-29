@@ -1,0 +1,16 @@
+<h2 class="library__heading" i18n="@@library.loansHeading">Open loans</h2>
+<app-data-table
+  [data]="catalog()?.openLoans ?? []"
+  [columns]="loanColumns()"
+  [loading]="catalog() === null"
+  searchPlaceholder="Search loans..."
+  i18n-searchPlaceholder="@@library.searchLoans"
+  emptyTitle="No open loans"
+  i18n-emptyTitle="@@library.noLoans"
+  emptyDescription="Every copy of this campus is on the shelf."
+  i18n-emptyDescription="@@library.noLoansDescription"
+/>
+
+<ng-template #loanStatusCell let-row>
+  <span class="library__status" [class.library__status--overdue]="row.status === overdueStatus">{{ loanStatusLabel(row.status) }}</span>
+</ng-template>

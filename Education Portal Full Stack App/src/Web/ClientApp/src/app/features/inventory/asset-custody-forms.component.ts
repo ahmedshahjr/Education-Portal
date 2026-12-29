@@ -5,10 +5,10 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { submitChange } from '../../shared/forms/submit-change';
 import { ToastService } from '../../shared/services/toast.service';
 import { InventoryClient, InventoryStatus, InventoryUnitDto, IssueAssetCustodyCommand, ReturnAssetCustodyCommand, UserDetailsDto, WriteOffIssuedInventoryUnitCommand } from '../../web-api-client';
 import { CONDITION_MAX_LENGTH, WRITE_OFF_REASON_MAX_LENGTH } from './inventory.logic';
-import { submitAssetChange } from './submit-asset-change';
 
 /** Hands an asset to a staff member, takes it back, or writes off one that is still held (EDP-68). */
 @Component({
@@ -65,7 +65,7 @@ export class AssetCustodyFormsComponent {
     }
 
     const value = this.issueForm.getRawValue();
-    submitAssetChange(this.inventory.issue(value.unitId, new IssueAssetCustodyCommand({ holderId: value.holderId, issueCondition: value.issueCondition })), {
+    submitChange(this.inventory.issue(value.unitId, new IssueAssetCustodyCommand({ holderId: value.holderId, issueCondition: value.issueCondition })), {
       saving: this.saving,
       toast: this.toast,
       success: $localize`:@@inventory.issued:The asset is handed over.`,
@@ -83,7 +83,7 @@ export class AssetCustodyFormsComponent {
     }
 
     const value = this.returnForm.getRawValue();
-    submitAssetChange(this.inventory.return(value.unitId, new ReturnAssetCustodyCommand({ returnCondition: value.returnCondition || undefined, needsRepair: value.needsRepair })), {
+    submitChange(this.inventory.return(value.unitId, new ReturnAssetCustodyCommand({ returnCondition: value.returnCondition || undefined, needsRepair: value.needsRepair })), {
       saving: this.saving,
       toast: this.toast,
       success: $localize`:@@inventory.returned:The asset is returned.`,
@@ -101,7 +101,7 @@ export class AssetCustodyFormsComponent {
     }
 
     const value = this.writeOffForm.getRawValue();
-    submitAssetChange(this.inventory.writeOffIssued(value.unitId, new WriteOffIssuedInventoryUnitCommand({ unitId: value.unitId, reason: value.reason })), {
+    submitChange(this.inventory.writeOffIssued(value.unitId, new WriteOffIssuedInventoryUnitCommand({ unitId: value.unitId, reason: value.reason })), {
       saving: this.saving,
       toast: this.toast,
       success: $localize`:@@inventory.writtenOff:The asset is written off and the holder is cleared.`,
