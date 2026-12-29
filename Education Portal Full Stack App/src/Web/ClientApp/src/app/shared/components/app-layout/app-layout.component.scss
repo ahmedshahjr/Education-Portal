@@ -61,7 +61,8 @@
 
 .mm-shell__main {
   flex: 1;
-  padding: 20px 16px 32px;
+  /* The end padding clears the fixed settings button (56px, 24px from the bottom), so it never covers a page's last action. */
+  padding: 20px 16px 96px;
   max-width: 1600px;
   width: 100%;
   margin-inline: auto;
@@ -85,7 +86,7 @@
 
 @media (max-width: 768px) {
   .mm-shell__main {
-    padding: 16px 14px 28px;
+    padding: 16px 14px 88px;
   }
 
   .mm-customizer-fab {
