@@ -2,6 +2,10 @@
   <app-status-badge [tone]="statusTone(unit.status)">{{ statusText(unit.status) }}</app-status-badge>
 </ng-template>
 
+<ng-template #openCell let-unit>
+  <a mat-stroked-button [routerLink]="['/inventory', unit.id]" i18n="@@inventory.open">Details</a>
+</ng-template>
+
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
     <mat-form-field appearance="outline" class="inventory__campus">
@@ -169,56 +173,6 @@
         <mat-checkbox formControlName="needsRepair" i18n="@@inventory.needsRepair">Needs a repair</mat-checkbox>
         <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@inventory.return">Take back</button>
       </form>
-
-      <h2 class="inventory__heading" i18n="@@inventory.historyHeading">Custody history</h2>
-      <mat-form-field appearance="outline" class="inventory__history-asset">
-        <mat-label i18n="@@inventory.historyAsset">Asset</mat-label>
-        <mat-select [value]="historyUnitId()" (selectionChange)="showHistory($event.value)">
-          @for (unit of units() ?? []; track unit.id) {
-            <mat-option [value]="unit.id">{{ unit.serialNumber }} · {{ unit.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      @if (selectedUnit(); as unit) {
-        <h3 class="inventory__heading" i18n="@@inventory.profile.heading">Asset profile</h3>
-        <dl class="inventory__profile">
-          <dt i18n="@@inventory.column.serial">Serial number</dt>
-          <dd>{{ unit.serialNumber }}</dd>
-          <dt i18n="@@inventory.column.name">Item</dt>
-          <dd>{{ unit.name }}</dd>
-          <dt i18n="@@inventory.column.category">Category</dt>
-          <dd>{{ unit.category }}</dd>
-          <dt i18n="@@inventory.column.status">Status</dt>
-          <dd>{{ statusText(unit.status) }}</dd>
-          <dt i18n="@@inventory.column.cost">Cost</dt>
-          <dd>{{ formatCost(unit.purchaseCost) ?? notRecorded }}</dd>
-          <dt i18n="@@inventory.column.purchasedOn">Purchased</dt>
-          <dd>{{ unit.purchasedOn ? formatDate(unit.purchasedOn) : notRecorded }}</dd>
-          <dt i18n="@@inventory.column.warranty">Warranty until</dt>
-          <dd>{{ unit.warrantyExpiresOn ? formatDate(unit.warrantyExpiresOn) : notRecorded }}</dd>
-          @if (unit.retirementReason) {
-            <dt i18n="@@inventory.retireReason">Reason for disposal</dt>
-            <dd>{{ unit.retirementReason }}</dd>
-          }
-          <dt i18n="@@inventory.profile.holder">Held by now</dt>
-          <dd>{{ unit.holderName ?? notHeld }}</dd>
-        </dl>
-      }
-
-      @if (historyUnitId() !== null) {
-        <h3 class="inventory__heading" i18n="@@inventory.custody.timeline">Custody timeline</h3>
-        <app-data-table
-          [data]="history() ?? []"
-          [columns]="historyColumns"
-          [loading]="history() === null"
-          searchPlaceholder="Search custody..."
-          i18n-searchPlaceholder="@@inventory.historySearch"
-          emptyTitle="Never handed over"
-          i18n-emptyTitle="@@inventory.noHistory"
-          emptyDescription="This asset has not been handed to anyone yet."
-          i18n-emptyDescription="@@inventory.noHistoryDescription"
-        />
-      }
 
       <h2 class="inventory__heading" i18n="@@inventory.maintenanceHeading">Repair and return to service</h2>
       <form class="inventory__form" [formGroup]="maintenanceForm" (ngSubmit)="finishMaintenance()">

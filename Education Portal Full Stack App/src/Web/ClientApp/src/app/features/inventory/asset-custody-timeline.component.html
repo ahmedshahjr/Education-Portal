@@ -1,0 +1,15 @@
+@if (loadError(); as message) {
+  <p role="alert">{{ message }}</p>
+} @else {
+  <app-data-table
+    [data]="history() ?? []"
+    [columns]="columns"
+    [loading]="history() === null"
+    searchPlaceholder="Search custody..."
+    i18n-searchPlaceholder="@@inventory.historySearch"
+    emptyTitle="Never handed over"
+    i18n-emptyTitle="@@inventory.noHistory"
+    emptyDescription="This asset has not been handed to anyone yet."
+    i18n-emptyDescription="@@inventory.noHistoryDescription"
+  />
+}

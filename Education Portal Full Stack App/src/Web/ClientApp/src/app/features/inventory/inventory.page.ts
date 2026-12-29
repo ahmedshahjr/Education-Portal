@@ -8,6 +8,7 @@ import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { RouterLink } from '@angular/router';
 import { problemMessages } from '../../core/http/problem-details';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
@@ -19,7 +20,6 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
 import { ToastService } from '../../shared/services/toast.service';
 import {
   ActiveAssetCustodyDto,
-  AssetCustodyPeriodDto,
   CampusesClient,
   InventoryClient,
   InventoryStatus,
@@ -35,6 +35,7 @@ import {
 import {
   AssetRegisterFilter,
   filterAssets,
+  formatCost,
   holderDepartmentText,
   hrExitImpactLabel,
   statusLabel,
@@ -74,6 +75,7 @@ function warrantyNotBeforePurchase(control: AbstractControl): ValidationErrors |
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    RouterLink,
     DataTableComponent,
     EmptyStateComponent,
     StatusBadgeComponent,
@@ -122,15 +124,13 @@ export class InventoryPage {
   );
   readonly anyFilter = computed(() => this.statusFilter() !== null || this.categoryFilter() !== null || this.holderFilter() !== null);
 
-  /** The asset whose profile and custody timeline are shown. */
-  readonly selectedUnit = computed(() => (this.units() ?? []).find((u) => u.id === this.historyUnitId()) ?? null);
-
   /** Available assets can be issued; issued ones can be returned. */
   protected readonly available = computed(() => (this.units() ?? []).filter((u) => u.status === InventoryStatus.Available));
   protected readonly issued = computed(() => (this.units() ?? []).filter((u) => u.status === InventoryStatus.Issued));
 
   /** The cell templates of the two tables, drawn from the page template (badges for status and HR exit). */
   private readonly statusCell = viewChild.required<TemplateRef<DataTableCellContext<InventoryUnitDto>>>('statusCell');
+  private readonly openCell = viewChild.required<TemplateRef<DataTableCellContext<InventoryUnitDto>>>('openCell');
 
   /** The register columns, in the order of the ticket: asset tag, item, category, campus, custodian, warranty, status. */
   protected readonly columns = computed<DataTableColumn<InventoryUnitDto>[]>(() => [
@@ -144,10 +144,11 @@ export class InventoryPage {
     {
       key: 'cost',
       header: $localize`:@@inventory.column.cost:Cost`,
-      valueFn: (u) => this.formatCost(u.purchaseCost),
+      valueFn: (u) => formatCost(u.purchaseCost, this.locale.culture),
       sortable: true,
     },
     { key: 'purchasedOn', header: $localize`:@@inventory.column.purchasedOn:Purchased`, valueFn: (u) => formatCalendarDate(u.purchasedOn, this.locale.culture) || null, sortable: true },
+    { key: 'open', header: $localize`:@@inventory.column.actions:Actions`, sortable: false, cell: this.openCell() },
   ]);
 
   /** The HR exit badge cell, drawn from the page template (development, EDP-68 #517). */
@@ -173,17 +174,6 @@ export class InventoryPage {
   ]);
   /** The badge helper the status cell uses. */
   protected readonly statusTone = statusTone;
-
-  /** The asset whose custody history is shown, and its periods as table rows (dates in the page culture). */
-  readonly historyUnitId = signal<string | null>(null);
-  readonly history = signal<readonly CustodyPeriodRow[] | null>(null);
-  protected readonly historyColumns: DataTableColumn<CustodyPeriodRow>[] = [
-    { key: 'holder', header: $localize`:@@inventory.history.holder:Held by`, valueFn: (r) => r.holderName, sortable: true },
-    { key: 'issued', header: $localize`:@@inventory.history.issued:Handed over`, valueFn: (r) => r.issued, sortable: true },
-    { key: 'issueCondition', header: $localize`:@@inventory.history.handoverCondition:Condition at handover`, valueFn: (r) => r.issueCondition },
-    { key: 'returned', header: $localize`:@@inventory.history.returned:Taken back`, valueFn: (r) => r.returned, sortable: true },
-    { key: 'returnCondition', header: $localize`:@@inventory.history.returnCondition:Condition at return`, valueFn: (r) => r.returnCondition },
-  ];
 
   /** The register form. The limits are the server's, so a too-long value is shown in the field. */
   readonly registerForm = this.formBuilder.nonNullable.group({
@@ -253,21 +243,9 @@ export class InventoryPage {
     return this.campuses().find((campus) => campus.id === campusId)?.name ?? '';
   }
 
-  /** The cost as text in the page culture, or null when none is recorded. */
-  formatCost(cost: number | null | undefined): string | null {
-    return cost === undefined || cost === null ? null : new Intl.NumberFormat(this.locale.culture, { minimumFractionDigits: 2 }).format(cost);
-  }
-
   protected statusText(status: InventoryStatus): string {
     return statusLabel(status);
   }
-
-  protected formatDate(value: Date): string {
-    return formatCalendarDate(value, this.locale.culture);
-  }
-
-  protected readonly notRecorded = $localize`:@@inventory.profile.notRecorded:Not recorded`;
-  protected readonly notHeld = $localize`:@@inventory.profile.notHeld:Not held`;
 
   clearFilters(): void {
     this.statusFilter.set(null);
@@ -295,30 +273,6 @@ export class InventoryPage {
       next: (held) => this.custody.set(held),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
-  }
-
-  /** Shows the custody history of the chosen asset, newest hand-over first. */
-  showHistory(unitId: string): void {
-    this.historyUnitId.set(unitId);
-    this.history.set(null);
-    this.inventory.getCustodyHistory(unitId).subscribe({
-      next: (periods) => this.history.set(periods.map((period) => this.toRow(period))),
-      error: (error: unknown) => {
-        this.historyUnitId.set(null);
-        this.toast.error(error);
-      },
-    });
-  }
-
-  private toRow(period: AssetCustodyPeriodDto): CustodyPeriodRow {
-    const culture = this.locale.culture;
-    return {
-      holderName: period.holderName,
-      issued: formatCalendarDate(period.issuedOn, culture),
-      issueCondition: period.issueCondition,
-      returned: formatCalendarDate(period.returnedOn, culture) || $localize`:@@inventory.history.notReturned:Still with the holder`,
-      returnCondition: period.returnCondition ?? '',
-    };
   }
 
   register(): void {
@@ -461,13 +415,4 @@ export class InventoryPage {
       },
     });
   }
-}
-
-/** One custody period as shown in the history table. */
-interface CustodyPeriodRow {
-  holderName: string;
-  issued: string;
-  issueCondition: string;
-  returned: string;
-  returnCondition: string;
 }
