@@ -13,7 +13,7 @@ import { saveDownload } from '../../shared/files/save-file';
 import { AccessRight, ExamResultRowDto, ExamTermDto, ExamTermsClient } from '../../web-api-client';
 import { gradeText, overallResult, percentageText, subjectMarks, subjectResult } from '../../shared/exams/exam-result-labels';
 import { classSectionLabel } from '../school-page/school-page.labels';
-import { academicYearsOf, classSectionsOf, filterByClassSection, filterByResult, publishedTerms, ResultFilter, termsOfYear } from './exam-reports.logic';
+import { academicYearsOf, classSectionOf, classSectionsOf, filterByClassSection, filterByResult, publishedTerms, ResultFilter, termsOfYear } from './exam-reports.logic';
 
 /** Which printed layout the page shows: one report card per student, or the class broadsheet with every subject in one table. */
 export type PrintLayout = 'cards' | 'broadsheet';
@@ -203,18 +203,20 @@ export class ExamReportsPage implements OnInit {
 
   /** Downloads a ZIP with one report card per student of the published term (EDP-37). */
   protected downloadReportCards(): void {
+    const chosen = classSectionOf(this.results() ?? [], this.classSection());
     this.pdfError.set(null);
     const termId = this.form.getRawValue().termId;
-    saveDownload(document, this.termsClient.getExamTermReportCards(termId), `report-cards-${termId}.zip`, (error: unknown) =>
+    saveDownload(document, this.termsClient.getExamTermReportCards(termId, chosen?.classLevel, chosen?.sectionName ?? undefined), `report-cards-${termId}.zip`, (error: unknown) =>
       this.pdfError.set(problemMessages(error)[0])
     );
   }
 
   /** Downloads the class broadsheet of the published term as CSV (EDP-37). */
   protected downloadBroadsheet(): void {
+    const chosen = classSectionOf(this.results() ?? [], this.classSection());
     this.pdfError.set(null);
     const termId = this.form.getRawValue().termId;
-    saveDownload(document, this.termsClient.getExamTermBroadsheet(termId), `broadsheet-${termId}.csv`, (error: unknown) =>
+    saveDownload(document, this.termsClient.getExamTermBroadsheet(termId, chosen?.classLevel, chosen?.sectionName ?? undefined), `broadsheet-${termId}.csv`, (error: unknown) =>
       this.pdfError.set(problemMessages(error)[0])
     );
   }

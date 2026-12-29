@@ -33,6 +33,11 @@ export function classSectionsOf(rows: readonly ExamResultRowDto[]): string[] {
   return [...new Set(rows.map((row) => classSectionLabel(row.classLevel, row.sectionName)))];
 }
 
+/** The class and section behind a label, for the server's filter on the batch downloads; undefined for all classes. */
+export function classSectionOf(rows: readonly ExamResultRowDto[], label: string): ExamResultRowDto | undefined {
+  return label === '' ? undefined : rows.find((row) => classSectionLabel(row.classLevel, row.sectionName) === label);
+}
+
 /** The students of one class and section, or every student when none is chosen. */
 export function filterByClassSection(rows: readonly ExamResultRowDto[], label: string): readonly ExamResultRowDto[] {
   return label === '' ? rows : rows.filter((row) => classSectionLabel(row.classLevel, row.sectionName) === label);
