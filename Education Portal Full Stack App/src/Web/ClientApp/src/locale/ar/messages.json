@@ -3573,6 +3573,8 @@
     "postingQueue.title": "طابور الترحيل إلى دفتر الأستاذ المساعد",
     "postingQueue.intro": "القيود المرحّلة من الرسوم إلى دفتر الأستاذ العام. يحتفظ القيد الفاشل بسببه، ويُعاد ترحيله في التشغيل التالي أو الآن بإعادة المحاولة.",
     "postingQueue.filter.campus": "الفرع",
+    "postingQueue.filter.source": "الوحدة المصدر",
+    "postingQueue.source.fees": "الرسوم",
     "postingQueue.filter.status": "الحالة",
     "postingQueue.filter.from": "من",
     "postingQueue.filter.to": "إلى",

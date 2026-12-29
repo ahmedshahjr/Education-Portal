@@ -24,6 +24,13 @@
         </mat-select>
       </mat-form-field>
       <mat-form-field>
+        <mat-label i18n="@@postingQueue.filter.source">Source module</mat-label>
+        <mat-select [value]="sourceFilter()" (valueChange)="sourceFilter.set($event); load()">
+          <mat-option [value]="null" i18n="@@postingQueue.filter.all">All</mat-option>
+          <mat-option [value]="feesSource" i18n="@@postingQueue.source.fees">Fees</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
         <mat-label i18n="@@postingQueue.filter.status">Status</mat-label>
         <mat-select [value]="statusFilter()" (valueChange)="statusFilter.set($event); load()">
           <mat-option [value]="null" i18n="@@postingQueue.filter.all">All</mat-option>
@@ -80,7 +87,13 @@
           <td>{{ posting.createdAt | localDate: 'dateTime' }}</td>
           <td>{{ posting.status }}</td>
           <td>{{ posting.attempts }}</td>
-          <td>{{ posting.voucherNumber ?? '—' }}</td>
+          <td>
+            @if (posting.voucherId) {
+            <a mat-button routerLink="/journal-vouchers" [queryParams]="{ voucher: posting.voucherId }">{{ posting.voucherNumber }}</a>
+            } @else {
+            —
+            }
+          </td>
           <td>
             <button mat-button type="button" (click)="open(posting)" i18n="@@postingQueue.details">Details</button>
           </td>
@@ -106,7 +119,13 @@
         <dt i18n="@@postingQueue.col.attempts">Retries</dt>
         <dd>{{ posting.attempts }}</dd>
         <dt i18n="@@postingQueue.col.voucher">Voucher</dt>
-        <dd>{{ posting.voucherNumber ?? '—' }}</dd>
+        <dd>
+          @if (posting.voucherId) {
+          <a routerLink="/journal-vouchers" [queryParams]="{ voucher: posting.voucherId }">{{ posting.voucherNumber }}</a>
+          } @else {
+          —
+          }
+        </dd>
         <dt i18n="@@postingQueue.lastError">Last error</dt>
         <dd>{{ posting.lastError ?? '—' }}</dd>
       </dl>

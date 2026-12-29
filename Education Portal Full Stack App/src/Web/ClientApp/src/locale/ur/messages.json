@@ -3573,6 +3573,8 @@
     "postingQueue.title": "سب لیجر پوسٹنگ قطار",
     "postingQueue.intro": "فیس کی وہ پوسٹنگز جو جنرل لیجر میں جاتی ہیں۔ ناکام پوسٹنگ اپنی وجہ کے ساتھ رہتی ہے اور اگلے رن میں، یا دوبارہ کوشش سے ابھی، دوبارہ پوسٹ ہوتی ہے۔",
     "postingQueue.filter.campus": "کیمپس",
+    "postingQueue.filter.source": "ماخذ ماڈیول",
+    "postingQueue.source.fees": "فیس",
     "postingQueue.filter.status": "حیثیت",
     "postingQueue.filter.from": "سے",
     "postingQueue.filter.to": "تک",

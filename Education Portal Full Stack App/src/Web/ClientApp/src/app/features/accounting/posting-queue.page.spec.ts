@@ -5,6 +5,7 @@ import {
   TestRequest,
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeePostingStatus } from '../../web-api-client';
 import { PostingQueuePage } from './posting-queue.page';
@@ -56,7 +57,7 @@ describe('PostingQueuePage', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PostingQueuePage);
@@ -65,6 +66,24 @@ describe('PostingQueuePage', () => {
 
   afterEach(() => {
     http.verify();
+  });
+
+  it('links a posted voucher and asks the server for one source module', async () => {
+    await answerInitialLoad(http, [{ ...FAILED, status: 'Posted', voucherId: 'v-1', voucherNumber: 'JV-2026-0001' }]);
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const link = fixture.nativeElement.querySelector('a') as HTMLAnchorElement | null;
+      expect(link?.textContent).toContain('JV-2026-0001');
+      expect(link?.getAttribute('href')).toBe('/journal-vouchers?voucher=v-1');
+    });
+
+    const page = fixture.componentInstance;
+    page['sourceFilter'].set(page['feesSource']);
+    page['load']();
+    const [filtered] = await requestsTo(http, '/api/PostingQueue');
+    expect(filtered.request.urlWithParams).toContain('source=Fees');
+    filtered.flush(json([]));
   });
 
   it('lists the postings with their campus, status and retries, and shows the reason in the details', async () => {
