@@ -840,6 +840,9 @@
   <data name="FeeInvoiceAlreadyVoided" xml:space="preserve">
     <value>This invoice has already been voided.</value>
   </data>
+  <data name="FeeInvoiceNoLateFine" xml:space="preserve">
+    <value>There is no unpaid late fine to waive.</value>
+  </data>
   <data name="FeeInvoiceHasPayments" xml:space="preserve">
     <value>This invoice has payments. Reverse them before voiding it.</value>
   </data>

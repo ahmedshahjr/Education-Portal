@@ -126,6 +126,9 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
     /// <summary>Why the invoice was voided (EDP-41). Null until it is voided. Never holds personal data.</summary>
     public string? VoidReason { get; private set; }
 
+    /// <summary>Why the late fine was waived (EDP-41). Null unless it was. A waived invoice takes no further fine.</summary>
+    public string? LateFineWaivedReason { get; private set; }
+
     public IReadOnlyList<FeeInvoiceLine> Lines => _lines.AsReadOnly();
 
     /// <summary>
@@ -204,6 +207,46 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
     }
 
     /// <summary>
+    /// Waives the late fine that is not paid yet (EDP-41). What was already paid of it stays. No later sweep adds a new fine.
+    /// The caller passes the lines, which the invoice needs to be loaded with.
+    /// </summary>
+    public void WaiveLateFine(string reason)
+    {
+        if (Status == FeeInvoiceStatus.Voided)
+        {
+            throw new InvalidOperationException("A voided invoice has no late fine.");
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        if (reason.Length > VoidReasonMaxLength)
+        {
+            throw new ArgumentOutOfRangeException(nameof(reason), "The waiver reason is too long.");
+        }
+
+        var paidOfFine = Math.Max(0m, Paid - Net);
+        if (LateFine <= paidOfFine)
+        {
+            throw new InvalidOperationException("There is no unpaid late fine to waive.");
+        }
+
+        var left = paidOfFine;
+        foreach (var line in _lines)
+        {
+            var kept = Math.Min(line.LateFine, left);
+            line.SetLateFine(kept);
+            left -= kept;
+        }
+
+        LateFine = paidOfFine;
+        Balance = Net + LateFine - Paid;
+        LateFineWaivedReason = reason;
+        if (Balance == 0m)
+        {
+            Status = FeeInvoiceStatus.Paid;
+        }
+    }
+
+    /// <summary>
     /// Accrues the late fines of an unpaid invoice that is past its due date: each line adds its own capped fine for the days
     /// overdue. Idempotent for the same day: the fine is recomputed, never added twice.
     /// </summary>
@@ -218,7 +261,11 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
         var fine = 0m;
         foreach (var line in _lines)
         {
-            line.SetLateFine(line.LateFineFor(daysOverdue));
+            if (LateFineWaivedReason is null)
+            {
+                line.SetLateFine(line.LateFineFor(daysOverdue));
+            }
+
             fine += line.LateFine;
         }
 

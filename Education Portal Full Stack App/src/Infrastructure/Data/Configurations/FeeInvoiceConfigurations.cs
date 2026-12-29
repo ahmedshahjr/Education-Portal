@@ -19,6 +19,7 @@ public class FeeInvoiceConfiguration : IEntityTypeConfiguration<FeeInvoice>
 
         builder.Property(i => i.Number).IsRequired().HasMaxLength(FeeInvoice.NumberMaxLength);
         builder.Property(i => i.VoidReason).HasMaxLength(FeeInvoice.VoidReasonMaxLength);
+        builder.Property(i => i.LateFineWaivedReason).HasMaxLength(FeeInvoice.VoidReasonMaxLength);
         builder.Property(i => i.AcademicYear).IsRequired().HasMaxLength(FeeInvoice.AcademicYearMaxLength);
         builder.Property(i => i.BillingPeriod).IsRequired().HasMaxLength(FeeInvoice.BillingPeriodLength).IsFixedLength();
         builder.Property(i => i.Gross).HasPrecision(18, 4);

@@ -3325,6 +3325,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)");
 
+                    b.Property<string>("LateFineWaivedReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<decimal>("Net")
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)");
@@ -13140,6 +13144,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 90,
                             Name = "ExamTermUnpublished"
+                        },
+                        new
+                        {
+                            Id = 91,
+                            Name = "FeeLateFineWaived"
                         });
                 });
 

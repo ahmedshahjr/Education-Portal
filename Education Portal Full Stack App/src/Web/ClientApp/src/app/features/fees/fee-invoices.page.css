@@ -8,9 +8,10 @@
   max-width: 16rem;
 }
 
-.fee-invoices__reason {
-  width: 100%;
-  max-width: 28rem;
+.fee-invoices__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
 }
 
 .fee-invoices__heading {
