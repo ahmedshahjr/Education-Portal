@@ -1,0 +1,41 @@
+<app-data-table
+  [dense]="true"
+  [data]="rows()"
+  [columns]="columns()"
+  searchPlaceholder="Search enquiries..."
+  i18n-searchPlaceholder="@@admissions.search"
+  emptyTitle="No enquiries yet"
+  i18n-emptyTitle="@@admissions.empty"
+  emptyDescription="Record an enquiry taken by phone or in person."
+  i18n-emptyDescription="@@admissions.emptyDescription"
+>
+  <div table-actions>
+    @if (canRecord()) {
+      <button mat-flat-button type="button" (click)="recordRequested.emit()" i18n="@@admissions.add">Record enquiry</button>
+    }
+    @if (canDecide()) {
+      <button mat-stroked-button type="button" (click)="enrolRequested.emit()" i18n="@@admissions.enrol">Approve and enrol</button>
+      <button mat-stroked-button type="button" (click)="closeRequested.emit()" i18n="@@admissions.reject">Close or reject</button>
+    }
+  </div>
+</app-data-table>
+
+<ng-template #parentCell let-row>
+  <div>{{ row.parent }}</div>
+  <div dir="ltr" class="mm-adm__phone">{{ row.phone }}</div>
+</ng-template>
+
+<ng-template #nextCell let-row>
+  @if (row.nextFollowUpAt) {
+    {{ row.nextFollowUpAt | localDate: 'dateTime' }}
+  }
+</ng-template>
+
+<ng-template #actionsCell let-row>
+  <div class="mm-adm__row-actions">
+    <a mat-stroked-button [routerLink]="['/admissions', row.id]" i18n="@@admissions.openDetail">Details</a>
+    @if (isEnrolled(row)) {
+      <button mat-stroked-button type="button" (click)="downloadOfferLetter(row)" i18n="@@admissions.offerLetter">Offer letter</button>
+    }
+  </div>
+</ng-template>
