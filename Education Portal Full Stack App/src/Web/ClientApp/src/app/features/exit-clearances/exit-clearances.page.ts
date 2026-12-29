@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -109,6 +110,9 @@ export class ExitClearancesPage {
   });
 
   constructor() {
+    // The staff directory's "Initiate exit" action names the person and their campus in the URL.
+    const params = inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap;
+    this.startForm.patchValue({ campusId: params?.get('campusId') ?? '', staffId: params?.get('staffId') ?? '' });
     this.loadCampuses();
     this.loadStaff();
     this.load();

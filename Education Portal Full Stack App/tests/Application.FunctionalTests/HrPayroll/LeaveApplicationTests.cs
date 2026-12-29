@@ -1,4 +1,4 @@
-
+﻿
 using EducationPortal.Domain.Leave;
 using EducationPortal.Application.HrPayroll.Queries.GetLeaveApplicationDetail;
 using EducationPortal.Application.HrPayroll.Commands.CancelLeave;
@@ -6,6 +6,7 @@ using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.FunctionalTests.Users;
 using EducationPortal.Application.HrPayroll.Commands.ApplyLeave;
 using EducationPortal.Application.HrPayroll.Commands.DecideLeave;
 using EducationPortal.Application.HrPayroll.Commands.SetLeaveAllowance;
@@ -382,6 +383,39 @@ public class LeaveApplicationTests : TestBase
         detail.Leave.BillableDays.ShouldBe(4);
     }
 
+    [Test]
+    public async Task ShouldRefuseDecidingYourOwnLeave()
+    {
+        var school = await SetUpSchoolAsync("Leave Own", "leave-own.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var principal = await AddStaffAsync(school.Id, "Farah", "Principal");
+        await PersonAccountFixtures.LinkAccountAsync("admin@leave-own.localhost", await PersonKeyAsync(principal));
+
+        TestApp.UseTenant(school.Id);
+        var leave = await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = principal, CampusId = campus, Type = LeaveType.Annual, StartDate = Today.AddDays(15), EndDate = Today.AddDays(15), Reason = "Own leave." });
+
+        var refused = await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new DecideLeaveCommand { LeaveId = leave, Approve = true }));
+        refused.Errors.ShouldContainKey("Status");
+        (await TestApp.SendAsync<IReadOnlyList<LeaveApplicationDto>>(new GetLeaveApplicationsQuery { CampusId = campus })).ShouldHaveSingleItem().Status.ShouldBe(LeaveStatus.Pending);
+    }
+
+    [Test]
+    public async Task ShouldShowThePaidDaysLeftOnTheDetail()
+    {
+        var school = await SetUpSchoolAsync("Leave Left", "leave-left.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Omar", "Teacher");
+        var day = new DateOnly(CurrentYear + 1, 3, 2);
+
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<Guid>(new SetLeaveAllowanceCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Annual, Year = day.Year, Days = 10 });
+        var leave = await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Annual, StartDate = day, EndDate = day.AddDays(2), Reason = "Trip." });
+
+        (await TestApp.SendAsync<LeaveApplicationDetailDto>(new GetLeaveApplicationDetailQuery { LeaveId = leave })).RemainingDays.ShouldBe(10);
+        await TestApp.SendAsync(new DecideLeaveCommand { LeaveId = leave, Approve = true });
+        (await TestApp.SendAsync<LeaveApplicationDetailDto>(new GetLeaveApplicationDetailQuery { LeaveId = leave })).RemainingDays.ShouldBe(7);
+    }
+
     private static async Task<int> AddWeekendCountryAsync()
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
@@ -439,6 +473,14 @@ public class LeaveApplicationTests : TestBase
     {
         TestApp.UseTenant(schoolId);
         return await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = firstName, LastName = lastName, UserType = UserType.Teacher });
+    }
+
+    private static async Task<int> PersonKeyAsync(Guid publicId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.UserDetails.Where(u => u.PublicId == publicId).Select(u => u.Id).SingleAsync();
     }
 
     private static async Task<Guid> MainCampusPublicIdAsync(int schoolId)

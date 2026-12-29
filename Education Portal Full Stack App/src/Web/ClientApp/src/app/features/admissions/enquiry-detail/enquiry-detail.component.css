@@ -17,7 +17,7 @@
   flex-wrap: wrap;
   gap: 12px;
   padding-block: 6px;
-  border-block-end: 1px solid var(--mm-outline-variant, #ddd);
+  border-block-end: 1px solid var(--mm-outline-variant);
 }
 
 .mm-enq-detail__form {
@@ -29,7 +29,7 @@
 }
 
 .mm-enq-detail__error {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
 }
 
 .mm-enq-detail__steps {

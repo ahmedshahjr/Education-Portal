@@ -75,4 +75,5 @@
 
 <ng-template #actionsCell let-row>
   <a mat-stroked-button [routerLink]="['/exam-terms', row.examTermId, 'mark-sheets', row.paperId]" [attr.aria-label]="openLabel(row)" i18n="@@markSheets.open">Open</a>
+  <a mat-button [routerLink]="['/exam-terms', row.examTermId, 'mark-sheets', row.paperId]" fragment="history" [attr.aria-label]="historyLabel(row)" i18n="@@markSheets.history">History</a>
 </ng-template>

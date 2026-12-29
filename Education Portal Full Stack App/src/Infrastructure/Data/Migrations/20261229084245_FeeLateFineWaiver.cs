@@ -5,22 +5,24 @@
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class StudentGraduationAndProfileEdit : Migration
+    public partial class FeeLateFineWaiver : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<string>(
+                name: "LateFineWaivedReason",
+                schema: "fees",
+                table: "FeeInvoices",
+                type: "character varying(200)",
+                maxLength: 200,
+                nullable: true);
+
             migrationBuilder.InsertData(
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 columns: new[] { "Id", "Name" },
-                values: new object[] { 91, "StudentProfileUpdated" });
-
-            migrationBuilder.InsertData(
-                schema: "lookups",
-                table: "StudentStatuses",
-                columns: new[] { "Id", "Name" },
-                values: new object[] { 5, "Graduated" });
+                values: new object[] { 91, "FeeLateFineWaived" });
         }
 
         /// <inheritdoc />
@@ -32,11 +34,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 keyColumn: "Id",
                 keyValue: 91);
 
-            migrationBuilder.DeleteData(
-                schema: "lookups",
-                table: "StudentStatuses",
-                keyColumn: "Id",
-                keyValue: 5);
+            migrationBuilder.DropColumn(
+                name: "LateFineWaivedReason",
+                schema: "fees",
+                table: "FeeInvoices");
         }
     }
 }

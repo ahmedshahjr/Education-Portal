@@ -42,7 +42,8 @@ public class GetJournalVoucherQueryHandler
 
         await _campusAccess.EnsureCampusAsync(entry.CampusId, ModuleCode.Accounting, AccessRight.View, cancellationToken);
 
-        var campus = await _context.Campuses.AsNoTracking().Where(c => c.Id == entry.CampusId).Select(c => c.PublicId).SingleAsync(cancellationToken);
+        // Empty when the campus has since been deleted: the voucher stays readable.
+        var campus = await _context.Campuses.AsNoTracking().Where(c => c.Id == entry.CampusId).Select(c => c.PublicId).SingleOrDefaultAsync(cancellationToken);
         var reversesPublicId = entry.ReversesId is { } reversedId
             ? await _context.JournalEntries.AsNoTracking().Where(e => e.Id == reversedId).Select(e => (Guid?)e.PublicId).SingleAsync(cancellationToken)
             : null;

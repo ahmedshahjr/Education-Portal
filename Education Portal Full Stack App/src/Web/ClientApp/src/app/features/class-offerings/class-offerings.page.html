@@ -13,7 +13,7 @@
     [description]="message"
   />
 } @else {
-  <app-campus-filter [campuses]="campusOptions()" (selected)="selectedCampusId.set($event)" />
+  <app-campus-filter [campuses]="campusOptions()" [value]="selectedCampusId()" (selected)="selectedCampusId.set($event)" />
 
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>

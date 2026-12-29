@@ -1,6 +1,6 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.Parents.Queries.GetMyChildResultPdf;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
@@ -14,7 +14,8 @@ namespace EducationPortal.Infrastructure.Documents;
 /// school and campus, the child with their class and numbers, the term, each subject's marks, the total, grade, result and attendance,
 /// and blank lines for the teacher's and principal's remarks. A report that runs over one page continues on the next, and each page
 /// repeats the child's name, the term and the column headings. Names and subjects in Arabic or Urdu script are shaped and laid out
-/// right to left. The report holds a child's marks, so nothing it draws is logged here.
+/// right to left.
+/// The labels are in the request's language; in Arabic and Urdu the whole card is laid out right to left. The report holds a child's marks, so nothing it draws is logged here.
 /// </summary>
 public sealed class ReportCardPdfRenderer : IPublishedResultRenderer
 {
@@ -25,16 +26,14 @@ public sealed class ReportCardPdfRenderer : IPublishedResultRenderer
 
     private static readonly string BlankLine = new('_', 45);
 
-    /// <summary>The places inside a class level's name where a word starts, so "Class5" reads "Class 5".</summary>
-    private static readonly Regex LevelWords = new("(?<=[a-z])(?=[A-Z0-9])|(?<=^[OA])(?=L)", RegexOptions.Compiled);
-
     public byte[] Render(PublishedResultPdfModel model)
     {
         var term = model.Term;
+        var rightToLeft = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
 
-        return ScriptPdfDocument.BuildA4("Report card", writer =>
+        return ScriptPdfDocument.BuildA4(ReportCardMessages.Title, rightToLeft, writer =>
         {
-            writer.OnEveryPage((page, number) => WriteHeader(page, model, number));
+            writer.OnEveryPage((page, number) => WriteHeader(page, model, number, rightToLeft));
 
             foreach (var subject in term.Subjects)
             {
@@ -53,9 +52,9 @@ public sealed class ReportCardPdfRenderer : IPublishedResultRenderer
 
             // Written by hand on the printed card.
             writer.WriteLine(string.Empty, 22);
-            writer.WriteLine($"Class teacher's remarks: {BlankLine}", 11);
+            writer.WriteLine(Text(ReportCardMessages.TeacherRemarks, BlankLine), 11);
             writer.WriteLine(string.Empty, 11);
-            writer.WriteLine($"Principal's remarks: {BlankLine}", 11);
+            writer.WriteLine(Text(ReportCardMessages.PrincipalRemarks, BlankLine), 11);
         });
     }
 
@@ -64,17 +63,17 @@ public sealed class ReportCardPdfRenderer : IPublishedResultRenderer
     {
         if (subject.IsExempt)
         {
-            return "Exempt";
+            return ReportCardMessages.Exempt;
         }
 
         if (subject.IsPending)
         {
-            return "Pending";
+            return ReportCardMessages.Pending;
         }
 
-        var marks = $"{Number(subject.Obtained)} of {Number(subject.Maximum)}";
-        var grade = subject.Grade is { } letter ? $", grade {letter}" : string.Empty;
-        var result = subject.IsAbsent ? "Absent" : ResultOf(subject.Passed);
+        var marks = Text(ReportCardMessages.MarksOf, Number(subject.Obtained), Number(subject.Maximum));
+        var grade = subject.Grade is { } letter ? $", {Text(ReportCardMessages.GradeSuffix, letter)}" : string.Empty;
+        var result = subject.IsAbsent ? ReportCardMessages.Absent : ResultOf(subject.Passed);
         return $"{marks}{grade}, {result}";
     }
 
@@ -82,37 +81,42 @@ public sealed class ReportCardPdfRenderer : IPublishedResultRenderer
     private static IEnumerable<string> SummaryOf(MyTermResultDto term)
     {
         var percentage = term.Percentage is { } percent ? $" ({percent.ToString("0.0", CultureInfo.InvariantCulture)}%)" : string.Empty;
-        yield return $"Total: {Number(term.Total)} of {Number(term.Maximum)}{percentage}";
+        yield return Text(ReportCardMessages.Total, Number(term.Total), Number(term.Maximum)) + percentage;
 
         if (term.Grade is { } grade)
         {
-            yield return term.GradePoints is { } points ? $"Grade: {grade} (grade points {Number(points)})" : $"Grade: {grade}";
+            yield return term.GradePoints is { } points
+                ? Text(ReportCardMessages.GradeWithPoints, grade, Number(points))
+                : Text(ReportCardMessages.Grade, grade);
         }
 
         if (term.Passed is { } passed)
         {
-            yield return $"Result: {ResultOf(passed)}";
+            yield return Text(ReportCardMessages.ResultLine, ResultOf(passed));
         }
 
         if (term.AttendancePercentage is { } attendance)
         {
-            yield return $"Attendance: {Number(attendance)}%";
+            yield return Text(ReportCardMessages.Attendance, Number(attendance));
         }
     }
 
-    private static string ResultOf(bool passed) => passed ? "Passed" : "Not passed";
+    private static string ResultOf(bool passed) => passed ? ReportCardMessages.Passed : ReportCardMessages.NotPassed;
 
     private static string Number(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    /// <summary>Puts the values into a translated text. Numbers are already written, so the culture does not change them.</summary>
+    private static string Text(string format, params object[] values) => string.Format(CultureInfo.InvariantCulture, format, values);
 
     /// <summary>The class, section, roll and admission numbers in one line, without the parts the student does not have.</summary>
     private static string PlaceOf(PublishedResultPdfModel model)
     {
-        var level = LevelWords.Replace(model.Term.ClassLevel.ToString(), " ");
+        var level = ReportCardMessages.Level(model.Term.ClassLevel);
         string?[] parts =
         [
-            model.Term.SectionName is { } section ? $"{level}, section {section}" : level,
-            model.Term.RollNumber is { } roll ? $"Roll number {roll}" : null,
-            model.AdmissionNumber is { } admission ? $"Admission number {admission}" : null,
+            model.Term.SectionName is { } section ? Text(ReportCardMessages.Section, level, section) : level,
+            model.Term.RollNumber is { } roll ? Text(ReportCardMessages.RollNumber, roll) : null,
+            model.AdmissionNumber is { } admission ? Text(ReportCardMessages.AdmissionNumber, admission) : null,
         ];
         return string.Join("   ", parts.Where(p => p is not null));
     }
@@ -121,21 +125,22 @@ public sealed class ReportCardPdfRenderer : IPublishedResultRenderer
     /// The heading of every page. The first page has the title and the logo; the pages after it say "continued". Every page repeats
     /// the child's name, the term and the column headings, so a page read on its own still says whose marks they are.
     /// </summary>
-    private static void WriteHeader(ScriptPdfWriter writer, PublishedResultPdfModel model, int pageNumber)
+    private static void WriteHeader(ScriptPdfWriter writer, PublishedResultPdfModel model, int pageNumber, bool rightToLeft)
     {
         if (pageNumber == 1)
         {
             if (model.Logo is { } logo)
             {
-                writer.DrawImage(logo.Content, new SKRect(writer.Margin, LogoTop, writer.Margin + LogoWidth, LogoTop + LogoHeight));
+                var left = rightToLeft ? writer.Width - writer.Margin - LogoWidth : writer.Margin;
+                writer.DrawImage(logo.Content, new SKRect(left, LogoTop, left + LogoWidth, LogoTop + LogoHeight));
                 writer.MoveTo(LogoTop + LogoHeight + LogoGap);
             }
 
-            writer.WriteLine("Report card", 18, bold: true);
+            writer.WriteLine(ReportCardMessages.Title, 18, bold: true);
         }
         else
         {
-            writer.WriteLine("Report card (continued)", 18, bold: true);
+            writer.WriteLine(ReportCardMessages.TitleContinued, 18, bold: true);
         }
 
         writer.WriteLine($"{model.SchoolName}, {model.Term.CampusName}", 11);
@@ -143,6 +148,6 @@ public sealed class ReportCardPdfRenderer : IPublishedResultRenderer
         writer.WriteLine(PlaceOf(model), 11);
         writer.WriteLine($"{model.Term.ExamTermName} ({model.Term.AcademicYear})", 11);
         writer.WriteLine(string.Empty, 11);
-        writer.WriteLine("Subject marks", 11, bold: true);
+        writer.WriteLine(ReportCardMessages.SubjectMarks, 11, bold: true);
     }
 }

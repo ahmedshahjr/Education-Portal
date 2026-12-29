@@ -18,6 +18,9 @@ public record UpdateCountryRegionalSettingsCommand
 
     public int CurrencyDecimals { get; init; } = 2;
 
+    /// <summary>The standard tax rate on school fees in percent, 0 to 100 (EDP-41). Left out keeps the current rate.</summary>
+    public decimal? FeeTaxRate { get; init; }
+
     /// <summary>A regular expression, or blank for none.</summary>
     public string? PhonePattern { get; init; }
 
@@ -32,6 +35,7 @@ public class UpdateCountryRegionalSettingsCommandValidator : AbstractValidator<U
     {
         RuleFor(c => c.Id).NotEmpty();
         RuleFor(c => c.CurrencyDecimals).InclusiveBetween(0, Country.MaxCurrencyDecimals);
+        RuleFor(c => c.FeeTaxRate).InclusiveBetween(0m, Country.MaxFeeTaxRate).When(c => c.FeeTaxRate.HasValue);
         RuleFor(c => c.PhonePattern)
             .Must(pattern => string.IsNullOrWhiteSpace(pattern) || Country.IsValidPhonePattern(pattern.Trim()))
             .WithMessage(_ => ValidationMessages.PhonePatternInvalid);
@@ -60,6 +64,11 @@ public class UpdateCountryRegionalSettingsCommandHandler
         Guard.Against.NotFound(request.Id, country);
 
         country.SetRegionalSettings(request.CurrencyDecimals, request.PhonePattern, request.WeekStartDay, request.WeekendDays);
+        if (request.FeeTaxRate is { } feeTaxRate)
+        {
+            country.SetFeeTaxRate(feeTaxRate);
+        }
+
         await _context.SaveChangesAsync(cancellationToken);
 
         await _auditLog.WriteAsync(

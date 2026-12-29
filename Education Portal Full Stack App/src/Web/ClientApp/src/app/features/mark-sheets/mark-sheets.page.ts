@@ -94,6 +94,10 @@ export class MarkSheetsPage implements OnInit {
     return row.submittedByName ?? $localize`:@@markSheets.administrator:Administrator`;
   }
 
+  protected historyLabel(row: MarkSheetListItemDto): string {
+    return $localize`:@@markSheets.openHistory:See the history of the mark sheet of ${row.courseName}:INTERPOLATION:`;
+  }
+
   protected openLabel(row: MarkSheetListItemDto): string {
     return $localize`:@@markSheets.openSheet:Open the mark sheet of ${row.courseName}:INTERPOLATION:`;
   }

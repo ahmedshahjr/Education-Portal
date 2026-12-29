@@ -1,4 +1,4 @@
-﻿using System.Linq.Expressions;
+using System.Linq.Expressions;
 using System.Reflection;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Common;
@@ -279,6 +279,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<ExamPaper> ExamPapers => Set<ExamPaper>();
 
     public DbSet<MarkSheet> MarkSheets => Set<MarkSheet>();
+
+    public DbSet<MarkSheetEvent> MarkSheetEvents => Set<MarkSheetEvent>();
 
     public DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts => Set<AttendanceAbsenceAlert>();
 

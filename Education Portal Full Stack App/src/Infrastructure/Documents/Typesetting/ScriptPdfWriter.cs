@@ -10,14 +10,16 @@ namespace EducationPortal.Infrastructure.Documents.Typesetting;
 public sealed class ScriptPdfWriter
 {
     private readonly SKDocument _document;
+    private readonly bool? _rightToLeft;
     private Action<ScriptPdfWriter, int>? _header;
     private SKCanvas? _canvas;
     private ScriptPdfPage? _page;
     private float _top;
     private int _pageNumber;
 
-    internal ScriptPdfWriter(SKDocument document, float width, float height, float margin)
+    internal ScriptPdfWriter(SKDocument document, float width, float height, float margin, bool? rightToLeft = null)
     {
+        _rightToLeft = rightToLeft;
         _document = document;
         Width = width;
         Height = height;
@@ -88,7 +90,7 @@ public sealed class ScriptPdfWriter
 
         _pageNumber++;
         _canvas = _document.BeginPage(Width, Height);
-        _page = new ScriptPdfPage(_canvas, Width, Height, Margin);
+        _page = new ScriptPdfPage(_canvas, Width, Height, Margin, _rightToLeft);
         _top = Margin;
         _header?.Invoke(this, _pageNumber);
     }
