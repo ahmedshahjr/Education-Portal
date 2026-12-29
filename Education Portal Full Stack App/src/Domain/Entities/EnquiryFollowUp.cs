@@ -28,6 +28,11 @@ public class EnquiryFollowUp : BaseAuditableEntity, ITenantOwned
         ArgumentNullException.ThrowIfNull(enquiry);
         ArgumentException.ThrowIfNullOrWhiteSpace(note);
 
+        if (enquiry.IsFinished)
+        {
+            throw new InvalidOperationException("A finished enquiry cannot be changed.");
+        }
+
         if (!Enum.IsDefined(kind))
         {
             throw new ArgumentOutOfRangeException(nameof(kind));

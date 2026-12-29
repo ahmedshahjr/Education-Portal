@@ -23,6 +23,11 @@ public class CampusVisit : BaseAuditableEntity, ITenantOwned
         ArgumentNullException.ThrowIfNull(enquiry);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
 
+        if (enquiry.IsFinished)
+        {
+            throw new InvalidOperationException("A finished enquiry cannot be changed.");
+        }
+
         if (scheduledAt <= now)
         {
             throw new ArgumentOutOfRangeException(nameof(scheduledAt), scheduledAt, "A visit is booked for a time in the future.");
