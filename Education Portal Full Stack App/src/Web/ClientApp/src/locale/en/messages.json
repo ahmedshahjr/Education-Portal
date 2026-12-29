@@ -3712,7 +3712,6 @@
     "students.colAdmissionNumber": "Admission #",
     "students.colName": "Name",
     "students.colCampus": "Campus",
-    "students.colClass": "Class applied",
     "students.colRoll": "Roll #",
     "students.colAdmitted": "Admitted",
     "students.colGuardianPhone": "Guardian phone",
@@ -4327,6 +4326,18 @@
     "admission.doc.saudiNationalId": "National ID (Saudi Arabia)",
     "admission.doc.saudiIqama": "Iqama (Saudi Arabia)",
     "admission.doc.emiratesId": "Emirates ID (UAE)",
-    "admission.doc.uaeIqama": "Iqama (UAE)"
+    "admission.doc.uaeIqama": "Iqama (UAE)",
+    "students.actionView": "View",
+    "students.actionTransfer": "Transfer",
+    "students.actionWithdraw": "Withdraw",
+    "students.tabOverview": "Overview",
+    "students.tabGuardians": "Guardians and household",
+    "students.tabEnrolments": "Enrolment history",
+    "students.tabDocuments": "Documents",
+    "students.tabStatus": "Status history",
+    "students.tabAchievements": "Achievements",
+    "students.colGradeSection": "Grade / Section",
+    "students.colPrimaryGuardian": "Primary guardian",
+    "students.colActions": "Actions"
   }
 }

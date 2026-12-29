@@ -2576,7 +2576,6 @@
     "students.allCampuses": "وہ تمام کیمپس دکھائے جا رہے ہیں جو آپ دیکھ سکتے ہیں۔",
     "students.changeStatus": "حیثیت تبدیل کریں",
     "students.colAdmitted": "داخلے کی تاریخ",
-    "students.colClass": "داخلے کی جماعت",
     "students.colGuardianPhone": "سرپرست کا فون",
     "students.colLevel": "سطح",
     "students.colName": "نام",
@@ -4327,6 +4326,18 @@
     "fees.actions.column": "اقدامات",
     "fees.waive.heading": "تاخیری جرمانہ معاف کریں",
     "fees.waive.done": "تاخیری جرمانہ معاف کر دیا گیا۔",
-    "fees.dialog.cancel": "منسوخ کریں"
+    "fees.dialog.cancel": "منسوخ کریں",
+    "students.tabOverview": "جائزہ",
+    "students.tabGuardians": "سرپرست اور گھرانہ",
+    "students.tabEnrolments": "داخلے کی تاریخ",
+    "students.tabDocuments": "دستاویزات",
+    "students.tabStatus": "حیثیت کی تاریخ",
+    "students.tabAchievements": "کامیابیاں",
+    "students.actionView": "دیکھیں",
+    "students.actionTransfer": "منتقل کریں",
+    "students.actionWithdraw": "اخراج",
+    "students.colGradeSection": "جماعت / سیکشن",
+    "students.colPrimaryGuardian": "بنیادی سرپرست",
+    "students.colActions": "اقدامات"
   }
 }
