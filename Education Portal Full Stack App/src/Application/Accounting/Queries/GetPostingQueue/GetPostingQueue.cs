@@ -29,6 +29,9 @@ public record GetPostingQueueQuery
 
     /// <summary>The last day queued (UTC), inclusive, or none.</summary>
     public DateOnly? To { get; init; }
+
+    /// <summary>Only postings from this source module, or every source when left out. Fees is the only one queued today.</summary>
+    public JournalSource? Source { get; init; }
 }
 
 public class GetPostingQueueQueryHandler
@@ -122,6 +125,11 @@ public class GetPostingQueueQueryHandler
 
         var items = invoices.Select(p => new PostingQueueItemDto(p.PublicId, "Fees", "Invoice", campuses[p.CampusId], p.Created, p.Amount, p.Status, p.Attempts, p.LastError, p.VoucherNumber, p.VoucherId))
             .Concat(receipts.Select(p => new PostingQueueItemDto(p.PublicId, "Fees", "Receipt", campuses[p.CampusId], p.Created, p.Amount, p.Status, p.Attempts, p.LastError, p.VoucherNumber, p.VoucherId)));
+
+        if (request.Source is { } source)
+        {
+            items = items.Where(i => i.Source == source.ToString());
+        }
 
         return items.OrderByDescending(i => i.CreatedAt).ToList();
     }

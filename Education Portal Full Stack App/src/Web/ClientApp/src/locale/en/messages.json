@@ -482,6 +482,8 @@
     "postingQueue.intro": "Fee postings to the general ledger. A failed posting keeps its reason and is posted again by the next run, or now with the retry.",
     "postingQueue.filter.campus": "Campus",
     "postingQueue.filter.all": "All",
+    "postingQueue.filter.source": "Source module",
+    "postingQueue.source.fees": "Fees",
     "postingQueue.filter.status": "Status",
     "postingQueue.filter.from": "From",
     "postingQueue.filter.to": "To",
