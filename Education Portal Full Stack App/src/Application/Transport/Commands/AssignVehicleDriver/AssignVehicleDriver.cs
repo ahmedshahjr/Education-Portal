@@ -60,6 +60,7 @@ public class AssignVehicleDriverCommandHandler
 
         await StaffClearanceRules.EnsureClearedAsync(_context, _time, driver.Id, ClearanceType.DrivingLicence, cancellationToken);
         await StaffClearanceRules.EnsureClearedAsync(_context, _time, driver.Id, ClearanceType.PoliceClearance, cancellationToken);
+        await StaffClearanceRules.EnsureRequiredForSchoolAsync(_context, _time, schoolId, driver.Id, cancellationToken);
 
         vehicle.AssignDriver(driver.Id);
         await _context.SaveChangesAsync(cancellationToken);

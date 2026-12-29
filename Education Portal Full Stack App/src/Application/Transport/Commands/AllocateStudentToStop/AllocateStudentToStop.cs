@@ -72,6 +72,7 @@ public class AllocateStudentToStopCommandHandler
         {
             await StaffClearanceRules.EnsureClearedAsync(_context, _time, driverId, ClearanceType.DrivingLicence, cancellationToken);
             await StaffClearanceRules.EnsureClearedAsync(_context, _time, driverId, ClearanceType.PoliceClearance, cancellationToken);
+            await StaffClearanceRules.EnsureRequiredForSchoolAsync(_context, _time, schoolId, driverId, cancellationToken);
         }
 
         var stop = await _context.RouteStops.FirstOrDefaultAsync(s => s.SchoolId == schoolId && s.RouteId == route.Id && s.PublicId == request.StopId, cancellationToken);
