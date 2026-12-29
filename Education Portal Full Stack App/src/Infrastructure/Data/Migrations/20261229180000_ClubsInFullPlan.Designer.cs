@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261229171152_AddRouteStopDropOffTime")]
-    partial class AddRouteStopDropOffTime
+    [Migration("20261229180000_ClubsInFullPlan")]
+    partial class ClubsInFullPlan
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -6926,9 +6926,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
-
-                    b.Property<TimeOnly?>("DropOffTime")
-                        .HasColumnType("time without time zone");
 
                     b.Property<DateTimeOffset>("LastModified")
                         .HasColumnType("timestamp with time zone");

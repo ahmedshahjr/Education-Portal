@@ -494,6 +494,17 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'students/:id',
+        canActivate: [
+          moduleGuard(MODULE_CODES.students),
+          rightsGuard(MODULE_CODES.students, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/student-profile/student-profile.page').then(
+            (m) => m.StudentProfilePage,
+          ),
+      },
+      {
         path: 'households',
         canActivate: [
           moduleGuard(MODULE_CODES.students),

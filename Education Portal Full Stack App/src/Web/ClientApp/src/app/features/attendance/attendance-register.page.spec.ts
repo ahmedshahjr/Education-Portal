@@ -1,6 +1,8 @@
 ﻿import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { ApplicationRef } from '@angular/core';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
@@ -9,7 +11,7 @@ import { API_BASE_URL, AttendanceStatus } from '../../web-api-client';
 import { AttendanceRegisterPage } from './attendance-register.page';
 import { todayKey } from './attendance-register.logic';
 import { RightsService } from '../../core/rights/rights.service';
-import { AccessRight, ModuleCode } from '../../web-api-client';
+import { AccessRight, ClassLevel, ModuleCode } from '../../web-api-client';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -59,7 +61,10 @@ const PRINCIPAL_RIGHTS = [
   { module: ModuleCode.Staff, rights: [AccessRight.View] },
 ];
 
-async function render(query: Record<string, string> = {}, rights = PRINCIPAL_RIGHTS) {
+const section = (sectionId: string, level: ClassLevel, name: string) => ({ sectionId, name, level, academicYear: '2026-27', campusId: CAMPUS, campusName: 'Main' });
+const ONE_SECTION = [section(SECTION, ClassLevel.Class5, 'A')];
+
+async function render(query: Record<string, string> = {}, rights = PRINCIPAL_RIGHTS, sections = ONE_SECTION) {
   TestBed.configureTestingModule({
     providers: [
       provideHttpClient(),
@@ -80,7 +85,7 @@ async function render(query: Record<string, string> = {}, rights = PRINCIPAL_RIG
   if (!query['sectionId']) {
     http.match((r) => r.url.startsWith('/api/AttendanceRegisters')).forEach((request) => request.flush([]));
   }
-  http.expectOne((r) => r.url.startsWith('/api/Sections')).flush(blob([{ sectionId: SECTION, name: 'Grade 5 - A', campusId: CAMPUS, campusName: 'Main' }]));
+  http.expectOne((r) => r.url.startsWith('/api/Sections')).flush(blob(sections));
   fixture.detectChanges();
   return {
     fixture,
@@ -143,6 +148,24 @@ function unlockedSavedRow() {
 }
 
 describe('AttendanceRegisterPage', () => {
+  it('names each section with its class, so two sections called A can be told apart', async () => {
+    const { fixture } = await render({}, PRINCIPAL_RIGHTS, [
+      section(SECTION, ClassLevel.Class5, 'A'),
+      section('0190f3a0-0000-7000-8000-000000000002', ClassLevel.Class6, 'A'),
+    ]);
+
+    // The generated client reads the sections from a Blob, which completes over several macrotasks.
+    for (let i = 0; i < 5; i++) {
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    const select = await loader.getHarness(MatSelectHarness.with({ selector: '[formcontrolname="sectionId"]' }));
+    await select.open();
+    const options = await Promise.all((await select.getOptions()).map((option) => option.getText()));
+
+    expect(options).toEqual(['Class 5 - A', 'Class 6 - A']);
+  });
+
   it('opens the roll with every student present and the attendance percentage', async () => {
     const ctx = await render();
 

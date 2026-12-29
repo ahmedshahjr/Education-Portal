@@ -6,7 +6,9 @@ using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
+using EducationPortal.Infrastructure.Identity;
 using EducationPortal.Web.Jobs;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -97,6 +99,65 @@ public class StaffClearanceAlertTests : TestBase
 
         var alert = await context.StaffClearanceAlerts.AsNoTracking().SingleAsync();
         alert.SentAt.ShouldNotBeNull();
+    }
+
+    [Test]
+    public async Task ShouldAlsoAlertTheCampusStaffWhoRecordOrVerifyClearances()
+    {
+        var school = await TestApp.AddSchoolAsync("Alerts Four", "alerts-four.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@alerts-four.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var driver = await AddStaffAsync(school.Id, "Tariq", "Driver");
+        TestApp.UseTenant(school.Id);
+        var clearance = await TestApp.SendAsync<Guid>(new RecordStaffClearanceCommand { StaffId = driver, CampusId = campus, Type = ClearanceType.DrivingLicence });
+        await TestApp.SendAsync(new UpdateStaffClearanceStatusCommand { Id = clearance, Status = ClearanceStatus.Verified, ExpiryDate = Today.AddDays(10) });
+
+        var hr = await AddCampusAccountAsync(school.Id, "hr@alerts-four.localhost", canEdit: true, canApprove: false);
+        var principal = await AddCampusAccountAsync(school.Id, "principal@alerts-four.localhost", canEdit: false, canApprove: true);
+        var viewer = await AddCampusAccountAsync(school.Id, "viewer@alerts-four.localhost", canEdit: false, canApprove: false);
+
+        await RunJobAsync(DateTimeOffset.UtcNow);
+        await OutboxDispatchJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, DateTimeOffset.UtcNow, CancellationToken.None);
+
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(school.Id));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var recipients = await context.OutboxMessages.AsNoTracking()
+            .Where(m => m.SchoolId == school.Id && m.SourceKey.StartsWith("staff-clearance:") && m.Channel == OutboxChannel.InApp)
+            .Select(m => m.RecipientAccountId)
+            .ToListAsync();
+        recipients.ShouldContain(hr);
+        recipients.ShouldContain(principal);
+        recipients.ShouldNotContain(viewer);
+    }
+
+    /// <summary>Creates an account of a person on the main campus whose role holds View and the given rights in HR and payroll.</summary>
+    private static async Task<string> AddCampusAccountAsync(int schoolId, string email, bool canEdit, bool canApprove)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var person = UserDetails.Create(schoolId, "Campus", null, "Staff", UserType.Teacher, null);
+        context.UserDetails.Add(person);
+        await context.SaveChangesAsync();
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, campus.Id));
+
+        var user = new ApplicationUser { UserName = email, Email = email, SchoolId = schoolId, UserDetailsId = person.Id };
+        (await userManager.CreateAsync(user, TestApp.AdministratorPassword)).Succeeded.ShouldBeTrue();
+
+        var role = SchoolRole.Create(schoolId, email);
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.HrPayroll);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: false, canView: true, canCreate: false, canEdit: canEdit, canDelete: false, canApprove: canApprove, canExport: false, canViewHistory: false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, user.Id, role.Id));
+        await context.SaveChangesAsync();
+
+        return user.Id;
     }
 
     private static async Task<int> RunJobAsync(DateTimeOffset now) =>

@@ -63,10 +63,10 @@ export class LayoutService {
 
   constructor() {
     this.breakpointObserver
-      .observe(['(max-width: 768px)', '(max-width: 1180px)'])
+      .observe(['(max-width: 767.98px)', '(max-width: 1180px)'])
       .pipe(takeUntilDestroyed())
       .subscribe((result) => {
-        const mobile = result.breakpoints['(max-width: 768px)'] ?? false;
+        const mobile = result.breakpoints['(max-width: 767.98px)'] ?? false;
         const compact = result.breakpoints['(max-width: 1180px)'] ?? false;
         this.isMobile.set(mobile);
         this.isCompactViewport.set(compact);

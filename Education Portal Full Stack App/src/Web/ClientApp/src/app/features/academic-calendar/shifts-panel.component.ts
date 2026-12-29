@@ -43,7 +43,7 @@ interface ShiftRow extends IShiftDto {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shifts-panel.component.html',
-  styleUrl: './academic-calendar.page.css',
+  styleUrl: './academic-calendar.page.scss',
 })
 export class ShiftsPanelComponent {
   private readonly client = inject(ShiftsClient);

@@ -346,7 +346,32 @@ describe('LibraryPage (integration)', () => {
     const sent = http.expectOne((request) => request.url.startsWith('/api/Library/borrowers'));
     expect(query(sent.request.urlWithParams).get('borrowerType')).toBe('Student');
     sent.flush(json([{ id: 'person-1', name: 'Zain Ali' }]));
-    await vi.waitFor(() => expect(page.borrowers().map((b) => b.name)).toEqual(['Zain Ali']));
+    await vi.waitFor(() => expect(page.borrowers()?.map((b) => b.name)).toEqual(['Zain Ali']));
+  });
+
+  it('loads the borrowers when the empty list is clicked, and says so when there is nobody', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+    fixture.detectChanges();
+
+    const select = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('mat-select[formcontrolname="borrowerId"]')!;
+    select.click();
+    fixture.detectChanges();
+
+    // The select reports that it opened a moment after the click.
+    const sent = await vi.waitFor(() => http.expectOne((request) => request.url.startsWith('/api/Library/borrowers')));
+    fixture.detectChanges();
+    expect(select.getAttribute('aria-expanded')).toBe('true');
+    expect(document.body.textContent).toContain('Loading...');
+
+    sent.flush(json([]));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(document.body.textContent).toContain('No borrowers on this campus');
+    });
   });
 
   it('removes a title only after the confirmation', async () => {
