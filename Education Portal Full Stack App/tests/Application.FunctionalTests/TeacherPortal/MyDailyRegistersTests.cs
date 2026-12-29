@@ -60,6 +60,31 @@ public class MyDailyRegistersTests : TestBase
     }
 
     [Test]
+    public async Task ShouldUseTheSchoolsOwnDayWhenNoDateIsGiven()
+    {
+        // UTC+14: for most of the day this school is already on tomorrow's date.
+        var country = await TestApp.AddCountryAsync("ZX", "Far East Land", ["en"], "en", "Pacific/Kiritimati", "USD");
+        var school = await TestApp.AddSchoolAsync("School Day Registers", "school-day-registers.localhost", country.Id);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Attendance, ModuleCode.AcademicSetup, ModuleCode.Students]);
+        TestApp.UseTenant(school.Id);
+        var campusId = await TestApp.MainCampusIdAsync(school.Id);
+        var sara = UserDetails.Create(school.Id, "Sara", null, "Ali", UserType.Teacher, null);
+        await TestApp.AddAsync(sara);
+        var offering = ClassOffering.Create(school.Id, campusId, ClassLevel.Class1, "2026-27", 1000m, null, "PKR", 30, 30, AdmissionStatus.Open, true);
+        await TestApp.AddAsync(offering);
+        var math = Section.Create(school.Id, campusId, offering.Id, "Math");
+        await TestApp.AddAsync(math);
+        await TestApp.AddAsync(TeacherSectionAssignment.Create(school.Id, math.Id, sara.Id));
+        var accountId = await CreateAccountForPersonAsync(school.Id, sara.PublicId, "sara@school-day-registers.localhost");
+        TestApp.RunAsExistingUser(school.Id, accountId, [Roles.Administrator]);
+
+        var registers = await TestApp.SendAsync<IReadOnlyList<MyDailyRegisterDto>>(new GetMyDailyRegistersQuery());
+
+        var schoolToday = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "Pacific/Kiritimati"));
+        registers.ShouldHaveSingleItem().Date.ShouldBe(schoolToday);
+    }
+
+    [Test]
     public async Task ShouldListNothingForAnAccountWithNoLinkedPerson()
     {
         var school = await TestApp.AddSchoolAsync("No Person Registers", "no-person-registers.localhost");
