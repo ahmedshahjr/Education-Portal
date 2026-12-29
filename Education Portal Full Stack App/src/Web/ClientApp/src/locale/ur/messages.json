@@ -4359,6 +4359,11 @@
     "students.editDobRestricted": "صرف منظوری کا اختیار رکھنے والا صارف اسے بدل سکتا ہے۔",
     "students.editCancel": "منسوخ کریں",
     "students.editSave": "محفوظ کریں",
-    "students.profileSaved": "پروفائل محفوظ ہو گیا۔"
+    "students.profileSaved": "پروفائل محفوظ ہو گیا۔",
+    "households.deleteButton": "گھرانہ حذف کریں",
+    "households.deleteTitle": "یہ گھرانہ حذف کریں؟",
+    "households.deleteMessage": "اس گھرانے میں کوئی طالب علم نہیں۔ اسے ہمیشہ کے لیے حذف کر دیا جائے گا۔",
+    "households.delete": "حذف کریں",
+    "households.deleted": "گھرانہ حذف کر دیا گیا۔"
   }
 }

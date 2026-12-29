@@ -28,6 +28,9 @@
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>
       <h2 class="mm-households__heading">{{ p.code }}</h2>
+      @if (canDelete()) {
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="confirmDelete()" i18n="@@households.deleteButton">Delete household</button>
+      }
 
       <h3 class="mm-households__subheading" i18n="@@households.guardians">Guardians</h3>
       <app-data-table

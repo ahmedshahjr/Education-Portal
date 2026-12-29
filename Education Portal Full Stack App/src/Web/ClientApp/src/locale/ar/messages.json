@@ -4359,6 +4359,11 @@
     "students.editDobRestricted": "لا يغيره إلا من لديه صلاحية الاعتماد.",
     "students.editCancel": "إلغاء",
     "students.editSave": "حفظ",
-    "students.profileSaved": "تم حفظ الملف."
+    "students.profileSaved": "تم حفظ الملف.",
+    "households.deleteButton": "حذف الأسرة",
+    "households.deleteTitle": "هل تريد حذف هذه الأسرة؟",
+    "households.deleteMessage": "لا يوجد طلاب في هذه الأسرة. ستُحذف نهائيًا.",
+    "households.delete": "حذف",
+    "households.deleted": "تم حذف الأسرة."
   }
 }

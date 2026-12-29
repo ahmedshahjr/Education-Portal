@@ -1300,4 +1300,7 @@
   <data name="PromotionSectionNotInClass" xml:space="preserve">
     <value>ہدف جماعت کا کوئی سیکشن منتخب کریں۔</value>
   </data>
+  <data name="HouseholdHasStudents" xml:space="preserve">
+    <value>گھرانہ حذف کرنے سے پہلے تمام طلبہ کو اس سے نکالیں۔</value>
+  </data>
 </root>
