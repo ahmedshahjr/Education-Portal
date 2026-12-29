@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL } from '../../web-api-client';
 import { StudentImportPage } from './student-import.page';
-import { ADMISSION_NUMBER_WORKBOOK, BAD_WORKBOOK, GOOD_WORKBOOK, workbookFile } from './student-import.fixtures';
+import { ADMISSION_NUMBER_WORKBOOK, ARREARS_WORKBOOK, BAD_WORKBOOK, GOOD_WORKBOOK, workbookFile } from './student-import.fixtures';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -78,6 +78,27 @@ describe('StudentImportPage', () => {
       expect(fixture.nativeElement.textContent).toContain('This class is not offered on the campus.');
       const importButton = [...fixture.nativeElement.querySelectorAll('button')].find((b) => (b as HTMLButtonElement).textContent?.includes('Import all students')) as HTMLButtonElement;
       expect(importButton.disabled).toBe(true);
+    });
+    http.expectNone('/api/StudentImports/preview');
+  });
+
+  it('shows opening arrears that are not an amount of money', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'c1', name: 'Main campus' }]));
+    const page = fixture.componentInstance;
+    page.campusId.set('c1');
+    page.chooseFile({ target: { files: [workbookFile(ARREARS_WORKBOOK)] } } as unknown as Event);
+
+    page.check();
+    await vi.waitFor(() => {
+      http.expectOne('/api/ClassOfferings').flush(json([{ id: 'o1', campusId: 'c1', level: 'Class1' }]));
+      http.expectOne('/api/CountryPacks/current').flush(json({ identityDocuments: ['Cnic'] }));
+    });
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Enter the amount as a number, for example 1500 or 1500.50.');
     });
     http.expectNone('/api/StudentImports/preview');
   });

@@ -7,8 +7,8 @@ using EducationPortal.Domain.Enums;
 namespace EducationPortal.Application.Parents.Queries.GetMyChildren;
 
 /// <summary>
-/// The signed-in parent's own students and nobody else's (SEC-AUTHZ-04). The person is the one the account belongs to; an
-/// account that is not a person's sees no students. Needs the Students module, and the account must have changed its
+/// The signed-in parent's own students and nobody else's (SEC-AUTHZ-04). An account that is not a parent's is refused with
+/// 403. Needs the Students module, and the account must have changed its
 /// one-time password (the authorization behaviour refuses the request otherwise).
 /// </summary>
 [Authorize(Module = ModuleCode.Students)]
@@ -29,12 +29,8 @@ public class GetMyChildrenQueryHandler
 
     public async Task<IReadOnlyList<UserDetailsDto>> Handle(GetMyChildrenQuery request, CancellationToken cancellationToken)
     {
-        var personId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty);
-        if (personId is null)
-        {
-            return [];
-        }
+        var parentId = await ParentPersona.RequireAsync(_context, _identityService, _user, cancellationToken);
 
-        return await ParentChildren.ListAsync(_context, personId.Value, cancellationToken);
+        return await ParentChildren.ListAsync(_context, parentId, cancellationToken);
     }
 }

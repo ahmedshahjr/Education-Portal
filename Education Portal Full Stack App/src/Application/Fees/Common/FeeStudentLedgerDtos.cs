@@ -18,4 +18,4 @@ public sealed record FeeLedgerEntryDto(DateOnly Date, string Kind, string Refere
 /// A student's fee ledger for the campuses the user may see: invoices, receipts and reversals in date order with the running
 /// balance. Identified by the admission number only, the same as the aging report (no name or guardian details).
 /// </summary>
-public sealed record FeeStudentLedgerDto(Guid StudentId, string? StudentNumber, IReadOnlyList<FeeLedgerEntryDto> Entries, decimal Balance);
+public sealed record FeeStudentLedgerDto(Guid StudentId, string? StudentNumber, IReadOnlyList<FeeLedgerEntryDto> Entries, decimal Balance, string? CurrencyCode, int CurrencyDecimals);

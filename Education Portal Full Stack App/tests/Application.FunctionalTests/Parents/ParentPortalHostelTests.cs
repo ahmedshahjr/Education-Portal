@@ -8,7 +8,7 @@ using Shouldly;
 namespace EducationPortal.Application.FunctionalTests.Parents;
 
 /// <summary>A parent's view of a linked child's hostel stay (EDP-72), and who is refused.</summary>
-public class ParentChildHostelTests : TestBase
+public class ParentPortalHostelTests : TestBase
 {
     private static readonly ModuleCode[] Modules = [ModuleCode.Students, ModuleCode.AcademicSetup, ModuleCode.Hostel];
 

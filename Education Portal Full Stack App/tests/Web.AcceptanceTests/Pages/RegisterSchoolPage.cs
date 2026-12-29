@@ -9,7 +9,7 @@ public class RegisterSchoolPage(IPage page) : BasePage(page)
     {
         await GotoAsync();
         await Page.GetByLabel("School name").FillAsync(schoolName);
-        await Page.GetByLabel("Country", new() { Exact = true }).ClickAsync();
+        await Page.GetByRole(AriaRole.Combobox, new() { Name = "Choose your country" }).ClickAsync();
         await Page.GetByRole(AriaRole.Option, new() { Name = countryName, Exact = true }).ClickAsync();
         await Page.GetByLabel("Your email").FillAsync(email);
         await Page.GetByLabel("Password", new() { Exact = true }).FillAsync(password);

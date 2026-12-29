@@ -9,3 +9,5 @@ Scenario: An administrator finds an enrolled child in the student directory
     And the school administrator approves and enrols the child "Ali Khan" in the first class with a free seat
     And the school administrator opens the students directory
     Then the students directory lists the student "Ali Khan"
+    When the school administrator opens the student "Ali Khan" from the directory
+    Then the page of the student "Ali Khan" survives a reload and leads back to the list

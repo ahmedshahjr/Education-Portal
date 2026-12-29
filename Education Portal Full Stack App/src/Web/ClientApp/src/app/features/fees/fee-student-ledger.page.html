@@ -4,7 +4,7 @@
       <a mat-stroked-button routerLink="/fees/aging" i18n="@@fees.ledger.back">Back to the aging report</a>
       @if (ledger(); as result) {
         <span class="fee-ledger__balance">
-          <span i18n="@@fees.ledger.owed">Owed</span>: {{ result.balance }}
+          <span i18n="@@fees.ledger.owed">Owed</span>: {{ money(result.balance) }}
         </span>
       }
     </div>

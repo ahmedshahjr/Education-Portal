@@ -21,6 +21,7 @@ export const IMPORT_COLUMNS = {
   admissionDate: 'Admission date',
   identityDocument: 'Identity document',
   identityNumber: 'Identity number',
+  openingArrears: 'Opening arrears',
 } as const;
 
 export type ImportColumn = (typeof IMPORT_COLUMNS)[keyof typeof IMPORT_COLUMNS];

@@ -14,7 +14,7 @@
         <mat-select [value]="sectionId()" (selectionChange)="setSection($event.value)">
           <mat-option [value]="null" i18n="@@attendance.filterAllSections">All sections</mat-option>
           @for (item of sections(); track item.sectionId) {
-            <mat-option [value]="item.sectionId">{{ item.name }}</mat-option>
+            <mat-option [value]="item.sectionId">{{ labels().get(item.sectionId) }}</mat-option>
           }
         </mat-select>
       </mat-form-field>

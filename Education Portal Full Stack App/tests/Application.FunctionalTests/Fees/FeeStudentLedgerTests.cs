@@ -30,6 +30,23 @@ public class FeeStudentLedgerTests : TestBase
         ledger.Entries[1].Credit.ShouldBe(400m);
         ledger.Entries[1].RunningBalance.ShouldBe(600m);
         ledger.Balance.ShouldBe(600m);
+        ledger.CurrencyCode.ShouldNotBeNullOrEmpty();
+    }
+
+    [Test]
+    public async Task ShouldDateAnInvoiceBilledAheadOnTheDayItWasRaisedSoItsPaymentFollowsIt()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Ledger Advance", "ledger-advance.localhost");
+        var student = await CollectFeePaymentTests.AdmitAsync("Omar", "Aziz", "+15555550924", "Class 1", campus);
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2027-03");
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 400m) with { ReceivedOn = today });
+
+        var ledger = await TestApp.SendAsync<FeeStudentLedgerDto>(new GetFeeStudentLedgerQuery { StudentId = student });
+
+        ledger.Entries[0].Kind.ShouldBe(FeeLedgerKinds.Invoice);
+        ledger.Entries[0].Date.ShouldBeLessThanOrEqualTo(today);
+        ledger.Entries.Select(e => e.RunningBalance).ShouldBe([1000m, 600m]);
     }
 
     [Test]

@@ -28,7 +28,7 @@ namespace EducationPortal.Application.FunctionalTests.Parents;
 /// A parent's view of a linked child's published results (report cards) and timetable (EDP-65). A draft is never shown, a child not
 /// linked to the parent is refused, and the timetable holds only the child's own classes.
 /// </summary>
-public class ParentChildResultsAndTimetableTests : TestBase
+public class ParentPortalResultsAndTimetableTests : TestBase
 {
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 

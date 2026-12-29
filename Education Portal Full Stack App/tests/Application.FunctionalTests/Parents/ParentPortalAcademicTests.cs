@@ -29,7 +29,7 @@ namespace EducationPortal.Application.FunctionalTests.Parents;
 /// A parent's view of one linked child (EDP-65). A parent reads a child's homework and attendance only when linked to that child
 /// with academic notices on (SEC-AUTHZ-04). Another child, an unlinked child and a module that is off are all refused.
 /// </summary>
-public class ParentChildPortalTests : TestBase
+public class ParentPortalAcademicTests : TestBase
 {
     private static readonly DateTimeOffset Published = new(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
 
