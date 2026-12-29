@@ -74,6 +74,8 @@ public class GetLeaveApplicationDetailQueryHandler
             track,
             leave.Type == LeaveType.Unpaid ? leave.BillableDays : leave.UnpaidDays);
 
+        var balances = await LeaveBalanceReader.ReadAsync(_context, leave.UserDetailsId, leave.StartDate.Year, cancellationToken);
+
         return new LeaveApplicationDetailDto(
             dto,
             days.CalendarDays,
@@ -84,7 +86,8 @@ public class GetLeaveApplicationDetailQueryHandler
             await NameOfAccountAsync(leave.DecidedBy, cancellationToken),
             leave.DecidedAt,
             await NameOfAccountAsync(leave.CancelledBy, cancellationToken),
-            leave.CancelledAt);
+            leave.CancelledAt,
+            balances.Single(b => b.Type == leave.Type).Remaining);
     }
 
     /// <summary>The name of the staff member behind a signed-in account, or null when the account has no staff record.</summary>
