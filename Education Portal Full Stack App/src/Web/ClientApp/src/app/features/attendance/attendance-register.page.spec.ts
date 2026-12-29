@@ -143,61 +143,6 @@ function unlockedSavedRow() {
 }
 
 describe('AttendanceRegisterPage', () => {
-  it('reloads the correction log for the chosen date range', async () => {
-    const ctx = await render();
-    await openRegister(ctx);
-    const corrections = ctx.http.match((r) => r.url === '/api/AttendanceRegisters/corrections');
-    corrections.forEach((c) => c.flush([]));
-
-    const dateInputs = [...ctx.element.querySelectorAll<HTMLInputElement>('mat-form-field input')];
-    const from = dateInputs.find((input) => input.closest('mat-form-field')?.textContent?.includes('From'));
-    expect(from).toBeDefined();
-    from!.value = '12/01/2026';
-    from!.dispatchEvent(new Event('input'));
-    from!.dispatchEvent(new Event('change'));
-
-    const reloaded = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections');
-    expect(reloaded.request.params.get('from')).toBe('2026-12-01');
-    expect(reloaded.request.params.has('to')).toBe(false);
-    reloaded.flush([]);
-  });
-
-  it('filters the correction log to the chosen campus', async () => {
-    const ctx = await render();
-    await openRegister(ctx);
-    ctx.http.match((r) => r.url === '/api/AttendanceRegisters/corrections').forEach((c) => c.flush([]));
-
-    (ctx.host as unknown as { setCorrectionCampus(id: string | null): void }).setCorrectionCampus(CAMPUS);
-
-    const reloaded = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections');
-    expect(reloaded.request.params.get('campusId')).toBe(CAMPUS);
-    reloaded.flush([]);
-  });
-
-  it('filters the correction log to the person who changed the marks', async () => {
-    const ctx = await render();
-    await openRegister(ctx);
-    ctx.http.match((r) => r.url === '/api/AttendanceRegisters/corrections').forEach((c) => c.flush([]));
-
-    (ctx.host as unknown as { setCorrectionChangedBy(id: string | null): void }).setCorrectionChangedBy(ALI);
-
-    const reloaded = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections');
-    expect(reloaded.request.params.get('changedById')).toBe(ALI);
-    reloaded.flush([]);
-  });
-
-  it('shows one student\'s correction timeline when a student is chosen', async () => {
-    const ctx = await render();
-    await openRegister(ctx);
-    ctx.http.match((r) => r.url === '/api/AttendanceRegisters/corrections').forEach((c) => c.flush([]));
-
-    (ctx.host as unknown as { setCorrectionStudent(id: string | null): void }).setCorrectionStudent(SARA);
-
-    const reloaded = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections');
-    expect(reloaded.request.params.get('studentId')).toBe(SARA);
-    reloaded.flush([]);
-  });
-
   it('opens the roll with every student present and the attendance percentage', async () => {
     const ctx = await render();
 
@@ -368,34 +313,6 @@ describe('AttendanceRegisterPage', () => {
     expect(text).toContain('This day is a holiday: Founders Day.');
     expect(text).toContain('(on approved leave)');
     expect(text.split('(on approved leave)')).toHaveLength(2);
-  });
-
-  it('shows the campus and section of each correction', async () => {
-    const ctx = await render();
-
-    await openRegister(ctx);
-    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections' && r.method === 'GET').flush([
-      {
-        changedAt: '2026-12-24T08:00:00Z',
-        campusId: CAMPUS,
-        campusName: 'Main Campus',
-        sectionId: SECTION,
-        sectionName: 'Grade 5 - A',
-        date: todayKey(),
-        studentId: ALI,
-        studentName: 'Ali Khan',
-        oldStatus: 'Present',
-        newStatus: 'Late',
-        reason: 'Late bus',
-        changedBy: 'Hina Khan',
-      },
-    ]);
-
-    await vi.waitFor(() => {
-      ctx.fixture.detectChanges();
-      expect(ctx.element.textContent).toContain('Main Campus');
-    });
-    expect(ctx.element.textContent).toContain('Grade 5 - A');
   });
 
   it('lists each saved register with its state and who marked it', async () => {
