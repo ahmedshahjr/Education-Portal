@@ -177,14 +177,30 @@ public class GetStudentDirectoryQueryHandler
         var ids = students.Select(s => s.UserDetailsId).ToList();
         var latest = await _context.Enrolments
             .Join(_context.ClassOfferings, e => e.ClassOfferingId, o => o.Id, (e, o) => new { e, o })
-            .Join(_context.Campuses, x => x.o.CampusId, c => c.Id, (x, c) => new { x.e, x.o.AcademicYear, CampusName = c.Name, x.o.CampusId })
+            .Join(_context.Campuses, x => x.o.CampusId, c => c.Id, (x, c) => new { x.e, x.o.AcademicYear, x.o.Level, CampusName = c.Name, x.o.CampusId })
             .Where(x => ids.Contains(x.e.StudentUserDetailsId))
             .Where(x => allowed == null || allowed.Contains(x.CampusId))
             .Where(x => requestedCampusId == null || x.CampusId == requestedCampusId)
             .OrderByDescending(x => x.e.Id)
-            .Select(x => new { x.e.StudentUserDetailsId, x.e.RollNumber, x.CampusName, x.AcademicYear })
+            .Select(x => new { x.e.StudentUserDetailsId, x.e.RollNumber, x.e.ClassOfferingId, x.CampusName, x.AcademicYear, x.Level })
             .ToListAsync(cancellationToken);
         var latestByStudent = latest.GroupBy(x => x.StudentUserDetailsId).ToDictionary(g => g.Key, g => g.First());
+
+        // The section of each student in each class: a student sits on one roster per class.
+        var sections = (await _context.SectionStudents
+                .Where(m => ids.Contains(m.StudentUserDetailsId))
+                .Join(_context.Sections, m => m.SectionId, x => x.Id, (m, x) => new { m.StudentUserDetailsId, x.ClassOfferingId, x.Name })
+                .ToListAsync(cancellationToken))
+            .GroupBy(x => (x.StudentUserDetailsId, x.ClassOfferingId))
+            .ToDictionary(g => g.Key, g => g.First().Name);
+
+        // The primary guardian: the first with legal custody, otherwise the first linked.
+        var guardians = (await _context.ParentStudents
+                .Where(link => ids.Contains(link.StudentUserDetailsId))
+                .Join(_context.UserDetails, link => link.ParentUserDetailsId, u => u.Id, (link, u) => new { link.Id, link.StudentUserDetailsId, link.HasLegalCustody, u.FirstName, u.LastName })
+                .ToListAsync(cancellationToken))
+            .GroupBy(x => x.StudentUserDetailsId)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.HasLegalCustody).ThenBy(x => x.Id).Select(x => $"{x.FirstName} {x.LastName}").First());
 
         return students.Select(s =>
         {
@@ -202,7 +218,10 @@ public class GetStudentDirectoryQueryHandler
                 last?.CampusName,
                 last?.AcademicYear,
                 s.Gender,
-                s.Status);
+                s.Status,
+                last?.Level,
+                last is null ? null : sections.GetValueOrDefault((s.UserDetailsId, last.ClassOfferingId)),
+                guardians.GetValueOrDefault(s.UserDetailsId));
         }).ToList();
     }
 }

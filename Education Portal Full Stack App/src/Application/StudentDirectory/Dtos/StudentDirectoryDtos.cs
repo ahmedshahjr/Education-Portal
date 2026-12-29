@@ -19,7 +19,10 @@ public sealed record StudentDirectoryItemDto(
     string? CampusName,
     string? AcademicYear,
     Gender Gender,
-    StudentStatus Status);
+    StudentStatus Status,
+    ClassLevel? Level,
+    string? SectionName,
+    string? PrimaryGuardianName);
 
 /// <summary>A student's overview: the admission form and the classes the student is enrolled in, newest first.</summary>
 public sealed record StudentProfileDto(
