@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { kpiRowsToPdf } from './kpi-pdf';
+import type { TextImage } from './kpi-pdf-text-image';
 
 describe('kpiRowsToPdf', () => {
   it('writes a PDF file with the title and the campus and period line', async () => {
@@ -27,5 +28,25 @@ describe('kpiRowsToPdf', () => {
     const text = await kpiRowsToPdf([['Card', 'Campus', 'Value'], ['Fees collected', 'All campuses', 'AED 650.00']], 'School dashboard', 'All campuses · All dates').text();
 
     expect(text).toContain('AED 650.00');
+  });
+
+  it('draws Arabic and Urdu text as pictures and keeps Latin text as text', async () => {
+    const drawn: string[] = [];
+    // A 1x1 PNG stands in for the browser's canvas, which the test environment does not have.
+    const picture: TextImage = (text) => {
+      drawn.push(text);
+      return {
+        data: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==',
+        widthMm: 20,
+        heightMm: 5,
+        ascentMm: 4,
+      };
+    };
+
+    const text = await kpiRowsToPdf([['Card', 'Campus', 'Value'], ['فعال طلبہ', 'Main campus', 42]], 'اسکول ڈیش بورڈ', 'Main campus', picture).text();
+
+    expect(drawn).toEqual(['اسکول ڈیش بورڈ', 'فعال طلبہ']);
+    expect(text).toContain('/Image');
+    expect(text).toContain('Main campus');
   });
 });
