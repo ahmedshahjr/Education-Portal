@@ -47,6 +47,7 @@ import {
 } from '../../web-api-client';
 import { classLevelLabel } from '../school-page/school-page.labels';
 import { childAgeValidator } from './enquiry-age';
+import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 /** The limits the server checks (AdmissionEnquiry), repeated here so the form says what is wrong before it is sent. */
 export const ENQUIRY_NAME_MAX_LENGTH = 100;
@@ -260,7 +261,12 @@ export class AdmissionsPage implements OnInit {
     );
   }
 
+  private readonly linkedCampusId = requestedCampusId();
+
   ngOnInit(): void {
+    if (this.linkedCampusId) {
+      this.campusScope.select(this.linkedCampusId);
+    }
     this.loadOfficers();
     this.load();
   }

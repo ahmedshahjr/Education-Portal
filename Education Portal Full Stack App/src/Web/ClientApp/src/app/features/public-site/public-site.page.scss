@@ -18,6 +18,13 @@
   color: var(--mm-on-accent);
 }
 
+.mm-public-logo {
+  display: block;
+  max-block-size: 4rem;
+  max-inline-size: 12rem;
+  margin-block-end: 1rem;
+}
+
 .mm-public-name {
   margin: 0 0 8px;
 }

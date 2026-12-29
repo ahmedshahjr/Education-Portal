@@ -8,6 +8,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
+import { BrandingService } from '../../core/branding/branding.service';
 import { problemMessages } from '../../core/http/problem-details';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { FormInputComponent } from '../../shared/components/form-input/form-input.component';
@@ -66,6 +67,7 @@ export function childAgeValidator(control: AbstractControl): ValidationErrors | 
 export class PublicSitePage {
   private readonly client = inject(PublicSiteClient);
   protected readonly store = inject(PublicSiteStore);
+  protected readonly branding = inject(BrandingService);
 
   protected readonly levels = CLASS_LEVELS;
   protected readonly today = new Date();

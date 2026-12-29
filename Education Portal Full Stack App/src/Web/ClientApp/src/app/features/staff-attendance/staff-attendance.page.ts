@@ -31,6 +31,7 @@ import {
   UserDetailsDto,
 } from '../../web-api-client';
 import { staffAttendanceLabel } from '../../shared/labels/hr-labels';
+import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 /** The longest register the server returns, in days (GetStaffAttendanceQueryHandler.MaxRangeDays). */
 export const MAX_REGISTER_RANGE_DAYS = 62;
@@ -90,6 +91,7 @@ export class StaffAttendancePage {
 
   protected readonly statuses = ATTENDANCE_STATUSES;
   protected readonly campusList = signal<readonly CampusDto[]>([]);
+  private readonly linkedCampusId = requestedCampusId();
   protected readonly staffList = signal<readonly UserDetailsDto[]>([]);
   protected readonly register = signal<readonly StaffAttendanceDto[]>([]);
   protected readonly busy = signal(false);
@@ -188,7 +190,7 @@ export class StaffAttendancePage {
         this.campusList.set(list);
         this.campusesLoaded = true;
         if (list.length > 0 && !this.view.controls.campusId.value) {
-          this.view.controls.campusId.setValue(list[0].id);
+          this.view.controls.campusId.setValue((list.find((c) => c.id === this.linkedCampusId) ?? list[0]).id);
         } else {
           this.load();
         }

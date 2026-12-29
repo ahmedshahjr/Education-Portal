@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { PaymentMethod } from '../../web-api-client';
 import { FeeAgingPage } from './fee-aging.page';
 
@@ -106,5 +107,26 @@ describe('FeeAgingPage (integration)', () => {
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([]));
     http.expectNone((r) => r.url.startsWith('/api/FeeAgingReport'));
+  });
+
+  it('opens on the campus a dashboard card linked to (EDP-50)', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [FeeAgingPage],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ campusId: 'campus-2' }) } } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(FeeAgingPage);
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main' }, { id: 'campus-2', name: 'North' }]));
+
+    const request = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeAgingReport')));
+
+    expect(request.request.urlWithParams).toContain('campus-2');
+    request.flush(json(report));
   });
 });

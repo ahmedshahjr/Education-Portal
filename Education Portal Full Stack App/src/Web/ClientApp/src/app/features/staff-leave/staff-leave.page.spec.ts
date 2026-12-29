@@ -96,11 +96,13 @@ describe('StaffLeavePage (integration)', () => {
 
     fixture.componentInstance['openDetail'](approved);
     const detail = await expectRequestEventually(http, (r) => r.url === '/api/Leave/leave-2');
-    detail.flush(json({ leave: approved, calendarDays: 2, weekendDays: 0, holidayDays: 0, sandwichedDays: 0, cancellationReason: null }));
+    detail.flush(json({ leave: approved, calendarDays: 2, weekendDays: 0, holidayDays: 0, sandwichedDays: 0, cancellationReason: null, remainingDays: 6 }));
     await settle(fixture);
     expect(fixture.nativeElement.textContent).toContain('Calendar days');
     expect(fixture.nativeElement.textContent).toContain('Unpaid days');
     expect(fixture.nativeElement.textContent).toContain('Decided by');
+    expect(fixture.nativeElement.textContent).toContain('Paid days left this year');
+    expect(Array.from(fixture.nativeElement.querySelectorAll('.staff-leave__table th') as NodeListOf<HTMLElement>, (th) => th.textContent?.trim())).toContain('Campus');
 
     page.cancelReason.setValue('   ');
     page.cancel(approved);

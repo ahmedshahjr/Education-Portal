@@ -36,6 +36,7 @@ import {
   classLevelLabel,
 } from '../school-page/school-page.labels';
 import { ACADEMIC_YEAR_PATTERN, CURRENCY_PATTERN, rowsForCampus } from './class-offerings.logic';
+import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 /** A class offering as the table shows it, with its campus name resolved ("All campuses" when it has none). */
 interface OfferingRow extends IClassOfferingDto {
@@ -95,7 +96,7 @@ export class ClassOfferingsPage {
   protected readonly loadError = signal<string | null>(null);
 
   /** The campus the list is filtered to, or null for all campuses. */
-  protected readonly selectedCampusId = signal<string | null>(null);
+  protected readonly selectedCampusId = signal<string | null>(requestedCampusId());
 
   /** The offering whose form is open: 'new', its id, or null. */
   protected readonly editing = signal<string | null>(null);

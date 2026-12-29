@@ -7356,6 +7356,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("ShowFeeOnPublicPage")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Tagline")
                         .IsRequired()
                         .HasMaxLength(200)

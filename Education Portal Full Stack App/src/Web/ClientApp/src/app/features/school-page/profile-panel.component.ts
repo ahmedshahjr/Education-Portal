@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@ang
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -27,6 +28,7 @@ export const FIRST_ESTABLISHED_YEAR = 1800;
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -54,6 +56,7 @@ export class ProfilePanelComponent implements OnInit {
     genderPolicy: [SchoolGenderPolicy.CoEducation, Validators.required],
     visitingHours: ['', Validators.maxLength(VISITING_HOURS_MAX_LENGTH)],
     virtualTourUrl: [''],
+    showFeeOnPublicPage: [true],
   });
 
   protected readonly loading = signal(true);
@@ -73,6 +76,7 @@ export class ProfilePanelComponent implements OnInit {
           genderPolicy: profile.genderPolicy,
           visitingHours: profile.visitingHours ?? '',
           virtualTourUrl: profile.virtualTourUrl ?? '',
+          showFeeOnPublicPage: profile.showFeeOnPublicPage,
         });
         this.published.set(profile.isPublished);
         // A school that has not written its page yet gets an empty one back: nothing is saved until the tagline is.
@@ -100,6 +104,7 @@ export class ProfilePanelComponent implements OnInit {
       genderPolicy: value.genderPolicy ?? SchoolGenderPolicy.CoEducation,
       visitingHours: value.visitingHours?.trim() || undefined,
       virtualTourUrl: value.virtualTourUrl?.trim() || undefined,
+      showFeeOnPublicPage: value.showFeeOnPublicPage ?? true,
     });
     this.run(this.client.updateSchoolProfile(undefined, command), $localize`:@@schoolPage.profileSaved:School page saved.`, () => this.saved.set(true));
   }
