@@ -68,11 +68,16 @@ public class RecordStaffTimesCommandHandler
         var attendance = await _context.StaffAttendances
             .FirstOrDefaultAsync(a => a.UserDetailsId == staffId && a.Date == request.Date, cancellationToken);
 
-        // A recorded day belongs to its own campus: changing it needs the Edit right and an open period there.
-        var recordCampusId = attendance?.CampusId ?? campusId;
+        // A recorded day belongs to the campus it was recorded on; another campus never edits it.
+        if (attendance is not null && attendance.CampusId != campusId)
+        {
+            await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.HrPayroll, AccessRight.Create, cancellationToken);
+            throw CalendarRules.Invalid(nameof(request.CampusId), ValidationMessages.AttendanceOtherCampus);
+        }
+
         var right = attendance is null ? AccessRight.Create : AccessRight.Edit;
-        await _campusAccess.EnsureCampusAsync(recordCampusId, ModuleCode.HrPayroll, right, cancellationToken);
-        await DataLockRules.EnsureOpenAsync(_context, _clock, recordCampusId, DataLockSection.HrStaffAttendanceAndLeaves, request.Date, cancellationToken);
+        await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.HrPayroll, right, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _clock, campusId, DataLockSection.HrStaffAttendanceAndLeaves, request.Date, cancellationToken);
         if (attendance is null && request.Date > today)
         {
             throw CalendarRules.Invalid(nameof(request.Date), ValidationMessages.AttendanceFutureDate);

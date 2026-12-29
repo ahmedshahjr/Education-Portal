@@ -1,0 +1,69 @@
+<app-page-header
+  title="Correction audit log"
+  i18n-title="@@attendance.correctionLogTitle"
+  subtitle="Every change to a saved attendance mark, with its reason."
+  i18n-subtitle="@@attendance.correctionLogSubtitle"
+></app-page-header>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <div class="mm-ac__filters">
+      <app-campus-filter [campuses]="campusOptions()" [value]="campusId()" (selected)="setCampus($event)" />
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.colSection">Section</mat-label>
+        <mat-select [value]="sectionId()" (selectionChange)="setSection($event.value)">
+          <mat-option [value]="null" i18n="@@attendance.filterAllSections">All sections</mat-option>
+          @for (item of sections(); track item.sectionId) {
+            <mat-option [value]="item.sectionId">{{ labels().get(item.sectionId) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.filterStudent">Student</mat-label>
+        <mat-select [value]="studentId()" (selectionChange)="setStudent($event.value)">
+          <mat-option [value]="null" i18n="@@attendance.filterAllStudents">All students</mat-option>
+          @for (item of students(); track item.id) {
+            <mat-option [value]="item.id">{{ item.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.filterChangedBy">Changed by</mat-label>
+        <mat-select [value]="changedById()" (selectionChange)="setChangedBy($event.value)">
+          <mat-option [value]="null" i18n="@@attendance.filterAnyone">Anyone</mat-option>
+          @for (item of changers(); track item.id) {
+            <mat-option [value]="item.id">{{ item.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.filterFrom">From</mat-label>
+        <input matInput [matDatepicker]="fromPicker" [value]="toPickerDate(from())" (dateChange)="setDate('from', fromPickerDate($event.value))" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+        <mat-datepicker #fromPicker />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.filterTo">To</mat-label>
+        <input matInput [matDatepicker]="toPicker" [value]="toPickerDate(to())" (dateChange)="setDate('to', fromPickerDate($event.value))" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+        <mat-datepicker #toPicker />
+      </mat-form-field>
+    </div>
+    <app-data-table
+      [data]="corrections() ?? []"
+      [columns]="columns"
+      [loading]="corrections() === null"
+      [dense]="true"
+      searchPlaceholder="Search corrections..."
+      i18n-searchPlaceholder="@@attendance.searchCorrections"
+      emptyTitle="No corrections yet"
+      i18n-emptyTitle="@@attendance.emptyCorrections"
+      emptyDescription="A changed status of a saved register appears here."
+      i18n-emptyDescription="@@attendance.emptyCorrectionsDescription"
+    ></app-data-table>
+  </mat-card-content>
+</mat-card>
+
+<ng-template #reasonCell let-row>
+  <span class="mm-ac__wrap">{{ row.reason }}</span>
+</ng-template>

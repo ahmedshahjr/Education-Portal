@@ -1105,6 +1105,9 @@
   <data name="HomeworkFileLimit" xml:space="preserve">
     <value>يقبل الواجب ثلاثة ملفات كحد أقصى. احذف ملفًا قبل رفع آخر.</value>
   </data>
+  <data name="HomeworkPastDue" xml:space="preserve">
+    <value>انقضى الموعد النهائي، لذا لم يعد من الممكن تسليم هذا الواجب.</value>
+  </data>
   <data name="IdentityOverrideReasonRequired" xml:space="preserve">
     <value>أدخل سبب تغيير رقم هوية موثّق.</value>
   </data>
@@ -1300,7 +1303,37 @@
   <data name="PromotionSectionNotInClass" xml:space="preserve">
     <value>اختر شعبة من الصف المستهدف.</value>
   </data>
+  <data name="StaffBiometricPinInvalid" xml:space="preserve">
+    <value>أدخل أرقامًا فقط لرمز البصمة، بحد أقصى 20.</value>
+  </data>
+  <data name="StaffBiometricPinInUse" xml:space="preserve">
+    <value>رمز البصمة هذا مستخدم لموظف آخر.</value>
+  </data>
   <data name="HouseholdHasStudents" xml:space="preserve">
     <value>أخرج جميع الطلاب من الأسرة قبل حذفها.</value>
+  </data>
+  <data name="StudentImportAdmissionNumberInvalid" xml:space="preserve">
+    <value>استخدم الصيغة ADM-CCCC-YYYY-NNNN مع رمز هذا الفرع.</value>
+  </data>
+  <data name="StudentImportAdmissionNumberRepeated" xml:space="preserve">
+    <value>رقم القبول هذا مكرر في الملف.</value>
+  </data>
+  <data name="StudentImportAdmissionNumberTaken" xml:space="preserve">
+    <value>يوجد طالب لديه رقم القبول هذا بالفعل.</value>
+  </data>
+  <data name="StudentImportSectionNotFound" xml:space="preserve">
+    <value>لا توجد شعبة بهذا الاسم لهذا الصف في الفرع.</value>
+  </data>
+  <data name="AttendanceCorrectionNeedsRemarks" xml:space="preserve">
+    <value>اكتب في الملاحظات سبب تغيير الحضور المسجل.</value>
+  </data>
+  <data name="AttendanceOtherCampus" xml:space="preserve">
+    <value>لدى هذا الموظف حضور مسجل في حرم آخر لهذا اليوم. صححه في ذلك الحرم.</value>
+  </data>
+  <data name="StudentImportArrearsInvalid" xml:space="preserve">
+    <value>أدخل المبلغ رقماً، مثل 1500 أو 1500.50، دون منازل عشرية أكثر مما تقبله العملة.</value>
+  </data>
+  <data name="StudentImportArrearsNotAllowed" xml:space="preserve">
+    <value>تتطلب المتأخرات الافتتاحية وحدة الرسوم وصلاحية إنشاء الرسوم في هذا الفرع.</value>
   </data>
 </root>

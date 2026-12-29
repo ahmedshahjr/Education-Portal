@@ -1,10 +1,17 @@
 import { provideHttpClient } from '@angular/common/http';
+import { Type } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LibraryCopyStatus } from '../../web-api-client';
 import { BARCODE_MAX_LENGTH, REASON_MAX_LENGTH, SEARCH_MAX_LENGTH, parseBarcodes } from './library.logic';
 import { LibraryPage } from './library.page';
+import { LibraryBookFormComponent } from './library-book-form.component';
+import { LibraryCirculationFormsComponent } from './library-circulation-forms.component';
+import { LibraryRulesFormComponent } from './library-rules-form.component';
+import { LibraryTitleDetailComponent } from './library-title-detail.component';
+import { LibraryWriteOffFormsComponent } from './library-write-off-forms.component';
 
 /** The query parameters of a request, read from its full URL (the client writes them into the URL). */
 const query = (url: string) => new URL(url, 'http://localhost').searchParams;
@@ -50,12 +57,28 @@ describe('LibraryPage (integration)', () => {
 
   afterEach(() => http.verify());
 
+  async function chooseCampus(): Promise<void> {
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+  }
+
+  /** The forms are drawn once the campus is chosen, and the rules form then asks for the school's rules. */
+  function loadRules(rules: object = DEFAULT_RULES): void {
+    fixture.detectChanges();
+    http.expectOne(RULES_URL).flush(json(rules));
+  }
+
+  /** The part of the page that holds a form or the title detail. */
+  function child<T>(component: Type<T>): T {
+    fixture.detectChanges();
+    return fixture.debugElement.query(By.directive(component)).componentInstance as T;
+  }
+
   it('shows the catalogue and the open loans with the fine so far', async () => {
     fixture.detectChanges();
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    await chooseCampus();
     http.expectOne(CATALOG_URL).flush(json(catalog));
+    loadRules();
 
     const element = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => {
@@ -70,12 +93,11 @@ describe('LibraryPage (integration)', () => {
     expect(parseBarcodes(' A-1, A-2 \n\n A-3 ')).toEqual(['A-1', 'A-2', 'A-3']);
 
     fixture.detectChanges();
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    await chooseCampus();
     http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+    loadRules();
 
-    const page = fixture.componentInstance;
+    const page = child(LibraryCirculationFormsComponent);
     page.returnForm.controls.barcode.setValue('X'.repeat(BARCODE_MAX_LENGTH + 1));
     expect(page.returnForm.controls.barcode.hasError('maxlength')).toBe(true);
     page.returnCopy();
@@ -84,12 +106,11 @@ describe('LibraryPage (integration)', () => {
 
   it('refuses a negative replacement cost before any request and sends the entered cost', async () => {
     fixture.detectChanges();
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    await chooseCampus();
     http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+    loadRules();
 
-    const page = fixture.componentInstance;
+    const page = child(LibraryBookFormComponent);
     page.addForm.setValue({ isbn: '', title: 'Dune', author: 'Herbert', category: 'Fiction', shelfLocation: '', replacementCost: -1, barcodes: 'DUNE-1' });
     expect(page.addForm.controls.replacementCost.hasError('min')).toBe(true);
     page.addBook();
@@ -105,12 +126,11 @@ describe('LibraryPage (integration)', () => {
   });
   it('marks the fine of a returned copy as paid, and refuses an empty barcode before any request', async () => {
     fixture.detectChanges();
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    await chooseCampus();
     http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+    loadRules();
 
-    const page = fixture.componentInstance;
+    const page = child(LibraryCirculationFormsComponent);
     page.settleFine();
     http.expectNone((request) => request.method === 'POST');
 
@@ -124,12 +144,11 @@ describe('LibraryPage (integration)', () => {
   });
   it('shows the school rules, refuses a negative fine before any request, and sends the changed rules', async () => {
     fixture.detectChanges();
-    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    await chooseCampus();
     http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+    loadRules();
 
-    const page = fixture.componentInstance;
+    const page = child(LibraryRulesFormComponent);
     expect(page.rulesForm.controls.loanDays.value).toBe(14);
 
     page.rulesForm.controls.dailyFine.setValue(-1);
@@ -148,12 +167,11 @@ describe('LibraryPage (integration)', () => {
 
   it('refuses a lost loan without a reason before any request, and sends the write-off with the reason', async () => {
     fixture.detectChanges();
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    await chooseCampus();
     http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+    loadRules();
 
-    const page = fixture.componentInstance;
+    const page = child(LibraryWriteOffFormsComponent);
     page.lostForm.controls.barcode.setValue('DUNE-1');
     page.lostForm.controls.reason.setValue('   ');
     expect(page.lostForm.controls.reason.hasError('pattern')).toBe(true);
@@ -172,12 +190,11 @@ describe('LibraryPage (integration)', () => {
 
   it('refuses a reason longer than the server limit before any request', async () => {
     fixture.detectChanges();
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    await chooseCampus();
     http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+    loadRules();
 
-    const page = fixture.componentInstance;
+    const page = child(LibraryWriteOffFormsComponent);
     page.lostForm.controls.barcode.setValue('DUNE-1');
     page.lostForm.controls.reason.setValue('x'.repeat(REASON_MAX_LENGTH + 1));
     expect(page.lostForm.controls.reason.hasError('maxlength')).toBe(true);
@@ -188,10 +205,9 @@ describe('LibraryPage (integration)', () => {
   /** Opens the page on the campus with an empty catalogue, then returns the component. */
   const openCatalogue = async (body: unknown = { books: [], openLoans: [] }) => {
     fixture.detectChanges();
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    await chooseCampus();
     http.expectOne(CATALOG_URL).flush(json(body));
+    loadRules();
     return fixture.componentInstance;
   };
 
@@ -254,6 +270,7 @@ describe('LibraryPage (integration)', () => {
       expect(row).toBeDefined();
       row?.querySelector('td')?.click();
     });
+    fixture.detectChanges();
     http.expectOne('/api/Library/books/book-1').flush(json(detail));
 
     await vi.waitFor(() => {
@@ -283,6 +300,7 @@ describe('LibraryPage (integration)', () => {
     });
 
     page.openBook(catalog.books[0]);
+    fixture.detectChanges();
     http.expectOne('/api/Library/books/book-1').flush(
       json({ id: 'book-1', campusId: 'campus-1', isbn: '978-0441172719', title: 'Dune', author: 'Herbert', category: 'Fiction', shelfLocation: 'A-1', replacementCost: 30, copies: [], history: [], historyTruncated: false, currencyCode: 'PKR', currencyDecimals: 2 }),
     );
@@ -299,6 +317,7 @@ describe('LibraryPage (integration)', () => {
     await vi.waitFor(() => expect(page.catalog()).not.toBeNull());
 
     page.openBook(catalog.books[0]);
+    fixture.detectChanges();
     http.expectOne('/api/Library/books/book-1').flush(json({ message: 'Not found' }), { status: 404, statusText: 'Not Found' });
     await new Promise((resolve) => setTimeout(resolve, 100));
 
@@ -310,13 +329,12 @@ describe('LibraryPage (integration)', () => {
 
   it('writes off a shelf copy, and clears the sent form without showing it as invalid', async () => {
     fixture.detectChanges();
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    await chooseCampus();
     http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+    loadRules();
     fixture.detectChanges();
 
-    const page = fixture.componentInstance;
+    const page = child(LibraryWriteOffFormsComponent);
     page.writeOffCopy();
     http.expectNone((request) => request.method === 'POST');
 
@@ -336,27 +354,55 @@ describe('LibraryPage (integration)', () => {
 
   it('offers the students of the campus by name when the borrower list is opened', async () => {
     fixture.detectChanges();
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    await chooseCampus();
     http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+    loadRules();
 
-    const page = fixture.componentInstance;
+    const page = child(LibraryCirculationFormsComponent);
     page.loadBorrowers();
     const sent = http.expectOne((request) => request.url.startsWith('/api/Library/borrowers'));
     expect(query(sent.request.urlWithParams).get('borrowerType')).toBe('Student');
     sent.flush(json([{ id: 'person-1', name: 'Zain Ali' }]));
-    await vi.waitFor(() => expect(page.borrowers().map((b) => b.name)).toEqual(['Zain Ali']));
+    await vi.waitFor(() => expect(page.borrowers()?.map((b) => b.name)).toEqual(['Zain Ali']));
+  });
+
+  it('loads the borrowers when the empty list is clicked, and says so when there is nobody', async () => {
+    fixture.detectChanges();
+    await chooseCampus();
+    http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+    loadRules();
+    fixture.detectChanges();
+
+    const select = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('mat-select[formcontrolname="borrowerId"]')!;
+    select.click();
+    fixture.detectChanges();
+
+    // The select reports that it opened a moment after the click.
+    const sent = await vi.waitFor(() => http.expectOne((request) => request.url.startsWith('/api/Library/borrowers')));
+    fixture.detectChanges();
+    expect(select.getAttribute('aria-expanded')).toBe('true');
+    expect(document.body.textContent).toContain('Loading...');
+
+    sent.flush(json([]));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(document.body.textContent).toContain('No borrowers on this campus');
+    });
   });
 
   it('removes a title only after the confirmation', async () => {
     fixture.detectChanges();
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    await chooseCampus();
     http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+    loadRules();
 
-    fixture.componentInstance.removeBook({ id: 'book-1', title: 'Dune' });
+    // The catalogue reply is read asynchronously; wait for it so it does not reload the title opened below.
+    await vi.waitFor(() => expect(fixture.componentInstance.catalog()).not.toBeNull());
+    fixture.componentInstance.openBook({ id: 'book-1' });
+    const detail = child(LibraryTitleDetailComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/Library/books/book-1').flush(json({ id: 'book-1', title: 'Dune', author: 'Herbert', category: 'Fiction', replacementCost: 30, copies: [], history: [], currencyDecimals: 2 }));
+    detail.removeBook({ id: 'book-1', title: 'Dune' });
     http.expectNone((request) => request.method === 'DELETE');
     const confirm = await vi.waitFor(() => {
       const button = [...document.querySelectorAll('mat-dialog-container button')].find((b) => b.textContent?.trim() === 'Remove');

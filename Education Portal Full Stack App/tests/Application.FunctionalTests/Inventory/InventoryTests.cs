@@ -11,6 +11,8 @@ using EducationPortal.Application.Inventory.Commands.RetireInventoryUnit;
 using EducationPortal.Application.Inventory.Commands.ReturnAssetCustody;
 using EducationPortal.Application.Inventory.Queries.GetActiveAssetCustody;
 using EducationPortal.Application.Inventory.Queries.GetAssetCustodyHistory;
+using EducationPortal.Application.Inventory.Common;
+using EducationPortal.Application.Inventory.Queries.GetInventoryUnit;
 using EducationPortal.Application.Inventory.Queries.GetInventoryUnits;
 using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
 using EducationPortal.Application.Inventory.Commands.WriteOffIssuedInventoryUnit;
@@ -118,6 +120,50 @@ public class InventoryTests : TestBase
         var campusOfThree = await TestApp.MainCampusPublicIdAsync(three.Id);
         TestApp.UseTenant(three.Id);
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campusOfThree, SerialNumber = "X-1", Name = "Thing", Category = "Misc" }));
+    }
+
+    [Test]
+    public async Task ShouldReadOneAssetWithItsHolder()
+    {
+        var school = await SetUpSchoolAsync("Inventory Single", "inventory-single.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await StaffAsync(school.Id, "Sara", "Ahmed");
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "LAP-7", Name = "Laptop", Category = "IT" });
+        await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "LAP-8", Name = "Other", Category = "IT" });
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good" });
+
+        var read = await TestApp.SendAsync<InventoryUnitDto>(new GetInventoryUnitQuery { UnitId = unit });
+
+        read.ShouldSatisfyAllConditions(
+            u => u.Id.ShouldBe(unit),
+            u => u.CampusId.ShouldBe(campus),
+            u => u.SerialNumber.ShouldBe("LAP-7"),
+            u => u.HolderId.ShouldBe(teacher),
+            u => u.HolderName.ShouldBe("Sara Ahmed"));
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<InventoryUnitDto>(new GetInventoryUnitQuery { UnitId = Guid.NewGuid() }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseToReadAnAssetOfAnotherSchoolOrAnUnassignedCampusOrWithTheModuleOff()
+    {
+        var mine = await SetUpSchoolAsync("Inventory Read Mine", "inventory-read-mine.localhost");
+        var theirs = await SetUpSchoolAsync("Inventory Read Theirs", "inventory-read-theirs.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(theirs.Id);
+        TestApp.UseTenant(theirs.Id);
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "CAM-1", Name = "Camera", Category = "AV" });
+
+        await TestApp.RunAsUserAsync(theirs.Id, "clerk@inventory-read-theirs.localhost", TestApp.AdministratorPassword, []);
+        TestApp.UseTenant(theirs.Id);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<InventoryUnitDto>(new GetInventoryUnitQuery { UnitId = unit }));
+
+        await TestApp.RunAsUserAsync(mine.Id, "head@inventory-read-mine.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(mine.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<InventoryUnitDto>(new GetInventoryUnitQuery { UnitId = unit }));
+
+        var without = await SetUpSchoolAsync("Inventory Read Off", "inventory-read-off.localhost", includeInventory: false);
+        TestApp.UseTenant(without.Id);
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<InventoryUnitDto>(new GetInventoryUnitQuery { UnitId = unit }));
     }
 
     [Test]

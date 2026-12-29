@@ -53,6 +53,24 @@ public class CountryPackClearanceRequirementTests : TestBase
         await RunRequiredAsync(school.Id, staff, [ClearanceType.DrivingLicence]);
     }
 
+    [Test]
+    public async Task ShouldPassTheGateForASchoolWhosePackRequiresNoClearance()
+    {
+        var school = await TestApp.AddSchoolAsync("Pack Bound", "pack-bound.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@pack-bound.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var staff = await AddStaffAsync(school.Id, "Hina", "Warden");
+
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(school.Id));
+        var context = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        (await context.Schools.SingleAsync(s => s.Id == school.Id)).BindCountryPack("AE", 1);
+        await context.SaveChangesAsync(CancellationToken.None);
+        var internalId = await context.UserDetails.Where(u => u.PublicId == staff).Select(u => u.Id).SingleAsync();
+
+        await StaffClearanceRules.EnsureRequiredForSchoolAsync(context, TimeProvider.System, school.Id, internalId, CancellationToken.None);
+    }
+
     private static async Task RunGateAsync(int schoolId, Guid staff, string packCode)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();

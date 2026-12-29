@@ -3,6 +3,7 @@ using EducationPortal.Application.HrPayroll.Commands.DecideEmployeeLoan;
 using EducationPortal.Application.HrPayroll.Commands.RequestEmployeeLoan;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.HrPayroll.Queries.GetEmployeeLoans;
+using EducationPortal.Application.HrPayroll.Queries.GetMyEmployeeLoans;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +15,8 @@ public class EmployeeLoanController(
     IRequestRules rules,
     GetEmployeeLoansQueryHandler getLoans,
     RequestEmployeeLoanCommandHandler requestLoan,
-    DecideEmployeeLoanCommandHandler decideLoan) : ApiControllerBase
+    DecideEmployeeLoanCommandHandler decideLoan,
+    GetMyEmployeeLoansQueryHandler getMyLoans) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the employee loans of a campus")]
@@ -24,6 +26,16 @@ public class EmployeeLoanController(
         var query = new GetEmployeeLoansQuery { SchoolId = schoolId, CampusId = campusId, Status = status };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getLoans.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("my")]
+    [EndpointSummary("List my own loans")]
+    [EndpointDescription("Returns the signed-in person's own loans with their instalments. Needs the HR and payroll module.")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeLoanDto>>> GetOwnLoans(CancellationToken cancellationToken)
+    {
+        var query = new GetMyEmployeeLoansQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyLoans.Handle(query, cancellationToken));
     }
 
     [HttpPost]

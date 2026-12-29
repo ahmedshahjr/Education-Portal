@@ -224,6 +224,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'payroll-runs/:id',
+        canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.View)],
+        loadComponent: () => import('./features/payroll-runs/payroll-run.page').then((m) => m.PayrollRunPage),
+      },
+      {
         // The list is open to the Staff View right (HR Manager); adding and changing a person stay administrator-only.
         path: 'people',
         canActivate: [moduleGuard(MODULE_CODES.staff), rightsGuard(MODULE_CODES.staff, AccessRight.View)],
@@ -273,6 +278,17 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/admissions/admissions.page').then(
             (m) => m.AdmissionsPage,
+          ),
+      },
+      {
+        path: 'admissions/:id',
+        canActivate: [
+          moduleGuard(MODULE_CODES.admissions),
+          rightsGuard(MODULE_CODES.admissions, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/admissions/enquiry-profile.page').then(
+            (m) => m.EnquiryProfilePage,
           ),
       },
       {
@@ -424,6 +440,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/my-borrowed-books/my-borrowed-books.page').then((m) => m.MyBorrowedBooksPage),
       },
       {
+        path: 'my-loans',
+        canActivate: [moduleGuard(MODULE_CODES.hrPayroll)],
+        loadComponent: () => import('./features/my-loans/my-loans.page').then((m) => m.MyLoansPage),
+      },
+      {
         path: 'my-payslips',
         canActivate: [moduleGuard(MODULE_CODES.hrPayroll)],
         loadComponent: () => import('./features/my-payslips/my-payslips.page').then((m) => m.MyPayslipsPage),
@@ -437,6 +458,11 @@ export const routes: Routes = [
         path: 'inventory',
         canActivate: [moduleGuard(MODULE_CODES.inventory), rightsGuard(MODULE_CODES.inventory, AccessRight.View)],
         loadComponent: () => import('./features/inventory/inventory.page').then((m) => m.InventoryPage),
+      },
+      {
+        path: 'inventory/:id',
+        canActivate: [moduleGuard(MODULE_CODES.inventory), rightsGuard(MODULE_CODES.inventory, AccessRight.View)],
+        loadComponent: () => import('./features/inventory/asset-profile.page').then((m) => m.AssetProfilePage),
       },
       {
         path: 'library',
@@ -491,6 +517,17 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/student-directory/student-directory.page').then(
             (m) => m.StudentDirectoryPage,
+          ),
+      },
+      {
+        path: 'students/:id',
+        canActivate: [
+          moduleGuard(MODULE_CODES.students),
+          rightsGuard(MODULE_CODES.students, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/student-profile/student-profile.page').then(
+            (m) => m.StudentProfilePage,
           ),
       },
       {
@@ -583,6 +620,16 @@ export const routes: Routes = [
           import('./features/club-join-requests/club-join-requests.page').then(
             (m) => m.ClubJoinRequestsPage,
           ),
+      },
+      {
+        path: 'clubs/:id',
+        canActivate: [
+          rightsGuard(MODULE_CODES.academicSetup, AccessRight.View),
+          moduleGuard(MODULE_CODES.academicSetup),
+          moduleGuard(MODULE_CODES.clubs),
+        ],
+        loadComponent: () =>
+          import('./features/clubs/club-profile.page').then((m) => m.ClubProfilePage),
       },
       {
         path: 'homerooms',
@@ -701,6 +748,11 @@ export const routes: Routes = [
         path: 'attendance',
         canActivate: [rightsGuard(MODULE_CODES.attendance, AccessRight.View), moduleGuard(MODULE_CODES.attendance)],
         loadComponent: () => import('./features/attendance/attendance-register.page').then((m) => m.AttendanceRegisterPage),
+      },
+      {
+        path: 'attendance/corrections',
+        canActivate: [rightsGuard(MODULE_CODES.attendance, AccessRight.View), moduleGuard(MODULE_CODES.attendance)],
+        loadComponent: () => import('./features/attendance/attendance-corrections.page').then((m) => m.AttendanceCorrectionsPage),
       },
       {
         path: 'homework',

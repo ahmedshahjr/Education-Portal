@@ -1,0 +1,16 @@
+<h2 class="inventory__heading" i18n="@@inventory.custody.heading">Assets held now</h2>
+<app-data-table
+  [data]="custody() ?? []"
+  [columns]="custodyColumns()"
+  [loading]="custody() === null"
+  searchPlaceholder="Search staff or assets..."
+  i18n-searchPlaceholder="@@inventory.custody.search"
+  emptyTitle="Nobody holds an asset"
+  i18n-emptyTitle="@@inventory.custody.empty"
+  emptyDescription="Every asset of this campus is available, in maintenance or retired."
+  i18n-emptyDescription="@@inventory.custody.emptyDescription"
+/>
+
+<ng-template #hrExitCell let-row>
+  <span class="inventory__badge" [class.inventory__badge--blocks]="row.blocksHrExit">{{ hrExitImpactLabel(row.blocksHrExit) }}</span>
+</ng-template>

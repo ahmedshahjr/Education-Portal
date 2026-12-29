@@ -1,0 +1,11 @@
+<h2 class="mm-adm__heading" i18n="@@admissions.provisionalHeading">Provisional children</h2>
+<app-data-table
+  [data]="children()"
+  [columns]="columns"
+  searchPlaceholder="Search provisional children..."
+  i18n-searchPlaceholder="@@admissions.searchProvisional"
+  emptyTitle="No provisional children"
+  i18n-emptyTitle="@@admissions.provisionalEmpty"
+  emptyDescription="A child enrolled with a missing document shows here until the document arrives."
+  i18n-emptyDescription="@@admissions.provisionalEmptyDescription"
+/>

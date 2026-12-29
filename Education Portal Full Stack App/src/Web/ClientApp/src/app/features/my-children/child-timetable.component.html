@@ -1,0 +1,29 @@
+<div class="mm-my-children__tab">
+  @if (error(); as message) {
+    <app-empty-state
+      icon="alert-triangle"
+      title="Timetable could not be loaded"
+      i18n-title="@@myChildren.timetableError"
+      [description]="message"
+    />
+  } @else if (records(); as lessons) {
+    @if (lessons.length === 0) {
+      <app-empty-state
+        icon="calendar"
+        title="No lessons today"
+        i18n-title="@@myChildren.timetableEmpty"
+      />
+    } @else {
+      <ul class="mm-my-children__list" aria-label="Today's lessons" i18n-aria-label="@@myChildren.timetableLabel">
+        @for (lesson of lessons; track lesson.id) {
+          <li class="mm-my-children__row">
+            <span>{{ lesson.courseName }}</span>
+            <span class="mm-my-children__meta">{{ clock(lesson.start) }} to {{ clock(lesson.end) }}@if (lesson.room) {, {{ lesson.room }}}</span>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <app-loading-state />
+  }
+</div>

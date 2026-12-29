@@ -11,6 +11,7 @@ public sealed class ClubsStepDefinitions(ClubsPage clubsPage)
         var context = await PlaywrightSetup.Browser.NewContextAsync();
         var page = await context.NewPageAsync();
         container.RegisterInstanceAs(context);
+        container.RegisterInstanceAs(page);
         container.RegisterInstanceAs(new RegisterSchoolPage(page));
         container.RegisterInstanceAs(new LoginPage(page));
         container.RegisterInstanceAs(new ClubsPage(page));
@@ -41,4 +42,12 @@ public sealed class ClubsStepDefinitions(ClubsPage clubsPage)
     [Then("the clubs form does not send the club")]
     public Task ThenTheClubsFormDoesNotSendTheClub()
         => clubsPage.AssertNoClubSent();
+
+    [When("the school administrator opens the club {string}")]
+    public Task WhenTheSchoolAdministratorOpensTheClub(string name)
+        => clubsPage.OpenClub(name);
+
+    [Then("the page of the club {string} survives a reload and leads back to the list")]
+    public Task ThenTheClubPageSurvivesAReload(string name)
+        => clubsPage.AssertClubPageSurvivesReload(name);
 }

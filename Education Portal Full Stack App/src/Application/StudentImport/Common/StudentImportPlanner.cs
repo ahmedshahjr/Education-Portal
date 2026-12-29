@@ -15,7 +15,10 @@ public sealed record PlannedStudent(
     int RowNumber,
     CreateStudentAdmissionCommand Admission,
     int ClassOfferingId,
-    (IdentityDocumentType Type, string Number)? Identity);
+    (IdentityDocumentType Type, string Number)? Identity,
+    string? AdmissionNumber,
+    int? SectionId,
+    decimal OpeningArrears);
 
 /// <summary>The checked rows: the students that can be created, and every problem found. Nothing is saved by planning.</summary>
 public sealed record StudentImportPlan(int TotalRows, IReadOnlyList<PlannedStudent> Students, IReadOnlyList<StudentImportRowError> Errors);
@@ -35,6 +38,7 @@ public static class StudentImportPlanner
         int campusId,
         IReadOnlyList<StudentImportRow> rows,
         TimeProvider timeProvider,
+        ImportOpeningArrears openingArrears,
         CancellationToken cancellationToken)
     {
         if (rows.Count == 0)
@@ -52,6 +56,10 @@ public static class StudentImportPlanner
             .Where(o => o.CampusId == campusId)
             .Select(o => new { o.Id, o.Level, o.SeatsAvailable })
             .ToListAsync(cancellationToken);
+
+        var admissionNumbers = await ImportAdmissionNumberRules.LoadAsync(context, schoolId, campusId, rows, cancellationToken);
+
+        var sections = await ImportSections.LoadAsync(context, campusId, cancellationToken);
 
         var errors = new List<StudentImportRowError>();
         var students = new List<PlannedStudent>();
@@ -84,6 +92,12 @@ public static class StudentImportPlanner
                 {
                     Report(column, ValidationMessages.StudentImportFormulaCell);
                 }
+            }
+
+            var admissionNumber = row.Cell(StudentImportColumns.AdmissionNumber)?.ToUpperInvariant();
+            if (admissionNumber is not null && !reported.Contains(StudentImportColumns.AdmissionNumber) && admissionNumbers.Check(admissionNumber) is { } refusal)
+            {
+                Report(StudentImportColumns.AdmissionNumber, refusal);
             }
 
             var dateOfBirth = ParseDate(row, StudentImportColumns.DateOfBirth, Report);
@@ -164,13 +178,29 @@ public static class StudentImportPlanner
                 }
             }
 
+            int? sectionId = null;
+            if (row.Cell(StudentImportColumns.Section) is { } sectionName && classOfferingId != 0 && !reported.Contains(StudentImportColumns.Section))
+            {
+                sectionId = sections.Find(classOfferingId, sectionName);
+                if (sectionId is null)
+                {
+                    Report(StudentImportColumns.Section, ValidationMessages.StudentImportSectionNotFound);
+                }
+            }
+
+            var (arrears, arrearsRefusal) = openingArrears.Read(row.Cell(StudentImportColumns.OpeningArrears));
+            if (arrearsRefusal is not null && !reported.Contains(StudentImportColumns.OpeningArrears))
+            {
+                Report(StudentImportColumns.OpeningArrears, arrearsRefusal);
+            }
+
             if (rowErrors.Count > 0)
             {
                 errors.AddRange(rowErrors);
             }
             else
             {
-                students.Add(new PlannedStudent(row.RowNumber, admission, classOfferingId, identity));
+                students.Add(new PlannedStudent(row.RowNumber, admission, classOfferingId, identity, admissionNumber, sectionId, arrears));
             }
         }
 

@@ -56,3 +56,9 @@ export function calendarDateText(value: Date | null | undefined): string | null 
 
 /** The server's limit for an ISBN (LibraryBook.IsbnMaxLength). */
 export const ISBN_MAX_LENGTH = 20;
+
+/** A library amount in the school's currency (EDP-20). Without a country, the amount has no currency code, only its decimals. */
+export function moneyText(amount: number, currency: { currencyCode?: string | null; currencyDecimals: number } | null): string {
+  const text = amount.toFixed(currency?.currencyDecimals ?? 2);
+  return currency?.currencyCode ? `${currency.currencyCode} ${text}` : text;
+}

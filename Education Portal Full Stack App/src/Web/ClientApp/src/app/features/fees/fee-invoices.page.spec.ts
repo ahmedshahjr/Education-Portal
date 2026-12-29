@@ -24,6 +24,7 @@ const invoice = {
   discount: 300,
   tax: 0,
   previousArrears: 0,
+  currencyDecimals: 2,
   net: 700,
   lateFine: 0,
   paid: 0,
@@ -126,6 +127,17 @@ describe('FeeInvoicesPage (integration)', () => {
       expect(element.textContent).toContain('1000.00');
       expect(element.textContent).toContain('300.00');
       expect(element.textContent).toContain('200.00');
+    });
+  });
+
+  it('shows amounts with the decimals of the school currency', async () => {
+    await openPage([{ ...invoice, currencyDecimals: 3, gross: 1000.125 }]);
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('1000.125');
+      expect(element.textContent).toContain('700.000');
     });
   });
 
@@ -344,6 +356,7 @@ describe('FeeInvoicesPage (integration)', () => {
         countryPackCode: 'AE',
         countryPackVersion: 1,
         installments: [{ sequence: 1, amount: 367.5, dueDate: '2026-09-30T00:00:00Z' }],
+        lateFineLog: [{ changedAt: '2026-10-05T01:00:00Z', from: 0, to: 55 }],
         lines: [{ feeHeadName: 'Tuition', amount: 1000, discount: 300, net: 735, lateFine: 0, taxRate: 5, tax: 35 }],
         receipts: [
           { id: 'r-1', number: 'RCP-0001', amount: 400, method: 'Cash', receivedOn: '2026-09-05', reference: null, collectedBy: 'Clerk' },
@@ -360,6 +373,8 @@ describe('FeeInvoicesPage (integration)', () => {
     });
     const shownTaxArrearsAndInstallment = ['35.00', '120.00', '367.50'].filter((amount) => element.textContent?.includes(amount));
     expect(shownTaxArrearsAndInstallment).toEqual(['35.00', '120.00', '367.50']);
+    expect(element.textContent).toContain('55.00');
+    expect(element.textContent).toContain('Preview PDF');
   });
 
   it('downloads the batch PDF for the chosen campus and billing period', async () => {

@@ -4,6 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { HttpRequest, provideHttpClient } from '@angular/common/http';
 import { Type } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { expect, vi } from 'vitest';
 
 /** A JSON response body, as the generated client reads it. */
 export const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -81,4 +83,33 @@ export function buttonLabels(fixture: ComponentFixture<unknown>): (string | unde
 /** All the text the screen shows. */
 export function screenText(fixture: ComponentFixture<unknown>): string {
   return fixture.nativeElement.textContent as string;
+}
+
+/** Mounts an `:id` page on the given record. Nothing is answered: the test answers the requests itself. */
+export function mountProfile<T>(component: Type<T>, id: string) {
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
+  });
+  const fixture = TestBed.createComponent(component);
+  fixture.componentRef.setInput('id', id);
+  fixture.detectChanges();
+  const http = TestBed.inject(HttpTestingController);
+  const element = fixture.nativeElement as HTMLElement;
+  return { fixture, http, element };
+}
+
+/** Redraws the screen until `check` passes, for data that arrives after a few ticks. */
+export async function until(fixture: ComponentFixture<unknown>, check: () => void): Promise<void> {
+  await vi.waitFor(() => {
+    fixture.detectChanges();
+    check();
+  });
+}
+
+/** Opens the tab with this label and draws it: a tab's content is created only when it is first shown. */
+export async function openTab(fixture: ComponentFixture<unknown>, label: string): Promise<void> {
+  const element = fixture.nativeElement as HTMLElement;
+  const tab = Array.from(element.querySelectorAll<HTMLElement>('[role="tab"]')).find((item) => item.textContent?.trim() === label)!;
+  tab.click();
+  await until(fixture, () => expect(element.querySelector(`#${tab.getAttribute('aria-controls')}`)?.children[0]?.children.length).toBeGreaterThan(0));
 }

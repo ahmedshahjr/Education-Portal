@@ -6,6 +6,8 @@ Scenario: A front desk officer records a phone enquiry and finds it in the list
     When the school administrator opens the admission enquiries page
     And the school administrator records a phone enquiry for the child "Ali Khan" with the parent "Sara Khan" and the phone "+923001234567"
     Then the admission enquiries list shows the child "Ali Khan"
+    When the school administrator opens the enquiry of the child "Ali Khan"
+    Then the enquiry has its own page for the child "Ali Khan"
 
 Scenario: A phone number with letters is refused before the enquiry is recorded
     Given a school in "Pakistan" registered by its administrator

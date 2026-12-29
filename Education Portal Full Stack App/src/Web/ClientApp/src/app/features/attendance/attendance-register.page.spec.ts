@@ -1,15 +1,19 @@
-﻿import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { ApplicationRef } from '@angular/core';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { dateKey } from '../academic-calendar/academic-calendar.logic';
 import { API_BASE_URL, AttendanceStatus } from '../../web-api-client';
 import { AttendanceRegisterPage } from './attendance-register.page';
+import { AttendanceRollComponent } from './attendance-roll.component';
+import { By } from '@angular/platform-browser';
 import { todayKey } from './attendance-register.logic';
 import { RightsService } from '../../core/rights/rights.service';
-import { AccessRight, ModuleCode } from '../../web-api-client';
+import { AccessRight, ClassLevel, ModuleCode } from '../../web-api-client';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -27,11 +31,18 @@ interface RollRow {
 
 interface Host {
   form: { setValue(value: unknown): void; markAllAsTouched(): void };
+}
+
+/** The opened roll, which is drawn once a register is open. */
+interface Roll {
   rows(): readonly RollRow[];
   setStatus(studentId: string, status: AttendanceStatus): void;
   setRemarks(studentId: string, remarks: string): void;
   correctionReason: { set(value: string): void };
 }
+
+const roll = (fixture: ComponentFixture<AttendanceRegisterPage>) =>
+  fixture.debugElement.query(By.directive(AttendanceRollComponent)).componentInstance as unknown as Roll;
 
 /** The daily register as the server answers it, with every student Present and no saved register. */
 function dailyRegister(overrides: Record<string, unknown> = {}) {
@@ -59,7 +70,10 @@ const PRINCIPAL_RIGHTS = [
   { module: ModuleCode.Staff, rights: [AccessRight.View] },
 ];
 
-async function render(query: Record<string, string> = {}, rights = PRINCIPAL_RIGHTS) {
+const section = (sectionId: string, level: ClassLevel, name: string) => ({ sectionId, name, level, academicYear: '2026-27', campusId: CAMPUS, campusName: 'Main' });
+const ONE_SECTION = [section(SECTION, ClassLevel.Class5, 'A')];
+
+async function render(query: Record<string, string> = {}, rights = PRINCIPAL_RIGHTS, sections = ONE_SECTION) {
   TestBed.configureTestingModule({
     providers: [
       provideHttpClient(),
@@ -80,7 +94,7 @@ async function render(query: Record<string, string> = {}, rights = PRINCIPAL_RIG
   if (!query['sectionId']) {
     http.match((r) => r.url.startsWith('/api/AttendanceRegisters')).forEach((request) => request.flush([]));
   }
-  http.expectOne((r) => r.url.startsWith('/api/Sections')).flush(blob([{ sectionId: SECTION, name: 'Grade 5 - A', campusId: CAMPUS, campusName: 'Main' }]));
+  http.expectOne((r) => r.url.startsWith('/api/Sections')).flush(blob(sections));
   fixture.detectChanges();
   return {
     fixture,
@@ -143,59 +157,22 @@ function unlockedSavedRow() {
 }
 
 describe('AttendanceRegisterPage', () => {
-  it('reloads the correction log for the chosen date range', async () => {
-    const ctx = await render();
-    await openRegister(ctx);
-    const corrections = ctx.http.match((r) => r.url === '/api/AttendanceRegisters/corrections');
-    corrections.forEach((c) => c.flush([]));
+  it('names each section with its class, so two sections called A can be told apart', async () => {
+    const { fixture } = await render({}, PRINCIPAL_RIGHTS, [
+      section(SECTION, ClassLevel.Class5, 'A'),
+      section('0190f3a0-0000-7000-8000-000000000002', ClassLevel.Class6, 'A'),
+    ]);
 
-    const dateInputs = [...ctx.element.querySelectorAll<HTMLInputElement>('mat-form-field input')];
-    const from = dateInputs.find((input) => input.closest('mat-form-field')?.textContent?.includes('From'));
-    expect(from).toBeDefined();
-    from!.value = '12/01/2026';
-    from!.dispatchEvent(new Event('input'));
-    from!.dispatchEvent(new Event('change'));
+    // The generated client reads the sections from a Blob, which completes over several macrotasks.
+    for (let i = 0; i < 5; i++) {
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    const select = await loader.getHarness(MatSelectHarness.with({ selector: '[formcontrolname="sectionId"]' }));
+    await select.open();
+    const options = await Promise.all((await select.getOptions()).map((option) => option.getText()));
 
-    const reloaded = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections');
-    expect(reloaded.request.params.get('from')).toBe('2026-12-01');
-    expect(reloaded.request.params.has('to')).toBe(false);
-    reloaded.flush([]);
-  });
-
-  it('filters the correction log to the chosen campus', async () => {
-    const ctx = await render();
-    await openRegister(ctx);
-    ctx.http.match((r) => r.url === '/api/AttendanceRegisters/corrections').forEach((c) => c.flush([]));
-
-    (ctx.host as unknown as { setCorrectionCampus(id: string | null): void }).setCorrectionCampus(CAMPUS);
-
-    const reloaded = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections');
-    expect(reloaded.request.params.get('campusId')).toBe(CAMPUS);
-    reloaded.flush([]);
-  });
-
-  it('filters the correction log to the person who changed the marks', async () => {
-    const ctx = await render();
-    await openRegister(ctx);
-    ctx.http.match((r) => r.url === '/api/AttendanceRegisters/corrections').forEach((c) => c.flush([]));
-
-    (ctx.host as unknown as { setCorrectionChangedBy(id: string | null): void }).setCorrectionChangedBy(ALI);
-
-    const reloaded = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections');
-    expect(reloaded.request.params.get('changedById')).toBe(ALI);
-    reloaded.flush([]);
-  });
-
-  it('shows one student\'s correction timeline when a student is chosen', async () => {
-    const ctx = await render();
-    await openRegister(ctx);
-    ctx.http.match((r) => r.url === '/api/AttendanceRegisters/corrections').forEach((c) => c.flush([]));
-
-    (ctx.host as unknown as { setCorrectionStudent(id: string | null): void }).setCorrectionStudent(SARA);
-
-    const reloaded = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections');
-    expect(reloaded.request.params.get('studentId')).toBe(SARA);
-    reloaded.flush([]);
+    expect(options).toEqual(['Class 5 - A', 'Class 6 - A']);
   });
 
   it('opens the roll with every student present and the attendance percentage', async () => {
@@ -262,10 +239,10 @@ describe('AttendanceRegisterPage', () => {
   it('saves the changed statuses and remarks as the whole roll', async () => {
     const ctx = await render();
     await openRegister(ctx);
-    const [ali, sara] = ctx.host.rows();
+    const [ali, sara] = roll(ctx.fixture).rows();
 
-    ctx.host.setStatus(sara.studentId, AttendanceStatus.Absent);
-    ctx.host.setRemarks(sara.studentId, ' Unwell ');
+    roll(ctx.fixture).setStatus(sara.studentId, AttendanceStatus.Absent);
+    roll(ctx.fixture).setRemarks(sara.studentId, ' Unwell ');
     ctx.fixture.detectChanges();
     button(ctx.element, 'Save register').click();
 
@@ -299,14 +276,14 @@ describe('AttendanceRegisterPage', () => {
   it('asks for a reason before a saved status is changed, and sends it with the change', async () => {
     const ctx = await render();
     await openRegister(ctx, dailyRegister({ saved: true, registerId: 'register-1' }));
-    const sara = ctx.host.rows()[1];
+    const sara = roll(ctx.fixture).rows()[1];
 
-    ctx.host.setStatus(sara.studentId, AttendanceStatus.Absent);
+    roll(ctx.fixture).setStatus(sara.studentId, AttendanceStatus.Absent);
     ctx.fixture.detectChanges();
     expect(ctx.element.textContent).toContain('Reason for the change');
     expect(button(ctx.element, 'Save register').disabled).toBe(true);
 
-    ctx.host.correctionReason.set('Confirmed by the parent');
+    roll(ctx.fixture).correctionReason.set('Confirmed by the parent');
     ctx.fixture.detectChanges();
     expect(button(ctx.element, 'Save register').disabled).toBe(false);
     button(ctx.element, 'Save register').click();
@@ -381,34 +358,6 @@ describe('AttendanceRegisterPage', () => {
     expect(text).toContain('This day is a holiday: Founders Day.');
     expect(text).toContain('(on approved leave)');
     expect(text.split('(on approved leave)')).toHaveLength(2);
-  });
-
-  it('shows the campus and section of each correction', async () => {
-    const ctx = await render();
-
-    await openRegister(ctx);
-    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections' && r.method === 'GET').flush([
-      {
-        changedAt: '2026-12-24T08:00:00Z',
-        campusId: CAMPUS,
-        campusName: 'Main Campus',
-        sectionId: SECTION,
-        sectionName: 'Grade 5 - A',
-        date: todayKey(),
-        studentId: ALI,
-        studentName: 'Ali Khan',
-        oldStatus: 'Present',
-        newStatus: 'Late',
-        reason: 'Late bus',
-        changedBy: 'Hina Khan',
-      },
-    ]);
-
-    await vi.waitFor(() => {
-      ctx.fixture.detectChanges();
-      expect(ctx.element.textContent).toContain('Main Campus');
-    });
-    expect(ctx.element.textContent).toContain('Grade 5 - A');
   });
 
   it('lists each saved register with its state and who marked it', async () => {

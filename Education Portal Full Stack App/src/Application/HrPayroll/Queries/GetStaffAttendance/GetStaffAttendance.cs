@@ -72,6 +72,8 @@ public class GetStaffAttendanceQueryHandler
             .ToListAsync(cancellationToken);
 
         var staffIds = rows.Select(r => r.UserDetailsId).Distinct().ToList();
+        // A mark stays in the register after the staff record is deleted. Such a row has no name or id: the screen says
+        // the record was removed and offers no action on it.
         var staff = await _context.UserDetails
             .AsNoTracking()
             .Where(u => staffIds.Contains(u.Id))

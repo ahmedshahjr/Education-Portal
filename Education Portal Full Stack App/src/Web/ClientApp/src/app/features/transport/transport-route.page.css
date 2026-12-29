@@ -35,6 +35,13 @@
   padding-block: 4px;
 }
 
+/* The plate and the clearance texts are separate elements, so they need a gap between them. */
+.transport-route__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .transport-route__muted {
   color: var(--mm-on-surface-variant, inherit);
 }

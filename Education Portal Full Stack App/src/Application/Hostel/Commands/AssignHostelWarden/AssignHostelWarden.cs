@@ -72,6 +72,7 @@ public class AssignHostelWardenCommandHandler
 
         // Only a verified, unexpired police clearance passes. The guard throws CLEARANCE_REQUIRED otherwise.
         await StaffClearanceRules.EnsureClearedAsync(_context, _timeProvider, person.Id, ClearanceType.PoliceClearance, cancellationToken);
+        await StaffClearanceRules.EnsureRequiredForSchoolAsync(_context, _timeProvider, schoolId, person.Id, cancellationToken);
 
         var warden = HostelBuildingWarden.Assign(schoolId, building.CampusId, building.Id, person.Id);
         _context.HostelBuildingWardens.Add(warden);

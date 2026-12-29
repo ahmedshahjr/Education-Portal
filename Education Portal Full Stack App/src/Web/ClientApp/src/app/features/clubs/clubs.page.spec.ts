@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL } from '../../web-api-client';
 import { ClubsPage } from './clubs.page';
@@ -27,7 +28,7 @@ const club = {
 
 async function render(clubs: unknown[] = [club]) {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
   });
   const fixture = TestBed.createComponent(ClubsPage);
   const http = TestBed.inject(HttpTestingController);
@@ -99,5 +100,18 @@ describe('ClubsPage', () => {
     expect(request.request.method).toBe('POST');
     expect(JSON.parse(request.request.body as string)).toEqual({ isActive: false });
     request.flush(null);
+  });
+
+  it('opens the club page from a row, but not from its actions', async () => {
+    const { http, element } = await render();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    expect(element.querySelector(`a[href="/clubs/${CLUB}"]`)).not.toBeNull();
+
+    element.querySelector<HTMLElement>('tbody tr td:nth-child(2)')!.click();
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/clubs', CLUB]);
+
+    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Deactivate'))!.click();
+    expect(navigate).toHaveBeenCalledOnce();
+    http.expectOne((r) => r.url === `/api/Clubs/${CLUB}/status`);
   });
 });

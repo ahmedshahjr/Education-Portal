@@ -11,6 +11,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
 import { paymentMethodLabel } from './fee-counter.logic';
+import { formatLocalDate } from '../../core/i18n/local-date.pipe';
+import { LocaleService } from '../../core/i18n/locale.service';
 import { problemMessages } from '../../core/http/problem-details';
 import { saveFile } from '../../shared/files/save-file';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
@@ -30,6 +32,7 @@ import {
   CountryPacksClient,
   FeeInvoiceDetailDto,
   FeeInvoiceDetailInstallment,
+  FeeInvoiceDetailLateFine,
   FeeInvoiceDetailLine,
   FeeInvoiceDetailReceipt,
   FeeInvoiceDto,
@@ -80,6 +83,7 @@ export class FeeInvoicesPage {
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
   private readonly document = inject(DOCUMENT);
+  private readonly locale = inject(LocaleService);
   private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<FeeInvoiceDto>>>('actionsCell');
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
@@ -111,13 +115,13 @@ export class FeeInvoicesPage {
     { key: 'due', header: $localize`:@@fees.column.due:Due date`, valueFn: (i) => i.dueDate.toISOString().slice(0, 10), sortable: true },
     { key: 'student', header: $localize`:@@fees.column.student:Student`, valueFn: (i) => i.studentName ?? '', sortable: true },
     { key: 'section', header: $localize`:@@fees.column.section:Section`, valueFn: (i) => i.section ?? '', sortable: true },
-    { key: 'gross', header: $localize`:@@fees.column.gross:Gross`, valueFn: (i) => i.gross.toFixed(2), sortable: true },
-    { key: 'discount', header: $localize`:@@fees.column.discount:Discount`, valueFn: (i) => i.discount.toFixed(2), sortable: true },
-    { key: 'tax', header: $localize`:@@fees.column.tax:Tax`, valueFn: (i) => i.tax.toFixed(2), sortable: true },
-    { key: 'net', header: $localize`:@@fees.column.net:Net`, valueFn: (i) => i.net.toFixed(2), sortable: true },
-    { key: 'paid', header: $localize`:@@fees.column.paid:Paid`, valueFn: (i) => i.paid.toFixed(2), sortable: true },
-    { key: 'lateFine', header: $localize`:@@fees.column.lateFine:Late fine`, valueFn: (i) => i.lateFine.toFixed(2) },
-    { key: 'balance', header: $localize`:@@fees.column.balance:Balance`, valueFn: (i) => i.balance.toFixed(2), sortable: true },
+    { key: 'gross', header: $localize`:@@fees.column.gross:Gross`, valueFn: (i) => i.gross.toFixed(i.currencyDecimals), sortable: true },
+    { key: 'discount', header: $localize`:@@fees.column.discount:Discount`, valueFn: (i) => i.discount.toFixed(i.currencyDecimals), sortable: true },
+    { key: 'tax', header: $localize`:@@fees.column.tax:Tax`, valueFn: (i) => i.tax.toFixed(i.currencyDecimals), sortable: true },
+    { key: 'net', header: $localize`:@@fees.column.net:Net`, valueFn: (i) => i.net.toFixed(i.currencyDecimals), sortable: true },
+    { key: 'paid', header: $localize`:@@fees.column.paid:Paid`, valueFn: (i) => i.paid.toFixed(i.currencyDecimals), sortable: true },
+    { key: 'lateFine', header: $localize`:@@fees.column.lateFine:Late fine`, valueFn: (i) => i.lateFine.toFixed(i.currencyDecimals) },
+    { key: 'balance', header: $localize`:@@fees.column.balance:Balance`, valueFn: (i) => i.balance.toFixed(i.currencyDecimals), sortable: true },
     { key: 'status', header: $localize`:@@fees.column.status:Status`, valueFn: (i) => invoiceStatusLabel(i.status), sortable: true },
     { key: 'actions', header: $localize`:@@fees.actions.column:Actions`, sortable: false, cell: this.actionsCell() },
   ]);
@@ -298,25 +302,36 @@ export class FeeInvoicesPage {
   protected readonly detail = signal<FeeInvoiceDetailDto | null>(null);
   protected readonly detailError = signal<string | null>(null);
 
+  /** An amount of the open invoice with the decimals of the school's currency. */
+  protected money(amount: number): string {
+    return amount.toFixed(this.detail()?.currencyDecimals ?? 2);
+  }
+
   protected readonly detailLineColumns: DataTableColumn<FeeInvoiceDetailLine>[] = [
     { key: 'feeHead', header: $localize`:@@fees.detail.feeHead:Fee head`, valueFn: (l) => l.feeHeadName, sortable: true },
-    { key: 'amount', header: $localize`:@@fees.column.gross:Gross`, valueFn: (l) => l.amount.toFixed(2), sortable: true },
-    { key: 'discount', header: $localize`:@@fees.column.discount:Discount`, valueFn: (l) => l.discount.toFixed(2), sortable: true },
-    { key: 'tax', header: $localize`:@@fees.column.tax:Tax`, valueFn: (l) => l.tax.toFixed(2), sortable: true },
-    { key: 'net', header: $localize`:@@fees.column.net:Net`, valueFn: (l) => l.net.toFixed(2), sortable: true },
-    { key: 'lateFine', header: $localize`:@@fees.column.lateFine:Late fine`, valueFn: (l) => l.lateFine.toFixed(2) },
+    { key: 'amount', header: $localize`:@@fees.column.gross:Gross`, valueFn: (l) => this.money(l.amount), sortable: true },
+    { key: 'discount', header: $localize`:@@fees.column.discount:Discount`, valueFn: (l) => this.money(l.discount), sortable: true },
+    { key: 'tax', header: $localize`:@@fees.column.tax:Tax`, valueFn: (l) => this.money(l.tax), sortable: true },
+    { key: 'net', header: $localize`:@@fees.column.net:Net`, valueFn: (l) => this.money(l.net), sortable: true },
+    { key: 'lateFine', header: $localize`:@@fees.column.lateFine:Late fine`, valueFn: (l) => this.money(l.lateFine) },
   ];
 
   protected readonly detailInstallmentColumns: DataTableColumn<FeeInvoiceDetailInstallment>[] = [
     { key: 'sequence', header: $localize`:@@fees.installment.number:Installment`, valueFn: (i) => i.sequence },
     { key: 'due', header: $localize`:@@fees.column.due:Due date`, valueFn: (i) => i.dueDate.toISOString().slice(0, 10) },
-    { key: 'amount', header: $localize`:@@fees.receipt.amount:Amount`, valueFn: (i) => i.amount.toFixed(2) },
+    { key: 'amount', header: $localize`:@@fees.receipt.amount:Amount`, valueFn: (i) => this.money(i.amount) },
+  ];
+
+  protected readonly detailLateFineColumns: DataTableColumn<FeeInvoiceDetailLateFine>[] = [
+    { key: 'changedAt', header: $localize`:@@fees.detail.fineChangedAt:Changed on`, valueFn: (f) => formatLocalDate(f.changedAt, this.locale.culture, this.locale.userTimeZone, 'dateTime') },
+    { key: 'from', header: $localize`:@@fees.detail.fineFrom:From`, valueFn: (f) => this.money(f.from) },
+    { key: 'to', header: $localize`:@@fees.detail.fineTo:To`, valueFn: (f) => this.money(f.to) },
   ];
 
   protected readonly detailReceiptColumns: DataTableColumn<FeeInvoiceDetailReceipt>[] = [
     { key: 'number', header: $localize`:@@fees.receipt.number:Receipt`, valueFn: (r) => r.number, sortable: true },
     { key: 'date', header: $localize`:@@fees.receipt.date:Date`, valueFn: (r) => r.receivedOn.toISOString().slice(0, 10), sortable: true },
-    { key: 'amount', header: $localize`:@@fees.receipt.amount:Amount`, valueFn: (r) => r.amount.toFixed(2), sortable: true },
+    { key: 'amount', header: $localize`:@@fees.receipt.amount:Amount`, valueFn: (r) => this.money(r.amount), sortable: true },
     { key: 'method', header: $localize`:@@fees.receipt.method:Method`, valueFn: (r) => paymentMethodLabel(r.method), sortable: true },
     { key: 'reference', header: $localize`:@@fees.receipt.reference:Reference`, valueFn: (r) => r.reference ?? '' },
     { key: 'collectedBy', header: $localize`:@@fees.receipt.collectedBy:Collected by`, valueFn: (r) => r.collectedBy },
@@ -357,6 +372,30 @@ export class FeeInvoicesPage {
     this.invoices.getFeeInvoicePdf(invoice.id).subscribe({
       next: (file) => this.saveFile(file.data, `${invoice.number}.pdf`),
       error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  /**
+   * Shows the invoice PDF in a new tab (EDP-41). The tab is opened on the click, before the file arrives, so the browser does
+   * not block it; where it is blocked anyway the file is downloaded instead.
+   */
+  protected previewPdf(invoice: FeeInvoiceDetailDto): void {
+    const tab = this.document.defaultView?.open('', '_blank') ?? null;
+    if (tab) {
+      tab.opener = null;
+    }
+    this.invoices.getFeeInvoicePdf(invoice.id).subscribe({
+      next: (file) => {
+        if (tab) {
+          tab.location.href = URL.createObjectURL(new Blob([file.data], { type: 'application/pdf' }));
+        } else {
+          this.saveFile(file.data, `${invoice.number}.pdf`);
+        }
+      },
+      error: (error: unknown) => {
+        tab?.close();
+        this.toast.error(error);
+      },
     });
   }
 

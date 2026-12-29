@@ -28,7 +28,18 @@
     <mat-error i18n="@@staff.joiningDateRequired">Enter the joining date.</mat-error>
   </mat-form-field>
 
+  <mat-form-field>
+    <mat-label i18n="@@staff.biometricPin">Biometric PIN (optional)</mat-label>
+    <input matInput formControlName="biometricPin" [maxlength]="pinMax" inputmode="numeric" autocomplete="off" />
+    <mat-error i18n="@@staff.biometricPinInvalid">Use digits only, up to 20.</mat-error>
+  </mat-form-field>
+
   @if (track() === teachingTrack) {
+    <mat-form-field>
+      <mat-label i18n="@@staff.certifications">Certifications (optional)</mat-label>
+      <textarea matInput formControlName="certifications" [maxlength]="certificationsMax" rows="2"></textarea>
+    </mat-form-field>
+
     <mat-form-field>
       <mat-label i18n="@@staff.qualification">Highest qualification</mat-label>
       <input matInput formControlName="highestQualification" [maxlength]="qualificationMax" />

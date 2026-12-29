@@ -42,6 +42,17 @@ public class ModuleAccessTests : TestBase
     }
 
     [Test]
+    public async Task ShouldSeeAModuleSubscribedToAfterTheSchoolsModulesWereAlreadyRead()
+    {
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        (await HasAsync(school.Id, ModuleCode.Fees)).ShouldBeFalse(); // cached now
+
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Fees]);
+
+        (await HasAsync(school.Id, ModuleCode.Fees)).ShouldBeTrue();
+    }
+
+    [Test]
     public async Task ShouldTurnAModuleOffOncePastItsValidToAndNotBeforeItStarts()
     {
         var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);

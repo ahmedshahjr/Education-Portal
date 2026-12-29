@@ -1105,6 +1105,9 @@
   <data name="HomeworkFileLimit" xml:space="preserve">
     <value>ہوم ورک میں زیادہ سے زیادہ تین فائلیں ہو سکتی ہیں۔ دوسری فائل اپ لوڈ کرنے سے پہلے ایک فائل ہٹائیں۔</value>
   </data>
+  <data name="HomeworkPastDue" xml:space="preserve">
+    <value>آخری تاریخ گزر چکی ہے، اس لیے یہ ہوم ورک اب جمع نہیں کرایا جا سکتا۔</value>
+  </data>
   <data name="IdentityOverrideReasonRequired" xml:space="preserve">
     <value>تصدیق شدہ شناختی نمبر تبدیل کرنے کی وجہ لکھیں۔</value>
   </data>
@@ -1300,7 +1303,37 @@
   <data name="PromotionSectionNotInClass" xml:space="preserve">
     <value>ہدف جماعت کا کوئی سیکشن منتخب کریں۔</value>
   </data>
+  <data name="StaffBiometricPinInvalid" xml:space="preserve">
+    <value>بایومیٹرک پن کے لیے صرف ہندسے درج کریں، زیادہ سے زیادہ 20۔</value>
+  </data>
+  <data name="StaffBiometricPinInUse" xml:space="preserve">
+    <value>یہ بایومیٹرک پن کسی اور عملے کے رکن کا ہے۔</value>
+  </data>
   <data name="HouseholdHasStudents" xml:space="preserve">
     <value>گھرانہ حذف کرنے سے پہلے تمام طلبہ کو اس سے نکالیں۔</value>
+  </data>
+  <data name="StudentImportAdmissionNumberInvalid" xml:space="preserve">
+    <value>اس کیمپس کے کوڈ کے ساتھ ADM-CCCC-YYYY-NNNN کی شکل استعمال کریں۔</value>
+  </data>
+  <data name="StudentImportAdmissionNumberRepeated" xml:space="preserve">
+    <value>یہ داخلہ نمبر فائل میں ایک سے زیادہ بار ہے۔</value>
+  </data>
+  <data name="StudentImportAdmissionNumberTaken" xml:space="preserve">
+    <value>یہ داخلہ نمبر پہلے ہی کسی طالب علم کے پاس ہے۔</value>
+  </data>
+  <data name="StudentImportSectionNotFound" xml:space="preserve">
+    <value>اس کیمپس میں اس جماعت کا اس نام کا کوئی سیکشن نہیں۔</value>
+  </data>
+  <data name="AttendanceCorrectionNeedsRemarks" xml:space="preserve">
+    <value>ریمارکس میں لکھیں کہ درج شدہ حاضری کیوں تبدیل کی جا رہی ہے۔</value>
+  </data>
+  <data name="AttendanceOtherCampus" xml:space="preserve">
+    <value>اس دن کے لیے اس عملے کی حاضری دوسرے کیمپس پر درج ہے۔ اسے اسی کیمپس پر درست کریں۔</value>
+  </data>
+  <data name="StudentImportArrearsInvalid" xml:space="preserve">
+    <value>رقم کو عدد میں لکھیں، مثلاً 1500 یا 1500.50، اور کرنسی سے زیادہ اعشاریہ نہ ہوں۔</value>
+  </data>
+  <data name="StudentImportArrearsNotAllowed" xml:space="preserve">
+    <value>ابتدائی بقایاجات کے لیے فیس ماڈیول اور اس کیمپس پر فیس بنانے کا حق ضروری ہے۔</value>
   </data>
 </root>

@@ -128,6 +128,11 @@ export class StudentHomeworkPage {
     return `student-homework__badge student-homework__badge--${status.toLowerCase()}`;
   }
 
+  /** Whether the due date has passed: the server then takes no hand-in and no file (EDP-64). */
+  protected isPastDue(item: MyHomeworkDto): boolean {
+    return new Date(item.dueAt).getTime() < Date.now();
+  }
+
   /** Whether the teacher has marked the student's work (a server null means not marked yet). */
   protected hasGrade(item: MyHomeworkDto): boolean {
     return typeof item.score === 'number';

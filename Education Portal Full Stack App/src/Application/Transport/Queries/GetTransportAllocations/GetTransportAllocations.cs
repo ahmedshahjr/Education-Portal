@@ -2,6 +2,7 @@ using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Transport.Common;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
@@ -93,6 +94,9 @@ public class GetTransportAllocationsQueryHandler
             .Where(s => s.SchoolId == schoolId && stopIds.Contains(s.Id))
             .ToDictionaryAsync(s => s.Id, s => (s.PublicId, s.Name, s.MonthlyFee), cancellationToken);
 
+        var currency = await SchoolCurrency.FindAsync(_context, schoolId, cancellationToken);
+        var classes = await TransportStudentClasses.LoadAsync(_context, schoolId, studentIds, cancellationToken);
+
         return seats
             .Where(a => allowed == null || allowed.Contains(a.CampusId))
             .OrderBy(a => routeById[a.RouteId].Name)
@@ -109,7 +113,11 @@ public class GetTransportAllocationsQueryHandler
                 stops[a.RouteStopId].MonthlyFee,
                 a.StartedOn,
                 a.EndedOn,
-                a.EndedOn == null))
+                a.EndedOn == null,
+                currency.CurrencyCode,
+                currency.CurrencyDecimals,
+                classes.GetValueOrDefault((a.StudentUserDetailsId, a.CampusId))?.Level,
+                classes.GetValueOrDefault((a.StudentUserDetailsId, a.CampusId))?.SectionName))
             .ToList();
     }
 }

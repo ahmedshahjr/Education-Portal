@@ -22,11 +22,13 @@ public class GetFeeStudentLedgerQueryHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
+    private readonly ICurrentTenant _tenant;
 
-    public GetFeeStudentLedgerQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess)
+    public GetFeeStudentLedgerQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, ICurrentTenant tenant)
     {
         _context = context;
         _campusAccess = campusAccess;
+        _tenant = tenant;
     }
 
     public async Task<FeeStudentLedgerDto> Handle(GetFeeStudentLedgerQuery request, CancellationToken cancellationToken)
@@ -46,7 +48,7 @@ public class GetFeeStudentLedgerQueryHandler
         }
 
         var invoices = await invoicesQuery
-            .Select(i => new { i.Id, i.Number, i.Net, i.BillingPeriod })
+            .Select(i => new { i.Id, i.Number, i.Net, i.BillingPeriod, i.Created })
             .ToListAsync(cancellationToken);
         var invoiceIds = invoices.Select(i => i.Id).ToList();
         var invoiceNumbers = invoices.ToDictionary(i => i.Id, i => i.Number);
@@ -66,7 +68,7 @@ public class GetFeeStudentLedgerQueryHandler
                 .ToListAsync(cancellationToken);
 
         var lines = new List<(DateOnly Date, string Kind, string Reference, decimal Debit, decimal Credit)>();
-        lines.AddRange(invoices.Select(i => (DateOnly.ParseExact(i.BillingPeriod + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture), FeeLedgerKinds.Invoice, i.Number, i.Net, 0m)));
+        lines.AddRange(invoices.Select(i => (InvoiceDate(i.BillingPeriod, i.Created), FeeLedgerKinds.Invoice, i.Number, i.Net, 0m)));
         lines.AddRange(receipts.Select(r => (r.ReceivedOn, FeeLedgerKinds.Receipt, r.Number, 0m, r.Amount)));
         lines.AddRange(reversals.Select(v => (DateOnly.FromDateTime(v.Created.UtcDateTime), FeeLedgerKinds.Reversal, invoiceNumbers[v.FeeInvoiceId], v.Amount, 0m)));
 
@@ -82,6 +84,18 @@ public class GetFeeStudentLedgerQueryHandler
             })
             .ToList();
 
-        return new FeeStudentLedgerDto(request.StudentId, studentNumber, entries, running);
+        var (currencyCode, currencyDecimals) = await SchoolCurrency.FindAsync(_context, _tenant.SchoolId, cancellationToken);
+        return new FeeStudentLedgerDto(request.StudentId, studentNumber, entries, running, currencyCode, currencyDecimals);
+    }
+
+    /// <summary>
+    /// The first day of the billed month, or the day the invoice was raised when that is earlier. An invoice billed ahead of its
+    /// month is dated when it was raised, so a payment taken against it never comes before it in the ledger.
+    /// </summary>
+    private static DateOnly InvoiceDate(string billingPeriod, DateTimeOffset created)
+    {
+        var periodStart = DateOnly.ParseExact(billingPeriod + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var raised = DateOnly.FromDateTime(created.UtcDateTime);
+        return raised < periodStart ? raised : periodStart;
     }
 }

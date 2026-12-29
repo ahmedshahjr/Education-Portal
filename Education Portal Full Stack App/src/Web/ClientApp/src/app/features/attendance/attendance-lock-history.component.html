@@ -1,0 +1,20 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading" i18n="@@attendance.lockHistoryHeading">Lock history</h2>
+    <app-data-table
+      [data]="changes() ?? []"
+      [columns]="columns"
+      [loading]="changes() === null"
+      searchPlaceholder="Search lock history..."
+      i18n-searchPlaceholder="@@attendance.searchLockHistory"
+      emptyTitle="No lock changes yet"
+      i18n-emptyTitle="@@attendance.emptyLockHistory"
+      emptyDescription="A locked or unlocked register appears here, with the unlock reason."
+      i18n-emptyDescription="@@attendance.emptyLockHistoryDescription"
+    ></app-data-table>
+  </mat-card-content>
+</mat-card>
+
+<ng-template #reasonCell let-row>
+  <span class="mm-ac__wrap">{{ row.reason }}</span>
+</ng-template>

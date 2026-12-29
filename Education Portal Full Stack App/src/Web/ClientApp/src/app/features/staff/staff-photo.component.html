@@ -1,0 +1,17 @@
+<div class="mm-staff__photo">
+  @if (url(); as src) {
+    <img class="mm-staff__avatar" [src]="src" [alt]="name()" />
+  } @else {
+    <span class="mm-staff__avatar" aria-hidden="true">{{ initials() }}</span>
+  }
+  @if (canEdit()) {
+    <input #file type="file" id="staffPhotoFile" hidden aria-label="Staff photo file" i18n-aria-label="@@staff.photoFile" [accept]="accept" (change)="upload($event)" />
+    <button mat-stroked-button type="button" (click)="file.click()" i18n="@@staff.photoUpload">Upload photo</button>
+    @if (url()) {
+      <button mat-button type="button" (click)="remove()" i18n="@@staff.photoRemove">Remove photo</button>
+    }
+  }
+</div>
+@if (error(); as message) {
+  <p class="mm-staff__error" role="alert">{{ message }}</p>
+}

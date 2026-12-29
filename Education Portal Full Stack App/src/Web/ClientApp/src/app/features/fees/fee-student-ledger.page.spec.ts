@@ -12,6 +12,8 @@ const ledger = {
   studentId: 'student-1',
   studentNumber: 'A-1001',
   balance: 600,
+  currencyCode: 'PKR',
+  currencyDecimals: 2,
   entries: [
     { date: '2026-04-01', kind: 'Invoice', reference: 'INV-1', debit: 1000, credit: 0, runningBalance: 1000 },
     { date: '2026-04-10', kind: 'Receipt', reference: 'RCT-1', debit: 0, credit: 400, runningBalance: 600 },
@@ -47,7 +49,7 @@ describe('FeeStudentLedgerPage (integration)', () => {
       const element = fixture.nativeElement as HTMLElement;
       expect(element.textContent).toContain('INV-1');
       expect(element.textContent).toContain('RCT-1');
-      expect(element.textContent).toContain('Owed: 600');
+      expect(element.textContent).toContain('Owed: PKR 600.00');
     });
   });
 

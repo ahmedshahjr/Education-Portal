@@ -58,11 +58,11 @@ describe('TransportFormDialog stop fee (integration)', () => {
 
   it('sends the monthly fee with the new stop', async () => {
     const { fixture, http, form, close } = render();
-    form.patchValue({ name: 'Main gate', pickupTime: '07:10', sequence: 1, monthlyFee: 150 });
+    form.patchValue({ name: 'Main gate', pickupTime: '07:10', sequence: 1, monthlyFee: 150, dropOffTime: '14:15' });
     fixture.componentInstance['save']();
 
     const request = http.expectOne(r => r.method === 'POST' && r.url.endsWith(`/routes/${ROUTE}/stops`));
-    expect(JSON.parse(request.request.body as string)).toMatchObject({ name: 'Main gate', monthlyFee: 150 });
+    expect(JSON.parse(request.request.body as string)).toMatchObject({ name: 'Main gate', monthlyFee: 150, dropOffTime: '14:15:00' });
     request.flush(new Blob(['{}'], { type: 'application/json' }));
     await vi.waitFor(() => expect(close).toHaveBeenCalled());
   });

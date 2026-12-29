@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL } from '../../web-api-client';
 import { StudentImportPage } from './student-import.page';
-import { BAD_WORKBOOK, GOOD_WORKBOOK, workbookFile } from './student-import.fixtures';
+import { ADMISSION_NUMBER_WORKBOOK, ARREARS_WORKBOOK, BAD_WORKBOOK, GOOD_WORKBOOK, workbookFile } from './student-import.fixtures';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -82,6 +82,48 @@ describe('StudentImportPage', () => {
     http.expectNone('/api/StudentImports/preview');
   });
 
+  it('shows opening arrears that are not an amount of money', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'c1', name: 'Main campus' }]));
+    const page = fixture.componentInstance;
+    page.campusId.set('c1');
+    page.chooseFile({ target: { files: [workbookFile(ARREARS_WORKBOOK)] } } as unknown as Event);
+
+    page.check();
+    await vi.waitFor(() => {
+      http.expectOne('/api/ClassOfferings').flush(json([{ id: 'o1', campusId: 'c1', level: 'Class1' }]));
+      http.expectOne('/api/CountryPacks/current').flush(json({ identityDocuments: ['Cnic'] }));
+    });
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Enter the amount as a number, for example 1500 or 1500.50.');
+    });
+    http.expectNone('/api/StudentImports/preview');
+  });
+
+  it('refuses an admission number of another campus or one the file repeats', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'c1', name: 'Main campus', code: '0001' }]));
+    const page = fixture.componentInstance;
+    page.campusId.set('c1');
+    page.chooseFile({ target: { files: [workbookFile(ADMISSION_NUMBER_WORKBOOK)] } } as unknown as Event);
+
+    page.check();
+    await vi.waitFor(() => {
+      http.expectOne('/api/ClassOfferings').flush(json([{ id: 'o1', campusId: 'c1', level: 'Class1' }]));
+      http.expectOne('/api/CountryPacks/current').flush(json({ identityDocuments: [] }));
+    });
+
+    await vi.waitFor(() => expect(page.preview()?.errors.map((e) => e.rowNumber)).toEqual([2, 4]));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Use the format ADM-CCCC-YYYY-NNNN with the code of this campus.');
+    expect(fixture.nativeElement.textContent).toContain('This admission number is in the file more than once.');
+    http.expectNone('/api/StudentImports/preview');
+  });
+
   it('sends a file that passes the browser check to the server, which checks it again', async () => {
     const { fixture, http } = setup();
     const page = await checkGoodFile(fixture, http);
@@ -122,5 +164,36 @@ describe('StudentImportPage', () => {
       expect(text).toContain('Imported 1 students.');
       expect(text).toContain("1 linked to a sibling's household, 1 enrolments created.");
     });
+  });
+
+  it('offers the row problems of the check as a CSV file', async () => {
+    const createObjectUrl = vi.fn(() => 'blob:errors');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: createObjectUrl, revokeObjectURL: vi.fn() }));
+    const { fixture, http } = setup();
+    await checkGoodFile(fixture, http);
+    await vi.waitFor(() =>
+      http.expectOne('/api/StudentImports/preview').flush({ totalRows: 1, validRows: 0, errors: [{ rowNumber: 2, column: 'Class', message: '=Bad' }] }),
+    );
+    fixture.detectChanges();
+
+    const button = [...fixture.nativeElement.querySelectorAll('button')].find((b) => (b as HTMLElement).textContent?.includes('Download the error report'));
+    (button as HTMLButtonElement).click();
+
+    const blob = createObjectUrl.mock.calls[0] as unknown as [Blob];
+    expect(await blob[0].text()).toContain('"2","Class","\'=Bad"');
+    vi.unstubAllGlobals();
+  });
+
+  it('shows why the server refused the file', async () => {
+    const { fixture, http } = setup();
+    await checkGoodFile(fixture, http);
+    await vi.waitFor(() =>
+      http
+        .expectOne('/api/StudentImports/preview')
+        .flush({ errors: { File: ['The file has no student rows.'] } }, { status: 400, statusText: 'Bad Request' }),
+    );
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('The file has no student rows.');
   });
 });

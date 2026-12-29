@@ -2,6 +2,7 @@ using System.Globalization;
 using ClosedXML.Excel;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.StudentImport.Common;
+using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Infrastructure.StudentImport;
 
@@ -78,23 +79,41 @@ public sealed class ClosedXmlStudentWorkbook : IStudentWorkbook
         }
     }
 
-    public byte[] CreateTemplate()
+    public byte[] CreateTemplate(IReadOnlyList<IdentityDocumentType> identityDocuments)
     {
+        var columns = StudentImportColumns.All
+            .Where(c => identityDocuments.Count > 0 || c is not (StudentImportColumns.IdentityDocument or StudentImportColumns.IdentityNumber))
+            .ToList();
+        var example = new Dictionary<string, string>
+        {
+            [StudentImportColumns.FirstName] = "Ayesha",
+            [StudentImportColumns.LastName] = "Khan",
+            [StudentImportColumns.Phone] = "+923001234567",
+            [StudentImportColumns.DateOfBirth] = "2015-09-01",
+            [StudentImportColumns.Gender] = "Female",
+            [StudentImportColumns.FatherName] = "Imran Khan",
+            [StudentImportColumns.Nationality] = "Pakistani",
+            [StudentImportColumns.Address] = "House 1, Street 2",
+            [StudentImportColumns.City] = "Lahore",
+            [StudentImportColumns.Class] = "Class1",
+            [StudentImportColumns.GuardianPhone] = "+923007654321",
+            [StudentImportColumns.AdmissionDate] = "2026-01-15",
+        };
+
         using var workbook = new XLWorkbook();
         var sheet = workbook.Worksheets.Add(SheetName);
-        for (var i = 0; i < StudentImportColumns.All.Count; i++)
+        for (var i = 0; i < columns.Count; i++)
         {
-            sheet.Cell(1, i + 1).Value = StudentImportColumns.All[i];
+            sheet.Cell(1, i + 1).Value = columns[i];
+            sheet.Cell(2, i + 1).Value = example.GetValueOrDefault(columns[i], string.Empty);
         }
 
-        var example = new[]
+        if (identityDocuments.Count > 0)
         {
-            "Ayesha", "", "Khan", "+923001234567", "2015-09-01", "Female", "Imran Khan", "Pakistani",
-            "House 1, Street 2", "Lahore", "Class1", "", "+923007654321", "2026-01-15", "", "",
-        };
-        for (var i = 0; i < example.Length; i++)
-        {
-            sheet.Cell(2, i + 1).Value = example[i];
+            var column = columns.IndexOf(StudentImportColumns.IdentityDocument) + 1;
+            sheet.Range(2, column, StudentImportColumns.MaximumRows + 1, column)
+                .CreateDataValidation()
+                .List($"\"{string.Join(',', identityDocuments)}\"", true);
         }
 
         sheet.Row(1).Style.Font.Bold = true;

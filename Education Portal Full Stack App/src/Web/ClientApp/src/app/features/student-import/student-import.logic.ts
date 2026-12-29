@@ -38,3 +38,16 @@ export function importFileProblem(file: { name: string; size: number }): ImportF
 export function canCommitImport(preview: ImportPreview | null, campusId: string): boolean {
   return preview !== null && campusId.length > 0 && preview.errors.length === 0 && preview.validRows > 0;
 }
+
+/** A CSV cell, quoted. A cell a spreadsheet would read as a formula starts with an apostrophe (SEC-INPUT). */
+const csvCell = (value: string | number): string => {
+  const text = String(value);
+  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return `"${safe.replaceAll('"', '""')}"`;
+};
+
+/** The preview's row problems as a CSV file for Excel: row, column and problem, never the cell values. */
+export function importErrorsCsv(header: readonly string[], errors: readonly ImportRowError[]): string {
+  const lines = [header, ...errors.map((e) => [e.rowNumber, e.column, e.message])];
+  return '\uFEFF' + lines.map((line) => line.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}

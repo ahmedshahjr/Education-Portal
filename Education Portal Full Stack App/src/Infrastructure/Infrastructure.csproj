@@ -11,6 +11,7 @@
     <PackageReference Include="ClosedXML" />
     <PackageReference Include="PdfSharpCore" />
     <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="Net.Codecrete.QrCodeGenerator" />
     <PackageReference Include="HarfBuzzSharp" />
     <!-- The native libraries for Linux (the Windows and macOS ones come with the packages above). -->
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" />

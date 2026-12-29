@@ -1,4 +1,5 @@
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Inventory.Common;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Enums;
@@ -20,21 +21,6 @@ public record GetInventoryUnitsQuery
     /// <summary>Only the assets in this status.</summary>
     public InventoryStatus? Status { get; init; }
 }
-
-/// <summary>One serialized asset. The holder is set only while the asset is issued.</summary>
-public sealed record InventoryUnitDto(
-    Guid Id,
-    Guid CampusId,
-    string SerialNumber,
-    string Name,
-    string Category,
-    InventoryStatus Status,
-    Guid? HolderId,
-    string? HolderName,
-    decimal? PurchaseCost,
-    DateOnly? PurchasedOn,
-    DateOnly? WarrantyExpiresOn,
-    string? RetirementReason);
 
 public class GetInventoryUnitsQueryValidator : AbstractValidator<GetInventoryUnitsQuery>
 {
@@ -68,31 +54,12 @@ public class GetInventoryUnitsQueryHandler
             requestedCampusId = campusId;
         }
 
-        var rows = await (
-            from unit in _context.InventoryUnits.AsNoTracking()
-            join campus in _context.Campuses.AsNoTracking() on unit.CampusId equals campus.Id
-            join holder in _context.UserDetails.AsNoTracking() on unit.CurrentHolderUserDetailsId equals holder.Id into holders
-            from holder in holders.DefaultIfEmpty()
-            where allowed == null || allowed.Contains(unit.CampusId)
-            where requestedCampusId == null || unit.CampusId == requestedCampusId
-            where request.Status == null || unit.Status == request.Status
-            orderby unit.SerialNumber
-            select new
-            {
-                unit.PublicId,
-                CampusId = campus.PublicId,
-                unit.SerialNumber,
-                unit.Name,
-                unit.Category,
-                unit.Status,
-                HolderId = holder == null ? (Guid?)null : holder.PublicId,
-                HolderName = holder == null ? null : holder.FirstName + " " + holder.LastName,
-                unit.PurchaseCost,
-                unit.PurchasedOn,
-                unit.WarrantyExpiresOn,
-                unit.RetirementReason,
-            }).ToListAsync(cancellationToken);
-
-        return rows.Select(r => new InventoryUnitDto(r.PublicId, r.CampusId, r.SerialNumber, r.Name, r.Category, r.Status, r.HolderId, r.HolderName, r.PurchaseCost, r.PurchasedOn, r.WarrantyExpiresOn, r.RetirementReason)).ToList();
+        return await _context.InventoryUnits.AsNoTracking()
+            .Where(unit => allowed == null || allowed.Contains(unit.CampusId))
+            .Where(unit => requestedCampusId == null || unit.CampusId == requestedCampusId)
+            .Where(unit => request.Status == null || unit.Status == request.Status)
+            .OrderBy(unit => unit.SerialNumber)
+            .ToDtos(_context)
+            .ToListAsync(cancellationToken);
     }
 }

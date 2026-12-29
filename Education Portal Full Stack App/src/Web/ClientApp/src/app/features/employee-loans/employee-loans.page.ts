@@ -9,6 +9,7 @@ import { MatTableModule } from '@angular/material/table';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
 import { loadCampusesInto, loadStaffInto } from '../hr-shared/hr-lookups';
+import { employeeLoanStatusLabel } from '../../shared/labels/loan-labels';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AccessRight,
@@ -49,7 +50,7 @@ export class EmployeeLoansPage {
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
 
-  protected readonly statuses = [EmployeeLoanStatus.Pending, EmployeeLoanStatus.Active, EmployeeLoanStatus.Rejected];
+  protected readonly statuses = [EmployeeLoanStatus.Pending, EmployeeLoanStatus.Active, EmployeeLoanStatus.Settled, EmployeeLoanStatus.Rejected];
   protected readonly maxPrincipal = LOAN_MAX_PRINCIPAL;
   protected readonly maxInstallments = LOAN_MAX_INSTALLMENTS;
   protected readonly maxLength = REASON_MAX_LENGTH;
@@ -108,14 +109,7 @@ export class EmployeeLoansPage {
   }
 
   protected statusLabel(status: EmployeeLoanStatus): string {
-    switch (status) {
-      case EmployeeLoanStatus.Pending:
-        return $localize`:@@employeeLoans.status.pending:Pending`;
-      case EmployeeLoanStatus.Active:
-        return $localize`:@@employeeLoans.status.active:Active`;
-      case EmployeeLoanStatus.Rejected:
-        return $localize`:@@employeeLoans.status.rejected:Rejected`;
-    }
+    return employeeLoanStatusLabel(status);
   }
 
   protected recoveredCount(row: EmployeeLoanDto): number {

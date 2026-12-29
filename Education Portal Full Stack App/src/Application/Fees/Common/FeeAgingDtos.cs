@@ -9,8 +9,8 @@ namespace EducationPortal.Application.Fees.Common;
 public record FeeAgingBucketDto(string Bucket, int Count, decimal Amount);
 
 /// <summary>
-/// One student's outstanding balance in the four buckets, with the total. Identified by the student's admission number and
-/// section only: the report carries no name, guardian or contact details (EDP-42, personal data minimisation).
+/// One student's outstanding balance in the four buckets, with the total. Carries the student's name, admission number and
+/// section (the ticket's "Student &amp; Section" column), and no guardian or contact details (EDP-42, personal data minimisation).
 /// </summary>
 public record FeeAgingStudentRowDto(
     Guid StudentId,
@@ -21,7 +21,12 @@ public record FeeAgingStudentRowDto(
     decimal Overdue31To60,
     decimal Overdue61Plus,
     decimal Total,
-    string? LastPaymentMethod);
+    string? LastPaymentMethod,
+    string StudentName);
 
 /// <summary>The defaulter aging report: the four buckets, always all present, and one row per student with a balance, sorted by student number.</summary>
-public record FeeAgingReportDto(IReadOnlyList<FeeAgingBucketDto> Buckets, IReadOnlyList<FeeAgingStudentRowDto> Rows);
+public record FeeAgingReportDto(
+    IReadOnlyList<FeeAgingBucketDto> Buckets,
+    IReadOnlyList<FeeAgingStudentRowDto> Rows,
+    string? CurrencyCode,
+    int CurrencyDecimals);

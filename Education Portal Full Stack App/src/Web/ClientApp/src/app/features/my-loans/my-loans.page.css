@@ -1,0 +1,15 @@
+.my-loans__card {
+  margin-block-end: var(--mm-space-3, 12px);
+  padding: var(--mm-space-3, 12px);
+}
+
+.my-loans__heading {
+  font-size: 1.125rem;
+  margin: 0;
+}
+
+.my-loans__figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}

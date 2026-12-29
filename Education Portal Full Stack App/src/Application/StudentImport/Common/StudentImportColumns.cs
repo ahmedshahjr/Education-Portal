@@ -12,6 +12,8 @@ public static class StudentImportColumns
     /// <summary>The most student rows one file may hold, so one commit stays a bounded transaction.</summary>
     public const int MaximumRows = 1000;
 
+    /// <summary>Optional: the admission number the student keeps. Blank means the system issues the next one.</summary>
+    public const string AdmissionNumber = "Admission #";
     public const string FirstName = "First name";
     public const string MiddleName = "Middle name";
     public const string LastName = "Last name";
@@ -23,17 +25,24 @@ public static class StudentImportColumns
     public const string Address = "Address";
     public const string City = "City";
     public const string Class = "Class";
+    /// <summary>Optional: the name of a section of the row's class. Blank leaves the student without a section.</summary>
+    public const string Section = "Section";
     public const string PreviousSchool = "Previous school";
     public const string GuardianPhone = "Guardian phone";
     public const string AdmissionDate = "Admission date";
     public const string IdentityDocument = "Identity document";
     public const string IdentityNumber = "Identity number";
+    /// <summary>Optional: what the student already owes in fees (EDP-42). Needs the Fees module and the right to create fees.</summary>
+    public const string OpeningArrears = "Opening arrears";
+
+    /// <summary>The most one student's opening arrears may be.</summary>
+    public const decimal MaximumOpeningArrears = 1_000_000_000m;
 
     /// <summary>Every column, in template order.</summary>
     public static readonly IReadOnlyList<string> All =
     [
-        FirstName, MiddleName, LastName, Phone, DateOfBirth, Gender, FatherName, Nationality, Address, City, Class,
-        PreviousSchool, GuardianPhone, AdmissionDate, IdentityDocument, IdentityNumber,
+        AdmissionNumber, FirstName, MiddleName, LastName, Phone, DateOfBirth, Gender, FatherName, Nationality, Address, City, Class, Section,
+        PreviousSchool, GuardianPhone, AdmissionDate, IdentityDocument, IdentityNumber, OpeningArrears,
     ];
 
     /// <summary>The columns the file must have. Optional cells may be blank; these headers must exist.</summary>

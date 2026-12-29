@@ -15,10 +15,13 @@ const report = {
     { bucket: 'current', count: 0, amount: 0 },
     { bucket: '61+', count: 1, amount: 1000 },
   ],
+  currencyCode: 'PKR',
+  currencyDecimals: 2,
   rows: [
     {
       studentId: 'student-1',
       studentNumber: 'A-1001',
+      studentName: 'Ali Khan',
       section: 'Grade 1 A',
       current: 0,
       overdue1To30: 0,
@@ -55,6 +58,8 @@ describe('FeeAgingPage (integration)', () => {
       const element = fixture.nativeElement as HTMLElement;
       expect(element.textContent).toContain('61 days or more overdue');
       expect(element.textContent).toContain('A-1001');
+      expect(element.textContent).toContain('Ali Khan');
+      expect(element.textContent).toContain('PKR 1000.00');
       expect(element.textContent).toContain('Grade 1 A');
       expect(fixture.componentInstance.report()?.buckets.length).toBe(4);
       const link = element.querySelector('a[download]') as HTMLAnchorElement | null;

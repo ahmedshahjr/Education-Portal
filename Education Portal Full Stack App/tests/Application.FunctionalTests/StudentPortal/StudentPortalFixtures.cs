@@ -68,6 +68,17 @@ internal static class StudentPortalFixtures
         return student;
     }
 
+    /// <summary>Moves a homework's due date into the past, as a teacher correcting it would.</summary>
+    public static async Task MoveDueDateToYesterdayAsync(Guid assignmentPublicId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var yesterday = DateTimeOffset.UtcNow.AddDays(-1);
+        await context.Assignments.Where(a => a.PublicId == assignmentPublicId)
+            .ExecuteUpdateAsync(set => set.SetProperty(a => a.DueAt, yesterday));
+    }
+
     public static async Task<Guid> CampusPublicIdAsync(int schoolId)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();

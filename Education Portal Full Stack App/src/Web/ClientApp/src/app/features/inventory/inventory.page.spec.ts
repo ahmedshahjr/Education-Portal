@@ -1,10 +1,16 @@
 import { provideHttpClient } from '@angular/common/http';
+import { Type } from '@angular/core';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { InventoryPage } from './inventory.page';
+import { AssetCustodyFormsComponent } from './asset-custody-forms.component';
+import { AssetRegisterFormComponent } from './asset-register-form.component';
+import { AssetRegisterListComponent } from './asset-register-list.component';
+import { AssetServiceFormsComponent } from './asset-service-forms.component';
 import { PURCHASE_COST_MAX, SERIAL_NUMBER_MAX_LENGTH, WRITE_OFF_REASON_MAX_LENGTH } from './inventory.logic';
 import { InventoryStatus } from '../../web-api-client';
 
@@ -44,6 +50,12 @@ async function openRegister(fixture: ComponentFixture<InventoryPage>, http: Http
   http.expectOne(CUSTODY_URL).flush(json([]));
 }
 
+/** The part of the page that holds a form or the register filters, once the campus is loaded. */
+function child<T>(fixture: ComponentFixture<InventoryPage>, component: Type<T>): T {
+  fixture.detectChanges();
+  return fixture.debugElement.query(By.directive(component)).componentInstance as T;
+}
+
 describe('InventoryPage (integration)', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<InventoryPage>;
@@ -51,13 +63,23 @@ describe('InventoryPage (integration)', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [InventoryPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(InventoryPage);
   });
 
   afterEach(() => http.verify());
+
+  it('links each asset to its own page', async () => {
+    await openRegister(fixture, http, [laptop]);
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('a[href="/inventory/unit-1"]')).not.toBeNull();
+    });
+  });
 
   it('loads the only campus, then shows its assets with the status in words', async () => {
     await openRegister(fixture, http, [laptop]);
@@ -73,7 +95,7 @@ describe('InventoryPage (integration)', () => {
   it('refuses a serial number longer than the server limit before any request is sent', async () => {
     await openRegister(fixture, http, []);
 
-    const page = fixture.componentInstance;
+    const page = child(fixture, AssetRegisterFormComponent);
     page.registerForm.controls.serialNumber.setValue('X'.repeat(SERIAL_NUMBER_MAX_LENGTH + 1));
     page.registerForm.controls.name.setValue('Projector');
     page.registerForm.controls.category.setValue('AV');
@@ -85,7 +107,7 @@ describe('InventoryPage (integration)', () => {
   it('marks an asset in maintenance repaired and retires another, each as one request', async () => {
     await openRegister(fixture, http, [{ ...laptop, id: 'unit-2', status: 'Maintenance' }]);
 
-    const page = fixture.componentInstance;
+    const page = child(fixture, AssetServiceFormsComponent);
     page.maintenanceForm.controls.unitId.setValue('unit-2');
     page.finishMaintenance();
     http.expectOne({ method: 'POST', url: '/api/Inventory/units/unit-2/maintenance-finished' }).flush(null);
@@ -108,35 +130,9 @@ describe('InventoryPage (integration)', () => {
   it('does not offer an issued asset for retirement', async () => {
     await openRegister(fixture, http, [{ ...laptop, id: 'unit-3', status: 'Issued', holderName: 'Sara Ahmed' }]);
 
-    expect(fixture.componentInstance.retirable()).toEqual([]);
+    expect(child(fixture, AssetServiceFormsComponent).retirable()).toEqual([]);
   });
 
-
-  it('shows the custody history of the chosen asset, with the holder and the return', async () => {
-    fixture.detectChanges();
-    http.match((request) => request.url.startsWith('/api/UserDetails')).forEach((people) => people.flush(json([])));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
-    http.expectOne(UNITS_URL).flush(json([laptop]));
-    http.expectOne(CUSTODY_URL).flush(json([]));
-
-    const page = fixture.componentInstance;
-    page.showHistory('unit-1');
-    http.expectOne('/api/Inventory/units/unit-1/custody').flush(
-      json([
-        { holderId: 'person-2', holderName: 'Ali Khan', issuedOn: '2026-12-10', issueCondition: 'Lens cap missing', returnedOn: undefined, returnCondition: undefined },
-        { holderId: 'person-1', holderName: 'Sara Ahmed', issuedOn: '2026-12-01', issueCondition: 'Good', returnedOn: '2026-12-05', returnCondition: 'Returned as handed over' },
-      ]),
-    );
-
-    const element = fixture.nativeElement as HTMLElement;
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(page.history()?.map((row) => row.holderName)).toEqual(['Ali Khan', 'Sara Ahmed']);
-      expect(element.textContent).toContain('Still with the holder');
-      expect(element.textContent).toContain('Returned as handed over');
-    });
-  });
 
   it('shows the HR exit impact of each held asset as a badge, marked when it blocks the exit', async () => {
     await openCampus(fixture, http);
@@ -172,8 +168,12 @@ describe('InventoryPage (integration)', () => {
     http.expectOne(UNITS_URL).flush(json([{ ...laptop, status: 'Available' }]));
     http.expectOne(CUSTODY_URL).flush(json([]));
 
-    const page = fixture.componentInstance;
-    expect(page.people().map((p) => p.id)).toEqual(['person-1']);
+    expect(fixture.componentInstance.people().map((p) => p.id)).toEqual(['person-1']);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.debugElement.query(By.directive(AssetCustodyFormsComponent))).not.toBeNull();
+    });
+    const page = child(fixture, AssetCustodyFormsComponent);
     page.issueForm.controls.unitId.setValue('unit-1');
     page.issueForm.controls.holderId.setValue('person-1');
     page.issueForm.controls.issueCondition.setValue('Good');
@@ -189,7 +189,7 @@ describe('InventoryPage (integration)', () => {
   it('refuses a write-off without a reason before any request, and sends the reason with the asset', async () => {
     await openRegister(fixture, http, [{ ...laptop, id: 'unit-2', serialNumber: 'LAP-002', status: 'Issued', holderId: 'person-1', holderName: 'Sara Ahmed' }]);
 
-    const page = fixture.componentInstance;
+    const page = child(fixture, AssetCustodyFormsComponent);
     page.writeOffForm.controls.unitId.setValue('unit-2');
     page.writeOffForm.controls.reason.setValue('   ');
     expect(page.writeOffForm.controls.reason.hasError('pattern')).toBe(true);
@@ -208,7 +208,7 @@ describe('InventoryPage (integration)', () => {
   it('refuses a write-off reason longer than the server limit before any request', async () => {
     await openRegister(fixture, http, []);
 
-    const page = fixture.componentInstance;
+    const page = child(fixture, AssetCustodyFormsComponent);
     page.writeOffForm.controls.unitId.setValue('unit-2');
     page.writeOffForm.controls.reason.setValue('x'.repeat(WRITE_OFF_REASON_MAX_LENGTH + 1));
     expect(page.writeOffForm.controls.reason.hasError('maxlength')).toBe(true);
@@ -219,7 +219,7 @@ describe('InventoryPage (integration)', () => {
   it('refuses a warranty that ends before the purchase, and sends the purchase cost and dates with the asset', async () => {
     await openRegister(fixture, http, []);
 
-    const page = fixture.componentInstance;
+    const page = child(fixture, AssetRegisterFormComponent);
     page.registerForm.setValue({
       serialNumber: 'LAP-009',
       name: 'Laptop',
@@ -247,7 +247,7 @@ describe('InventoryPage (integration)', () => {
   it('refuses a negative purchase cost before any request', async () => {
     await openRegister(fixture, http, []);
 
-    const page = fixture.componentInstance;
+    const page = child(fixture, AssetRegisterFormComponent);
     page.registerForm.patchValue({ serialNumber: 'LAP-010', name: 'Laptop', category: 'IT', purchaseCost: -5 });
     expect(page.registerForm.controls.purchaseCost.hasError('min')).toBe(true);
     page.register();
@@ -257,7 +257,7 @@ describe('InventoryPage (integration)', () => {
   it('accepts a purchase cost at the limit and refuses one cent more, before any request', async () => {
     await openRegister(fixture, http, []);
 
-    const page = fixture.componentInstance;
+    const page = child(fixture, AssetRegisterFormComponent);
     page.registerForm.patchValue({ serialNumber: 'LAP-LIM', name: 'Server', category: 'IT', purchaseCost: PURCHASE_COST_MAX });
     expect(page.registerForm.controls.purchaseCost.valid).toBe(true);
 
@@ -270,7 +270,7 @@ describe('InventoryPage (integration)', () => {
   it('filters the register by status, category and custodian, shows the campus, and clears the filters', async () => {
     await openRegister(fixture, http, REGISTER_UNITS);
 
-    const page = fixture.componentInstance;
+    const page = child(fixture, AssetRegisterListComponent);
     const element = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => {
       fixture.detectChanges();
@@ -341,37 +341,6 @@ describe('InventoryPage (integration)', () => {
       expect(element.textContent).toContain('13');
       expect(element.textContent).toContain('Blocks HR exit');
       expect(element.textContent).toContain('No open HR exit');
-    });
-  });
-
-  it('shows the asset profile with cost and warranty, and does not show a missing cost as zero', async () => {
-    await openCampus(fixture, http);
-    http.expectOne(UNITS_URL).flush(
-      json([
-        { ...laptop, purchaseCost: 1200.5, purchasedOn: '2026-12-01', warrantyExpiresOn: '2027-12-01' },
-        { ...laptop, id: 'unit-2', serialNumber: 'CAM-2', purchaseCost: null, purchasedOn: null, warrantyExpiresOn: null },
-      ]),
-    );
-    http.expectOne(CUSTODY_URL).flush(json([]));
-
-    const page = fixture.componentInstance;
-    const element = fixture.nativeElement as HTMLElement;
-
-    page.showHistory('unit-1');
-    http.expectOne('/api/Inventory/units/unit-1/custody').flush(json([]));
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('Asset profile');
-      expect(element.textContent).toMatch(/1.?200\.50/);
-    });
-
-    // An asset with no recorded cost or dates shows "Not recorded", never a zero cost.
-    page.showHistory('unit-2');
-    http.expectOne('/api/Inventory/units/unit-2/custody').flush(json([]));
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('Not recorded');
-      expect(element.textContent).not.toContain('0.00');
     });
   });
 

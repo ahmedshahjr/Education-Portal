@@ -1,11 +1,17 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { signal, Type } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
 import { API_BASE_URL, ClassLevel, EnquiryChannel, EnquiryStatus } from '../../web-api-client';
 import { AdmissionsPage } from './admissions.page';
+import { CloseEnquiryComponent } from './close-enquiry.component';
+import { EnquiryFiltersComponent } from './enquiry-filters.component';
+import { EnrolEnquiryComponent } from './enrol-enquiry.component';
+import { RecordEnquiryComponent } from './record-enquiry.component';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -26,12 +32,25 @@ const enquiry = {
   closedAt: undefined,
 };
 
+/** Draws the page again and returns the panel or part of it that is now on the screen. */
+function child<T>(fixture: ComponentFixture<unknown>, component: Type<T>): T {
+  fixture.detectChanges();
+  return fixture.debugElement.query(By.directive(component)).componentInstance as T;
+}
+
+const startPanel = (fixture: ComponentFixture<AdmissionsPage>, start: 'startAdd' | 'startEnrol' | 'startReject') => fixture.componentInstance[start]();
+
+const addPanel = (fixture: ComponentFixture<AdmissionsPage>) => (startPanel(fixture, 'startAdd'), child(fixture, RecordEnquiryComponent));
+const enrolPanel = (fixture: ComponentFixture<AdmissionsPage>) => (startPanel(fixture, 'startEnrol'), child(fixture, EnrolEnquiryComponent));
+const closePanel = (fixture: ComponentFixture<AdmissionsPage>) => (startPanel(fixture, 'startReject'), child(fixture, CloseEnquiryComponent));
+
 const setup = () => {
   TestBed.configureTestingModule({
     imports: [AdmissionsPage],
     providers: [
       provideHttpClient(),
       provideHttpClientTesting(),
+      provideRouter([]),
       { provide: API_BASE_URL, useValue: '' },
       { provide: CampusScopeService, useValue: { selectedId: signal('campus-1') } },
     ],
@@ -68,10 +87,9 @@ const offerLetterButton = (root: HTMLElement): HTMLButtonElement | undefined =>
  */
 const enrolCardWith = async (offerings: unknown[], documents: unknown[] = []) => {
   const { fixture, http } = setupWithEnquiry();
-  const page = fixture.componentInstance;
   // The generated client reads the response as a blob, so the lists arrive after a few ticks.
-  await vi.waitFor(() => expect(page['openEnquiries']().map((e: { id: string }) => e.id)).toEqual(['e-1']));
-  page['startEnrol']();
+  await vi.waitFor(() => expect(fixture.componentInstance['openEnquiries']().map((e: { id: string }) => e.id)).toEqual(['e-1']));
+  const page = enrolPanel(fixture);
   page['pickEnquiry']('e-1');
   // The admission form (EDP-29): the rest of the child's form, which the enquiry does not hold.
   page['enrolForm'].patchValue({ gender: 'Female', dateOfBirth: '2015-04-01', fatherName: 'Imran Khan', nationality: 'Pakistani', address: '1 Test Road', city: 'Lahore', guardianPhone: '+923001234567' });
@@ -89,10 +107,10 @@ describe('AdmissionsPage', () => {
     fixture.detectChanges();
     http.expectOne('/api/Admissions/enquiries').flush(json([]));
 
-    fixture.componentInstance['startAdd']();
-    const form = fixture.componentInstance['form'];
+    const panel = addPanel(fixture);
+    const form = panel['form'];
     form.patchValue({ childName: 'Ali', parentName: 'Sara', phone: '+923001234567', dateOfBirth: `${new Date().getUTCFullYear() - 1}-01-15` });
-    fixture.componentInstance['save']();
+    panel['save']();
 
     expect(form.controls.dateOfBirth.hasError('childAge')).toBe(true);
     expect(form.controls.level.hasError('required')).toBe(true);
@@ -123,13 +141,11 @@ describe('AdmissionsPage', () => {
     http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
     http.expectOne('/api/Admissions/enquiries').flush(json([]));
 
-    fixture.componentInstance['startAdd']();
-    fixture.detectChanges();
-    http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
-    const form = fixture.componentInstance['form'];
+    const panel = addPanel(fixture);
+    const form = panel['form'];
     form.patchValue({ childName: 'Ali', parentName: 'Sara', phone: '12ab' });
     form.controls.phone.markAsTouched();
-    fixture.componentInstance['save']();
+    panel['save']();
     fixture.detectChanges();
     http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
 
@@ -145,8 +161,7 @@ describe('AdmissionsPage', () => {
     http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
     http.expectOne('/api/Admissions/enquiries').flush(json([enquiry]));
 
-    fixture.componentInstance['startEnrol']();
-    fixture.componentInstance['pickEnquiry']('e-1');
+    enrolPanel(fixture)['pickEnquiry']('e-1');
     http.expectOne('/api/Admissions/enquiries/e-1/enrolment-preview').flush(json({ matchedHouseholdCount: 1, householdCode: 'HH-7', childrenInHousehold: 2 }));
     // The response is read as a blob, so the text arrives after the next turn.
     await vi.waitFor(() => {
@@ -162,10 +177,10 @@ describe('AdmissionsPage', () => {
     http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
     http.expectOne('/api/Admissions/enquiries').flush(json([]));
 
-    fixture.componentInstance['startAdd']();
-    const form = fixture.componentInstance['form'];
+    const panel = addPanel(fixture);
+    const form = panel['form'];
     form.patchValue({ childName: ' Ali ', dateOfBirth: eightYearsAgo, level: ClassLevel.Class1, parentName: 'Sara', phone: '+92 300 1234567' });
-    fixture.componentInstance['save']();
+    panel['save']();
 
     const post = http.expectOne({ method: 'POST', url: '/api/Admissions/enquiries' });
     expect(JSON.parse(post.request.body as string)).toMatchObject({
@@ -354,9 +369,9 @@ describe('AdmissionsPage', () => {
   it('does not send a close request without a reason', () => {
     const { fixture, http } = setupWithEnquiry();
 
-    fixture.componentInstance['startReject']();
-    fixture.componentInstance['rejectForm'].patchValue({ enquiryId: 'e-1', outcome: EnquiryStatus.Rejected, reason: '   ' });
-    fixture.componentInstance['reject']();
+    const panel = closePanel(fixture);
+    panel['rejectForm'].patchValue({ enquiryId: 'e-1', outcome: EnquiryStatus.Rejected, reason: '   ' });
+    panel['reject']();
 
     http.expectNone((req) => req.method === 'PUT');
     verifyAll(http);
@@ -365,9 +380,9 @@ describe('AdmissionsPage', () => {
   it('rejects the enquiry and sends the trimmed reason to the server', () => {
     const { fixture, http } = setupWithEnquiry();
 
-    fixture.componentInstance['startReject']();
-    fixture.componentInstance['rejectForm'].patchValue({ enquiryId: 'e-1', outcome: EnquiryStatus.Rejected, reason: '  No place this year  ' });
-    fixture.componentInstance['reject']();
+    const panel = closePanel(fixture);
+    panel['rejectForm'].patchValue({ enquiryId: 'e-1', outcome: EnquiryStatus.Rejected, reason: '  No place this year  ' });
+    panel['reject']();
 
     const req = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/Admissions/enquiries/e-1/status');
     expect(JSON.parse(req.request.body as string)).toEqual({
@@ -383,13 +398,13 @@ describe('AdmissionsPage', () => {
   });
   it('does not ask for enquiries when the submitted-to date is before the submitted-from date', () => {
     const { fixture, http } = setupWithEnquiry();
-    const page = fixture.componentInstance as unknown as {
+    const page = child(fixture, EnquiryFiltersComponent) as unknown as {
       filterForm: { patchValue: (v: object) => void };
-      loadEnquiries: () => void;
+      apply: () => void;
       rangeInvalid: () => boolean;
     };
     page.filterForm.patchValue({ from: '2026-12-20', to: '2026-12-10' });
-    page.loadEnquiries();
+    page.apply();
     fixture.detectChanges();
     http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
 

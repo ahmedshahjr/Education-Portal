@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Parents.Common;
 using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.Parents.Queries.GetMyChildSummaries;
@@ -7,7 +8,8 @@ namespace EducationPortal.Application.Parents.Queries.GetMyChildSummaries;
 /// <summary>
 /// The household header of the parent portal (EDP-65): each linked child with the class level of the active enrolment and the
 /// name of the child's first campus. A child with no active enrolment or no campus has no level or campus name. Needs the
-/// Students module. Only the signed-in parent's linked children are returned (SEC-AUTHZ-04).
+/// Students module. Only the signed-in parent's linked children are returned (SEC-AUTHZ-04), and an account that is not a parent's
+/// is refused with 403.
 /// </summary>
 [Authorize(Module = ModuleCode.Students)]
 public record GetMyChildSummariesQuery;
@@ -30,15 +32,11 @@ public class GetMyChildSummariesQueryHandler
 
     public async Task<IReadOnlyList<MyChildSummaryDto>> Handle(GetMyChildSummariesQuery request, CancellationToken cancellationToken)
     {
-        var personId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty);
-        if (personId is null)
-        {
-            return [];
-        }
+        var parentId = await ParentPersona.RequireAsync(_context, _identityService, _user, cancellationToken);
 
         var children = await _context.ParentStudents
             .AsNoTracking()
-            .Where(l => l.ParentUserDetailsId == personId.Value)
+            .Where(l => l.ParentUserDetailsId == parentId)
             .Join(
                 _context.UserDetails.AsNoTracking(),
                 l => l.StudentUserDetailsId,

@@ -52,6 +52,7 @@ import {
   trackLabel,
 } from './staff.logic';
 import { StaffBankAccountComponent } from './staff-bank-account.component';
+import { StaffPhotoComponent } from './staff-photo.component';
 
 /**
  * One staff member's profile (HR & Payroll module, EDP-52): the contract, and the fields of their track only. Another school's
@@ -70,6 +71,7 @@ import { StaffBankAccountComponent } from './staff-bank-account.component';
     PageHeaderComponent,
     ReactiveFormsModule,
     StaffBankAccountComponent,
+    StaffPhotoComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './staff-profile.page.html',
@@ -113,6 +115,10 @@ export class StaffProfilePage implements OnInit {
 
   protected subjectsText(subjects: readonly TeachingSubject[] | null | undefined): string {
     return (subjects ?? []).map((subject) => subjectLabel(subject)).join(', ');
+  }
+
+  protected gradeLevel(level: ClassLevel | undefined): string {
+    return level ? classLevelLabel(level) : '';
   }
 
   protected gradeLevelsText(levels: readonly ClassLevel[] | null | undefined): string {

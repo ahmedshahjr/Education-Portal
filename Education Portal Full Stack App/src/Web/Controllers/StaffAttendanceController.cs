@@ -1,10 +1,12 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.HrPayroll.Commands.RecordStaffAttendance;
 using EducationPortal.Application.HrPayroll.Commands.RecordStaffTimes;
+using EducationPortal.Application.HrPayroll.Commands.SaveStaffRegister;
 using EducationPortal.Application.HrPayroll.Commands.SetStaffShiftHours;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.HrPayroll.Queries.GetMyStaffAttendance;
 using EducationPortal.Application.HrPayroll.Queries.GetStaffAttendance;
+using EducationPortal.Application.HrPayroll.Queries.GetStaffRoster;
 using EducationPortal.Application.HrPayroll.Queries.GetStaffShiftHours;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
@@ -20,7 +22,9 @@ public class StaffAttendanceController(
     RecordStaffAttendanceCommandHandler recordAttendance,
     RecordStaffTimesCommandHandler recordTimes,
     GetStaffShiftHoursQueryHandler getShiftHours,
-    SetStaffShiftHoursCommandHandler setShiftHours) : ApiControllerBase
+    SetStaffShiftHoursCommandHandler setShiftHours,
+    GetStaffRosterQueryHandler getRoster,
+    SaveStaffRegisterCommandHandler saveRegister) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the staff attendance register of a campus")]
@@ -43,6 +47,28 @@ public class StaffAttendanceController(
         var request = command with { SchoolId = schoolId };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await recordAttendance.Handle(request, cancellationToken));
+    }
+
+    [HttpGet("roster")]
+    [EndpointSummary("List the staff of a campus still to be marked for a day")]
+    [EndpointDescription("Returns the campus staff with no attendance mark for the day, with their shift. Needs the View right on HR and payroll.")]
+    public async Task<ActionResult<IReadOnlyList<StaffRosterEntryDto>>> GetUnmarkedStaff(Guid? schoolId, Guid campusId, DateTime date, CancellationToken cancellationToken)
+    {
+        var query = new GetStaffRosterQuery { SchoolId = schoolId, CampusId = campusId, Date = DateOnly.FromDateTime(date) };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getRoster.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("register")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Save a campus's staff register for a day")]
+    [EndpointDescription("Adds the marks of the listed staff in one save; people already marked keep their mark. Needs the Create right on HR and payroll.")]
+    public async Task<IActionResult> SaveDayRegister(Guid? schoolId, SaveStaffRegisterCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId };
+        await rules.CheckAsync(request, cancellationToken);
+        await saveRegister.Handle(request, cancellationToken);
+        return NoContent();
     }
 
     [HttpGet("my")]

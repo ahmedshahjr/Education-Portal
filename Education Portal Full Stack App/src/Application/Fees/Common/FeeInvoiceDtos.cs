@@ -2,7 +2,10 @@ using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.Fees.Common;
 
-/// <summary>A student fee invoice (EDP-41). <see cref="StudentId"/> is the student's person public id.</summary>
+/// <summary>
+/// A student fee invoice (EDP-41). <see cref="StudentId"/> is the student's person public id, and <see cref="CurrencyDecimals"/>
+/// is how many decimals the school's currency shows, from its country.
+/// </summary>
 public record FeeInvoiceDto(
     Guid Id,
     string Number,
@@ -20,5 +23,6 @@ public record FeeInvoiceDto(
     FeeInvoiceStatus Status,
     decimal Tax,
     decimal PreviousArrears,
+    int CurrencyDecimals,
     string? StudentName = null,
     string? Section = null);

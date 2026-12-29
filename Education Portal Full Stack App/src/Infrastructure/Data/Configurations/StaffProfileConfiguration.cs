@@ -38,6 +38,13 @@ public class StaffProfileConfiguration : IEntityTypeConfiguration<StaffProfile>
             .IsUnique()
             .HasFilter("\"RegionalStaffIdBlindIndex\" IS NOT NULL");
 
+        // One attendance device number per school.
+        builder.Property(s => s.BiometricPin).HasMaxLength(StaffProfile.BiometricPinMaxLength);
+        builder.Property(s => s.Certifications).HasMaxLength(StaffProfile.CertificationsMaxLength);
+        builder.HasIndex(s => new { s.SchoolId, s.BiometricPin })
+            .IsUnique()
+            .HasFilter("\"BiometricPin\" IS NOT NULL");
+
         // One profile per person, and one employee code per school (another school may use the same code).
         builder.HasIndex(s => new { s.SchoolId, s.UserDetailsId }).IsUnique();
         builder.HasIndex(s => new { s.SchoolId, s.EmployeeCode }).IsUnique();

@@ -1,0 +1,39 @@
+<div class="mm-my-children__tab">
+  @if (error(); as message) {
+    <app-empty-state
+      icon="alert-triangle"
+      title="Report cards could not be loaded"
+      i18n-title="@@myChildren.resultsError"
+      [description]="message"
+    />
+  } @else if (records(); as terms) {
+    @if (terms.length === 0) {
+      <app-empty-state
+        icon="file-text"
+        title="No published report cards yet"
+        i18n-title="@@myChildren.resultsEmpty"
+        description="Marks appear here once the school publishes the exam term."
+        i18n-description="@@myChildren.resultsEmptyDescription"
+      />
+    } @else {
+      <ul class="mm-my-children__list" aria-label="Report cards" i18n-aria-label="@@myChildren.resultsLabel">
+        @for (term of terms; track term.examTermId) {
+          <li class="mm-my-children__row">
+            <span>{{ term.examTermName }} <span class="mm-my-children__meta">({{ term.academicYear }})</span></span>
+            <span class="mm-my-children__meta" i18n="@@myChildren.resultsTotal">Total {{ term.total }} of {{ term.maximum }}, {{ percentageText(term) }}</span>
+            <span class="mm-my-children__meta">{{ overallResult(term) }}@if (gradeText(term); as grade) {, {{ grade }}}</span>
+            <button mat-stroked-button type="button" (click)="download.emit(term)" i18n="@@myChildren.downloadResult">Download report card PDF</button>
+          </li>
+          @for (subject of term.subjects; track subject.subject) {
+            <li class="mm-my-children__row mm-my-children__row--sub">
+              <span>{{ subject.subject }}</span>
+              <span class="mm-my-children__meta">{{ subjectMarks(subject) }}@if (subject.remarks) {, {{ subject.remarks }}}</span>
+            </li>
+          }
+        }
+      </ul>
+    }
+  } @else {
+    <app-loading-state />
+  }
+</div>

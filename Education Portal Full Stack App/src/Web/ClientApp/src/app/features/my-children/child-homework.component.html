@@ -1,0 +1,36 @@
+<div class="mm-my-children__tab">
+  @if (error(); as message) {
+    <app-empty-state
+      icon="alert-triangle"
+      title="Homework could not be loaded"
+      i18n-title="@@myChildren.homeworkError"
+      [description]="message"
+    />
+  } @else if (records(); as rows) {
+    @if (rows.length === 0) {
+      <app-empty-state
+        icon="book-open"
+        title="No homework published"
+        i18n-title="@@myChildren.homeworkEmpty"
+      />
+    } @else {
+      <ul class="mm-my-children__list" aria-label="Homework" i18n-aria-label="@@myChildren.homeworkLabel">
+        @for (item of rows; track item.id) {
+          <li class="mm-my-children__row">
+            <span>{{ item.title }} <span class="mm-my-children__meta">({{ item.courseName }})</span></span>
+            <span class="mm-my-children__meta" i18n="@@myChildren.homeworkDue">Due {{ item.dueAt | localDate }}</span>
+            <span class="mm-my-children__meta" i18n="@@myChildren.homeworkStatus">Status: {{ homeworkVerdictLabel(item) }}</span>
+            @if (item.isLate) {
+              <span class="mm-my-children__meta" i18n="@@myChildren.homeworkLate">Handed in late</span>
+            }
+            @if (item.submissionMode === 'DigitalUpload') {
+              <button mat-stroked-button type="button" (click)="download.emit(item)" i18n="@@myChildren.downloadHomeworkFile">Download homework file</button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <app-loading-state />
+  }
+</div>

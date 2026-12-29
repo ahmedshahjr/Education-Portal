@@ -1,0 +1,19 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading" i18n="@@attendance.notYetMarkedHeading">Not yet marked</h2>
+    <app-data-table
+      [data]="rows()"
+      [columns]="columns"
+      [loading]="loading()"
+      emptyTitle="Every section is marked"
+      i18n-emptyTitle="@@attendance.emptyNotYetMarked"
+      emptyDescription="No section is waiting for its register on this day."
+      i18n-emptyDescription="@@attendance.emptyNotYetMarkedDescription"
+      (rowClick)="opened.emit($event)"
+    ></app-data-table>
+  </mat-card-content>
+</mat-card>
+
+<ng-template #openUnmarkedAction let-row>
+  <button mat-stroked-button type="button" (click)="$event.stopPropagation(); opened.emit(row)" i18n="@@attendance.openRow">Open</button>
+</ng-template>

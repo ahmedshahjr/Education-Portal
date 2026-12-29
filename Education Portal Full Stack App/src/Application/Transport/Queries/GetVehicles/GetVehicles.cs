@@ -74,6 +74,20 @@ public class GetVehiclesQueryHandler
             select new { VehicleId = g.Key, Taken = g.Count() })
             .ToDictionaryAsync(x => x.VehicleId, x => x.Taken, cancellationToken);
 
+        var driverIds = vehicles.Select(x => x.Vehicle.DriverUserDetailsId).OfType<int>().Distinct().ToList();
+        var driverNames = await _context.UserDetails
+            .AsNoTracking()
+            .Where(u => u.SchoolId == schoolId && driverIds.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.FirstName + " " + u.LastName, cancellationToken);
+        var routeNames = (await _context.TransportRoutes
+                .AsNoTracking()
+                .Where(r => r.SchoolId == schoolId && r.VehicleId != null && vehicleIds.Contains(r.VehicleId.Value))
+                .OrderBy(r => r.Name)
+                .Select(r => new { VehicleId = r.VehicleId!.Value, r.Name })
+                .ToListAsync(cancellationToken))
+            .GroupBy(r => r.VehicleId)
+            .ToDictionary(g => g.Key, g => string.Join(", ", g.Select(r => r.Name)));
+
         var today = DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
         return vehicles
             .Select(x => new VehicleDto(
@@ -91,7 +105,9 @@ public class GetVehiclesQueryHandler
                     x.Vehicle.ConductorUserDetailsId is not null,
                     clearances.Where(c => c.UserDetailsId == x.Vehicle.ConductorUserDetailsId).Select(c => (c.Type, c.Expiry)),
                     today),
-                seatsTaken.GetValueOrDefault(x.Vehicle.Id)))
+                seatsTaken.GetValueOrDefault(x.Vehicle.Id),
+                x.Vehicle.DriverUserDetailsId is { } driverId ? driverNames.GetValueOrDefault(driverId) : null,
+                routeNames.GetValueOrDefault(x.Vehicle.Id)))
             .ToList();
     }
 }
