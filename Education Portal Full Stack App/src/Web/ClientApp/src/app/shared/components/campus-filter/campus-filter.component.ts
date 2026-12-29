@@ -22,6 +22,9 @@ export interface CampusOption {
 export class CampusFilterComponent {
   readonly campuses = input.required<readonly CampusOption[]>();
 
+  /** The campus shown as chosen when the screen opens on one, or `null` for all campuses. */
+  readonly value = input<string | null>(null);
+
   /** The campus id the list is filtered to, or `null` for all campuses. */
   readonly selected = output<string | null>();
 

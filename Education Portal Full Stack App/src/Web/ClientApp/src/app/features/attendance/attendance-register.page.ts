@@ -39,6 +39,7 @@ import {
   REMARKS_MAX_LENGTH,
   todayKey,
 } from './attendance-register.logic';
+import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 /** A student's row in the roll: the saved or default status, and the remarks typed so far. */
 interface RollRow {
@@ -335,8 +336,17 @@ export class AttendanceRegisterPage implements OnInit {
   /** The campuses for the correction log filter (EDP-34). */
   protected readonly campusOptions = signal<readonly CampusOption[]>([]);
 
-  /** The campus the correction log is filtered to, or null for all campuses (EDP-34). */
-  protected readonly correctionCampusId = signal<string | null>(null);
+  /** The campus the lists and the correction log are filtered to, or null for all campuses (EDP-34, EDP-50). */
+  protected readonly correctionCampusId = signal<string | null>(requestedCampusId());
+
+  /** The unmarked sections and saved registers, narrowed to the chosen campus. */
+  protected readonly unmarkedRows = computed(() => this.ofChosenCampus(this.unmarked() ?? []));
+  protected readonly historyRows = computed(() => this.ofChosenCampus(this.history() ?? []));
+
+  private ofChosenCampus<T extends { readonly campusId: string }>(rows: readonly T[]): T[] {
+    const campusId = this.correctionCampusId();
+    return rows.filter((row) => campusId === null || row.campusId === campusId);
+  }
 
   /** Filters the correction log to one campus and reloads it (EDP-34). */
   protected setCorrectionCampus(campusId: string | null): void {

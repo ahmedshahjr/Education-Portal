@@ -26,6 +26,7 @@ import {
 import { academicYearsOf } from '../exam-reports/exam-reports.logic';
 import { termStatusLabel, termStatusTone } from './exam-labels';
 import { ACADEMIC_YEAR_MAX_LENGTH, EXAM_TERM_NAME_MAX_LENGTH, filterTerms, TermFilter } from './exam-terms.logic';
+import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 /**
  * The exam terms of the school (EDP-36): a term groups the papers of one examination (for example "Mid-term 2026") for a campus,
@@ -70,7 +71,7 @@ export class ExamTermsPage implements OnInit {
   protected readonly adding = signal(false);
   protected readonly errors = signal<readonly string[]>([]);
 
-  protected readonly filter = signal<TermFilter>({ campusId: '', academicYear: '', status: '' });
+  protected readonly filter = signal<TermFilter>({ campusId: requestedCampusId() ?? '', academicYear: '', status: '' });
   protected readonly rows = computed(() => filterTerms(this.terms() ?? [], this.filter()));
   protected readonly years = computed(() => academicYearsOf(this.terms() ?? []));
   /** The campuses of the listed terms, so the filter works without the right to read the campus list. */
