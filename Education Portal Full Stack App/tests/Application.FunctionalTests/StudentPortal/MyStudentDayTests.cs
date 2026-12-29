@@ -61,7 +61,7 @@ public class MyStudentDayTests : TestBase
     }
 
     [Test]
-    public async Task ShouldShowNothingToAnAccountWithNoLinkedPerson()
+    public async Task ShouldRefuseAnAccountWithNoLinkedPerson()
     {
         var school = await TestApp.AddSchoolAsync("Unlinked Student Day School", "unlinked-student-day.localhost");
         await TestApp.SubscribeAsync(school.Id, [ModuleCode.Timetable]);
@@ -71,8 +71,24 @@ public class MyStudentDayTests : TestBase
 
         using var response = await session.GetAsync("/api/StudentPortal/my-day");
 
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await response.Content.ReadFromJsonAsync<List<SlotRead>>(Json))!.ShouldBeEmpty();
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [TestCase(UserType.Teacher)]
+    [TestCase(UserType.Parent)]
+    [TestCase(UserType.Staff)]
+    public async Task ShouldRefuseAPersonWhoIsNotAStudent(UserType userType)
+    {
+        var school = await TestApp.AddSchoolAsync("Not A Student School", "not-a-student.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Timetable]);
+        var campusId = await TestApp.MainCampusIdAsync(school.Id);
+        var person = UserDetails.Create(school.Id, "Omar", null, "Shah", userType, null);
+        await TestApp.AddAsync(person);
+        var session = await SignInAsStudentAsync(school.Id, "not-a-student.localhost", person.Id, campusId, "not-a-student@not-a-student.local");
+
+        using var response = await session.GetAsync("/api/StudentPortal/my-day");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     /// <summary>An account with the Timetable view right, linked to the student person, signed in on the school's domain.</summary>

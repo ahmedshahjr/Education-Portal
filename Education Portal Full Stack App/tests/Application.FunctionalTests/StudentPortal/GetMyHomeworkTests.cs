@@ -17,6 +17,7 @@ using EducationPortal.Application.StudentPortal.Queries.GetMyHomeworkFile;
 using FluentValidation;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
 using EducationPortal.Domain.Academics;
+using EducationPortal.Application.StudentStatusChanges.Commands.ChangeStudentStatus;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -67,6 +68,22 @@ public class GetMyHomeworkTests : TestBase
         var mine = await TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyHomeworkQuery());
 
         mine.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldRefuseAStudentWhoHasBeenWithdrawn()
+    {
+        var setUp = await SetUpAsync("Homework Withdrawn", "homework-withdrawn.localhost");
+        await TestApp.SendAsync<StudentStatusChangeDto>(new ChangeStudentStatusCommand
+        {
+            StudentId = setUp.Ali,
+            Status = StudentStatus.Withdrawn,
+            Reason = "Family moved",
+            EffectiveDate = DateOnly.FromDateTime(DateTime.UtcNow),
+        });
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyHomeworkQuery()));
     }
 
     [Test]

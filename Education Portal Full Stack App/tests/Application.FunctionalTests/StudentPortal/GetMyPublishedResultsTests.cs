@@ -171,12 +171,12 @@ public class GetMyPublishedResultsTests : TestBase
     }
 
     [Test]
-    public async Task ShouldReturnNothingForAnAccountThatIsNotAStudent()
+    public async Task ShouldRefuseAnAccountThatIsNotAStudent()
     {
         var setUp = await SetUpAsync("Student Not Student", "student-not-student.localhost");
         AsPrincipal(setUp);
 
-        (await TestApp.SendAsync<IReadOnlyList<MyTermResultDto>>(new GetMyPublishedResultsQuery())).ShouldBeEmpty();
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<MyTermResultDto>>(new GetMyPublishedResultsQuery()));
     }
 
     [Test]
@@ -207,7 +207,7 @@ public class GetMyPublishedResultsTests : TestBase
             TestApp.SendAsync<(byte[] Content, string FileName)>(new GetMyPublishedResultPdfQuery { ExamTermId = termId }));
 
         AsPrincipal(setUp);
-        await Should.ThrowAsync<NotFoundException>(() =>
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
             TestApp.SendAsync<(byte[] Content, string FileName)>(new GetMyPublishedResultPdfQuery { ExamTermId = termId }));
     }
 
