@@ -77,6 +77,7 @@ public class GetStaffProfilesQueryHandler
                 Department = staff.Department,
                 MaxWeeklyPeriods = staff.MaxWeeklyPeriods,
                 JoiningDate = staff.JoiningDate,
+                PhotoVersion = _context.StaffPhotos.Where(p => p.StaffProfileId == staff.Id).Select(p => p.Version).FirstOrDefault(),
                 },
             }).ToListAsync(cancellationToken);
 

@@ -84,6 +84,7 @@ public interface IApplicationDbContext
 
     /// <summary>Requested bank account changes awaiting owner approval (EDP-52).</summary>
     DbSet<StaffIbanChange> StaffIbanChanges { get; }
+    DbSet<StaffPhoto> StaffPhotos { get; }
 
     DbSet<StaffClearanceAlert> StaffClearanceAlerts { get; }
 

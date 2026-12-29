@@ -45,8 +45,14 @@ public class GetStaffProfileQueryHandler
             select new HomeroomSectionDto { ClassLevel = offering.Level, Section = assignment.Section, AcademicYear = offering.AcademicYear })
             .ToListAsync(cancellationToken);
 
+        var photoVersion = await _context.StaffPhotos.AsNoTracking()
+            .Where(p => p.StaffProfileId == staff.Id)
+            .Select(p => p.Version)
+            .FirstOrDefaultAsync(cancellationToken);
+
         return new StaffProfileDto
         {
+            PhotoVersion = photoVersion,
             BiometricPin = staff.BiometricPin,
             Certifications = staff.Certifications,
             HomeroomSections = homerooms,

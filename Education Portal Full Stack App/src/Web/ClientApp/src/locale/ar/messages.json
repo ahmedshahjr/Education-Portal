@@ -4381,6 +4381,9 @@
     "households.deleteTitle": "هل تريد حذف هذه الأسرة؟",
     "households.deleteMessage": "لا يوجد طلاب في هذه الأسرة. ستُحذف نهائيًا.",
     "households.delete": "حذف",
-    "households.deleted": "تم حذف الأسرة."
+    "households.deleted": "تم حذف الأسرة.",
+    "staff.photoRejected": "اختر صورة PNG أو JPEG أو WebP لا يتجاوز حجمها 2 ميغابايت.",
+    "staff.photoUpload": "رفع صورة",
+    "staff.photoRemove": "إزالة الصورة"
   }
 }

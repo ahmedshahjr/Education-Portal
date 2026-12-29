@@ -4381,6 +4381,9 @@
     "households.deleteTitle": "یہ گھرانہ حذف کریں؟",
     "households.deleteMessage": "اس گھرانے میں کوئی طالب علم نہیں۔ اسے ہمیشہ کے لیے حذف کر دیا جائے گا۔",
     "households.delete": "حذف کریں",
-    "households.deleted": "گھرانہ حذف کر دیا گیا۔"
+    "households.deleted": "گھرانہ حذف کر دیا گیا۔",
+    "staff.photoRejected": "زیادہ سے زیادہ 2 MB کی PNG، JPEG یا WebP تصویر منتخب کریں۔",
+    "staff.photoUpload": "تصویر اپ لوڈ کریں",
+    "staff.photoRemove": "تصویر ہٹائیں"
   }
 }

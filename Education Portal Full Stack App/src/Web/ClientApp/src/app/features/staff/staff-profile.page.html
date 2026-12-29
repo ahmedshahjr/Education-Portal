@@ -12,6 +12,7 @@
           @if (canEditSecure()) {
             <a mat-stroked-button [routerLink]="['/staff', p.id, 'edit']" i18n="@@staff.actionEdit">Edit</a>
           }
+          <app-staff-photo [profile]="p" (changed)="loadProfile()" />
           <dl class="mm-staff__facts">
             <dt i18n="@@staff.track">Track</dt>
             <dd>{{ trackLabel(p.track) }}</dd>

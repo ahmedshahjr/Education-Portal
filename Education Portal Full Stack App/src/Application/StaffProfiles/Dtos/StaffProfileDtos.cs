@@ -38,6 +38,9 @@ public record StaffProfileListItemDto
     public StaffEmploymentStatus Status { get; init; }
 
     public StaffComplianceStatus Compliance { get; init; }
+
+    /// <summary>The photo's version, or <c>null</c> when the person has none.</summary>
+    public string? PhotoVersion { get; init; }
 }
 
 /// <summary>A section whose homeroom teacher is this staff member.</summary>
@@ -91,6 +94,8 @@ public record StaffProfileDto
     public NonTeachingDepartment? Department { get; init; }
 
     public string? Designation { get; init; }
+
+    public string? PhotoVersion { get; init; }
 
     public string? BiometricPin { get; init; }
 
