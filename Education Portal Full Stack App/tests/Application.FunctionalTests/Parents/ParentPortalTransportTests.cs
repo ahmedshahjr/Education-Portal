@@ -12,7 +12,7 @@ using Shouldly;
 namespace EducationPortal.Application.FunctionalTests.Parents;
 
 /// <summary>A parent's view of a linked child's school transport (EDP-71), and who is refused.</summary>
-public class ParentChildTransportTests : TestBase
+public class ParentPortalTransportTests : TestBase
 {
     private static readonly ModuleCode[] Modules = [ModuleCode.Students, ModuleCode.AcademicSetup, ModuleCode.Transport];
 
