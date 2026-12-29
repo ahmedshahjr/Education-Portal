@@ -1,3 +1,4 @@
+@use '../../../../styles/breakpoints' as *;
 .mm-topbar {
   position: sticky;
   top: 0;
@@ -68,7 +69,7 @@
   display: none !important;
 }
 
-@media (max-width: 768px) {
+@include below(md) {
   .mm-hide-mobile {
     display: none !important;
   }
@@ -84,7 +85,7 @@
 }
 
 // Narrow screens: the campus switcher takes its own row, so the actions never overflow the bar.
-@media (max-width: 768px) {
+@include below(md) {
   .mm-topbar {
     height: auto !important;
     align-items: flex-start;

@@ -1,3 +1,4 @@
+@use '../../../styles/breakpoints' as *;
 /* Shared by the academic calendar page and its three panels. Logical properties only, so right-to-left pages mirror. */
 
 .mm-academic__tab {
@@ -115,7 +116,7 @@
   gap: var(--mm-grid-gap);
 }
 
-@media (max-width: 1024px) {
+@include below(lg) {
   .mm-calendar-layout {
     grid-template-columns: 1fr;
   }
