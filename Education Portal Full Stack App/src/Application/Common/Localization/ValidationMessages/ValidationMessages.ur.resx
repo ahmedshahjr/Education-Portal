@@ -1321,4 +1321,10 @@
   <data name="StudentImportSectionNotFound" xml:space="preserve">
     <value>اس کیمپس میں اس جماعت کا اس نام کا کوئی سیکشن نہیں۔</value>
   </data>
+  <data name="AttendanceCorrectionNeedsRemarks" xml:space="preserve">
+    <value>ریمارکس میں لکھیں کہ درج شدہ حاضری کیوں تبدیل کی جا رہی ہے۔</value>
+  </data>
+  <data name="AttendanceOtherCampus" xml:space="preserve">
+    <value>اس دن کے لیے اس عملے کی حاضری دوسرے کیمپس پر درج ہے۔ اسے اسی کیمپس پر درست کریں۔</value>
+  </data>
 </root>

@@ -1321,4 +1321,10 @@
   <data name="StudentImportSectionNotFound" xml:space="preserve">
     <value>لا توجد شعبة بهذا الاسم لهذا الصف في الفرع.</value>
   </data>
+  <data name="AttendanceCorrectionNeedsRemarks" xml:space="preserve">
+    <value>اكتب في الملاحظات سبب تغيير الحضور المسجل.</value>
+  </data>
+  <data name="AttendanceOtherCampus" xml:space="preserve">
+    <value>لدى هذا الموظف حضور مسجل في حرم آخر لهذا اليوم. صححه في ذلك الحرم.</value>
+  </data>
 </root>

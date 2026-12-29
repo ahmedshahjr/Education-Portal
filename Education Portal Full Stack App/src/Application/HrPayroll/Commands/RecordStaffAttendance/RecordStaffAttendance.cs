@@ -71,8 +71,20 @@ public class RecordStaffAttendanceCommandHandler
             .FirstOrDefaultAsync(a => a.UserDetailsId == staffId && a.Date == request.Date, cancellationToken);
         if (existing is not null)
         {
+            // A mark belongs to the campus it was recorded on; another campus never edits it (EDP-56).
+            if (existing.CampusId != campusId)
+            {
+                await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.HrPayroll, AccessRight.Create, cancellationToken);
+                throw CalendarRules.Invalid(nameof(request.CampusId), ValidationMessages.AttendanceOtherCampus);
+            }
+
             await _campusAccess.EnsureCampusAsync(existing.CampusId, ModuleCode.HrPayroll, AccessRight.Edit, cancellationToken);
             await DataLockRules.EnsureOpenAsync(_context, _clock, existing.CampusId, DataLockSection.HrStaffAttendanceAndLeaves, request.Date, cancellationToken);
+            if (existing.Status != request.Status && string.IsNullOrWhiteSpace(request.Remarks))
+            {
+                throw CalendarRules.Invalid(nameof(request.Remarks), ValidationMessages.AttendanceCorrectionNeedsRemarks);
+            }
+
             existing.ChangeStatus(request.Status, request.Remarks);
             await _context.SaveChangesAsync(cancellationToken);
             return existing.PublicId;
