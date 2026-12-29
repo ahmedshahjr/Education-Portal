@@ -1,3 +1,6 @@
+using EducationPortal.Application.StaffProfiles.Queries.GetIbanChanges;
+using EducationPortal.Application.StaffProfiles.Commands.UnmaskStaffSecureField;
+using EducationPortal.Application.StaffProfiles.Commands.DecideIbanChange;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.StaffProfiles.Commands.SetStaffSecureDetails;
@@ -40,8 +43,12 @@ public class SetStaffSecureDetailsTests : TestBase
 
         await TestApp.SendAsync(new SetStaffSecureDetailsCommand { Id = profileId, RegionalStaffId = "RSI-2026-0042", Iban = GbIban });
 
+        var waiting = await TestApp.SendAsync<StaffProfileDto>(new GetStaffProfileQuery { Id = profileId });
+        waiting.RegionalStaffIdLast4.ShouldBe("0042");
+        waiting.IbanLast4.ShouldBeNull();
+
+        await ApproveLatestIbanAsync(school.Id, profileId);
         var profile = await TestApp.SendAsync<StaffProfileDto>(new GetStaffProfileQuery { Id = profileId });
-        profile.RegionalStaffIdLast4.ShouldBe("0042");
         profile.IbanLast4.ShouldBe("5432");
 
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
@@ -165,6 +172,85 @@ public class SetStaffSecureDetailsTests : TestBase
         {
             await SwitchModuleAsync(ModuleCode.HrPayroll, active: true);
         }
+    }
+
+    [Test]
+    public async Task ShouldNotLetTheRequesterDecideTheirOwnBankAccountChange()
+    {
+        var school = await SetUpSchoolAsync("Own Iban", "own-iban.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var teacher = await AddPersonAsync("Nida", "Shah", UserType.Teacher);
+        var profileId = await TestApp.SendAsync<Guid>(TeachingCommand(teacher, campusId));
+        await TestApp.SendAsync(new SetStaffSecureDetailsCommand { Id = profileId, Iban = GbIban });
+        var change = (await TestApp.SendAsync<IReadOnlyList<IbanChangeDto>>(new GetIbanChangesQuery { StaffId = profileId })).Single();
+
+        var own = await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new DecideIbanChangeCommand { ChangeId = change.Id, Approve = true }));
+        own.Errors.ShouldContainKey(nameof(DecideIbanChangeCommand.ChangeId));
+
+        // A second request cannot be queued while one is pending.
+        var second = await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new SetStaffSecureDetailsCommand { Id = profileId, Iban = DeIban }));
+        second.Errors.ShouldContainKey(nameof(SetStaffSecureDetailsCommand.Iban));
+    }
+
+    [Test]
+    public async Task ShouldRefuseARegionalIdThatAnotherStaffMemberHasInAnyCase()
+    {
+        var school = await SetUpSchoolAsync("Shared Id", "shared-id.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var firstId = await TestApp.SendAsync<Guid>(TeachingCommand(await AddPersonAsync("Ali", "Raza", UserType.Teacher), campusId));
+        var secondId = await TestApp.SendAsync<Guid>(TeachingCommand(await AddPersonAsync("Omar", "Zaid", UserType.Teacher), campusId));
+        await TestApp.SendAsync(new SetStaffSecureDetailsCommand { Id = firstId, RegionalStaffId = "AB-100" });
+
+        var duplicate = await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new SetStaffSecureDetailsCommand { Id = secondId, RegionalStaffId = "ab-100" }));
+        duplicate.Errors.ShouldContainKey(nameof(SetStaffSecureDetailsCommand.RegionalStaffId));
+    }
+
+    [Test]
+    public async Task ShouldRevealAMaskedValueOnlyWithTheUnmaskRight()
+    {
+        var school = await SetUpSchoolAsync("Unmask Staff", "unmask-staff.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var profileId = await TestApp.SendAsync<Guid>(TeachingCommand(await AddPersonAsync("Sana", "Iqbal", UserType.Teacher), campusId));
+        await TestApp.SendAsync(new SetStaffSecureDetailsCommand { Id = profileId, RegionalStaffId = "RSI-55", Iban = GbIban });
+        await ApproveLatestIbanAsync(school.Id, profileId);
+
+        var iban = await TestApp.SendAsync<string>(new UnmaskStaffSecureFieldCommand { Id = profileId, Field = StaffSecureField.Iban });
+        iban.ShouldBe("GB82WEST12345698765432");
+        var staffId = await TestApp.SendAsync<string>(new UnmaskStaffSecureFieldCommand { Id = profileId, Field = StaffSecureField.RegionalStaffId });
+        staffId.ShouldBe("RSI-55");
+
+        var userId = await TestApp.RunAsUserAsync(school.Id, "clerk@unmask-staff.localhost", TestApp.AdministratorPassword, []);
+        await GiveRightsAsync(school.Id, userId);
+        TestApp.UseTenant(school.Id);
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<string>(new UnmaskStaffSecureFieldCommand { Id = profileId, Field = StaffSecureField.Iban }));
+    }
+
+    [Test]
+    public async Task ShouldNotDecideAnotherSchoolsBankAccountChange()
+    {
+        var school = await SetUpSchoolAsync("Iban Owner", "iban-owner.localhost");
+        var other = await SetUpSchoolAsync("Iban Other", "iban-other.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var profileId = await TestApp.SendAsync<Guid>(TeachingCommand(await AddPersonAsync("Rida", "Khan", UserType.Teacher), campusId));
+        await TestApp.SendAsync(new SetStaffSecureDetailsCommand { Id = profileId, Iban = GbIban });
+        var change = (await TestApp.SendAsync<IReadOnlyList<IbanChangeDto>>(new GetIbanChangesQuery { StaffId = profileId })).Single();
+
+        TestApp.UseTenant(other.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new DecideIbanChangeCommand { ChangeId = change.Id, Approve = true }));
+    }
+
+    /// <summary>A second administrator approves the newest pending change, as the owner would.</summary>
+    private static async Task ApproveLatestIbanAsync(int schoolId, Guid profileId)
+    {
+        var change = (await TestApp.SendAsync<IReadOnlyList<IbanChangeDto>>(new GetIbanChangesQuery { StaffId = profileId })).First();
+        await TestApp.RunAsUserAsync(schoolId, $"approver-{schoolId}-{change.Id:N}@school.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(schoolId);
+        await TestApp.SendAsync(new DecideIbanChangeCommand { ChangeId = change.Id, Approve = true });
     }
 
     private static OnboardStaffCommand TeachingCommand(Guid person, Guid campusId) => new()

@@ -1273,4 +1273,16 @@
   <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
     <value>چھٹی کا وقت آمد کے وقت سے پہلے نہیں ہو سکتا۔</value>
   </data>
+  <data name="StaffRegionalStaffIdInUse" xml:space="preserve">
+    <value>یہ علاقائی شناختی نمبر کسی دوسرے ملازم کے پاس پہلے سے درج ہے۔</value>
+  </data>
+  <data name="StaffIbanChangePending" xml:space="preserve">
+    <value>بینک اکاؤنٹ کی ایک تبدیلی پہلے سے منظوری کی منتظر ہے۔</value>
+  </data>
+  <data name="StaffIbanChangeNotPending" xml:space="preserve">
+    <value>اس بینک اکاؤنٹ کی تبدیلی کا فیصلہ پہلے ہی ہو چکا ہے۔</value>
+  </data>
+  <data name="StaffIbanOwnRequest" xml:space="preserve">
+    <value>بینک اکاؤنٹ کی تبدیلی کی درخواست کرنے والا شخص اسے منظور یا مسترد نہیں کر سکتا۔</value>
+  </data>
 </root>

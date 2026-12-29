@@ -1,4 +1,4 @@
-﻿using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Entities;
 
 namespace EducationPortal.Application.Common.Interfaces;
 
@@ -81,6 +81,9 @@ public interface IApplicationDbContext
     /// <summary>Employment records of the school's staff, one per person on one track (EDP-52).</summary>
     DbSet<StaffSalaryChange> StaffSalaryChanges { get; }
     DbSet<StaffProfile> StaffProfiles { get; }
+
+    /// <summary>Requested bank account changes awaiting owner approval (EDP-52).</summary>
+    DbSet<StaffIbanChange> StaffIbanChanges { get; }
 
     DbSet<StaffClearanceAlert> StaffClearanceAlerts { get; }
 

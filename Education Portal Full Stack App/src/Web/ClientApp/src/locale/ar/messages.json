@@ -2317,7 +2317,6 @@
     "staff.filterTrack": "المسار",
     "staff.iban": "الحساب البنكي (IBAN)",
     "staff.ibanInvalid": "أدخل IBAN صحيحاً، من 15 إلى 34 حرفاً.",
-    "staff.ibanSaved": "الحساب البنكي ينتهي بـ",
     "staff.joiningDate": "تاريخ الالتحاق",
     "staff.joiningDateRequired": "أدخل تاريخ الالتحاق.",
     "staff.onboardAction": "تعيين موظف",
@@ -2329,7 +2328,6 @@
     "staff.qualificationRequired": "أدخل أعلى مؤهل.",
     "staff.regionalStaffId": "الرقم الوظيفي الإقليمي",
     "staff.regionalStaffIdInvalid": "استخدم الحروف والأرقام والشرطات، حتى 30 حرفاً.",
-    "staff.regionalStaffIdSaved": "الرقم الوظيفي الإقليمي ينتهي بـ",
     "staff.salaryAmount": "الراتب الشهري الجديد",
     "staff.salaryApprove": "موافقة",
     "staff.salaryApproved": "موافَق عليه",
@@ -2353,7 +2351,6 @@
     "staff.allowanceSave": "حفظ البدل",
     "staff.allowanceSaved": "تم حفظ البدل الشهري.",
     "staff.secureSave": "حفظ",
-    "staff.secureSaved": "تم حفظ الرقم الوظيفي والحساب البنكي.",
     "staff.shift": "جدول المناوبة",
     "staff.shiftAfternoon": "مسائية",
     "staff.shiftMorning": "صباحية",
@@ -4255,6 +4252,16 @@
     "studentLogin.password": "كلمة مرور لمرة واحدة",
     "studentLogin.passwordError": "استخدم 15 حرفًا على الأقل.",
     "studentLogin.create": "إنشاء حساب دخول",
-    "studentLogin.created": "تم إنشاء حساب الدخول. أعط الطالب البريد الإلكتروني وكلمة المرور لمرة واحدة."
+    "studentLogin.created": "تم إنشاء حساب الدخول. أعط الطالب البريد الإلكتروني وكلمة المرور لمرة واحدة.",
+    "staff.staffIdSaved": "تم حفظ رقم الموظف.",
+    "staff.ibanRequested": "أُرسل تغيير الحساب المصرفي للموافقة.",
+    "staff.ibanApproved": "معتمد",
+    "staff.ibanRejected": "مرفوض",
+    "staff.ibanPending": "بانتظار الموافقة",
+    "staff.revealStaffId": "إظهار رقم الموظف",
+    "staff.revealIban": "إظهار الحساب المصرفي",
+    "staff.ibanChangesHeading": "تغييرات الحساب المصرفي",
+    "staff.ibanApprove": "موافقة",
+    "staff.ibanReject": "رفض"
   }
 }

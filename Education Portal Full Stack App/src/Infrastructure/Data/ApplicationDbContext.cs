@@ -1,4 +1,4 @@
-﻿using System.Linq.Expressions;
+using System.Linq.Expressions;
 using System.Reflection;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Common;
@@ -82,6 +82,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<StaffProfile> StaffProfiles => Set<StaffProfile>();
 
     public DbSet<StaffSalaryChange> StaffSalaryChanges => Set<StaffSalaryChange>();
+
+    public DbSet<StaffIbanChange> StaffIbanChanges => Set<StaffIbanChange>();
 
     public DbSet<StaffClearanceAlert> StaffClearanceAlerts => Set<StaffClearanceAlert>();
 

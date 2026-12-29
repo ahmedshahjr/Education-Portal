@@ -24,6 +24,7 @@ public class StaffProfileConfiguration : IEntityTypeConfiguration<StaffProfile>
         builder.Property(s => s.IbanEncrypted).HasMaxLength(StaffProfile.EncryptedValueMaxLength);
         builder.Property(s => s.IbanLast4).HasMaxLength(4);
         builder.Property(s => s.IbanBlindIndex).HasMaxLength(StaffProfile.BlindIndexLength);
+        builder.Property(s => s.RegionalStaffIdBlindIndex).HasMaxLength(StaffProfile.BlindIndexLength);
         builder.Property(s => s.MonthlySalary).HasPrecision(18, 2);
         builder.Property(s => s.MonthlyAllowance).HasPrecision(18, 2);
 
@@ -31,6 +32,11 @@ public class StaffProfileConfiguration : IEntityTypeConfiguration<StaffProfile>
         builder.HasIndex(s => new { s.SchoolId, s.IbanBlindIndex })
             .IsUnique()
             .HasFilter("\"IbanBlindIndex\" IS NOT NULL");
+
+        // One regional staff id per school, checked on its blind index.
+        builder.HasIndex(s => new { s.SchoolId, s.RegionalStaffIdBlindIndex })
+            .IsUnique()
+            .HasFilter("\"RegionalStaffIdBlindIndex\" IS NOT NULL");
 
         // One profile per person, and one employee code per school (another school may use the same code).
         builder.HasIndex(s => new { s.SchoolId, s.UserDetailsId }).IsUnique();

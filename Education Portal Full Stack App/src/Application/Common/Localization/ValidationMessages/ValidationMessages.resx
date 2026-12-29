@@ -1273,4 +1273,16 @@
   <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
     <value>The check-out cannot be before the check-in.</value>
   </data>
+  <data name="StaffRegionalStaffIdInUse" xml:space="preserve">
+    <value>Another staff member already has this regional staff ID.</value>
+  </data>
+  <data name="StaffIbanChangePending" xml:space="preserve">
+    <value>A bank account change is already waiting for approval.</value>
+  </data>
+  <data name="StaffIbanChangeNotPending" xml:space="preserve">
+    <value>This bank account change has already been decided.</value>
+  </data>
+  <data name="StaffIbanOwnRequest" xml:space="preserve">
+    <value>The person who requested a bank account change cannot approve or reject it.</value>
+  </data>
 </root>

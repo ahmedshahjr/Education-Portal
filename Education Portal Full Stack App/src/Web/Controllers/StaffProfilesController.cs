@@ -1,5 +1,8 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
+using EducationPortal.Application.StaffProfiles.Commands.DecideIbanChange;
+using EducationPortal.Application.StaffProfiles.Commands.UnmaskStaffSecureField;
+using EducationPortal.Application.StaffProfiles.Queries.GetIbanChanges;
 using EducationPortal.Application.StaffProfiles.Commands.DecideSalaryChange;
 using EducationPortal.Application.StaffProfiles.Commands.RequestSalaryChange;
 using EducationPortal.Application.StaffProfiles.Commands.SetStaffAllowance;
@@ -28,7 +31,10 @@ public class StaffProfilesController(
     SetStaffAllowanceCommandHandler setAllowance,
     RequestSalaryChangeCommandHandler requestSalaryChange,
     DecideSalaryChangeCommandHandler decideSalaryChange,
-    GetSalaryChangesQueryHandler getSalaryChanges) : ApiControllerBase
+    GetSalaryChangesQueryHandler getSalaryChanges,
+    GetIbanChangesQueryHandler getIbanChanges,
+    DecideIbanChangeCommandHandler decideIbanChange,
+    UnmaskStaffSecureFieldCommandHandler unmaskField) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the staff directory")]
@@ -127,5 +133,38 @@ public class StaffProfilesController(
         await rules.CheckAsync(command, cancellationToken);
         await decideSalaryChange.Handle(command, cancellationToken);
         return NoContent();
+    }
+
+    [HttpGet("{id:guid}/iban-changes")]
+    [EndpointSummary("List a staff member's bank account change requests")]
+    [EndpointDescription("Returns the requests, newest first, with the last four characters only. Needs the HR & Payroll module and the View right on the member's campus.")]
+    public async Task<ActionResult<IReadOnlyList<IbanChangeDto>>> GetIbanChanges(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetIbanChangesQuery { StaffId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getIbanChanges.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("iban-changes/{changeId:guid}/decision")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Approve or reject a bank account change")]
+    [EndpointDescription("Approves or rejects a pending change. The person who requested it cannot decide it. Needs the HR & Payroll module and the Approve right on the member's campus.")]
+    public async Task<IActionResult> DecideIbanChange(Guid changeId, [FromBody] DecideIbanChangeCommand body, CancellationToken cancellationToken)
+    {
+        var command = body with { ChangeId = changeId };
+        await rules.CheckAsync(command, cancellationToken);
+        await decideIbanChange.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/unmask")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Reveal a staff member's staff id or bank account")]
+    [EndpointDescription("Returns one masked value and records the reveal in the security audit log. Needs the HR & Payroll module and the Unmask right on the member's campus.")]
+    public async Task<ActionResult<string>> Unmask(Guid id, [FromBody] UnmaskStaffSecureFieldCommand body, CancellationToken cancellationToken)
+    {
+        var command = body with { Id = id };
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await unmaskField.Handle(command, cancellationToken));
     }
 }
