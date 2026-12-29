@@ -3894,6 +3894,7 @@
     "import.row": "Row",
     "import.column": "Column",
     "import.message": "Problem",
+    "import.downloadErrors": "Download the error report",
     "import.importAll": " Import all students ",
     "import.done": "Imported {$INTERPOLATION} students.",
     "import.doneDetail": "{$INTERPOLATION} linked to a sibling's household, {$INTERPOLATION_1} enrolments created.",

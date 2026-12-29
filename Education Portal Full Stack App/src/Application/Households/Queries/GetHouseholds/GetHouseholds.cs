@@ -90,18 +90,18 @@ public class GetHouseholdsQueryHandler
             .GroupBy(m => m.UserDetailsId)
             .ToDictionary(g => g.Key, g => g.Select(m => m.Name).ToList());
 
-        // The primary guardian of each household: the first link with legal custody, by guardian name.
+        // The primary guardian of each household: the first link with legal custody, by guardian name. A household whose
+        // links have no custody set yet (an import leaves the flags off) shows its first guardian by name.
         var custodyLinks = await (
             from profile in _context.StudentProfiles.AsNoTracking()
             where profile.SchoolId == schoolId && profile.HouseholdId != null && householdIds.Contains(profile.HouseholdId.Value)
             join link in _context.ParentStudents.AsNoTracking() on profile.UserDetailsId equals link.StudentUserDetailsId
-            where link.HasLegalCustody
             join guardian in _context.UserDetails.AsNoTracking() on link.ParentUserDetailsId equals guardian.Id
-            select new { HouseholdId = profile.HouseholdId!.Value, guardian.FirstName, guardian.LastName, guardian.Phone })
+            select new { HouseholdId = profile.HouseholdId!.Value, link.HasLegalCustody, guardian.FirstName, guardian.LastName, guardian.Phone })
             .ToListAsync(cancellationToken);
         var primary = custodyLinks
             .GroupBy(x => x.HouseholdId)
-            .ToDictionary(g => g.Key, g => g.OrderBy(x => x.FirstName).ThenBy(x => x.LastName).First());
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.HasLegalCustody).ThenBy(x => x.FirstName).ThenBy(x => x.LastName).First());
 
         var items = households.Select(h =>
         {
