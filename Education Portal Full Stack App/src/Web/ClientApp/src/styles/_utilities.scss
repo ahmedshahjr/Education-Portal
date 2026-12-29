@@ -328,6 +328,11 @@ button {
   cursor: pointer;
 }
 
+// Material caps a menu panel at 280px, which cuts off the second column of the shortcuts grid.
+.mat-mdc-menu-panel.mm-shortcuts-menu {
+  max-width: none;
+}
+
 .mm-apps-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

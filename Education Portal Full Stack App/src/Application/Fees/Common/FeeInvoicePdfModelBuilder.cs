@@ -18,7 +18,7 @@ internal static class FeeInvoicePdfModelBuilder
             .ToDictionaryAsync(h => h.Id, h => h.Name, cancellationToken);
         var lines = invoiceLines
             .OrderBy(l => headNames[l.FeeHeadId], StringComparer.Ordinal)
-            .Select(l => new FeeInvoicePdfLine(headNames[l.FeeHeadId], l.Amount, l.Discount, l.Net))
+            .Select(l => new FeeInvoicePdfLine(headNames[l.FeeHeadId], l.Amount, l.Discount, l.Net, l.Tax))
             .ToList();
 
         return new FeeInvoicePdfModel(
@@ -34,6 +34,8 @@ internal static class FeeInvoicePdfModelBuilder
             invoice.Paid,
             invoice.Balance,
             invoice.Status,
-            lines);
+            lines,
+            invoice.Tax,
+            invoice.PreviousArrears);
     }
 }

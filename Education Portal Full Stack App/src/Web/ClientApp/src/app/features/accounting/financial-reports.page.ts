@@ -27,6 +27,7 @@ import {
   FinancialStatementRowDto,
   FinancialStatementsClient,
 } from '../../web-api-client';
+import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 /**
  * Financial reports (EDP-47): the trial balance, profit and loss or balance sheet for a period, for one campus or every
@@ -72,7 +73,7 @@ export class FinancialReportsPage {
       FinancialStatementKind.TrialBalance as FinancialStatementKind,
       Validators.required,
     ],
-    campusId: [''],
+    campusId: [requestedCampusId() ?? ''],
     from: [null as Date | null, Validators.required],
     to: [null as Date | null, Validators.required],
   });

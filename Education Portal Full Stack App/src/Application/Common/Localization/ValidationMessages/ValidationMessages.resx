@@ -840,6 +840,9 @@
   <data name="FeeInvoiceAlreadyVoided" xml:space="preserve">
     <value>This invoice has already been voided.</value>
   </data>
+  <data name="FeeInvoiceNoLateFine" xml:space="preserve">
+    <value>There is no unpaid late fine to waive.</value>
+  </data>
   <data name="FeeInvoiceHasPayments" xml:space="preserve">
     <value>This invoice has payments. Reverse them before voiding it.</value>
   </data>
@@ -1234,6 +1237,9 @@
   <data name="LeaveNoCampus" xml:space="preserve">
     <value>You are not assigned to a campus, so you cannot apply for leave.</value>
   </data>
+  <data name="LeaveSelfDecision" xml:space="preserve">
+    <value>You cannot approve or reject your own leave.</value>
+  </data>
   <data name="LeaveDecisionNotPending" xml:space="preserve">
     <value>Only a pending leave request can be approved or rejected.</value>
   </data>
@@ -1272,5 +1278,14 @@
   </data>
   <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
     <value>The check-out cannot be before the check-in.</value>
+  </data>
+  <data name="StudentAlreadyInYear" xml:space="preserve">
+    <value>This student is already in a class for this academic year. Transfer them instead.</value>
+  </data>
+  <data name="TransferSameYearOnly" xml:space="preserve">
+    <value>Choose a class of the same academic year.</value>
+  </data>
+  <data name="PromotionSectionNotInClass" xml:space="preserve">
+    <value>Choose a section of the target class.</value>
   </data>
 </root>

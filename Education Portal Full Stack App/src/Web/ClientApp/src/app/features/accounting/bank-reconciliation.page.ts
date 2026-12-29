@@ -27,6 +27,7 @@ import {
   RecordBankPayoutCommand,
 } from '../../web-api-client';
 import { utcDay } from './financial-reports.logic';
+import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 /** Maximum length of a payout reference. Mirrors the server rule in BankPayout.ReferenceMaxLength (EDP-47). */
 const REFERENCE_MAX_LENGTH = 60;
@@ -70,7 +71,7 @@ export class BankReconciliationPage {
   protected readonly loading = signal(false);
 
   protected readonly checkForm = this.fb.nonNullable.group({
-    campusId: [''],
+    campusId: [requestedCampusId() ?? ''],
     asAt: [null as Date | null, Validators.required],
   });
 

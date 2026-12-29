@@ -70,6 +70,7 @@
                 <th scope="col" i18n="@@examTerms.colStudent">Student</th>
                 <th scope="col" i18n="@@examTerms.colAdmission">Admission #</th>
                 <th scope="col" i18n="@@examTerms.colObtained">Marks obtained</th>
+                <th scope="col" i18n="@@examTerms.colMaxMarks">Max marks</th>
                 <th scope="col" i18n="@@examTerms.colFlag">Absent or exempt</th>
                 <th scope="col" i18n="@@examTerms.colGrade">Grade</th>
                 <th scope="col" i18n="@@examTerms.colRemarks">Remarks</th>
@@ -83,17 +84,19 @@
                   <td>{{ row.studentName }}</td>
                   <td>{{ row.admissionNumber ?? '' }}</td>
                   <td>
-                    <input
-                      type="number"
-                      min="0"
-                      step="any"
-                      [attr.max]="current.maximumMarks"
-                      [attr.aria-label]="row.studentName"
-                      [attr.aria-invalid]="isInvalidDraft(row, current.maximumMarks)"
-                      [disabled]="flagOf(row) !== 'none'"
-                      [value]="draftOf(row)"
-                      (input)="setDraft(row, $any($event.target).value)"
-                    />
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <input matInput
+                        type="number"
+                        min="0"
+                        step="any"
+                        [attr.max]="current.maximumMarks"
+                        [attr.aria-label]="row.studentName"
+                        [attr.aria-invalid]="isInvalidDraft(row, current.maximumMarks)"
+                        [disabled]="flagOf(row) !== 'none'"
+                        [value]="draftOf(row)"
+                        (input)="setDraft(row, $any($event.target).value)"
+                      />
+                    </mat-form-field>
                     @if (isInvalidDraft(row, current.maximumMarks)) {
                       <span class="mm-ac__error" role="alert" i18n="@@examTerms.markOutOfRange">Enter a mark from 0 to {{ current.maximumMarks }}.</span>
                     }
@@ -101,22 +104,27 @@
                       <span class="mm-ac__error" role="alert" i18n="@@examTerms.markToClearFlag">Enter a mark to remove the absent or exempt flag.</span>
                     }
                   </td>
+                  <td>{{ current.maximumMarks }}</td>
                   <td>
-                    <select [attr.aria-label]="row.studentName + ' absent or exempt'" [value]="flagOf(row)" (change)="setFlag(row, $any($event.target).value)">
-                      <option value="none" i18n="@@examTerms.flagNone">Marked</option>
-                      <option value="absent" i18n="@@examTerms.absent">Absent</option>
-                      <option value="exempt" i18n="@@examTerms.exempt">Exempt</option>
-                    </select>
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <mat-select [aria-label]="row.studentName + ' absent or exempt'" [value]="flagOf(row)" (selectionChange)="setFlag(row, $event.value)">
+                        <mat-option value="none" i18n="@@examTerms.flagNone">Marked</mat-option>
+                        <mat-option value="absent" i18n="@@examTerms.absent">Absent</mat-option>
+                        <mat-option value="exempt" i18n="@@examTerms.exempt">Exempt</mat-option>
+                      </mat-select>
+                    </mat-form-field>
                   </td>
                   <td>{{ row.grade ?? '' }}</td>
                   <td>
-                    <input
-                      type="text"
-                      maxlength="500"
-                      [attr.aria-label]="row.studentName + ' remarks'"
-                      [value]="remarkOf(row)"
-                      (input)="setRemark(row, $any($event.target).value)"
-                    />
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                      <input matInput
+                        type="text"
+                        maxlength="500"
+                        [attr.aria-label]="row.studentName + ' remarks'"
+                        [value]="remarkOf(row)"
+                        (input)="setRemark(row, $any($event.target).value)"
+                      />
+                    </mat-form-field>
                   </td>
                   <td>{{ resultLabel(row) }}</td>
                 </tr>
@@ -130,6 +138,8 @@
       } @else {
         <app-data-table [data]="current.rows" [columns]="columns" [searchable]="false" [paginated]="false" />
       }
+
+      <app-mark-sheet-history [sheet]="current" />
     </mat-card-content>
   </mat-card>
 }

@@ -2,15 +2,15 @@
   <mat-card-content>
     <div class="hw__bar">
       <h2 class="hw__heading" i18n="@@myHomework.heading">Homework queue</h2>
-      <label class="hw__filter">
-        <span i18n="@@myHomework.filter.label">Show</span>
-        <select (change)="onFilterChange($event)">
-          <option value="all" i18n="@@myHomework.filter.all">All</option>
-          <option value="needsGrading" i18n="@@myHomework.filter.needsGrading">Needs grading</option>
-          <option value="graded" i18n="@@myHomework.filter.graded">Graded</option>
-          <option value="open" i18n="@@myHomework.filter.open">Open</option>
-        </select>
-      </label>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@myHomework.filter.label">Show</mat-label>
+        <mat-select [value]="filter()" (selectionChange)="filter.set($event.value)">
+          <mat-option value="all" i18n="@@myHomework.filter.all">All</mat-option>
+          <mat-option value="needsGrading" i18n="@@myHomework.filter.needsGrading">Needs grading</mat-option>
+          <mat-option value="graded" i18n="@@myHomework.filter.graded">Graded</mat-option>
+          <mat-option value="open" i18n="@@myHomework.filter.open">Open</mat-option>
+        </mat-select>
+      </mat-form-field>
     </div>
     @if (error(); as message) {
       <p class="hw__error" role="alert">{{ message }}</p>

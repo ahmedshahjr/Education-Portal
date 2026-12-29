@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -13,7 +14,7 @@ import { saveDownload } from '../../shared/files/save-file';
 import { AccessRight, ExamResultRowDto, ExamTermDto, ExamTermsClient } from '../../web-api-client';
 import { gradeText, overallResult, percentageText, subjectMarks, subjectResult } from '../../shared/exams/exam-result-labels';
 import { classSectionLabel } from '../school-page/school-page.labels';
-import { academicYearsOf, classSectionsOf, filterByClassSection, filterByResult, publishedTerms, ResultFilter, termsOfYear } from './exam-reports.logic';
+import { academicYearsOf, classSectionOf, classSectionsOf, filterByClassSection, filterByResult, publishedTerms, ResultFilter, termsOfYear } from './exam-reports.logic';
 
 /** Which printed layout the page shows: one report card per student, or the class broadsheet with every subject in one table. */
 export type PrintLayout = 'cards' | 'broadsheet';
@@ -45,6 +46,9 @@ export interface BroadsheetRow {
 })
 export class ExamReportsPage implements OnInit {
   private readonly termsClient = inject(ExamTermsClient);
+  private readonly route = inject(ActivatedRoute);
+  /** The one report card asked for by the results list's Preview action; empty shows every student. */
+  protected readonly previewStudentId = signal('');
   protected readonly branding = inject(BrandingService);
   protected readonly rights = inject(RightsService);
 
@@ -101,6 +105,7 @@ export class ExamReportsPage implements OnInit {
   /** The students shown: the results narrowed by the class and section, and by the pass or fail choice. */
   protected readonly shownRows = computed<readonly ExamResultRowDto[]>(() =>
     filterByResult(filterByClassSection(this.results() ?? [], this.classSection()), this.resultFilter())
+      .filter((row) => this.previewStudentId() === '' || row.studentId === this.previewStudentId())
   );
 
   /** The subjects in the order they first appear, so the broadsheet columns follow the results. */
@@ -134,13 +139,27 @@ export class ExamReportsPage implements OnInit {
       next: (terms) => {
         this.terms.set(publishedTerms(terms));
         this.campuses.set(uniqueCampuses(this.terms()));
+        this.openPreview();
       },
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
   }
 
+  /** Shows the report card named by the address: `?term=…&student=…`. */
+  private openPreview(): void {
+    const query = this.route.snapshot.queryParamMap;
+    const termId = query.get('term');
+    if (termId === null || !this.terms().some((term) => term.id === termId)) {
+      return;
+    }
+    this.previewStudentId.set(query.get('student') ?? '');
+    this.form.patchValue({ termId });
+    this.show();
+  }
+
   /** Narrows the terms to one campus; the server checks the user may see it. An empty choice lists every campus. */
   protected onCampusChange(): void {
+    this.previewStudentId.set('');
     const campusId = this.form.getRawValue().campusId;
     this.form.patchValue({ termId: '' });
     this.results.set(null);
@@ -152,6 +171,7 @@ export class ExamReportsPage implements OnInit {
 
   /** Narrows the term list to one academic year; a term of another year is no longer chosen. */
   protected onYearChange(year: string): void {
+    this.previewStudentId.set('');
     this.academicYear.set(year);
     this.form.patchValue({ termId: '' });
     this.results.set(null);
@@ -203,18 +223,20 @@ export class ExamReportsPage implements OnInit {
 
   /** Downloads a ZIP with one report card per student of the published term (EDP-37). */
   protected downloadReportCards(): void {
+    const chosen = classSectionOf(this.results() ?? [], this.classSection());
     this.pdfError.set(null);
     const termId = this.form.getRawValue().termId;
-    saveDownload(document, this.termsClient.getExamTermReportCards(termId), `report-cards-${termId}.zip`, (error: unknown) =>
+    saveDownload(document, this.termsClient.getExamTermReportCards(termId, chosen?.classLevel, chosen?.sectionName ?? undefined), `report-cards-${termId}.zip`, (error: unknown) =>
       this.pdfError.set(problemMessages(error)[0])
     );
   }
 
   /** Downloads the class broadsheet of the published term as CSV (EDP-37). */
   protected downloadBroadsheet(): void {
+    const chosen = classSectionOf(this.results() ?? [], this.classSection());
     this.pdfError.set(null);
     const termId = this.form.getRawValue().termId;
-    saveDownload(document, this.termsClient.getExamTermBroadsheet(termId), `broadsheet-${termId}.csv`, (error: unknown) =>
+    saveDownload(document, this.termsClient.getExamTermBroadsheet(termId, chosen?.classLevel, chosen?.sectionName ?? undefined), `broadsheet-${termId}.csv`, (error: unknown) =>
       this.pdfError.set(problemMessages(error)[0])
     );
   }

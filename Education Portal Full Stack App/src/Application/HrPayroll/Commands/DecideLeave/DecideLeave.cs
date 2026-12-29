@@ -47,13 +47,15 @@ public class DecideLeaveCommandHandler
     private readonly ISecurityAuditLog _auditLog;
     private readonly TimeProvider _clock;
     private readonly IUser _user;
+    private readonly IIdentityService _identity;
 
-    public DecideLeaveCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, ISecurityAuditLog auditLog, TimeProvider clock, IUser user)
+    public DecideLeaveCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, ISecurityAuditLog auditLog, TimeProvider clock, IUser user, IIdentityService identity)
     {
         _auditLog = auditLog;
         _campusAccess = campusAccess;
         _clock = clock;
         _context = context;
+        _identity = identity;
         _tenant = tenant;
         _user = user;
     }
@@ -69,6 +71,12 @@ public class DecideLeaveCommandHandler
         if (leave.Status != LeaveStatus.Pending)
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(LeaveApplication.Status), ValidationMessages.LeaveDecisionNotPending)]);
+        }
+
+        // No one decides their own leave, whatever rights they hold (EDP-57).
+        if (await _identity.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty) == leave.UserDetailsId)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(LeaveApplication.Status), ValidationMessages.LeaveSelfDecision)]);
         }
 
         await DataLockRules.EnsureOpenRangeAsync(_context, _clock, leave.CampusId, DataLockSection.HrStaffAttendanceAndLeaves, leave.StartDate, leave.EndDate, cancellationToken);

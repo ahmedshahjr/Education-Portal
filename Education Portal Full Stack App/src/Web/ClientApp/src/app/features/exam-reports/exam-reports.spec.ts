@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
@@ -330,6 +330,29 @@ describe('ExamReportsPage', () => {
     zip.click();
     http
       .expectOne(`/api/ExamTerms/${TERM}/report-cards`)
+      .flush(new Blob(['PK'], { type: 'application/zip' }), { headers: { 'Content-Type': 'application/zip' } });
+  });
+
+  it('narrows the broadsheet and the ZIP to the chosen class and section', async () => {
+    const { fixture, http, element, page } = await render(true);
+    page.show();
+    fixture.detectChanges();
+    http.expectOne(`/api/ExamTerms/${TERM}/results`).flush(blob([...RESULTS, PASSING_STUDENT]));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Sana Iqbal');
+    });
+    (fixture.componentInstance as unknown as { classSection: { set(v: string): void } }).classSection.set('Class 5 - Blue');
+    fixture.detectChanges();
+
+    const button = (text: string) => [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(text))!;
+    button('Export broadsheet').click();
+    http
+      .expectOne(`/api/ExamTerms/${TERM}/broadsheet?classLevel=Class5&sectionName=Blue`)
+      .flush(new Blob(['Student\r\n'], { type: 'text/csv' }), { headers: { 'Content-Type': 'text/csv' } });
+    button('Download report cards').click();
+    http
+      .expectOne(`/api/ExamTerms/${TERM}/report-cards?classLevel=Class5&sectionName=Blue`)
       .flush(new Blob(['PK'], { type: 'application/zip' }), { headers: { 'Content-Type': 'application/zip' } });
   });
 });

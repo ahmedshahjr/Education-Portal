@@ -1,0 +1,22 @@
+:host {
+  display: block;
+}
+
+.mm-school-overview {
+  margin-block-start: var(--mm-space-6);
+}
+
+.mm-school-overview__card {
+  block-size: 100%;
+}
+
+.mm-school-overview__title {
+  margin: 0 0 var(--mm-space-4);
+  font-size: var(--mm-text-lg);
+  font-weight: 600;
+  color: var(--mm-text-primary);
+}
+
+.mm-school-overview__error {
+  color: var(--mm-error);
+}

@@ -18,7 +18,12 @@ public record StaffProfileListItemDto
 
     public StaffTrack Track { get; init; }
 
+    public Guid CampusId { get; init; }
+
     public string CampusName { get; init; } = string.Empty;
+
+    /// <summary>The person's phone number, for the directory search.</summary>
+    public string? Phone { get; init; }
 
     public StaffContractType ContractType { get; init; }
 
@@ -26,7 +31,13 @@ public record StaffProfileListItemDto
 
     public int? MaxWeeklyPeriods { get; init; }
 
+    public IReadOnlyList<TeachingSubject> SubjectSpecialisations { get; init; } = [];
+
     public DateOnly JoiningDate { get; init; }
+
+    public StaffEmploymentStatus Status { get; init; }
+
+    public StaffComplianceStatus Compliance { get; init; }
 }
 
 /// <summary>A staff member's full profile (EDP-52).</summary>

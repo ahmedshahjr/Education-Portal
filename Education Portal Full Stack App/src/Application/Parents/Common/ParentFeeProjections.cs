@@ -31,7 +31,9 @@ internal static class ParentFeeProjections
              i.LateFine,
              i.Paid,
              i.Balance,
-             i.Status));
+             i.Status,
+             i.Tax,
+             i.PreviousArrears));
 
     /// <summary>
     /// Counter receipts of the given invoices, newest first. Reversed is true once an approver has reversed the receipt. A receipt

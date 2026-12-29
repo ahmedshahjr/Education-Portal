@@ -70,11 +70,16 @@ export class FeeCounterPage {
 
   /** The invoice to choose once its list loads, when the page is opened from an invoice's Collect action (EDP-41). */
   private readonly presetInvoiceId = inject(ActivatedRoute).snapshot.queryParamMap.get('invoice');
+  /** The campus of that invoice, chosen once the campus list loads so a multi-campus school lands on it. */
+  private readonly presetCampusId = inject(ActivatedRoute).snapshot.queryParamMap.get('campus');
 
   constructor() {
     // The limit follows the chosen invoice, so the amount is checked again when it changes.
     this.form.controls.invoiceId.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.form.controls.amount.updateValueAndValidity());
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
+    if (this.presetCampusId) {
+      this.selectCampus(this.presetCampusId);
+    }
   }
 
   selectCampus(id: string): void {
@@ -91,7 +96,7 @@ export class FeeCounterPage {
     }
 
     this.loadError.set(null);
-    this.invoicesClient.getFeeInvoices(campus, undefined, undefined, undefined, undefined).subscribe({
+    this.invoicesClient.getFeeInvoices(campus, undefined, undefined, undefined, undefined, undefined).subscribe({
       next: (list) => {
         this.invoices.set(list);
         if (this.presetInvoiceId && list.some((i) => i.id === this.presetInvoiceId)) {

@@ -5,8 +5,10 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.Exams.Queries.GetExamResults;
 using EducationPortal.Application.StudentPortal.Common;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +23,21 @@ namespace EducationPortal.Application.Exams.Queries.GetExamTermReportCards;
 public record GetExamTermReportCardsQuery
 {
     public Guid ExamTermId { get; init; }
+
+    /// <summary>Only the students of this class, and of <see cref="SectionName"/>. All students when not given.</summary>
+    public ClassLevel? ClassLevel { get; init; }
+
+    public string? SectionName { get; init; }
+}
+
+public class GetExamTermReportCardsQueryValidator : AbstractValidator<GetExamTermReportCardsQuery>
+{
+    public GetExamTermReportCardsQueryValidator()
+    {
+        RuleFor(q => q.ExamTermId).NotEmpty();
+        RuleFor(q => q.ClassLevel).IsInEnum();
+        RuleFor(q => q.SectionName).MaximumLength(Section.NameMaxLength);
+    }
 }
 
 public class GetExamTermReportCardsQueryHandler
@@ -56,7 +73,8 @@ public class GetExamTermReportCardsQueryHandler
             throw CalendarRules.Invalid(nameof(request.ExamTermId), ValidationMessages.ExamTermNotPublished);
         }
 
-        var rows = await _results.Handle(new GetExamResultsQuery { ExamTermId = request.ExamTermId }, cancellationToken);
+        var all = await _results.Handle(new GetExamResultsQuery { ExamTermId = request.ExamTermId }, cancellationToken);
+        var rows = new ClassSectionFilter(request.ClassLevel, request.SectionName).Apply(all);
 
         using var buffer = new MemoryStream();
         using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))

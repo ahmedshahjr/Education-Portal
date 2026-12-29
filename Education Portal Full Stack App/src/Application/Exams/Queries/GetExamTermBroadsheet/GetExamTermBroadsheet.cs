@@ -7,6 +7,7 @@ using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.Exams.Queries.GetExamResults;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +22,21 @@ namespace EducationPortal.Application.Exams.Queries.GetExamTermBroadsheet;
 public record GetExamTermBroadsheetQuery
 {
     public Guid ExamTermId { get; init; }
+
+    /// <summary>Only the students of this class, and of <see cref="SectionName"/>. All students when not given.</summary>
+    public ClassLevel? ClassLevel { get; init; }
+
+    public string? SectionName { get; init; }
+}
+
+public class GetExamTermBroadsheetQueryValidator : AbstractValidator<GetExamTermBroadsheetQuery>
+{
+    public GetExamTermBroadsheetQueryValidator()
+    {
+        RuleFor(q => q.ExamTermId).NotEmpty();
+        RuleFor(q => q.ClassLevel).IsInEnum();
+        RuleFor(q => q.SectionName).MaximumLength(Section.NameMaxLength);
+    }
 }
 
 public class GetExamTermBroadsheetQueryHandler
@@ -48,7 +64,8 @@ public class GetExamTermBroadsheetQueryHandler
             throw CalendarRules.Invalid(nameof(request.ExamTermId), ValidationMessages.ExamTermNotPublished);
         }
 
-        var rows = await _results.Handle(new GetExamResultsQuery { ExamTermId = request.ExamTermId }, cancellationToken);
+        var all = await _results.Handle(new GetExamResultsQuery { ExamTermId = request.ExamTermId }, cancellationToken);
+        var rows = new ClassSectionFilter(request.ClassLevel, request.SectionName).Apply(all);
         var subjects = rows.SelectMany(r => r.Subjects.Select(s => s.Subject)).Distinct().ToList();
 
         var csv = new StringBuilder();

@@ -47,3 +47,13 @@ public class MarkSheetConfiguration : IEntityTypeConfiguration<MarkSheet>
         builder.HasIndex(s => s.ExamPaperId).IsUnique();
     }
 }
+
+public class MarkSheetEventConfiguration : IEntityTypeConfiguration<MarkSheetEvent>
+{
+    public void Configure(EntityTypeBuilder<MarkSheetEvent> builder)
+    {
+        builder.Property(e => e.AccountId).HasMaxLength(MarkSheet.AccountIdMaxLength);
+        builder.Property(e => e.Remarks).HasMaxLength(MarkSheet.ReturnRemarksMaxLength);
+        builder.HasOne<MarkSheet>().WithMany(s => s.Events).HasForeignKey(e => e.MarkSheetId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

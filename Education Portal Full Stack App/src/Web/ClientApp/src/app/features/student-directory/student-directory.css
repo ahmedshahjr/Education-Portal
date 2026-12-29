@@ -61,3 +61,12 @@
   flex-wrap: wrap;
   gap: var(--mm-space-1, 4px) var(--mm-space-3, 12px);
 }
+
+.mm-students__timeline li {
+  margin-block-end: var(--mm-space-2, 8px);
+}
+
+.mm-students__timeline li > * {
+  display: inline-block;
+  margin-inline-end: var(--mm-space-3, 12px);
+}

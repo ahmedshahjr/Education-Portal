@@ -15,6 +15,7 @@ const country = CountryDto.fromJS({
   timeZoneId: 'Asia/Dubai',
   currencyCode: 'AED',
   currencyDecimals: 2,
+  feeTaxRate: 5,
   phonePattern: undefined,
   weekStartDay: 'Monday',
   weekendDays: ['Saturday', 'Sunday'],
@@ -39,6 +40,7 @@ describe('CountryRegionalSettingsComponent', () => {
     const { fixture } = render();
     expect(fixture.componentInstance.form.getRawValue()).toEqual({
       currencyDecimals: 2,
+      feeTaxRate: 5,
       phonePattern: '',
       weekStartDay: DayOfWeek.Monday,
       weekendDays: [DayOfWeek.Saturday, DayOfWeek.Sunday],
@@ -58,12 +60,26 @@ describe('CountryRegionalSettingsComponent', () => {
     expect(JSON.parse(request.request.body as string)).toEqual({
       id: ID,
       currencyDecimals: 2,
+      feeTaxRate: 5,
       phonePattern: '^\\+971\\d+$',
       weekStartDay: 'Sunday',
       weekendDays: ['Friday', 'Saturday'],
     });
     request.flush(null, { status: 204, statusText: 'No Content' });
     await vi.waitFor(() => expect(saved).toBe(true));
+  });
+
+  it('mirrors the server limit of 0 to 100 on the fee tax rate', () => {
+    const { fixture, http } = render();
+    const component = fixture.componentInstance;
+
+    component.form.patchValue({ feeTaxRate: 100 });
+    expect(component.form.controls.feeTaxRate.valid).toBe(true);
+    component.form.patchValue({ feeTaxRate: 100.01 });
+    component.save();
+    http.expectNone({ method: 'PUT', url: `/api/Countries/${ID}/regional-settings` });
+    component.form.patchValue({ feeTaxRate: -1 });
+    expect(component.form.controls.feeTaxRate.valid).toBe(false);
   });
 
   it('does not send more than three weekend days', () => {

@@ -840,6 +840,9 @@
   <data name="FeeInvoiceAlreadyVoided" xml:space="preserve">
     <value>تم إلغاء هذه الفاتورة من قبل.</value>
   </data>
+  <data name="FeeInvoiceNoLateFine" xml:space="preserve">
+    <value>لا توجد غرامة تأخير غير مدفوعة للإعفاء منها.</value>
+  </data>
   <data name="FeeInvoiceHasPayments" xml:space="preserve">
     <value>لهذه الفاتورة دفعات. ألغِ الدفعات قبل إلغاء الفاتورة.</value>
   </data>
@@ -1234,6 +1237,9 @@
   <data name="LeaveNoCampus" xml:space="preserve">
     <value>لم يتم تعيينك في أي فرع، لذا لا يمكنك التقدم بطلب إجازة.</value>
   </data>
+  <data name="LeaveSelfDecision" xml:space="preserve">
+    <value>لا يمكنك الموافقة على إجازتك أو رفضها.</value>
+  </data>
   <data name="LeaveDecisionNotPending" xml:space="preserve">
     <value>لا يمكن الموافقة على طلب الإجازة أو رفضه إلا إذا كان قيد الانتظار.</value>
   </data>
@@ -1272,5 +1278,14 @@
   </data>
   <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
     <value>لا يمكن أن يكون وقت الانصراف قبل وقت الحضور.</value>
+  </data>
+  <data name="StudentAlreadyInYear" xml:space="preserve">
+    <value>هذا الطالب مسجل بالفعل في صف لهذا العام الدراسي. انقله بدلاً من ذلك.</value>
+  </data>
+  <data name="TransferSameYearOnly" xml:space="preserve">
+    <value>اختر صفاً من العام الدراسي نفسه.</value>
+  </data>
+  <data name="PromotionSectionNotInClass" xml:space="preserve">
+    <value>اختر شعبة من الصف المستهدف.</value>
   </data>
 </root>

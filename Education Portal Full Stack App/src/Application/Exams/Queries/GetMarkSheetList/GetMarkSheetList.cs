@@ -16,13 +16,13 @@ public class GetMarkSheetListQueryHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
-    private readonly IIdentityService _identityService;
+    private readonly AccountNameReader _accountNames;
 
-    public GetMarkSheetListQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identityService)
+    public GetMarkSheetListQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, AccountNameReader accountNames)
     {
         _context = context;
         _campusAccess = campusAccess;
-        _identityService = identityService;
+        _accountNames = accountNames;
     }
 
     public async Task<IReadOnlyList<MarkSheetListItemDto>> Handle(GetMarkSheetListQuery request, CancellationToken cancellationToken)
@@ -58,7 +58,7 @@ public class GetMarkSheetListQueryHandler
             .ToListAsync(cancellationToken);
 
         var sections = await SectionNamesAsync(rows.Select(r => r.ClassOfferingId).Distinct().ToList(), cancellationToken);
-        var submitters = await SubmitterNamesAsync(rows.Select(r => r.SubmittedByAccountId).OfType<string>().Distinct().ToList(), cancellationToken);
+        var submitters = await _accountNames.ReadAsync(rows.Select(r => r.SubmittedByAccountId).OfType<string>().Distinct().ToList(), cancellationToken);
 
         return rows
             .Select(r => new MarkSheetListItemDto(
@@ -87,24 +87,5 @@ public class GetMarkSheetListQueryHandler
             .Select(s => new { s.ClassOfferingId, s.Name })
             .ToListAsync(cancellationToken);
         return sections.GroupBy(s => s.ClassOfferingId).ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(s => s.Name).ToList());
-    }
-
-    /// <summary>The name of the person behind each submitting account. An account without a person, such as an administrator's, is left out.</summary>
-    private async Task<Dictionary<string, string>> SubmitterNamesAsync(IReadOnlyCollection<string> accountIds, CancellationToken cancellationToken)
-    {
-        var personByAccount = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var accountId in accountIds)
-        {
-            if (await _identityService.FindPersonIdOfAccountAsync(accountId) is { } personId)
-            {
-                personByAccount[accountId] = personId;
-            }
-        }
-
-        var personIds = personByAccount.Values.Distinct().ToList();
-        var names = await _context.UserDetails.AsNoTracking()
-            .Where(u => personIds.Contains(u.Id))
-            .ToDictionaryAsync(u => u.Id, u => u.FirstName + " " + u.LastName, cancellationToken);
-        return personByAccount.Where(p => names.ContainsKey(p.Value)).ToDictionary(p => p.Key, p => names[p.Value], StringComparer.Ordinal);
     }
 }

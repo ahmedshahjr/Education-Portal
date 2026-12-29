@@ -27,6 +27,7 @@ public class CountryConfiguration : IEntityTypeConfiguration<Country>
         builder.Property(c => c.NativeName).HasMaxLength(Country.NativeNameMaxLength);
 
         // Regional settings (Country.SetRegionalSettings).
+        builder.Property(c => c.FeeTaxRate).HasPrecision(5, 2);
         builder.Property(c => c.CurrencyDecimals).HasDefaultValue(2);
         builder.Property(c => c.PhonePattern).HasMaxLength(Country.PhonePatternMaxLength);
         builder.Property(c => c.WeekStartDay).HasDefaultValue(DayOfWeek.Monday);

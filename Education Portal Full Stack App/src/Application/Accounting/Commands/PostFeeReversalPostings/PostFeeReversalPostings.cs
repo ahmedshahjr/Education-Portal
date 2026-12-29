@@ -35,17 +35,19 @@ public class PostFeeReversalPostingsCommandHandler
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.Limit);
 
+        var entryDate = DateOnly.FromDateTime(request.Now.UtcDateTime);
+        var closed = await VoucherPeriodLocks.ClosedCampusIdsAsync(_context, entryDate, request.Now, cancellationToken);
+
         var due = await (
             from reversal in _context.FeeReceiptReversals.AsNoTracking()
             join posting in _context.FeeReceiptPostings.AsNoTracking() on reversal.FeeReceiptId equals posting.FeeReceiptId
             join entry in _context.JournalEntries.AsNoTracking() on posting.JournalEntryId equals entry.Id
-            where entry.Status == JournalStatus.Posted
+            where entry.Status == JournalStatus.Posted && !closed.Contains(entry.CampusId)
             orderby reversal.Id
             select new { EntryId = entry.Id, reversal.Reason })
             .Take(request.Limit)
             .ToListAsync(cancellationToken);
 
-        var entryDate = DateOnly.FromDateTime(request.Now.UtcDateTime);
         foreach (var item in due)
         {
             var original = await _context.JournalEntries.Include(e => e.Lines).SingleAsync(e => e.Id == item.EntryId, cancellationToken);
