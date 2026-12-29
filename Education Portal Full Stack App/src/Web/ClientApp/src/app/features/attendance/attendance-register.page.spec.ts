@@ -1,7 +1,7 @@
-﻿import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { ApplicationRef } from '@angular/core';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
@@ -9,6 +9,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { dateKey } from '../academic-calendar/academic-calendar.logic';
 import { API_BASE_URL, AttendanceStatus } from '../../web-api-client';
 import { AttendanceRegisterPage } from './attendance-register.page';
+import { AttendanceRollComponent } from './attendance-roll.component';
+import { By } from '@angular/platform-browser';
 import { todayKey } from './attendance-register.logic';
 import { RightsService } from '../../core/rights/rights.service';
 import { AccessRight, ClassLevel, ModuleCode } from '../../web-api-client';
@@ -29,11 +31,18 @@ interface RollRow {
 
 interface Host {
   form: { setValue(value: unknown): void; markAllAsTouched(): void };
+}
+
+/** The opened roll, which is drawn once a register is open. */
+interface Roll {
   rows(): readonly RollRow[];
   setStatus(studentId: string, status: AttendanceStatus): void;
   setRemarks(studentId: string, remarks: string): void;
   correctionReason: { set(value: string): void };
 }
+
+const roll = (fixture: ComponentFixture<AttendanceRegisterPage>) =>
+  fixture.debugElement.query(By.directive(AttendanceRollComponent)).componentInstance as unknown as Roll;
 
 /** The daily register as the server answers it, with every student Present and no saved register. */
 function dailyRegister(overrides: Record<string, unknown> = {}) {
@@ -230,10 +239,10 @@ describe('AttendanceRegisterPage', () => {
   it('saves the changed statuses and remarks as the whole roll', async () => {
     const ctx = await render();
     await openRegister(ctx);
-    const [ali, sara] = ctx.host.rows();
+    const [ali, sara] = roll(ctx.fixture).rows();
 
-    ctx.host.setStatus(sara.studentId, AttendanceStatus.Absent);
-    ctx.host.setRemarks(sara.studentId, ' Unwell ');
+    roll(ctx.fixture).setStatus(sara.studentId, AttendanceStatus.Absent);
+    roll(ctx.fixture).setRemarks(sara.studentId, ' Unwell ');
     ctx.fixture.detectChanges();
     button(ctx.element, 'Save register').click();
 
@@ -267,14 +276,14 @@ describe('AttendanceRegisterPage', () => {
   it('asks for a reason before a saved status is changed, and sends it with the change', async () => {
     const ctx = await render();
     await openRegister(ctx, dailyRegister({ saved: true, registerId: 'register-1' }));
-    const sara = ctx.host.rows()[1];
+    const sara = roll(ctx.fixture).rows()[1];
 
-    ctx.host.setStatus(sara.studentId, AttendanceStatus.Absent);
+    roll(ctx.fixture).setStatus(sara.studentId, AttendanceStatus.Absent);
     ctx.fixture.detectChanges();
     expect(ctx.element.textContent).toContain('Reason for the change');
     expect(button(ctx.element, 'Save register').disabled).toBe(true);
 
-    ctx.host.correctionReason.set('Confirmed by the parent');
+    roll(ctx.fixture).correctionReason.set('Confirmed by the parent');
     ctx.fixture.detectChanges();
     expect(button(ctx.element, 'Save register').disabled).toBe(false);
     button(ctx.element, 'Save register').click();
