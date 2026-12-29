@@ -4,6 +4,7 @@ using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.StudentImport.Common;
+using EducationPortal.Application.Fees.Common;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
 
@@ -41,14 +42,16 @@ public class PreviewStudentImportCommandHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IStudentWorkbook _workbook;
     private readonly TimeProvider _timeProvider;
+    private readonly OpeningArrearsAccess _arrearsAccess;
 
-    public PreviewStudentImportCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, IStudentWorkbook workbook, TimeProvider timeProvider)
+    public PreviewStudentImportCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, IStudentWorkbook workbook, TimeProvider timeProvider, OpeningArrearsAccess arrearsAccess)
     {
         _context = context;
         _tenant = tenant;
         _campusAccess = campusAccess;
         _workbook = workbook;
         _timeProvider = timeProvider;
+        _arrearsAccess = arrearsAccess;
     }
 
     public async Task<StudentImportPreviewDto> Handle(PreviewStudentImportCommand request, CancellationToken cancellationToken)
@@ -57,7 +60,9 @@ public class PreviewStudentImportCommandHandler
         await _campusAccess.EnsureCampusAsync(campusId, cancellationToken);
 
         var rows = _workbook.ReadRows(request.Content);
-        var plan = await StudentImportPlanner.PlanAsync(_context, _tenant.SchoolId, campusId, rows, _timeProvider, cancellationToken);
+        var (_, decimals) = await SchoolCurrency.FindAsync(_context, _tenant.SchoolId, cancellationToken);
+        var arrears = new ImportOpeningArrears(await _arrearsAccess.IsAllowedAsync(_tenant.SchoolId, campusId, cancellationToken), decimals);
+        var plan = await StudentImportPlanner.PlanAsync(_context, _tenant.SchoolId, campusId, rows, _timeProvider, arrears, cancellationToken);
         return new StudentImportPreviewDto(plan.TotalRows, plan.Students.Count, plan.Errors);
     }
 }

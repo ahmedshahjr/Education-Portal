@@ -14,6 +14,12 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
     public const int BillingPeriodLength = 7;
     public const int VoidReasonMaxLength = 200;
 
+    /// <summary>
+    /// The academic year of an opening-balance invoice: what a student already owed when the school joined the portal
+    /// (EDP-42, T-006.5). It is never a billed year, so bulk billing does not treat its period as billed.
+    /// </summary>
+    public const string OpeningBalanceYear = "OPENING";
+
     private readonly List<FeeInvoiceLine> _lines = [];
 
     private FeeInvoice()
@@ -130,6 +136,9 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
     public string? LateFineWaivedReason { get; private set; }
 
     public IReadOnlyList<FeeInvoiceLine> Lines => _lines.AsReadOnly();
+
+    /// <summary>True for the invoice that carries a student's opening arrears.</summary>
+    public bool IsOpeningBalance => AcademicYear == OpeningBalanceYear;
 
     /// <summary>
     /// Takes a counter payment against the balance. It can not exceed the balance, and a voided invoice takes none. The

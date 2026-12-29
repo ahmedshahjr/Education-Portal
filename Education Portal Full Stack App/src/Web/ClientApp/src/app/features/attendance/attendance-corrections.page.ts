@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal, TemplateRef, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, ViewChild } from '@angular/core';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -17,6 +17,7 @@ import { AccessRight, AttendanceCorrectionDto, CampusesClient, SectionListItemDt
 import { AttendanceRegisterApi } from './attendance-register.api';
 import { todayKey } from './attendance-register.logic';
 import { correctionColumns } from './correction-columns';
+import { sectionLabels } from './section-labels';
 
 interface Option {
   readonly id: string;
@@ -53,11 +54,14 @@ export class AttendanceCorrectionsPage implements OnInit {
 
   protected readonly toPickerDate = toPickerDate;
   protected readonly fromPickerDate = fromPickerDate;
-  protected readonly columns: DataTableColumn<AttendanceCorrectionDto>[] = correctionColumns();
+  protected readonly columns: DataTableColumn<AttendanceCorrectionDto>[] = correctionColumns(
+    (id, name) => this.labels().get(id) ?? name
+  );
 
   protected readonly corrections = signal<readonly AttendanceCorrectionDto[] | null>(null);
   protected readonly campusOptions = signal<readonly CampusOption[]>([]);
   protected readonly sections = signal<readonly SectionListItemDto[]>([]);
+  protected readonly labels = computed(() => sectionLabels(this.sections()));
   /** The students of the chosen section. Empty until a section is chosen. */
   protected readonly students = signal<readonly Option[]>([]);
   protected readonly changers = signal<readonly Option[]>([]);

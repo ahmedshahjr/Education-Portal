@@ -76,6 +76,11 @@
         </mat-form-field>
 
         <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.dropOffTime">Drop-off time (optional)</mat-label>
+          <input matInput type="time" formControlName="dropOffTime" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
           <mat-label i18n="@@transport.field.sequence">Order on the route</mat-label>
           <input matInput type="number" formControlName="sequence" [min]="sequenceMin" [max]="sequenceMax" step="1" />
           @if (form.controls.sequence.hasError('min') || form.controls.sequence.hasError('max')) {

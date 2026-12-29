@@ -29,6 +29,8 @@ public class FeeAgingReportTests : TestBase
 
         report.Rows.Count.ShouldBe(1);
         report.Rows[0].StudentId.ShouldBe(student);
+        report.Rows[0].StudentName.ShouldBe("Ali Khan");
+        report.CurrencyCode.ShouldNotBeNullOrEmpty();
         report.Rows[0].Overdue61Plus.ShouldBe(1000m);
         report.Rows[0].Current.ShouldBe(0m);
         report.Rows[0].Overdue1To30.ShouldBe(0m);

@@ -94,6 +94,7 @@ public class GetFeeReceiptsQueryHandler
                         && _context.Sections.Any(sec => sec.ClassOfferingId == o.Id && sec.Name == sectionName)))));
         }
 
+        var placements = StudentPlacements.From(_context);
         var receipts = await (
             from r in query
             join i in _context.FeeInvoices.AsNoTracking() on r.FeeInvoiceId equals i.Id
@@ -112,7 +113,11 @@ public class GetFeeReceiptsQueryHandler
                 r.Reference,
                 _context.FeeReceiptReversals.Any(v => v.FeeReceiptId == r.Id),
                 p.FirstName + " " + p.LastName,
-                r.CollectedBy))
+                r.CollectedBy,
+                placements
+                    .Where(s => s.StudentUserDetailsId == i.StudentUserDetailsId && s.CampusId == i.CampusId && s.AcademicYear == i.AcademicYear)
+                    .Select(s => s.SectionName)
+                    .FirstOrDefault()))
             .ToListAsync(cancellationToken);
 
         var names = await AccountNames.ResolveAsync(_identity, receipts.Select(r => r.CollectedBy).OfType<string>());

@@ -3555,6 +3555,24 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This staff member already has a mark on another campus for this day. Correct it on that campus..
+        /// </summary>
+        internal static string AttendanceOtherCampus {
+            get {
+                return ResourceManager.GetString("AttendanceOtherCampus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Write in the remarks why the recorded mark is changed..
+        /// </summary>
+        internal static string AttendanceCorrectionNeedsRemarks {
+            get {
+                return ResourceManager.GetString("AttendanceCorrectionNeedsRemarks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The check-out cannot be before the check-in.
         /// </summary>
         internal static string AttendanceCheckOutBeforeCheckIn {
@@ -3578,6 +3596,24 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string TransferSameYearOnly {
             get {
                 return ResourceManager.GetString("TransferSameYearOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter the amount as a number, for example 1500 or 1500.50, with no more decimals than the currency has.
+        /// </summary>
+        internal static string StudentImportArrearsInvalid {
+            get {
+                return ResourceManager.GetString("StudentImportArrearsInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Opening arrears need the Fees module and the right to create fees on this campus.
+        /// </summary>
+        internal static string StudentImportArrearsNotAllowed {
+            get {
+                return ResourceManager.GetString("StudentImportArrearsNotAllowed", resourceCulture);
             }
         }
         

@@ -64,7 +64,7 @@ public class PostFeePostingsCommandHandler
 
         var schoolIds = due.Select(p => p.SchoolId).Distinct().ToList();
         var accounts = await _context.LedgerAccounts
-            .Where(a => schoolIds.Contains(a.SchoolId) && (a.Code == ReceivableCode || a.Code == IncomeCode || a.Code == TaxPayableCode))
+            .Where(a => schoolIds.Contains(a.SchoolId) && (a.Code == ReceivableCode || a.Code == IncomeCode || a.Code == TaxPayableCode || a.Code == FeeCreditAccount.OpeningBalanceEquityCode))
             .Select(a => new { a.SchoolId, a.Code, a.Id })
             .ToListAsync(cancellationToken);
         var byKey = accounts.ToDictionary(a => (a.SchoolId, a.Code), a => a.Id);
@@ -83,10 +83,11 @@ public class PostFeePostingsCommandHandler
                 continue;
             }
 
+            var creditCode = FeeCreditAccount.CodeFor(posting.Invoice);
             if (!byKey.TryGetValue((posting.SchoolId, ReceivableCode), out var receivableId)
-                || !byKey.TryGetValue((posting.SchoolId, IncomeCode), out var incomeId))
+                || !byKey.TryGetValue((posting.SchoolId, creditCode), out var incomeId))
             {
-                posting.MarkFailed($"The chart of accounts has no {ReceivableCode} or {IncomeCode} account");
+                posting.MarkFailed($"The chart of accounts has no {ReceivableCode} or {creditCode} account");
                 await _context.SaveChangesAsync(cancellationToken);
                 failed++;
                 continue;

@@ -12,7 +12,7 @@ using Shouldly;
 namespace EducationPortal.Application.FunctionalTests.Parents;
 
 /// <summary>A parent's view of a linked child's school transport (EDP-71), and who is refused.</summary>
-public class ParentChildTransportTests : TestBase
+public class ParentPortalTransportTests : TestBase
 {
     private static readonly ModuleCode[] Modules = [ModuleCode.Students, ModuleCode.AcademicSetup, ModuleCode.Transport];
 
@@ -27,7 +27,7 @@ public class ParentChildTransportTests : TestBase
 
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
         var seat = (await SeatsAsync(setUp.AliId)).Single();
-        seat.ShouldBe(new MyChildTransportDto("North line", "Model Town", new TimeOnly(7, 30), null));
+        seat.ShouldBe(new MyChildTransportDto("North line", "Model Town", new TimeOnly(7, 30), null, null));
         await Should.ThrowAsync<ForbiddenAccessException>(() => SeatsAsync(setUp.ZaraId));
     }
 

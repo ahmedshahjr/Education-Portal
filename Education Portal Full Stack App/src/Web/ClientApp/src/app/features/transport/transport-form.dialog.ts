@@ -53,7 +53,7 @@ export interface TransportFormData {
 const CONTROLS_BY_KIND: Record<TransportFormKind, readonly string[]> = {
   vehicle: ['campusId', 'plateNumber', 'seatCapacity', 'fitnessExpiry', 'insuranceExpiry'],
   route: ['campusId', 'name'],
-  stop: ['name', 'pickupTime', 'sequence', 'monthlyFee'],
+  stop: ['name', 'pickupTime', 'dropOffTime', 'sequence', 'monthlyFee'],
   assignVehicle: ['vehicleId'],
   delay: ['delayMinutes', 'reason'],
   rename: ['name'],
@@ -112,6 +112,7 @@ export class TransportFormDialog {
     insuranceExpiry: this.formBuilder.control<Date | null>(null, Validators.required),
     name: this.formBuilder.nonNullable.control('', [Validators.required, Validators.pattern(NOT_BLANK), Validators.maxLength(ROUTE_NAME_MAX_LENGTH)]),
     pickupTime: this.formBuilder.nonNullable.control('', Validators.required),
+    dropOffTime: this.formBuilder.nonNullable.control(''),
     sequence: this.formBuilder.nonNullable.control(STOP_SEQUENCE_MIN, [
       Validators.required,
       Validators.min(STOP_SEQUENCE_MIN),
@@ -198,7 +199,7 @@ export class TransportFormDialog {
         return this.transport.addStop(
           undefined,
           routeId,
-          new AddRouteStopCommand({ routeId, name: v.name.trim(), pickupTime: toApiTime(v.pickupTime), sequence: v.sequence, monthlyFee: v.monthlyFee }),
+          new AddRouteStopCommand({ routeId, name: v.name.trim(), pickupTime: toApiTime(v.pickupTime), dropOffTime: toApiTime(v.dropOffTime), sequence: v.sequence, monthlyFee: v.monthlyFee }),
         );
       case 'assignVehicle':
         return this.transport.assignVehicle(undefined, routeId, new AssignRouteVehicleCommand({ routeId, vehicleId: v.vehicleId }));

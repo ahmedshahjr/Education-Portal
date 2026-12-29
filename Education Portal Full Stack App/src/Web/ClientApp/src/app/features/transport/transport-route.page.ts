@@ -24,7 +24,7 @@ import {
 import { TransportSeatData, TransportSeatDialog } from './transport-seat.dialog';
 import { calendarDateText, conductorStatusText, driverStatusText } from './transport.logic';
 
-/** One stop's pickup time as `HH:mm`, from the server's `HH:mm:ss`. */
+/** One stop time as `HH:mm`, from the server's `HH:mm:ss`. */
 export function pickupTimeText(value: string): string {
   return value.slice(0, 5);
 }
@@ -73,6 +73,7 @@ export class TransportRoutePage implements OnInit {
     { key: 'sequence', header: $localize`:@@transport.route.column.sequence:Order`, valueFn: (s) => s.sequence, align: 'right' },
     { key: 'name', header: $localize`:@@transport.route.column.stop:Stop`, valueFn: (s) => s.name, sortable: true },
     { key: 'pickup', header: $localize`:@@transport.route.column.pickup:Pickup time`, valueFn: (s) => pickupTimeText(s.pickupTime) },
+    { key: 'dropOff', header: $localize`:@@transport.route.column.dropOff:Drop-off time`, valueFn: (s) => (s.dropOffTime ? pickupTimeText(s.dropOffTime) : '') },
   ];
 
   /** The "End seat" button of each passenger row, from the template below. */

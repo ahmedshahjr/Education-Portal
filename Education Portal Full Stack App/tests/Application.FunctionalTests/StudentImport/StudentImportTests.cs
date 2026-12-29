@@ -7,6 +7,8 @@ using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
 using EducationPortal.Application.Households.Common;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentProfile;
 using EducationPortal.Application.Academics.Commands.CreateSection;
+using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
+using EducationPortal.Application.Accounting.Commands.PostFeePostings;
 using EducationPortal.Application.Academics.Queries.GetClassSections;
 using EducationPortal.Application.SchoolPublicPage.Common;
 using EducationPortal.Application.SchoolPublicPage.Queries.GetClassOfferings;
@@ -548,6 +550,58 @@ public class StudentImportTests : TestBase
             ShowFee = true,
         });
 
+    [Test]
+    public async Task ShouldOpenAnInvoiceForEachStudentWithArrearsAndPostItToEquity()
+    {
+        var school = await SetUpSchoolAsync("Import Arrears", "import-arrears.localhost", ModuleCode.Fees, ModuleCode.Accounting);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        var owing = TestWorkbook.ValidRow("Ali", "Khan");
+        owing[StudentImportColumns.OpeningArrears] = "1500.50";
+        var file = TestWorkbook.Create(owing, TestWorkbook.ValidRow("Sara", "Ahmed"));
+
+        await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = file });
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        await TestApp.SendAsync<PostFeePostingsResult>(new PostFeePostingsCommand { Now = DateTimeOffset.UtcNow });
+
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(school.Id, isMaster: false));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var invoice = await context.FeeInvoices.AsNoTracking().SingleAsync();
+        invoice.ShouldSatisfyAllConditions(
+            i => i.IsOpeningBalance.ShouldBeTrue(),
+            i => i.Balance.ShouldBe(1500.50m),
+            i => i.DueDate.ShouldBeLessThan(DateOnly.FromDateTime(DateTime.UtcNow)));
+        var credited = await (
+            from entry in context.JournalEntries.AsNoTracking()
+            from line in entry.Lines
+            join account in context.LedgerAccounts.AsNoTracking() on line.LedgerAccountId equals account.Id
+            where line.Credit > 0m
+            select account.Code).ToListAsync();
+        credited.ShouldBe(["3101"]);
+    }
+
+    [Test]
+    public async Task ShouldRefuseArrearsWithoutTheFeesModuleOrWithABadAmount()
+    {
+        var school = await SetUpSchoolAsync("Import No Fees", "import-no-fees.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        var owing = TestWorkbook.ValidRow("Ali", "Khan");
+        owing[StudentImportColumns.OpeningArrears] = "100";
+        var badAmount = TestWorkbook.ValidRow("Sara", "Ahmed");
+        badAmount[StudentImportColumns.OpeningArrears] = "10.555";
+        var file = TestWorkbook.Create(owing, badAmount);
+
+        var preview = await TestApp.SendAsync<StudentImportPreviewDto>(new PreviewStudentImportCommand { CampusId = campus, Content = file });
+
+        preview.ValidRows.ShouldBe(0);
+        preview.Errors.Select(e => e.Column).ShouldBe([StudentImportColumns.OpeningArrears, StudentImportColumns.OpeningArrears]);
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = file }));
+    }
+
     private static async Task<Guid> PublicIdOfAsync(string firstName)
     {
         var directory = await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery());
@@ -588,10 +642,10 @@ public class StudentImportTests : TestBase
         });
 
     /// <summary>A school with the Students and Academic setup modules and an administrator who may act on every campus.</summary>
-    private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
+    private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain, params ModuleCode[] extraModules)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);
-        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.AcademicSetup]);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.AcademicSetup, .. extraModules]);
         await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         return school;
     }

@@ -58,8 +58,8 @@ describe('HostelPage', () => {
     expect(page.visibleBuildings()).toHaveLength(2);
 
     page.rooms.set([
-      { id: '1', roomNumber: 'A', bedCapacity: 2, occupied: 2, monthlyRate: null },
-      { id: '2', roomNumber: 'B', bedCapacity: 2, occupied: 1, monthlyRate: null },
+      { id: '1', roomNumber: 'A', bedCapacity: 2, occupied: 2, monthlyRate: null, currencyCode: undefined, currencyDecimals: 2 },
+      { id: '2', roomNumber: 'B', bedCapacity: 2, occupied: 1, monthlyRate: null, currencyCode: undefined, currencyDecimals: 2 },
     ]);
     page.occupancyFilter.set('free');
     expect(page.visibleRooms().map((r) => r.roomNumber)).toEqual(['B']);

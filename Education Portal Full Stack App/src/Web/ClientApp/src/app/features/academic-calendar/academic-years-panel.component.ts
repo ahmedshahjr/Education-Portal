@@ -98,7 +98,7 @@ function toYearRow(year: AcademicYearDto): YearRow {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './academic-years-panel.component.html',
-  styleUrl: './academic-calendar.page.css',
+  styleUrl: './academic-calendar.page.scss',
 })
 export class AcademicYearsPanelComponent {
   private readonly client = inject(AcademicYearsClient);
