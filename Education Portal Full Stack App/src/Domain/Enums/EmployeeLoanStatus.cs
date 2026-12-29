@@ -11,4 +11,7 @@ public enum EmployeeLoanStatus
 
     /// <summary>Refused by the second person.</summary>
     Rejected = 3,
+
+    /// <summary>Every instalment has been recovered.</summary>
+    Settled = 4,
 }

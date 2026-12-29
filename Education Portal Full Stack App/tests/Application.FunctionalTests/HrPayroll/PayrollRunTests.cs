@@ -1,4 +1,4 @@
-using EducationPortal.Application.StaffProfiles.Dtos;
+﻿using EducationPortal.Application.StaffProfiles.Dtos;
 using EducationPortal.Application.StaffProfiles.Commands.DecideIbanChange;
 using EducationPortal.Application.StaffProfiles.Queries.GetIbanChanges;
 using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
@@ -948,6 +948,26 @@ public class PayrollRunTests : TestBase
         // 2 of 20 working days in February at a basic of 1000: 100.00. The January days are not in this billing month.
         var draft = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
         draft.Lines.Single(l => l.StaffName == "Hina Staff").UnpaidLeave.ShouldBe(100m);
+    }
+
+    [Test]
+    public async Task ShouldSettleALoanOnceItsLastInstalmentIsRecoveredAndAllowANewOne()
+    {
+        var school = await SetUpSchoolAsync("Payroll Settled", "payroll-settled.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await ApproveLoanAsync(school, await RequestLoanAsync(school, campus, hina, principal: 300m, installments: 1));
+        var run = await PrepareAsync(campus, RunMonth);
+
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+        AsAdmin(school);
+
+        var settled = (await LoansAsync(campus)).ShouldHaveSingleItem();
+        settled.Status.ShouldBe(EmployeeLoanStatus.Settled);
+        settled.RemainingBalance.ShouldBe(0m);
+        await RequestLoanAsync(school, campus, hina, principal: 100m, installments: 1);
+        (await LoansAsync(campus)).Count.ShouldBe(2);
     }
 
     private static async Task<Guid> PaidStaffAsync(PayrollSchool school, Guid campus, string firstName, decimal salary)

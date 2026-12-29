@@ -1,0 +1,38 @@
+import { DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { MatCardModule } from '@angular/material/card';
+import { MatTableModule } from '@angular/material/table';
+import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { employeeLoanStatusLabel } from '../../shared/labels/loan-labels';
+import { ToastService } from '../../shared/services/toast.service';
+import { EmployeeLoanClient, EmployeeLoanDto, EmployeeLoanStatus } from '../../web-api-client';
+
+/**
+ * The signed-in staff member's own loans (EDP-58 self-service): each loan with its balance and repayment schedule. The server
+ * reads only the account's own loans, so this page needs no right, only the HR & Payroll module.
+ */
+@Component({
+  selector: 'app-my-loans-page',
+  imports: [MatTableModule, CalendarDatePipe, DecimalPipe, MatCardModule],
+  templateUrl: './my-loans.page.html',
+  styleUrl: './my-loans.page.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class MyLoansPage {
+  private readonly client = inject(EmployeeLoanClient);
+  private readonly toast = inject(ToastService);
+
+  /** The loans, newest first; null until the list loads. */
+  protected readonly loans = signal<readonly EmployeeLoanDto[] | null>(null);
+
+  constructor() {
+    this.client.getOwnLoans().subscribe({
+      next: (loans) => this.loans.set(loans),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  protected statusLabel(status: EmployeeLoanStatus): string {
+    return employeeLoanStatusLabel(status);
+  }
+}

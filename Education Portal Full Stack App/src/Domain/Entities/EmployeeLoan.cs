@@ -143,6 +143,15 @@ public class EmployeeLoan : BaseAuditableEntity, ITenantOwned
         Decide(EmployeeLoanStatus.Rejected, deciderUserId, decidedAt);
     }
 
+    /// <summary>Marks an active loan settled once every instalment is recovered. Does nothing otherwise.</summary>
+    public void SettleIfRecovered()
+    {
+        if (Status == EmployeeLoanStatus.Active && _installments.Count > 0 && _installments.TrueForAll(i => i.IsRecovered))
+        {
+            Status = EmployeeLoanStatus.Settled;
+        }
+    }
+
     private void Decide(EmployeeLoanStatus outcome, string deciderUserId, DateTimeOffset decidedAt)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(deciderUserId);

@@ -1,0 +1,49 @@
+<section class="page">
+  <h1 class="page-title" i18n="@@myLoans.title">My loans</h1>
+
+  @if (loans(); as list) {
+    @for (loan of list; track loan.id) {
+      <mat-card appearance="outlined" class="my-loans__card">
+        <h2 class="my-loans__heading"><bdi>{{ loan.loanNumber }}</bdi> · {{ statusLabel(loan.status) }}</h2>
+        <p class="my-loans__figures">
+          <span i18n="@@myLoans.principal">Principal: {{ loan.principal | number: '1.2-3' }}</span>
+          <span i18n="@@myLoans.balance">Remaining balance: {{ loan.remainingBalance | number: '1.2-3' }}</span>
+        </p>
+        @if (loan.installments.length > 0) {
+          <div class="mm-table-scroll">
+            <table mat-table [dataSource]="loan.installments" class="mm-mat-table">
+              <ng-container matColumnDef="number">
+                <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.schedule.number">No.</th>
+                <td mat-cell *matCellDef="let i">{{ i.number }}</td>
+              </ng-container>
+              <ng-container matColumnDef="month">
+                <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.schedule.month">Due month</th>
+                <td mat-cell *matCellDef="let i">{{ i.dueMonth | calendarDate: 'monthYear' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="amount">
+                <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.schedule.amount">Amount</th>
+                <td mat-cell *matCellDef="let i">{{ i.amount | number: '1.2-3' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="state">
+                <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.schedule.state">State</th>
+                <td mat-cell *matCellDef="let i">
+                  @if (i.isRecovered) {
+                    <span i18n="@@employeeLoans.schedule.recovered">Recovered</span>
+                  } @else {
+                    <span i18n="@@employeeLoans.schedule.pending">Pending</span>
+                  }
+                </td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="['number', 'month', 'amount', 'state']"></tr>
+              <tr mat-row *matRowDef="let i; columns: ['number', 'month', 'amount', 'state']"></tr>
+            </table>
+          </div>
+        }
+      </mat-card>
+    } @empty {
+      <mat-card appearance="outlined" class="my-loans__card">
+        <p i18n="@@myLoans.empty">You have no loans.</p>
+      </mat-card>
+    }
+  }
+</section>

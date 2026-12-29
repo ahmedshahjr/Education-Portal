@@ -33,6 +33,8 @@ public sealed class ChangeAuditInterceptor : SaveChangesInterceptor
         typeof(JournalLine),
         typeof(Household),
         typeof(StaffClearance),
+        typeof(EmployeeLoan),
+        typeof(EmployeeLoanInstallment),
         typeof(StaffSalaryChange),
         typeof(StaffIbanChange),
         typeof(StudentProfile),
@@ -170,6 +172,8 @@ public sealed class ChangeAuditInterceptor : SaveChangesInterceptor
     /// </summary>
     private static bool IsPersonalData(EntityEntry entry, string name) =>
         entry.Entity is UserDetails && PersonalDataProperties.Contains(name)
+        // The reason of a staff loan is free text about a person's money troubles (EDP-58).
+        || entry.Entity is EmployeeLoan && name == nameof(EmployeeLoan.Reason)
         || entry.Entity is HostelOutPass && name == nameof(HostelOutPass.Reason)
         // Why a late fine was waived is free text about a family (EDP-41).
         || entry.Entity is FeeInvoice && name == nameof(FeeInvoice.LateFineWaivedReason)

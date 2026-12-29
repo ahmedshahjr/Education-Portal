@@ -47,6 +47,8 @@ public class GetChangeAuditQueryHandler
     public static readonly IReadOnlyDictionary<string, ModuleCode> ModuleOfEntity = new Dictionary<string, ModuleCode>(StringComparer.Ordinal)
     {
         ["Campus"] = ModuleCode.Campus,
+        ["EmployeeLoan"] = ModuleCode.HrPayroll,
+        ["EmployeeLoanInstallment"] = ModuleCode.HrPayroll,
         ["UserCampus"] = ModuleCode.Campus,
         ["UserDetails"] = ModuleCode.Staff,
         ["AccountRole"] = ModuleCode.UsersRoles,

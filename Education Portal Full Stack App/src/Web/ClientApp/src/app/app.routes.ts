@@ -424,6 +424,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/my-borrowed-books/my-borrowed-books.page').then((m) => m.MyBorrowedBooksPage),
       },
       {
+        path: 'my-loans',
+        canActivate: [moduleGuard(MODULE_CODES.hrPayroll)],
+        loadComponent: () => import('./features/my-loans/my-loans.page').then((m) => m.MyLoansPage),
+      },
+      {
         path: 'my-payslips',
         canActivate: [moduleGuard(MODULE_CODES.hrPayroll)],
         loadComponent: () => import('./features/my-payslips/my-payslips.page').then((m) => m.MyPayslipsPage),
