@@ -4,7 +4,7 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
-namespace EducationPortal.Application.Clubs.Queries.GetAvailableClubs;
+namespace EducationPortal.Application.StudentPortal.Queries.GetAvailableClubs;
 
 /// <summary>A club on one of the student's campuses that the student may ask to join (EDP-17).</summary>
 public sealed record AvailableClubDto(Guid Id, Guid CampusId, string Name, string? Description, bool HasPendingRequest);
