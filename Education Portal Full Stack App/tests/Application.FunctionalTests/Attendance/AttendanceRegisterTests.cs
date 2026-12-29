@@ -822,6 +822,7 @@ public class AttendanceRegisterTests : TestBase
 
         var sections = await TestApp.SendAsync<IReadOnlyList<SectionListItemDto>>(new GetSectionsQuery());
         sections.Select(s => s.SectionId).ShouldBe([setUp.SectionId, other], ignoreOrder: true);
+        sections.ShouldAllBe(s => s.AcademicYear.Length > 0 && Enum.IsDefined(s.Level));
         (await TestApp.SendAsync<IReadOnlyList<AttendanceRegisterSummaryDto>>(new GetAttendanceRegistersQuery())).ShouldHaveSingleItem();
         (await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today })).Saved.ShouldBeTrue();
     }
