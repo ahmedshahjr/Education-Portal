@@ -1,4 +1,4 @@
-﻿using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Entities;
 
 namespace EducationPortal.Application.Common.Interfaces;
 
@@ -275,6 +275,8 @@ public interface IApplicationDbContext
     DbSet<ExamPaper> ExamPapers { get; }
 
     DbSet<MarkSheet> MarkSheets { get; }
+
+    DbSet<MarkSheetEvent> MarkSheetEvents { get; }
 
     DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts { get; }
 

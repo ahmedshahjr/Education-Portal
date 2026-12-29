@@ -37,6 +37,9 @@ public sealed record MarkSheetListItemDto(
     DateTimeOffset? SubmittedAt,
     MarkSheetStatus Status);
 
+/// <summary>One step of a mark sheet's history. ByName is null when an account without a person did it, such as an administrator's.</summary>
+public sealed record MarkSheetEventDto(MarkSheetAction Action, string? ByName, DateTimeOffset At, string? Remarks);
+
 /// <summary>
 /// One student's row on a mark sheet: the obtained marks (null while none is entered, and for an exempt student), whether it passed,
 /// the roll and admission numbers, the grade the term's scale gives the marks (null when there is none), and the absent and exempt flags.

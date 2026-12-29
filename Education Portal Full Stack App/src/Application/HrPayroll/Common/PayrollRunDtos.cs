@@ -4,7 +4,7 @@ namespace EducationPortal.Application.HrPayroll.Common;
 
 /// <summary>
 /// One payroll run as the list shows it (EDP-59). <c>CanApprove</c> is false for the preparer and for an approved run.
-/// <c>PreparedBy</c> and <c>ApprovedBy</c> are the stored identity ids of the two people, not display names.
+/// <c>PreparedByName</c> and <c>ApprovedByName</c> are the staff names of the two people, null when the account has no staff record.
 /// </summary>
 public record PayrollRunSummaryDto(
     Guid Id,
@@ -17,8 +17,8 @@ public record PayrollRunSummaryDto(
     decimal TotalNet,
     bool CanApprove,
     DateTimeOffset? ApprovedAt,
-    string PreparedBy,
-    string? ApprovedBy);
+    string? PreparedByName,
+    string? ApprovedByName);
 
 /// <summary>One staff member's pay line of a run (EDP-59). Allowances are always 0 until an allowance model exists.</summary>
 public record PayrollLineDto(Guid StaffId, string StaffName, decimal Basic, decimal Allowances, decimal UnpaidLeave, decimal LoanDeductions, decimal NetPay, decimal StatutoryDeductions);

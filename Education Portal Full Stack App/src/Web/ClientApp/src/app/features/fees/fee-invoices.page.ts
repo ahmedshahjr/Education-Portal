@@ -50,6 +50,7 @@ import {
   INVOICE_STATUSES,
   invoiceStatusLabel,
 } from './fee-invoices.logic';
+import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 /**
  * Fee invoices of a campus (EDP-41): the invoices of one billing period, a form that bills a period, and the action that
@@ -133,7 +134,7 @@ export class FeeInvoicesPage {
 
   constructor() {
     this.loadDocumentTerms();
-    loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
+    loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id), requestedCampusId());
   }
 
   protected statusLabel(status: FeeInvoiceStatus): string {

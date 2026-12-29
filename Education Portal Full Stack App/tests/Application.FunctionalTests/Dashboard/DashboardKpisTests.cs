@@ -1,7 +1,10 @@
 using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
 using EducationPortal.Application.Accounting.Commands.PostFeeReceiptPostings;
 using EducationPortal.Application.Accounting.Commands.PostJournalVoucher;
+using System.Globalization;
+using EducationPortal.Application.Accounting.Commands.RecordBankPayout;
 using EducationPortal.Application.Accounting.Common;
+using EducationPortal.Application.Dashboard.Cards;
 using EducationPortal.Application.Attendance.Commands.SaveDailyRegister;
 using EducationPortal.Application.Dashboard.Queries.GetDashboardKpis;
 using EducationPortal.Application.FunctionalTests.Attendance;
@@ -254,15 +257,22 @@ public class DashboardKpisTests : TestBase
 
         var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
         principal.Cards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.ActiveStudentsKey, GetDashboardKpisQueryHandler.ActiveStaffKey, GetDashboardKpisQueryHandler.PendingConcessionsKey]);
-        principal.MoneyCards.ShouldBeEmpty();
+        principal.MoneyCards.Select(c => c.Key).ShouldBe([FeeCollectionCards.MonthCollectedKey, FeeCollectionCards.MonthTargetKey]);
 
         var accountant = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
         accountant.Cards.ShouldBeEmpty();
-        accountant.MoneyCards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.FeesCollectedKey, GetDashboardKpisQueryHandler.DefaultersKey, GetDashboardKpisQueryHandler.FeesBilledKey, GetDashboardKpisQueryHandler.CashBankKey, GetDashboardKpisQueryHandler.ProfitAndLossKey]);
+        accountant.MoneyCards.Select(c => c.Key).ShouldBe(
+        [
+            GetDashboardKpisQueryHandler.FeesCollectedKey,
+            FeeAgingCards.CurrentKey, FeeAgingCards.Days1To30Key, FeeAgingCards.Days31To60Key, FeeAgingCards.Days61PlusKey,
+            FeeCollectionCards.TodayCounterKey, FeeCollectionCards.TodayOnlineKey,
+            GetDashboardKpisQueryHandler.FeesBilledKey, GetDashboardKpisQueryHandler.CashBankKey, GetDashboardKpisQueryHandler.ProfitAndLossKey,
+            PayoutDriftCard.Key,
+        ]);
 
         var all = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
-        all.Cards.Count.ShouldBe(6);
-        all.MoneyCards.Count.ShouldBe(5);
+        all.Cards.Count.ShouldBe(7);
+        all.MoneyCards.Count.ShouldBe(13);
     }
 
     [Test]
@@ -282,6 +292,57 @@ public class DashboardKpisTests : TestBase
 
         var after = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
         after.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.DefaultersKey).Totals.Single().Amount.ShouldBe(600m);
+    }
+
+    [Test]
+    public async Task ShouldSplitTodaysCollectionAndCompareTheMonthWithItsBilling()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Today Cards", "today-cards.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Ayesha", "Noor", "+15555550820", "Class 1", campus);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, today.ToString("yyyy-MM", CultureInfo.InvariantCulture));
+        await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 100m) with { ReceivedOn = today });
+        await TestApp.SendAsync<CollectFeePaymentResult>(
+            CollectFeePaymentTests.Payment(invoice.Id, 150m) with { ReceivedOn = today, Method = PaymentMethod.BankTransfer });
+
+        var dashboard = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
+
+        decimal Money(string key) => dashboard.MoneyCards.Single(c => c.Key == key).Totals.Single().Amount;
+        Money(FeeCollectionCards.TodayCounterKey).ShouldBe(100m);
+        Money(FeeCollectionCards.TodayOnlineKey).ShouldBe(150m);
+        Money(FeeCollectionCards.MonthCollectedKey).ShouldBe(250m);
+        Money(FeeCollectionCards.MonthTargetKey).ShouldBe(1000m);
+        var rate = dashboard.Cards.Single(c => c.Key == FeeCollectionRateCard.Key);
+        rate.Value.ShouldBe(25);
+        rate.ByCampus.ShouldHaveSingleItem().Value.ShouldBe(25);
+    }
+
+    [Test]
+    public async Task ShouldLeaveTheCollectionRateOutWhenNothingIsBilled()
+    {
+        await CollectFeePaymentTests.SetUpSchoolAsync("No Bills", "no-bills.localhost");
+
+        var dashboard = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
+
+        dashboard.Cards.ShouldNotContain(c => c.Key == FeeCollectionRateCard.Key);
+    }
+
+    [Test]
+    public async Task ShouldShowTheUnreconciledPayoutsAsBookedLessRecorded()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Drift Card", "drift-card.localhost");
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        await TestApp.SendAsync<Guid>(new RecordBankPayoutCommand
+        {
+            CampusId = campus,
+            Reference = "GW-CARD",
+            PaidOn = DateOnly.FromDateTime(DateTime.UtcNow),
+            Amount = 300m,
+        });
+
+        var dashboard = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
+
+        dashboard.MoneyCards.Single(c => c.Key == PayoutDriftCard.Key).Totals.Single().Amount.ShouldBe(-300m);
     }
 
     [Test]
@@ -360,12 +421,14 @@ public class DashboardKpisTests : TestBase
             GetDashboardKpisQueryHandler.TeachingStaffKey,
             GetDashboardKpisQueryHandler.NonTeachingStaffKey,
             GetDashboardKpisQueryHandler.PendingLeavesKey,
+            ClearanceExpiryCard.Key,
         ]);
         hr.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.TeachingStaffKey).Value.ShouldBe(0);
         hr.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.PendingLeavesKey).Value.ShouldBe(2);
 
         var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
-        principal.Cards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.PendingLeavesKey);
+        // Leaves are part of the principal's approvals queue (EDP-50).
+        principal.Cards.Select(c => c.Key).ShouldContain(GetDashboardKpisQueryHandler.PendingLeavesKey);
     }
 
     [Test]

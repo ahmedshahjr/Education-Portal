@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MatTooltip } from '@angular/material/tooltip';
+import { By } from '@angular/platform-browser';
 import { provideRouter, Router, Routes } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -197,6 +199,23 @@ describe('SidebarComponent with the real sign-in, modules and rights (integratio
     aside.dispatchEvent(pointer('pointerenter', 'touch'));
     fixture.detectChanges();
     expect(aside.classList.contains('is-collapsed')).toBe(true);
+  });
+
+  it('names items with a tooltip only while the mini rail hides their labels, never over the expanded rail', async () => {
+    const { fixture, element } = await renderSidebar({ administrator: false, master: false, modules: [] });
+    TestBed.inject(LayoutService).setSidebarMode('mini');
+    fixture.detectChanges();
+    const aside = element.querySelector('.mm-sidebar') as HTMLElement;
+    const tooltip = () => fixture.debugElement.query(By.directive(MatTooltip)).injector.get(MatTooltip).message;
+    expect(tooltip()).not.toBe('');
+
+    aside.dispatchEvent(pointer('pointerenter', 'mouse'));
+    fixture.detectChanges();
+    expect(tooltip()).toBe('');
+
+    aside.dispatchEvent(pointer('pointerleave', 'mouse'));
+    fixture.detectChanges();
+    expect(tooltip()).not.toBe('');
   });
 
   it('the full sidebar is never collapsed by the pointer', async () => {

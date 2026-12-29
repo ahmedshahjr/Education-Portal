@@ -35,14 +35,16 @@ public static class BidiRuns
     }
 
     /// <summary>Returns the runs of <paramref name="text"/> in the order they appear on the page, left to right.</summary>
-    public static IReadOnlyList<Run> VisualRuns(string text)
+    public static IReadOnlyList<Run> VisualRuns(string text) => VisualRuns(text, IsRightToLeft(text));
+
+    /// <summary>The runs of a line whose direction is given by the document, not by its first strong character.</summary>
+    public static IReadOnlyList<Run> VisualRuns(string text, bool lineIsRightToLeft)
     {
         if (text.Length == 0)
         {
             return [];
         }
 
-        var lineIsRightToLeft = IsRightToLeft(text);
         var resolved = ResolveDirections(text, lineIsRightToLeft);
 
         var runs = new List<Run>();

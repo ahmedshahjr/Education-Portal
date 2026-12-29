@@ -118,6 +118,24 @@ public class StudentDirectoryExportTests : TestBase
         }
     }
 
+    [Test]
+    public async Task ShouldFindAStudentByTheFullNameAndExportEveryColumn()
+    {
+        var school = await StudentDirectoryTests.SetUpSchoolAsync("Full Name", "full-name.localhost");
+        var campus = await StudentDirectoryTests.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var ali = await StudentDirectoryTests.AdmitAsync("Ali", "Khan");
+        await StudentDirectoryTests.EnrolAsync(ali, await StudentDirectoryTests.ClassOfferingAsync(campus));
+
+        (await ListAsync(new GetStudentDirectoryQuery { Search = "Ali Khan" })).Select(s => s.Id).ShouldBe([ali]);
+        (await ListAsync(new GetStudentDirectoryQuery { Search = "Ali Nobody" })).ShouldBeEmpty();
+
+        var export = await TestApp.SendAsync<StudentDirectoryExportDto>(new ExportStudentDirectoryQuery { CampusId = campus });
+        export.Csv.ShouldStartWith("Student id,Admission number,First name,Middle name,Last name,Campus,Academic year,Roll number,Class applied,Admission date,Gender,Status,Guardian phone");
+        export.Csv.ShouldContain(",2026-27,");
+        export.Csv.ShouldContain(",Female,Active,");
+    }
+
     private static async Task<IReadOnlyList<StudentDirectoryItemDto>> ListAsync(GetStudentDirectoryQuery query) =>
         await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(query);
 

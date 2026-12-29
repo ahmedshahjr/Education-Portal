@@ -5,8 +5,9 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
+import { RightsService } from '../../core/rights/rights.service';
 import { ToastService } from '../../shared/services/toast.service';
-import { API_BASE_URL, StudentStatus } from '../../web-api-client';
+import { API_BASE_URL, AccessRight, StudentStatus } from '../../web-api-client';
 import { StudentDirectoryPage } from './student-directory.page';
 
 /** The campus a dashboard drill-down names in the URL; null when none. Set by a test before the page is created. */
@@ -60,13 +61,14 @@ const answerSections = (http: HttpTestingController) => {
   http.match((r) => r.url === '/api/Sections').forEach((r) => r.flush(json([])));
 };
 
-const setup = (campusId = 'campus-1') => {
+const setup = (campusId = 'campus-1', canExport = false) => {
   TestBed.configureTestingModule({
     imports: [StudentDirectoryPage],
     providers: [
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: API_BASE_URL, useValue: '' },
+      { provide: RightsService, useValue: { can: (_module: unknown, right: AccessRight) => canExport && right === AccessRight.Export } },
       { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
       { provide: CampusScopeService, useValue: { selectedId: signal(campusId), select } },
       { provide: ActivatedRoute, useValue: { snapshot: { get queryParamMap() { return convertToParamMap(requestedCampus ? { campusId: requestedCampus } : {}); } } } },
@@ -373,6 +375,19 @@ describe('StudentDirectoryPage', () => {
     );
     answerLeaving(http);
     http.verify();
+  });
+
+  it('shows the export button only to a user with the Export right', () => {
+    const exportButton = (canExport: boolean) => {
+      const { fixture } = setup('campus-1', canExport);
+      fixture.detectChanges();
+      const found = fixture.nativeElement.querySelector('.mm-students__export');
+      TestBed.resetTestingModule();
+      return found;
+    };
+
+    expect(exportButton(false)).toBeNull();
+    expect(exportButton(true)).not.toBeNull();
   });
 
   it('downloads the campus directory as CSV with the filters applied', async () => {

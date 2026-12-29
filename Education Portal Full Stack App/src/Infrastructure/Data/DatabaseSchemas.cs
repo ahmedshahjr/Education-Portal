@@ -1,4 +1,4 @@
-﻿using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Infrastructure.Data.Lookups;
 using EducationPortal.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -176,6 +176,7 @@ public static class DatabaseSchemas
         [typeof(ExamTerm)] = Exams,
         [typeof(ExamPaper)] = Exams,
         [typeof(MarkSheet)] = Exams,
+        [typeof(MarkSheetEvent)] = Exams,
         [typeof(AttendanceMark)] = Attendance,
         [typeof(AttendanceAbsenceAlert)] = Attendance,
         [typeof(AttendanceCorrectionAudit)] = Attendance,

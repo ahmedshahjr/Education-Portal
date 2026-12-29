@@ -33,23 +33,59 @@
       </mat-select>
     </mat-form-field>
 
+    @if (sourceSections().length > 0) {
+      <mat-form-field>
+        <mat-label i18n="@@yearEnd.fromSection">Section the students leave</mat-label>
+        <mat-select [value]="sourceSectionId()" (valueChange)="sourceSectionId.set($event)">
+          <mat-option [value]="null" i18n="@@yearEnd.allSections">Whole class</mat-option>
+          @for (section of sourceSections(); track section.id) {
+            <mat-option [value]="section.id">{{ section.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
     <mat-form-field>
       <mat-label i18n="@@yearEnd.toClass">Next-year class</mat-label>
-      <mat-select [value]="promoteToId()" (valueChange)="promoteToId.set($event)">
+      <mat-select [value]="promoteToId()" (valueChange)="choosePromoteTo($event)">
         @for (c of classes(); track c.id) {
           <mat-option [value]="c.id">{{ classLabel(c) }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
 
+    @if (promoteToSections().length > 0) {
+      <mat-form-field>
+        <mat-label i18n="@@yearEnd.toSection">Next-year section</mat-label>
+        <mat-select [value]="promoteToSectionId()" (valueChange)="promoteToSectionId.set($event)">
+          <mat-option [value]="null" i18n="@@yearEnd.noSection">No section yet</mat-option>
+          @for (section of promoteToSections(); track section.id) {
+            <mat-option [value]="section.id">{{ section.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
     <mat-form-field>
       <mat-label i18n="@@yearEnd.repeatClass">Class for students who repeat</mat-label>
-      <mat-select [value]="repeatInId()" (valueChange)="repeatInId.set($event)">
+      <mat-select [value]="repeatInId()" (valueChange)="chooseRepeatIn($event)">
         @for (c of classes(); track c.id) {
           <mat-option [value]="c.id">{{ classLabel(c) }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
+
+    @if (repeatInSections().length > 0) {
+      <mat-form-field>
+        <mat-label i18n="@@yearEnd.repeatSection">Section for students who repeat</mat-label>
+        <mat-select [value]="repeatInSectionId()" (valueChange)="repeatInSectionId.set($event)">
+          <mat-option [value]="null" i18n="@@yearEnd.noSection">No section yet</mat-option>
+          @for (section of repeatInSections(); track section.id) {
+            <mat-option [value]="section.id">{{ section.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
   </div>
 
   @if (targetError() === 'campus') {
@@ -86,7 +122,7 @@
           <tr>
             <td>{{ row.rollNumber }}</td>
             <td>{{ row.firstName }} {{ row.lastName }}</td>
-            <td>{{ source() ? classLabel(source()!) : '' }}</td>
+            <td>{{ currentLabel(row.studentId) }}</td>
             <td>{{ resultLabel(row.finalResult) }}</td>
             <td>
               <mat-form-field>

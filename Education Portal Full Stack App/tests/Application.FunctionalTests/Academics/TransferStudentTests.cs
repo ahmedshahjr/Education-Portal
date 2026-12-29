@@ -104,6 +104,40 @@ public class TransferStudentTests : TestBase
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<Guid>(new TransferStudentCommand { EnrolmentId = ali, ClassOfferingId = north }));
     }
 
+    [Test]
+    public async Task ShouldRefuseATransferToAnotherAcademicYear()
+    {
+        var setUp = await SetUpAsync("Transfer Year", "transfer-year.localhost");
+        var ali = await EnrolAsync(setUp, "Ali", setUp.FirstClass);
+        var nextYear = ClassOffering.Create(setUp.School.Id, setUp.CampusId, ClassLevel.Class2, "2027-28", 1000m, null, "PKR", 30, 30, AdmissionStatus.Open, true);
+        await TestApp.AddAsync(nextYear);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new TransferStudentCommand { EnrolmentId = ali, ClassOfferingId = nextYear.PublicId }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseASecondClassInTheSameAcademicYear()
+    {
+        var setUp = await SetUpAsync("Enrol Year", "enrol-year.localhost");
+        var student = await TestApp.SendAsync<Guid>(new CreateStudentAdmissionCommand
+        {
+            FirstName = "Bilal",
+            LastName = "Test",
+            DateOfBirth = new DateOnly(2015, 4, 1),
+            Gender = Gender.Male,
+            FatherName = "Test Father",
+            Nationality = "Pakistani",
+            Address = "1 Test Road",
+            City = "Lahore",
+            ClassApplied = "Class 1",
+            GuardianPhone = "+15555550100",
+            AdmissionDate = DateOnly.FromDateTime(DateTime.UtcNow),
+        });
+        await TestApp.SendAsync<Guid>(new EnrolStudentCommand { StudentId = student, ClassOfferingId = setUp.FirstClass });
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new EnrolStudentCommand { StudentId = student, ClassOfferingId = setUp.SecondClass }));
+    }
+
     private static async Task<Guid> NorthClassAsync(int schoolId)
     {
         var north = await StudentDirectoryTests.CampusPublicIdAsync(schoolId, "North");

@@ -41,7 +41,12 @@ public class GetPublicSiteQueryHandler(IApplicationDbContext context, ICurrentTe
             .AsNoTracking()
             .Where(c => c.SchoolId == schoolId)
             .OrderBy(c => c.Name)
-            .Select(c => new PublicCampusDto(c.PublicId, c.Name, c.Address, c.Website))
+            .Select(c => new PublicCampusDto(
+                c.PublicId,
+                c.Name,
+                c.Address,
+                c.Website,
+                c.Phones.OrderBy(p => p.Position).Select(p => p.Number).ToList()))
             .ToListAsync(cancellationToken);
 
         var curricula = await context.SchoolCurricula
@@ -58,7 +63,7 @@ public class GetPublicSiteQueryHandler(IApplicationDbContext context, ICurrentTe
             .Select(f => new PublicFacilityDto(f.Kind, f.Description))
             .ToListAsync(cancellationToken);
 
-        // Closed classes are not offered to visitors. Fees appear only when the school chose to show them.
+        // Closed classes are not offered to visitors. A fee appears only when the school shows fees and the class does too.
         var offerings = await context.ClassOfferings
             .AsNoTracking()
             .Where(o => o.SchoolId == schoolId && o.Status != AdmissionStatus.Closed)
@@ -99,7 +104,7 @@ public class GetPublicSiteQueryHandler(IApplicationDbContext context, ICurrentTe
                     o.Level,
                     o.AcademicYear,
                     o.Status,
-                    o.ShowFee ? o.MonthlyFee : null,
+                    profile.ShowFeeOnPublicPage && o.ShowFee ? o.MonthlyFee : null,
                     o.CurrencyCode))
                 .ToList(),
             photos);

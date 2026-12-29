@@ -11,4 +11,12 @@
   </mat-card>
 
   <app-dashboard-kpis />
+
+  @if (showCharts()) {
+    @defer (on viewport) {
+      <app-school-overview />
+    } @placeholder {
+      <p i18n="@@overview.chart.loading">Loading the charts…</p>
+    }
+  }
 }
