@@ -72,15 +72,6 @@ describe('BankReconciliationPage', () => {
     });
   });
 
-  it('asks for the day instead of failing silently', async () => {
-    fixture.componentInstance['check']();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('Choose a date.');
-    http.expectNone((r) => r.url.startsWith('/api/Accounting/reconciliation'));
-  });
-
   it('shows the server message when a duplicate reference is refused', async () => {
     const page = fixture.componentInstance;
     page['payoutForm'].patchValue({
@@ -126,5 +117,16 @@ describe('BankReconciliationPage', () => {
     http.expectNone((r) => r.url.startsWith('/api/Accounting/payouts'));
     expect(page['payoutForm'].controls.reference.invalid).toBe(true);
     expect(page['payoutForm'].controls.amount.invalid).toBe(true);
+  });
+
+  it('asks for the day instead of failing silently', async () => {
+    fixture.componentInstance['check']();
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const error = fixture.nativeElement.querySelector('mat-error') as HTMLElement | null;
+      expect(error?.textContent).toContain('Choose a date.');
+    });
+    http.expectNone((r) => r.url.startsWith('/api/Accounting/reconciliation'));
   });
 });
