@@ -5,6 +5,7 @@ using EducationPortal.Application.Users.Commands.CreateUserDetails;
 using EducationPortal.Application.HrPayroll.Commands.RecordStaffClearance;
 using EducationPortal.Application.HrPayroll.Commands.UpdateStaffClearanceStatus;
 using EducationPortal.Application.HrPayroll.Common;
+using EducationPortal.Application.HrPayroll.Queries.GetStaffClearanceHistory;
 using EducationPortal.Application.HrPayroll.Queries.GetStaffClearances;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -168,10 +169,14 @@ public class StaffClearanceTests : TestBase
     {
         var school = await SetUpSchoolAsync("Clearance Campus", "clearance-campus.localhost");
         var campus = await MainCampusPublicIdAsync(school.Id);
+        var driver = await AddStaffAsync(school.Id, "Tariq", "Driver");
+        TestApp.UseTenant(school.Id);
+        var id = await TestApp.SendAsync<Guid>(new RecordStaffClearanceCommand { StaffId = driver, CampusId = campus, Type = ClearanceType.DrivingLicence });
         await TestApp.RunAsUserAsync(school.Id, "clerk@clearance-campus.localhost", TestApp.AdministratorPassword, []);
 
         TestApp.UseTenant(school.Id);
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<StaffClearanceDto>>(new GetStaffClearancesQuery { CampusId = campus }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<StaffClearanceHistoryDto>>(new GetStaffClearanceHistoryQuery { Id = id }));
     }
 
     [Test]
@@ -183,6 +188,7 @@ public class StaffClearanceTests : TestBase
 
         TestApp.UseTenant(school.Id);
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<StaffClearanceDto>>(new GetStaffClearancesQuery { CampusId = campus }));
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<StaffClearanceHistoryDto>>(new GetStaffClearanceHistoryQuery { Id = Guid.NewGuid() }));
     }
 
     [Test]
@@ -209,6 +215,39 @@ public class StaffClearanceTests : TestBase
         }));
 
         await TestApp.SendAsync(new UpdateStaffClearanceStatusCommand { Id = id, Status = ClearanceStatus.Failed });
+    }
+
+    [Test]
+    public async Task ShouldListEveryStatusOfAClearanceNewestFirst()
+    {
+        var school = await SetUpSchoolAsync("Clearance History", "clearance-history.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var driver = await AddStaffAsync(school.Id, "Kamran", "Driver");
+
+        TestApp.UseTenant(school.Id);
+        var id = await TestApp.SendAsync<Guid>(new RecordStaffClearanceCommand { StaffId = driver, CampusId = campus, Type = ClearanceType.DrivingLicence });
+        await TestApp.SendAsync(new UpdateStaffClearanceStatusCommand { Id = id, Status = ClearanceStatus.Verified, ExpiryDate = Today.AddDays(90) });
+        await TestApp.SendAsync(new UpdateStaffClearanceStatusCommand { Id = id, Status = ClearanceStatus.Failed, ExpiryDate = Today.AddDays(90) });
+
+        var history = await TestApp.SendAsync<IReadOnlyList<StaffClearanceHistoryDto>>(new GetStaffClearanceHistoryQuery { Id = id });
+
+        history.Select(h => h.Status).ShouldBe([ClearanceStatus.Failed, ClearanceStatus.Verified, ClearanceStatus.Pending]);
+        history.Select(h => h.ExpiryDate).ShouldBe([Today.AddDays(90), Today.AddDays(90), null]);
+        history.ShouldAllBe(h => h.ActorName != null);
+    }
+
+    [Test]
+    public async Task ShouldNotShowAnotherSchoolsClearanceHistory()
+    {
+        var school = await SetUpSchoolAsync("History Own", "history-own.localhost");
+        var other = await SetUpSchoolAsync("History Other", "history-other.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var driver = await AddStaffAsync(school.Id, "Nasir", "Driver");
+        TestApp.UseTenant(school.Id);
+        var id = await TestApp.SendAsync<Guid>(new RecordStaffClearanceCommand { StaffId = driver, CampusId = campus, Type = ClearanceType.DrivingLicence });
+
+        TestApp.UseTenant(other.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<IReadOnlyList<StaffClearanceHistoryDto>>(new GetStaffClearanceHistoryQuery { Id = id }));
     }
 
     /// <summary>Makes the account a person of the school and assigns that person to the main campus (UserCampuses, ADR-022).</summary>

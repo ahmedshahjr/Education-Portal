@@ -19,20 +19,33 @@ import {
   ClearanceStatus,
   ClearanceType,
   ModuleCode,
+  NonTeachingDepartment,
   RecordStaffClearanceCommand,
   StaffClearanceDto,
+  StaffClearanceHistoryDto,
   StaffClearancesClient,
+  StaffTrack,
   UpdateStaffClearanceStatusCommand,
   UserDetailsClient,
   UserDetailsDto,
 } from '../../web-api-client';
-import { clearanceStandingLabel, clearanceTypeLabel } from '../staff/staff.logic';
+import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
+import { BadgeTone, StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
+import { clearanceStandingLabel, clearanceTypeLabel, departmentLabel, trackLabel } from '../staff/staff.logic';
 
 export const CLEARANCE_TYPES: readonly ClearanceType[] = [
   ClearanceType.DrivingLicence,
   ClearanceType.PoliceClearance,
   ClearanceType.GoodConductCertificate,
   ClearanceType.TeachingPermit,
+];
+
+const STANDINGS: readonly ClearanceStanding[] = [
+  ClearanceStanding.Pending,
+  ClearanceStanding.Verified,
+  ClearanceStanding.ExpiringSoon,
+  ClearanceStanding.Expired,
+  ClearanceStanding.Failed,
 ];
 
 /** Statuses a user can set. Verifying also needs the Approve right, so the list is built per user. */
@@ -55,7 +68,7 @@ const expiryRequiredValidator: ValidatorFn = (control: AbstractControl) => {
  */
 @Component({
   selector: 'app-staff-clearances-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, CalendarDatePipe],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, CalendarDatePipe, LocalDatePipe, StatusBadgeComponent],
   providers: [provideNativeDateAdapter()],
   templateUrl: './staff-clearances.page.html',
   styleUrl: './staff-clearances.page.css',
@@ -70,6 +83,10 @@ export class StaffClearancesPage {
   private readonly fb = inject(FormBuilder);
 
   protected readonly types = CLEARANCE_TYPES;
+  protected readonly standings = STANDINGS;
+  protected readonly historyOf = signal<StaffClearanceDto | null>(null);
+  protected readonly history = signal<readonly StaffClearanceHistoryDto[]>([]);
+  protected readonly campusName = computed(() => new Map(this.campusList().map((c) => [c.id, c.name])));
   protected readonly campusList = signal<readonly CampusDto[]>([]);
   protected readonly staffList = signal<readonly UserDetailsDto[]>([]);
   protected readonly clearances = signal<readonly StaffClearanceDto[]>([]);
@@ -77,6 +94,7 @@ export class StaffClearancesPage {
   protected readonly busy = signal(false);
   protected readonly canRecord = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Create));
   protected readonly canEdit = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit));
+  protected readonly canVerify = computed(() => this.canEdit() && this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve));
   protected readonly statusChoices = computed(() =>
     this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve)
       ? STATUS_CHOICES
@@ -90,6 +108,7 @@ export class StaffClearancesPage {
   protected readonly view = this.fb.nonNullable.group({
     campusId: ['', [Validators.required]],
     type: ['' as ClearanceType | ''],
+    standing: ['' as ClearanceStanding | ''],
   });
 
   protected readonly form = this.fb.nonNullable.group({
@@ -116,7 +135,10 @@ export class StaffClearancesPage {
       next: (list) => this.staffList.set(list),
       error: (error: unknown) => this.toast.error(error),
     });
-    this.view.valueChanges.subscribe(() => this.load());
+    this.view.valueChanges.subscribe(() => {
+      this.historyOf.set(null);
+      this.load();
+    });
     this.update.controls.status.valueChanges.subscribe(() => this.update.controls.expiry.updateValueAndValidity());
     this.load();
   }
@@ -128,12 +150,12 @@ export class StaffClearancesPage {
   }
 
   protected load(): void {
-    const { campusId, type } = this.view.getRawValue();
+    const { campusId, type, standing } = this.view.getRawValue();
     if (!campusId) {
       this.clearances.set([]);
       return;
     }
-    this.clearanceApi.getClearances(undefined, campusId, type || undefined, undefined).subscribe({
+    this.clearanceApi.getClearances(undefined, campusId, type || undefined, standing || undefined).subscribe({
       next: (rows) => this.clearances.set(rows),
       error: (error: unknown) => this.toast.error(error),
     });
@@ -145,6 +167,44 @@ export class StaffClearancesPage {
       status: row.status,
       expiry: row.expiryDate ? dayKey(row.expiryDate) : '',
     });
+  }
+
+  protected verify(row: StaffClearanceDto): void {
+    this.select(row);
+    this.update.controls.status.setValue(ClearanceStatus.Verified);
+  }
+
+  protected showHistory(row: StaffClearanceDto): void {
+    this.historyOf.set(row);
+    this.history.set([]);
+    this.clearanceApi.getClearanceHistory(row.id, undefined).subscribe({
+      next: (entries) => this.history.set(entries),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  /** The teaching track, or the non-teaching department; empty for a person without a staff profile. */
+  protected trackText(row: StaffClearanceDto): string {
+    // NSwag types nullable enums as generated classes; the values on the wire are the enums' names.
+    const track = row.track as unknown as StaffTrack | undefined;
+    const department = row.department as unknown as NonTeachingDepartment | undefined;
+    if (!track) {
+      return '';
+    }
+    return department ? `${trackLabel(track)} / ${departmentLabel(department)}` : trackLabel(track);
+  }
+
+  protected standingTone(standing: ClearanceStanding): BadgeTone {
+    switch (standing) {
+      case ClearanceStanding.Verified:
+        return 'success';
+      case ClearanceStanding.ExpiringSoon:
+        return 'warning';
+      case ClearanceStanding.Pending:
+        return 'primary';
+      default:
+        return 'error';
+    }
   }
 
   protected typeLabel(type: ClearanceType): string {
