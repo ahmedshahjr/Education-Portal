@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
+import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -37,6 +38,7 @@ export class FeeHeadsPage {
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
   private readonly accounting = inject(AccountingClient);
+  private readonly modules = inject(ModulesService);
 
   readonly rows = signal<readonly FeeHeadDto[] | null>(null);
 
@@ -80,6 +82,14 @@ export class FeeHeadsPage {
 
   constructor() {
     this.load();
+    this.loadAccounts();
+  }
+
+  /** A school without the Accounting module has no accounts to link, so none are asked for. */
+  private loadAccounts(): void {
+    if (!this.modules.isEnabled(MODULE_CODES.accounting)) {
+      return;
+    }
     this.accounting.getAccounts(undefined).subscribe({
       next: (list) => this.accounts.set(list.filter((a) => a.isActive && a.isPostingLeaf && !a.isSystemControl)),
       error: (error: unknown) => this.toast.error(error),

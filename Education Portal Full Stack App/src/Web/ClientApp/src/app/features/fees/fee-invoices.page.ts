@@ -11,6 +11,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
 import { paymentMethodLabel } from './fee-counter.logic';
+import { formatLocalDate } from '../../core/i18n/local-date.pipe';
+import { LocaleService } from '../../core/i18n/locale.service';
 import { problemMessages } from '../../core/http/problem-details';
 import { saveFile } from '../../shared/files/save-file';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
@@ -30,6 +32,7 @@ import {
   CountryPacksClient,
   FeeInvoiceDetailDto,
   FeeInvoiceDetailInstallment,
+  FeeInvoiceDetailLateFine,
   FeeInvoiceDetailLine,
   FeeInvoiceDetailReceipt,
   FeeInvoiceDto,
@@ -80,6 +83,7 @@ export class FeeInvoicesPage {
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
   private readonly document = inject(DOCUMENT);
+  private readonly locale = inject(LocaleService);
   private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<FeeInvoiceDto>>>('actionsCell');
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
@@ -313,6 +317,12 @@ export class FeeInvoicesPage {
     { key: 'amount', header: $localize`:@@fees.receipt.amount:Amount`, valueFn: (i) => i.amount.toFixed(2) },
   ];
 
+  protected readonly detailLateFineColumns: DataTableColumn<FeeInvoiceDetailLateFine>[] = [
+    { key: 'changedAt', header: $localize`:@@fees.detail.fineChangedAt:Changed on`, valueFn: (f) => formatLocalDate(f.changedAt, this.locale.culture, this.locale.userTimeZone, 'dateTime') },
+    { key: 'from', header: $localize`:@@fees.detail.fineFrom:From`, valueFn: (f) => f.from.toFixed(2) },
+    { key: 'to', header: $localize`:@@fees.detail.fineTo:To`, valueFn: (f) => f.to.toFixed(2) },
+  ];
+
   protected readonly detailReceiptColumns: DataTableColumn<FeeInvoiceDetailReceipt>[] = [
     { key: 'number', header: $localize`:@@fees.receipt.number:Receipt`, valueFn: (r) => r.number, sortable: true },
     { key: 'date', header: $localize`:@@fees.receipt.date:Date`, valueFn: (r) => r.receivedOn.toISOString().slice(0, 10), sortable: true },
@@ -357,6 +367,30 @@ export class FeeInvoicesPage {
     this.invoices.getFeeInvoicePdf(invoice.id).subscribe({
       next: (file) => this.saveFile(file.data, `${invoice.number}.pdf`),
       error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  /**
+   * Shows the invoice PDF in a new tab (EDP-41). The tab is opened on the click, before the file arrives, so the browser does
+   * not block it; where it is blocked anyway the file is downloaded instead.
+   */
+  protected previewPdf(invoice: FeeInvoiceDetailDto): void {
+    const tab = this.document.defaultView?.open('', '_blank') ?? null;
+    if (tab) {
+      tab.opener = null;
+    }
+    this.invoices.getFeeInvoicePdf(invoice.id).subscribe({
+      next: (file) => {
+        if (tab) {
+          tab.location.href = URL.createObjectURL(new Blob([file.data], { type: 'application/pdf' }));
+        } else {
+          this.saveFile(file.data, `${invoice.number}.pdf`);
+        }
+      },
+      error: (error: unknown) => {
+        tab?.close();
+        this.toast.error(error);
+      },
     });
   }
 

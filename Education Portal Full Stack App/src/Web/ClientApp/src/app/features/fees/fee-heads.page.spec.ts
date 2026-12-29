@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { FeeHeadsPage } from './fee-heads.page';
 import { FEE_HEAD_CODE_MAX_LENGTH } from './fee-heads.logic';
 import { buttonByText } from './fee-test-helpers';
@@ -38,6 +39,7 @@ describe('FeeHeadsPage (integration)', () => {
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     http = TestBed.inject(HttpTestingController);
+    TestBed.inject(ModulesService).set([MODULE_CODES.accounting]);
     fixture = TestBed.createComponent(FeeHeadsPage);
   });
 
@@ -123,5 +125,22 @@ describe('FeeHeadsPage (integration)', () => {
     expect(JSON.parse(create.request.body as string)).toEqual(expect.objectContaining({ code: 'TUITION', ledgerAccountId: 'account-1' }));
     create.flush(null);
     (await vi.waitFor(() => http.expectOne('/api/FeeHeads'))).flush(json([]));
+  });
+});
+
+describe('FeeHeadsPage without the Accounting module (integration)', () => {
+  it('asks for no accounts and shows no error', () => {
+    TestBed.configureTestingModule({
+      imports: [FeeHeadsPage],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    TestBed.inject(ModulesService).set([MODULE_CODES.fees]);
+
+    TestBed.createComponent(FeeHeadsPage).detectChanges();
+    http.expectOne('/api/FeeHeads').flush(json([tuition]));
+
+    expect(http.match((request) => request.url === '/api/Accounting/accounts')).toHaveLength(0);
+    http.verify();
   });
 });

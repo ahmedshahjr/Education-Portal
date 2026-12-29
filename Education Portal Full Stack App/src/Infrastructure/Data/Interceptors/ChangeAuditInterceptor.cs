@@ -23,6 +23,7 @@ public sealed class ChangeAuditInterceptor : SaveChangesInterceptor
     public static IReadOnlySet<Type> AuditedTypes { get; } = new HashSet<Type>
     {
         typeof(Subscription),
+        typeof(FeeInvoice),
         typeof(FeeReceipt),
         typeof(FeeReceiptReversal),
         typeof(LedgerAccount),
@@ -170,6 +171,8 @@ public sealed class ChangeAuditInterceptor : SaveChangesInterceptor
     private static bool IsPersonalData(EntityEntry entry, string name) =>
         entry.Entity is UserDetails && PersonalDataProperties.Contains(name)
         || entry.Entity is HostelOutPass && name == nameof(HostelOutPass.Reason)
+        // Why a late fine was waived is free text about a family (EDP-41).
+        || entry.Entity is FeeInvoice && name == nameof(FeeInvoice.LateFineWaivedReason)
         // The encrypted bank account and its hash never enter the history; that it changed does.
         || entry.Entity is StaffIbanChange && name is nameof(StaffIbanChange.IbanEncrypted) or nameof(StaffIbanChange.IbanBlindIndex);
 

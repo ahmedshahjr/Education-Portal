@@ -4,11 +4,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { HttpErrorResponse } from '@angular/common/http';
+import { problemMessages } from '../../core/http/problem-details';
 import { MatTableModule } from '@angular/material/table';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { CampusDto, CampusesClient, ClassOfferingsClient, CountryPacksClient } from '../../web-api-client';
-import { canCommitImport, ImportFileProblem, ImportPreview, importFileProblem } from './student-import.logic';
+import { canCommitImport, ImportFileProblem, ImportPreview, importErrorsCsv, importFileProblem } from './student-import.logic';
 import { checkImportRows, fileErrorMessage, ImportRules } from './student-import.rules';
 import { ImportFileError, readImportRows } from './student-import.rows';
 import { ImportCommitResult, StudentImportService } from './student-import.service';
@@ -103,7 +105,7 @@ export class StudentImportPage {
           },
           error: (problem: unknown) => {
             this.busy.set(false);
-            this.toast.error(problem);
+            this.showRefusal(problem);
           },
         });
       })
@@ -124,6 +126,7 @@ export class StudentImportPage {
     }
 
     this.busy.set(true);
+    this.fileError.set(null);
     this.importer.commit(this.campusId(), file).subscribe({
       next: (result) => {
         this.committed.set(result);
@@ -133,9 +136,36 @@ export class StudentImportPage {
       },
       error: (problem: unknown) => {
         this.busy.set(false);
-        this.toast.error(problem);
+        this.showRefusal(problem);
       },
     });
+  }
+
+  /** Saves the row problems of the check as a file, to fix them away from the screen. */
+  downloadErrors(): void {
+    const errors = this.preview()?.errors ?? [];
+    const header = [
+      $localize`:@@import.row:Row`,
+      $localize`:@@import.column:Column`,
+      $localize`:@@import.message:Problem`,
+    ];
+    const url = URL.createObjectURL(new Blob([importErrorsCsv(header, errors)], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'student-import-errors.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  /** Shows why the server refused the file, next to the file picker. */
+  private showRefusal(problem: unknown): void {
+    if (!(problem instanceof HttpErrorResponse)) {
+      this.toast.error(problem);
+      return;
+    }
+
+    const body = typeof problem.error === 'string' ? problem.error : JSON.stringify(problem.error);
+    this.fileError.set(problemMessages({ status: problem.status, response: body }).join(' '));
   }
 
   /** The message for a file the client refused before sending it. */
