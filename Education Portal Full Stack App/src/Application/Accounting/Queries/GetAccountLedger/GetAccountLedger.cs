@@ -3,7 +3,6 @@ using EducationPortal.Application.Accounting.Queries.GetFinancialStatement;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
-using EducationPortal.Application.Common.Localization;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -37,11 +36,7 @@ public class GetAccountLedgerQueryValidator : AbstractValidator<GetAccountLedger
 {
     public GetAccountLedgerQueryValidator()
     {
-        RuleFor(x => x.From).NotEmpty().WithMessage(_ => ValidationMessages.DateRequired);
-        RuleFor(x => x.To).NotEmpty().WithMessage(_ => ValidationMessages.DateRequired);
-        RuleFor(x => x.To)
-            .GreaterThanOrEqualTo(x => x.From)
-            .WithMessage(_ => ValidationMessages.StatementPeriodInvalid);
+        this.RequirePeriod(x => x.From, x => x.To);
     }
 }
 

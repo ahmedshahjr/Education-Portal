@@ -1,7 +1,6 @@
 using EducationPortal.Application.Accounting.Common;
 using EducationPortal.Application.Accounting.Queries.GetFinancialStatement;
 using EducationPortal.Application.Common.Interfaces;
-using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
@@ -34,11 +33,7 @@ public class ExportFinancialStatementExcelQueryValidator : AbstractValidator<Exp
     public ExportFinancialStatementExcelQueryValidator()
     {
         RuleFor(x => x.Kind).IsInEnum();
-        RuleFor(x => x.From).NotEmpty().WithMessage(_ => ValidationMessages.DateRequired);
-        RuleFor(x => x.To).NotEmpty().WithMessage(_ => ValidationMessages.DateRequired);
-        RuleFor(x => x.To)
-            .GreaterThanOrEqualTo(x => x.From)
-            .WithMessage(_ => ValidationMessages.StatementPeriodInvalid);
+        this.RequirePeriod(x => x.From, x => x.To);
     }
 }
 
