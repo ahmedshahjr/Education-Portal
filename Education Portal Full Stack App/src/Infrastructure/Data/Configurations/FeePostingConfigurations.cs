@@ -14,6 +14,7 @@ public class FeePostingConfiguration : IEntityTypeConfiguration<FeePosting>
         builder.HasOne(p => p.JournalEntry).WithMany().HasForeignKey(p => p.JournalEntryId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(p => p.Amount).HasPrecision(18, 4);
+        builder.Property(p => p.TaxAmount).HasPrecision(18, 4);
         builder.Property(p => p.LastError).HasMaxLength(FeePosting.ErrorMaxLength);
         // Two runs posting the same row at once (the job and a retry by hand): the second save changes nothing and rolls back.
         builder.Property(p => p.Status).IsConcurrencyToken();

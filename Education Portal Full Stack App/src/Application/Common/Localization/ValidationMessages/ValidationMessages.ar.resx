@@ -840,6 +840,9 @@
   <data name="FeeInvoiceAlreadyVoided" xml:space="preserve">
     <value>تم إلغاء هذه الفاتورة من قبل.</value>
   </data>
+  <data name="FeeInvoiceNoLateFine" xml:space="preserve">
+    <value>لا توجد غرامة تأخير غير مدفوعة للإعفاء منها.</value>
+  </data>
   <data name="FeeInvoiceHasPayments" xml:space="preserve">
     <value>لهذه الفاتورة دفعات. ألغِ الدفعات قبل إلغاء الفاتورة.</value>
   </data>

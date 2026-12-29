@@ -13,8 +13,11 @@ public class FeeInvoiceLine : BaseAuditableEntity, ITenantOwned
         // For EF Core.
     }
 
-    /// <summary>Creates a line. The discount is not more than the amount, and the fine rules are not negative.</summary>
-    public static FeeInvoiceLine Create(int schoolId, int invoiceId, int feeHeadId, decimal amount, decimal discount, decimal lateFeePerDay, decimal lateFeeCap)
+    /// <summary>
+    /// Creates a line. The discount is not more than the amount, and the tax and fine rules are not negative. The tax is charged
+    /// on the amount after the discount, rounded to the currency's minor unit, so <see cref="Net"/> is what the line costs.
+    /// </summary>
+    public static FeeInvoiceLine Create(int schoolId, int invoiceId, int feeHeadId, decimal amount, decimal discount, decimal lateFeePerDay, decimal lateFeeCap, decimal taxRate = 0m, int decimals = 2)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(feeHeadId);
@@ -23,6 +26,10 @@ public class FeeInvoiceLine : BaseAuditableEntity, ITenantOwned
         ArgumentOutOfRangeException.ThrowIfGreaterThan(discount, amount);
         ArgumentOutOfRangeException.ThrowIfNegative(lateFeePerDay);
         ArgumentOutOfRangeException.ThrowIfNegative(lateFeeCap);
+        ArgumentOutOfRangeException.ThrowIfNegative(taxRate);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(taxRate, Country.MaxFeeTaxRate);
+
+        var tax = decimal.Round((amount - discount) * taxRate / 100m, decimals, MidpointRounding.AwayFromZero);
 
         return new FeeInvoiceLine
         {
@@ -31,7 +38,9 @@ public class FeeInvoiceLine : BaseAuditableEntity, ITenantOwned
             FeeHeadId = feeHeadId,
             Amount = amount,
             Discount = discount,
-            Net = amount - discount,
+            TaxRate = taxRate,
+            Tax = tax,
+            Net = amount - discount + tax,
             LateFeePerDay = lateFeePerDay,
             LateFeeCap = lateFeeCap,
         };
@@ -47,6 +56,12 @@ public class FeeInvoiceLine : BaseAuditableEntity, ITenantOwned
 
     public decimal Discount { get; private set; }
 
+    /// <summary>The tax rate in percent as it was when billed (EDP-41). Zero for exempt and zero-rated fee heads.</summary>
+    public decimal TaxRate { get; private set; }
+
+    public decimal Tax { get; private set; }
+
+    /// <summary>The amount after the discount, plus tax.</summary>
     public decimal Net { get; private set; }
 
     public decimal LateFeePerDay { get; private set; }

@@ -840,6 +840,9 @@
   <data name="FeeInvoiceAlreadyVoided" xml:space="preserve">
     <value>یہ انوائس پہلے ہی منسوخ ہو چکی ہے۔</value>
   </data>
+  <data name="FeeInvoiceNoLateFine" xml:space="preserve">
+    <value>معاف کرنے کے لیے کوئی غیر ادا شدہ تاخیری جرمانہ نہیں۔</value>
+  </data>
   <data name="FeeInvoiceHasPayments" xml:space="preserve">
     <value>اس انوائس پر ادائیگیاں ہیں۔ منسوخ کرنے سے پہلے انہیں واپس کریں۔</value>
   </data>
