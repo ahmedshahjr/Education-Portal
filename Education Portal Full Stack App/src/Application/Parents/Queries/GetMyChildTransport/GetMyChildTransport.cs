@@ -8,7 +8,7 @@ using EducationPortal.Domain.Enums;
 namespace EducationPortal.Application.Parents.Queries.GetMyChildTransport;
 
 /// <summary>A child's seat on a school route. <see cref="PlateNumber"/> is null while no vehicle is on the route.</summary>
-public sealed record MyChildTransportDto(string RouteName, string StopName, TimeOnly PickupTime, string? PlateNumber);
+public sealed record MyChildTransportDto(string RouteName, string StopName, TimeOnly PickupTime, string? PlateNumber, TimeOnly? DropOffTime);
 
 /// <summary>
 /// The open transport seat of one linked child (EDP-71), empty when the child has none. The parent must be linked to the child with
@@ -50,7 +50,8 @@ public class GetMyChildTransportQueryHandler
                 route.Name,
                 stop.Name,
                 stop.PickupTime,
-                _context.Vehicles.Where(v => v.Id == route.VehicleId).Select(v => v.PlateNumber).FirstOrDefault()))
+                _context.Vehicles.Where(v => v.Id == route.VehicleId).Select(v => v.PlateNumber).FirstOrDefault(),
+                stop.DropOffTime))
             .ToListAsync(cancellationToken);
     }
 }
