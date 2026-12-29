@@ -4345,6 +4345,20 @@
     "students.tabAchievements": "Achievements",
     "students.colGradeSection": "Grade / Section",
     "students.colPrimaryGuardian": "Primary guardian",
-    "students.colActions": "Actions"
+    "students.colActions": "Actions",
+    "students.statusGraduated": "Graduated",
+    "students.editProfile": "Edit details",
+    "students.editFirstName": "First name",
+    "students.editRequired": "Fill in this field.",
+    "students.editMiddleName": "Middle name",
+    "students.editLastName": "Last name",
+    "students.editPhone": "Phone",
+    "students.editPhoneInvalid": "Enter a phone number with 7 to 15 digits.",
+    "students.editDobRestricted": "Only a user who can approve may change this.",
+    "students.editNationality": "Nationality",
+    "students.editCity": "City",
+    "students.editCancel": "Cancel",
+    "students.editSave": "Save",
+    "students.profileSaved": "The profile has been saved."
   }
 }

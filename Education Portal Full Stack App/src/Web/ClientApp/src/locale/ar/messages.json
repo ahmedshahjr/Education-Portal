@@ -4345,6 +4345,20 @@
     "students.actionWithdraw": "سحب",
     "students.colGradeSection": "الصف / الشعبة",
     "students.colPrimaryGuardian": "ولي الأمر الأساسي",
-    "students.colActions": "الإجراءات"
+    "students.colActions": "الإجراءات",
+    "students.statusGraduated": "متخرج",
+    "students.editProfile": "تعديل البيانات",
+    "students.editFirstName": "الاسم الأول",
+    "students.editMiddleName": "الاسم الأوسط",
+    "students.editLastName": "اسم العائلة",
+    "students.editPhone": "الهاتف",
+    "students.editNationality": "الجنسية",
+    "students.editCity": "المدينة",
+    "students.editPhoneInvalid": "أدخل رقم هاتف من 7 إلى 15 رقماً.",
+    "students.editRequired": "املأ هذا الحقل.",
+    "students.editDobRestricted": "لا يغيره إلا من لديه صلاحية الاعتماد.",
+    "students.editCancel": "إلغاء",
+    "students.editSave": "حفظ",
+    "students.profileSaved": "تم حفظ الملف."
   }
 }
