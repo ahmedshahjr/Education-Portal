@@ -1,0 +1,22 @@
+<h3 class="mm-ac__heading" i18n="@@homework.worksheetsHeading">Worksheets for students</h3>
+@if (worksheetError(); as message) {
+  <p class="mm-ac__error" role="alert">{{ message }}</p>
+}
+<ul class="mm-hw__worksheets">
+  @for (sheet of worksheets(); track sheet.id) {
+    <li>{{ sheet.fileName }}</li>
+  } @empty {
+    <li class="mm-ac__muted" i18n="@@homework.noWorksheet">No worksheet attached yet.</li>
+  }
+</ul>
+<input
+  type="file"
+  [accept]="worksheetAccept"
+  [disabled]="attachingWorksheet() || worksheets().length >= maxWorksheets"
+  (change)="chooseWorksheet($event)"
+  i18n-aria-label="@@homework.chooseWorksheetLabel"
+  aria-label="Choose a worksheet to attach to this homework"
+/>
+@if (attachingWorksheet()) {
+  <span class="mm-ac__muted" i18n="@@homework.worksheetAttaching">Attaching…</span>
+}
