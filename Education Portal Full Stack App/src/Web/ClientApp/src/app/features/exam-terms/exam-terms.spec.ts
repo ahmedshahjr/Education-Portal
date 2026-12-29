@@ -480,7 +480,9 @@ describe('ExamResultsPage', () => {
     const { element } = await render(false);
 
     const cells = [...element.querySelectorAll('tbody tr')[0].querySelectorAll('td')].map((td) => td.textContent?.trim());
-    expect(cells).toEqual(['7', 'ADM-0007', 'Ali Raza', 'Class 5 - Blue', 'Mathematics 45/50, Physics 20/50', '65/100', '65%', 'B (3)', 'Not passed', '92.5%']);
+    expect(cells).toEqual(['7', 'ADM-0007', 'Ali Raza', 'Class 5 - Blue', 'Mathematics 45/50, Physics 20/50', '65/100', '65%', 'B (3)', 'Not passed', '92.5%', 'Preview']);
+    expect(element.querySelector('tbody a')?.getAttribute('href')).toBe(`/exam-reports?term=${TERM}&student=${CAMPUS}`);
+    expect(element.textContent).not.toContain('Download PDF');
   });
 
   it('narrows the list by class and by pass or fail', async () => {

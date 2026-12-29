@@ -71,6 +71,9 @@
         </mat-form-field>
 
         <div class="mm-ac__actions">
+          @if (previewStudentId()) {
+            <button mat-stroked-button type="button" (click)="previewStudentId.set('')" i18n="@@examReports.showAllStudents">Show all students</button>
+          }
           <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@examReports.show">Show</button>
           @if (results() !== null && results()!.length > 0) {
             <button mat-stroked-button type="button" (click)="print()" i18n="@@examReports.print">Print</button>

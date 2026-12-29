@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
@@ -354,5 +354,34 @@ describe('ExamReportsPage', () => {
     http
       .expectOne(`/api/ExamTerms/${TERM}/report-cards?classLevel=Class5&sectionName=Blue`)
       .flush(new Blob(['PK'], { type: 'application/zip' }), { headers: { 'Content-Type': 'application/zip' } });
+  });
+});
+
+describe('ExamReportsPage preview', () => {
+  it('shows only the report card named in the address, and all of them on request', async () => {
+    configure();
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: { snapshot: { queryParamMap: convertToParamMap({ term: TERM, student: STUDENT }) } },
+    });
+    const fixture = TestBed.createComponent(ExamReportsPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/ExamTerms').flush(
+      blob([{ id: TERM, name: 'Mid-term', academicYear: '2026-2027', campusId: STUDENT, isPublished: true, paperCount: 2, approvedCount: 2 }])
+    );
+    await vi.waitFor(() => http.expectOne(`/api/ExamTerms/${TERM}/results`).flush(blob([...RESULTS, PASSING_STUDENT])));
+    const element = fixture.nativeElement as HTMLElement;
+    const cards = () => element.querySelectorAll('.report-card').length;
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(cards()).toBe(1);
+    });
+    expect(element.textContent).not.toContain('Sana Iqbal');
+
+    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Show all students'))!.click();
+    fixture.detectChanges();
+
+    expect(cards()).toBe(2);
   });
 });
