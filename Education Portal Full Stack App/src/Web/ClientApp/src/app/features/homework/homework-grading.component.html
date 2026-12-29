@@ -1,0 +1,17 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading">{{ assignment().title }}</h2>
+    @if (assignment().instructions) {
+      <h3 class="mm-ac__heading" i18n="@@homework.colInstructions">Instructions</h3>
+      <p class="mm-hw__instructions">{{ assignment().instructions }}</p>
+    }
+    @if (assignment().maxMarks) {
+      <p class="mm-ac__muted" i18n="@@homework.gradeMaxMarks">Max marks: {{ assignment().maxMarks }}</p>
+    } @else {
+      <p class="mm-ac__muted" role="status" i18n="@@homework.notScoredGrade">This homework is not scored, so it cannot be graded.</p>
+    }
+
+    <app-homework-worksheets [assignment]="assignment()" />
+    <app-homework-roster [assignment]="assignment()" />
+  </mat-card-content>
+</mat-card>

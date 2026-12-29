@@ -1,0 +1,81 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading" i18n="@@homework.listHeading">Published homework</h2>
+    @if (error(); as message) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
+    <div class="mm-hw__filters">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.filterStatus">Status</mat-label>
+        <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
+          <mat-option value="all" i18n="@@homework.filterAll">All</mat-option>
+          <mat-option value="open" i18n="@@homework.statusOpen">Open</mat-option>
+          <mat-option value="closed" i18n="@@homework.statusClosed">Closed</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.filterDueFrom">Due from</mat-label>
+        <input matInput [matDatepicker]="dueFromPicker" [value]="toPickerDate(dueFrom())" (dateChange)="dueFrom.set(fromPickerDate($event.value))" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="dueFromPicker" />
+        <mat-datepicker #dueFromPicker />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.filterDueTo">Due to</mat-label>
+        <input matInput [matDatepicker]="dueToPicker" [value]="toPickerDate(dueTo())" (dateChange)="dueTo.set(fromPickerDate($event.value))" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="dueToPicker" />
+        <mat-datepicker #dueToPicker />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.filterCampus">Campus</mat-label>
+        <mat-select [value]="campusFilter()" (selectionChange)="campusFilter.set($event.value)">
+          <mat-option value="" i18n="@@homework.filterAll">All</mat-option>
+          @for (campus of campusChoices(); track campus) {
+            <mat-option [value]="campus">{{ campus }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.filterGradeSection">Grade / Section</mat-label>
+        <mat-select [value]="gradeSectionFilter()" (selectionChange)="gradeSectionFilter.set($event.value)">
+          <mat-option value="" i18n="@@homework.filterAll">All</mat-option>
+          @for (choice of gradeSectionChoices(); track choice) {
+            <mat-option [value]="choice">{{ choice }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.filterSubject">Subject</mat-label>
+        <mat-select [value]="subjectFilter()" (selectionChange)="subjectFilter.set($event.value)">
+          <mat-option value="" i18n="@@homework.filterAll">All</mat-option>
+          @for (subject of subjectChoices(); track subject) {
+            <mat-option [value]="subject">{{ subject }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <app-data-table
+      [data]="visibleRows()"
+      [columns]="columns"
+      [loading]="list() === null && !error()"
+      searchPlaceholder="Search homework..."
+      i18n-searchPlaceholder="@@homework.search"
+      emptyTitle="No homework published yet"
+      i18n-emptyTitle="@@homework.emptyTitle"
+    ></app-data-table>
+
+    @if (list(); as rows) {
+      @if (rows.length > 0) {
+        <h3 class="mm-ac__heading" i18n="@@homework.gradeHeading">Grade a homework</h3>
+        <div class="mm-hw__picks">
+          @for (assignment of visibleRows(); track assignment.id) {
+            <button mat-stroked-button type="button" (click)="gradingRequested.emit(assignment)">{{ assignment.title }}</button>
+            <button mat-button type="button" (click)="editRequested.emit(assignment)" i18n="@@homework.edit">Edit</button>
+            <button mat-button type="button" [disabled]="assignment.isClosed" (click)="closeRequested.emit(assignment)" i18n="@@homework.close">Close</button>
+            <button mat-button type="button" (click)="archiveRequested.emit(assignment)" i18n="@@homework.archive">Archive</button>
+          }
+        </div>
+      }
+    }
+  </mat-card-content>
+</mat-card>
