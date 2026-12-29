@@ -4298,5 +4298,11 @@
     "examResults.preview": "معاينة",
     "examResults.previewOf": "معاينة بطاقة تقرير {$INTERPOLATION}",
     "examReports.showAllStudents": "عرض كل الطلاب"
+    "studentLogin.created": "تم إنشاء حساب الدخول. أعط الطالب البريد الإلكتروني وكلمة المرور لمرة واحدة.",
+    "yearEnd.fromSection": "الشعبة التي يغادرها الطلاب",
+    "yearEnd.allSections": "الصف كاملاً",
+    "yearEnd.toSection": "شعبة العام القادم",
+    "yearEnd.noSection": "بدون شعبة حالياً",
+    "yearEnd.repeatSection": "شعبة الطلاب المعيدين"
   }
 }
