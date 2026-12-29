@@ -523,6 +523,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/staff/staff-onboarding.page').then((m) => m.StaffOnboardingPage),
       },
       {
+        path: 'staff/:id/edit',
+        canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.Edit)],
+        loadComponent: () => import('./features/staff/staff-edit.page').then((m) => m.StaffEditPage),
+      },
+      {
         path: 'staff/:id',
         canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.View)],
         loadComponent: () => import('./features/staff/staff-profile.page').then((m) => m.StaffProfilePage),

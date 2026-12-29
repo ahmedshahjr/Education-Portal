@@ -136,6 +136,10 @@ export class StaffDirectoryPage implements OnInit {
     { key: 'actions', header: $localize`:@@staff.colActions:Actions`, valueFn: () => '', cell: this.actionsCell(), sortable: false },
   ]);
 
+  protected canEdit(): boolean {
+    return this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit);
+  }
+
   protected canStartExit(): boolean {
     return this.rights.can(ModuleCode.HrPayroll, AccessRight.Create);
   }
@@ -183,6 +187,11 @@ export class StaffDirectoryPage implements OnInit {
   protected view(event: Event, row: StaffRow): void {
     event.stopPropagation();
     this.open(row);
+  }
+
+  protected edit(event: Event, row: StaffRow): void {
+    event.stopPropagation();
+    void this.router.navigate(['/staff', row.id, 'edit']);
   }
 
   protected startExit(event: Event, row: StaffRow): void {
