@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { BrandingService } from '../../core/branding/branding.service';
 import { MODULE_CODES } from '../../core/modules/modules.service';
 import { RightsService } from '../../core/rights/rights.service';
@@ -39,7 +40,7 @@ export interface BroadsheetRow {
  */
 @Component({
   selector: 'app-exam-reports-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, PageHeaderComponent],
+  imports: [MatTableModule, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './exam-reports.page.html',
   styleUrl: './exam-reports.css',
@@ -120,6 +121,18 @@ export class ExamReportsPage implements OnInit {
     }
     return names;
   });
+
+  /** The columns of the broadsheet table: the student, one per subject, then the totals. */
+  protected readonly broadsheetColumns = computed<string[]>(() => [
+    'roll',
+    'admission',
+    'student',
+    ...this.subjects().map((subject) => `subject-${subject}`),
+    'total',
+    'percentage',
+    'grade',
+    'result',
+  ]);
 
   protected readonly broadsheet = computed<readonly BroadsheetRow[]>(() =>
     this.shownRows().map((row) => ({

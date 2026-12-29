@@ -7,6 +7,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
 import { staffTrackLabel } from '../hr-shared/hr-labels';
@@ -75,7 +76,7 @@ function asText(value: unknown): string | null {
  */
 @Component({
   selector: 'app-staff-attendance-page',
-  imports: [CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [MatTableModule, CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   providers: [provideNativeDateAdapter()],
   templateUrl: './staff-attendance.page.html',
   styleUrl: './staff-attendance.page.css',

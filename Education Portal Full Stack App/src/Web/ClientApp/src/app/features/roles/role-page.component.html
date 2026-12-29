@@ -38,47 +38,41 @@
     <span i18n="@@roles.selectAll">Select all modules and rights</span>
   </label>
 
-  <table class="mm-roles__matrix" aria-label="Rights per module" i18n-aria-label="@@roles.matrixLabel">
-    <thead>
-      <tr>
-        <th scope="col" i18n="@@roles.module">Module</th>
-        @for (right of rights; track right.key) {
-          <th scope="col">{{ right.label }}</th>
-        }
-        @if (multiCampus) {
-          <th scope="col" i18n="@@roles.campuses">Campuses</th>
-        }
-      </tr>
-    </thead>
-    <tbody>
-      @for (module of modules; track module.code) {
-        <tr>
-          <th scope="row">{{ module | moduleText }}</th>
-          @for (right of rights; track right.key) {
-            <td>
-              <input type="checkbox" [formControl]="grant(module.code, right.key)" [attr.aria-label]="(module | moduleText) + ' ' + right.label" />
-            </td>
-          }
-          @if (multiCampus) {
-            <td class="mm-roles__campuses">
-              <label class="mm-roles__campus">
-                <input type="checkbox" [formControl]="allCampusesGrant(module.code)" />
-                <span i18n="@@roles.allCampuses">All campuses</span>
-              </label>
-              @if (!allCampusesGrant(module.code).value) {
-                @for (campus of campuses; track campus.id) {
-                  <label class="mm-roles__campus">
-                    <input type="checkbox" [formControl]="campusGrant(module.code, campus.id)" />
-                    <span>{{ campus.name }}</span>
-                  </label>
-                }
-              }
-            </td>
-          }
-        </tr>
+  <div class="mm-table-scroll">
+    <table mat-table [dataSource]="modules" class="mm-mat-table mm-roles__matrix" aria-label="Rights per module" i18n-aria-label="@@roles.matrixLabel">
+      <ng-container matColumnDef="module">
+        <th mat-header-cell *matHeaderCellDef i18n="@@roles.module">Module</th>
+        <th mat-cell *matCellDef="let module" scope="row">{{ module | moduleText }}</th>
+      </ng-container>
+      @for (right of rights; track right.key) {
+        <ng-container [matColumnDef]="right.key">
+          <th mat-header-cell *matHeaderCellDef>{{ right.label }}</th>
+          <td mat-cell *matCellDef="let module">
+            <input type="checkbox" [formControl]="grant(module.code, right.key)" [attr.aria-label]="(module | moduleText) + ' ' + right.label" />
+          </td>
+        </ng-container>
       }
-    </tbody>
-  </table>
+      <ng-container matColumnDef="campuses">
+        <th mat-header-cell *matHeaderCellDef i18n="@@roles.campuses">Campuses</th>
+        <td mat-cell *matCellDef="let module" class="mm-roles__campuses">
+          <label class="mm-roles__campus">
+            <input type="checkbox" [formControl]="allCampusesGrant(module.code)" />
+            <span i18n="@@roles.allCampuses">All campuses</span>
+          </label>
+          @if (!allCampusesGrant(module.code).value) {
+            @for (campus of campuses; track campus.id) {
+              <label class="mm-roles__campus">
+                <input type="checkbox" [formControl]="campusGrant(module.code, campus.id)" />
+                <span>{{ campus.name }}</span>
+              </label>
+            }
+          }
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="matrixColumns"></tr>
+      <tr mat-row *matRowDef="let module; columns: matrixColumns"></tr>
+    </table>
+  </div>
 
   <p class="mm-roles__note" i18n="@@roles.viewNote">Every right includes View. A user's campuses decide where the rights apply.</p>
 

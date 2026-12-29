@@ -1,14 +1,5 @@
-.student-homework__table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: start;
-}
-
 .student-homework__table th,
 .student-homework__table td {
-  padding-block: var(--mm-space-2, 8px);
-  padding-inline: var(--mm-space-2, 8px);
-  border-block-end: 1px solid var(--mm-border);
   vertical-align: top;
 }
 

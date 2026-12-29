@@ -26,18 +26,6 @@
   grid-column: 1 / -1;
 }
 
-.reports-page__table {
-  border-collapse: collapse;
-  inline-size: 100%;
-}
-
-.reports-page__table th,
-.reports-page__table td {
-  border-block-end: 1px solid var(--mm-outline-variant);
-  padding: 0.5rem;
-  text-align: start;
-}
-
 .reports-page__summary {
   font-weight: 500;
 }

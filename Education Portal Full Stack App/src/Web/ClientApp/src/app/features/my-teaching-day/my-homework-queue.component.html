@@ -18,29 +18,33 @@
       @if (visible().length === 0) {
         <p i18n="@@myHomework.empty">No homework matches this filter.</p>
       } @else {
-        <table aria-describedby="my-homework-caption">
-          <caption id="my-homework-caption" class="hw__caption" i18n="@@myHomework.caption">Your assignments, ungraded work first</caption>
-          <thead>
-            <tr>
-              <th scope="col" i18n="@@myHomework.col.title">Assignment</th>
-              <th scope="col" i18n="@@myHomework.col.course">Subject</th>
-              <th scope="col" i18n="@@myHomework.col.due">Due</th>
-              <th scope="col" i18n="@@myHomework.col.submitted">Submitted</th>
-              <th scope="col" i18n="@@myHomework.col.status">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of visible(); track row.id) {
-              <tr>
-                <td>{{ row.title }}</td>
-                <td>{{ row.courseName }}</td>
-                <td>{{ row.dueAt | localDate: 'dateTime' }}</td>
-                <td>{{ row.submitted }} / {{ row.total }}</td>
-                <td>{{ statusLabel(statusOf(row)) }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+        <div class="mm-table-scroll">
+          <table mat-table [dataSource]="visible()" aria-describedby="my-homework-caption" class="mm-mat-table">
+            <caption id="my-homework-caption" class="hw__caption" i18n="@@myHomework.caption">Your assignments, ungraded work first</caption>
+            <ng-container matColumnDef="title">
+              <th mat-header-cell *matHeaderCellDef i18n="@@myHomework.col.title">Assignment</th>
+              <td mat-cell *matCellDef="let row">{{ row.title }}</td>
+            </ng-container>
+            <ng-container matColumnDef="course">
+              <th mat-header-cell *matHeaderCellDef i18n="@@myHomework.col.course">Subject</th>
+              <td mat-cell *matCellDef="let row">{{ row.courseName }}</td>
+            </ng-container>
+            <ng-container matColumnDef="due">
+              <th mat-header-cell *matHeaderCellDef i18n="@@myHomework.col.due">Due</th>
+              <td mat-cell *matCellDef="let row">{{ row.dueAt | localDate: 'dateTime' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="submitted">
+              <th mat-header-cell *matHeaderCellDef i18n="@@myHomework.col.submitted">Submitted</th>
+              <td mat-cell *matCellDef="let row">{{ row.submitted }} / {{ row.total }}</td>
+            </ng-container>
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef i18n="@@myHomework.col.status">Status</th>
+              <td mat-cell *matCellDef="let row">{{ statusLabel(statusOf(row)) }}</td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="['title', 'course', 'due', 'submitted', 'status']"></tr>
+            <tr mat-row *matRowDef="let row; columns: ['title', 'course', 'due', 'submitted', 'status']"></tr>
+          </table>
+        </div>
       }
     } @else {
       <app-loading-state />

@@ -15,18 +15,6 @@
   padding: 1rem;
 }
 
-.chart-page__table {
-  border-collapse: collapse;
-  inline-size: 100%;
-}
-
-.chart-page__table th,
-.chart-page__table td {
-  border-block-end: 1px solid var(--mm-outline-variant);
-  padding: 0.5rem;
-  text-align: start;
-}
-
 .chart-page__badge {
   background: var(--mm-secondary-container);
   border-radius: 0.5rem;

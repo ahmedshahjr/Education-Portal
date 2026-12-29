@@ -184,34 +184,45 @@
     } @else if (shownVouchers().length === 0) {
     <p class="vouchers-page__hint" i18n="@@vouchers.noMatch">No vouchers match these filters.</p>
     } @else {
-    <table class="vouchers-page__table">
-      <thead>
-        <tr>
-          <th scope="col" i18n="@@vouchers.col.number">Number</th>
-          <th scope="col" i18n="@@vouchers.col.date">Date</th>
-          <th scope="col" i18n="@@vouchers.col.type">Type</th>
-          <th scope="col" i18n="@@vouchers.col.source">Source</th>
-          <th scope="col" i18n="@@vouchers.col.campus">Campus</th>
-          <th scope="col" i18n="@@vouchers.col.narration">Narration</th>
-          <th scope="col" i18n="@@vouchers.col.amount">Amount</th>
-          <th scope="col" i18n="@@vouchers.col.status">Status</th>
-          <th scope="col">
+    <div class="mm-table-scroll">
+      <table mat-table [dataSource]="shownVouchers()" class="mm-mat-table vouchers-page__table">
+        <ng-container matColumnDef="number">
+          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.number">Number</th>
+          <td mat-cell *matCellDef="let voucher">{{ voucher.number }}</td>
+        </ng-container>
+        <ng-container matColumnDef="date">
+          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.date">Date</th>
+          <td mat-cell *matCellDef="let voucher">{{ dateText(voucher.entryDate) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="type">
+          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.type">Type</th>
+          <td mat-cell *matCellDef="let voucher">{{ voucher.type }}</td>
+        </ng-container>
+        <ng-container matColumnDef="source">
+          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.source">Source</th>
+          <td mat-cell *matCellDef="let voucher">{{ voucher.source }}</td>
+        </ng-container>
+        <ng-container matColumnDef="campus">
+          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.campus">Campus</th>
+          <td mat-cell *matCellDef="let voucher">{{ campusName(voucher.campusId) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="narration">
+          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.narration">Narration</th>
+          <td mat-cell *matCellDef="let voucher">{{ voucher.narration }}</td>
+        </ng-container>
+        <ng-container matColumnDef="amount">
+          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.amount">Amount</th>
+          <td mat-cell *matCellDef="let voucher">{{ voucher.amount | number: '1.2-2' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.status">Status</th>
+          <td mat-cell *matCellDef="let voucher">{{ voucher.status }}</td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>
             <span class="visually-hidden" i18n="@@vouchers.col.actions">Actions</span>
           </th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (voucher of shownVouchers(); track voucher.id) {
-        <tr>
-          <td>{{ voucher.number }}</td>
-          <td>{{ dateText(voucher.entryDate) }}</td>
-          <td>{{ voucher.type }}</td>
-          <td>{{ voucher.source }}</td>
-          <td>{{ campusName(voucher.campusId) }}</td>
-          <td>{{ voucher.narration }}</td>
-          <td>{{ voucher.amount | number: '1.2-2' }}</td>
-          <td>{{ voucher.status }}</td>
-          <td>
+          <td mat-cell *matCellDef="let voucher">
             <div class="vouchers-page__reverse">
               <button mat-button type="button" (click)="open(voucher)" i18n="@@vouchers.details">Details</button>
               @if (voucher.status === posted) {
@@ -235,10 +246,11 @@
               }
             </div>
           </td>
-        </tr>
-        }
-      </tbody>
-    </table>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="['number', 'date', 'type', 'source', 'campus', 'narration', 'amount', 'status', 'actions']"></tr>
+        <tr mat-row *matRowDef="let voucher; columns: ['number', 'date', 'type', 'source', 'campus', 'narration', 'amount', 'status', 'actions']"></tr>
+      </table>
+    </div>
     }
 
     @if (detail(); as d) {
@@ -273,29 +285,28 @@
         <dd>{{ reversedBy }}</dd>
         }
       </dl>
-      <table class="vouchers-page__table">
-        <thead>
-          <tr>
-            <th scope="col" i18n="@@vouchers.col.account">Account</th>
-            <th scope="col" i18n="@@vouchers.col.debit">Debit</th>
-            <th scope="col" i18n="@@vouchers.col.credit">Credit</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (line of d.lines; track $index) {
-          <tr>
-            <td>{{ line.accountCode }} {{ line.accountName }}</td>
-            <td>{{ line.debit | number: '1.2-2' }}</td>
-            <td>{{ line.credit | number: '1.2-2' }}</td>
-          </tr>
-          }
-          <tr>
-            <th scope="row" i18n="@@vouchers.totals">Totals</th>
-            <td>{{ totalDebit(d) | number: '1.2-2' }}</td>
-            <td>{{ totalCredit(d) | number: '1.2-2' }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="mm-table-scroll">
+        <table mat-table [dataSource]="d.lines" class="mm-mat-table vouchers-page__table">
+          <ng-container matColumnDef="account">
+            <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.account">Account</th>
+            <td mat-cell *matCellDef="let line">{{ line.accountCode }} {{ line.accountName }}</td>
+            <td mat-footer-cell *matFooterCellDef><span i18n="@@vouchers.totals">Totals</span></td>
+          </ng-container>
+          <ng-container matColumnDef="debit">
+            <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.debit">Debit</th>
+            <td mat-cell *matCellDef="let line">{{ line.debit | number: '1.2-2' }}</td>
+            <td mat-footer-cell *matFooterCellDef>{{ totalDebit(d) | number: '1.2-2' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="credit">
+            <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.credit">Credit</th>
+            <td mat-cell *matCellDef="let line">{{ line.credit | number: '1.2-2' }}</td>
+            <td mat-footer-cell *matFooterCellDef>{{ totalCredit(d) | number: '1.2-2' }}</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="['account', 'debit', 'credit']"></tr>
+          <tr mat-row *matRowDef="let line; columns: ['account', 'debit', 'credit']"></tr>
+          <tr mat-footer-row *matFooterRowDef="['account', 'debit', 'credit']"></tr>
+        </table>
+      </div>
       <p class="vouchers-page__hint" i18n="@@vouchers.attachmentNote">Attachments are not stored with vouchers yet.</p>
     </section>
     }

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatTableModule } from '@angular/material/table';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
@@ -15,7 +16,7 @@ import { ClubJoinRequestDto, ClubsClient } from '../../web-api-client';
  */
 @Component({
   selector: 'app-club-join-requests-page',
-  imports: [MatButtonModule, MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, LocalDatePipe],
+  imports: [MatTableModule, MatButtonModule, MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, LocalDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './club-join-requests.page.html',
   styleUrl: './club-join-requests.page.css',

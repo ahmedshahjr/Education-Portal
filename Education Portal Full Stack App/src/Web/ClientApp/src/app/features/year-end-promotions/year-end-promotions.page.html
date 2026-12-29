@@ -105,26 +105,27 @@
     @if (pendingCount() > 0) {
       <p class="summary" role="status" i18n="@@yearEnd.pendingHint">Results still pending: {{ pendingCount() }}. These students start as Promote.</p>
     }
-    <table class="students">
-      <thead>
-        <tr>
-          <th i18n="@@yearEnd.roll">Roll #</th>
-          <th i18n="@@yearEnd.student">Student</th>
-          <th i18n="@@yearEnd.currentClass">Current class</th>
-          <th i18n="@@yearEnd.finalResult">Final result</th>
-          <th i18n="@@yearEnd.choice">Decision</th>
-          <th i18n="@@yearEnd.targetClass">Target class</th>
-          <th i18n="@@yearEnd.status">Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (row of rows(); track row.studentId) {
-          <tr>
-            <td>{{ row.rollNumber }}</td>
-            <td>{{ row.firstName }} {{ row.lastName }}</td>
-            <td>{{ currentLabel(row.studentId) }}</td>
-            <td>{{ resultLabel(row.finalResult) }}</td>
-            <td>
+    <div class="mm-table-scroll">
+      <table mat-table [dataSource]="rows()" [trackBy]="trackByStudent" class="mm-mat-table students">
+        <ng-container matColumnDef="roll">
+          <th mat-header-cell *matHeaderCellDef i18n="@@yearEnd.roll">Roll #</th>
+          <td mat-cell *matCellDef="let row">{{ row.rollNumber }}</td>
+        </ng-container>
+        <ng-container matColumnDef="student">
+          <th mat-header-cell *matHeaderCellDef i18n="@@yearEnd.student">Student</th>
+          <td mat-cell *matCellDef="let row">{{ row.firstName }} {{ row.lastName }}</td>
+        </ng-container>
+        <ng-container matColumnDef="currentClass">
+          <th mat-header-cell *matHeaderCellDef i18n="@@yearEnd.currentClass">Current class</th>
+          <td mat-cell *matCellDef="let row">{{ currentLabel(row.studentId) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="finalResult">
+          <th mat-header-cell *matHeaderCellDef i18n="@@yearEnd.finalResult">Final result</th>
+          <td mat-cell *matCellDef="let row">{{ resultLabel(row.finalResult) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="choice">
+          <th mat-header-cell *matHeaderCellDef i18n="@@yearEnd.choice">Decision</th>
+          <td mat-cell *matCellDef="let row">
               <mat-form-field>
                 <mat-select [value]="row.choice" (valueChange)="setChoice(row.studentId, $event)" [attr.aria-label]="row.firstName">
                   @for (choice of choices; track choice) {
@@ -133,12 +134,19 @@
                 </mat-select>
               </mat-form-field>
             </td>
-            <td>{{ targetLabel(row.choice) }}</td>
-            <td>{{ statusLabel(row.status) }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
+        </ng-container>
+        <ng-container matColumnDef="targetClass">
+          <th mat-header-cell *matHeaderCellDef i18n="@@yearEnd.targetClass">Target class</th>
+          <td mat-cell *matCellDef="let row">{{ targetLabel(row.choice) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef i18n="@@yearEnd.status">Status</th>
+          <td mat-cell *matCellDef="let row">{{ statusLabel(row.status) }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="['roll', 'student', 'currentClass', 'finalResult', 'choice', 'targetClass', 'status']"></tr>
+        <tr mat-row *matRowDef="let row; columns: ['roll', 'student', 'currentClass', 'finalResult', 'choice', 'targetClass', 'status']"></tr>
+      </table>
+    </div>
 
     @if (seatUse(); as seats) {
       <p class="summary" i18n="@@yearEnd.seats">Seats in the next-year class: {{ seats.taken }} of {{ seats.total }} taken</p>

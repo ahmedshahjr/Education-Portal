@@ -26,15 +26,8 @@
   align-items: center;
 }
 
-.reconcile-page__figures {
-  inline-size: 100%;
-  border-collapse: collapse;
-}
-
 .reconcile-page__figures th,
 .reconcile-page__figures td {
-  padding: var(--mm-space-2, 8px);
-  text-align: start;
   font-variant-numeric: tabular-nums;
 }
 

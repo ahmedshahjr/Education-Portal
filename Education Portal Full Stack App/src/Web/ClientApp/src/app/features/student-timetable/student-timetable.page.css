@@ -42,16 +42,9 @@
   overflow-x: auto;
 }
 
-.student-timetable__grid {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: start;
-}
-
 .student-timetable__grid th,
 .student-timetable__grid td {
   border: 1px solid var(--mm-border);
-  padding: var(--mm-space-2, 8px);
   vertical-align: top;
 }
 

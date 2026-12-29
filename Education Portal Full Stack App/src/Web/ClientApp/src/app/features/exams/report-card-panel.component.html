@@ -48,26 +48,28 @@
       @if (report.lines.length === 0) {
         <p class="mm-ac__muted" i18n="@@exams.reportCardEmpty">There are no courses with scores for this student yet.</p>
       } @else {
-        <table class="mm-ac__table">
-          <thead>
-            <tr>
-              <th scope="col" i18n="@@academics.colCourse">Course</th>
-              <th scope="col" i18n="@@exams.percent">Percent</th>
-              <th scope="col" i18n="@@exams.letter">Letter</th>
-              <th scope="col" i18n="@@exams.points">Points</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (line of report.lines; track line.courseName) {
-              <tr>
-                <td>{{ line.courseName }}</td>
-                <td dir="ltr">{{ line.percent ?? '—' }}</td>
-                <td>{{ line.letter ?? '—' }}</td>
-                <td dir="ltr">{{ line.points ?? '—' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+        <div class="mm-table-scroll">
+          <table mat-table [dataSource]="report.lines" class="mm-mat-table mm-ac__table">
+            <ng-container matColumnDef="course">
+              <th mat-header-cell *matHeaderCellDef i18n="@@academics.colCourse">Course</th>
+              <td mat-cell *matCellDef="let line">{{ line.courseName }}</td>
+            </ng-container>
+            <ng-container matColumnDef="percent">
+              <th mat-header-cell *matHeaderCellDef i18n="@@exams.percent">Percent</th>
+              <td mat-cell *matCellDef="let line" dir="ltr">{{ line.percent ?? '—' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="letter">
+              <th mat-header-cell *matHeaderCellDef i18n="@@exams.letter">Letter</th>
+              <td mat-cell *matCellDef="let line">{{ line.letter ?? '—' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="points">
+              <th mat-header-cell *matHeaderCellDef i18n="@@exams.points">Points</th>
+              <td mat-cell *matCellDef="let line" dir="ltr">{{ line.points ?? '—' }}</td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="['course', 'percent', 'letter', 'points']"></tr>
+            <tr mat-row *matRowDef="let line; columns: ['course', 'percent', 'letter', 'points']"></tr>
+          </table>
+        </div>
         <p class="mm-ac__heading" dir="ltr"><ng-container i18n="@@exams.gpa">Grade point average:</ng-container> {{ report.gpa ?? '—' }}</p>
       }
     </mat-card-content>

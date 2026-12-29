@@ -11,12 +11,14 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { problemMessages } from '../../core/http/problem-details';
 import { HOMEWORK_FILE_ACCEPT, HOMEWORK_FILE_MAX_COUNT, homeworkFileProblem, HomeworkFileProblem } from '../student-homework/homework-file.rules';
 import { firstValueFrom } from 'rxjs';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
+import { trackByStudent } from '../../shared/models/track-by-student';
 import {
   ArchiveAssignmentCommand,
   AssignmentDto,
@@ -57,6 +59,7 @@ import {
 @Component({
   selector: 'app-homework-assignments-page',
   imports: [
+    MatTableModule,
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
@@ -73,6 +76,7 @@ import {
   styleUrls: ['../academics/academics.css', './homework-assignments.page.css'],
 })
 export class HomeworkAssignmentsPage {
+  protected readonly trackByStudent = trackByStudent;
   private readonly assignments = inject(AssignmentsClient);
   private readonly toast = inject(ToastService);
   protected readonly lookups = inject(AcademicsLookups);
