@@ -154,6 +154,26 @@ export class DashboardKpisComponent {
         return $localize`:@@dashboard.kpi.attendanceRate:Attendance today (%)`;
       case 'staff-attendance-rate':
         return $localize`:@@dashboard.kpi.staffAttendanceRate:Staff attendance today (%)`;
+      case 'expiring-clearances':
+        return $localize`:@@dashboard.kpi.expiringClearances:Expiring clearances and licences`;
+      case 'fee-collection-rate':
+        return $localize`:@@dashboard.kpi.collectionRate:Fees collected of billed (%)`;
+      case 'fees-not-due':
+        return $localize`:@@dashboard.kpi.feesNotDue:Fees not yet due`;
+      case 'fees-overdue-1-30':
+        return $localize`:@@dashboard.kpi.overdue1To30:Fees 1 to 30 days overdue`;
+      case 'fees-overdue-31-60':
+        return $localize`:@@dashboard.kpi.overdue31To60:Fees 31 to 60 days overdue`;
+      case 'todays-counter-collection':
+        return $localize`:@@dashboard.kpi.todayCounter:Counter collection today`;
+      case 'todays-online-collection':
+        return $localize`:@@dashboard.kpi.todayOnline:Online collection today`;
+      case 'month-fees-collected':
+        return $localize`:@@dashboard.kpi.monthCollected:Collected this month`;
+      case 'month-fees-billed':
+        return $localize`:@@dashboard.kpi.monthBilled:Billed this month (target)`;
+      case 'unreconciled-payouts':
+        return $localize`:@@dashboard.kpi.unreconciledPayouts:Unreconciled gateway payouts`;
       default:
         return '';
     }
@@ -216,6 +236,26 @@ export class DashboardKpisComponent {
         return '/staff-attendance';
       case 'open-enquiries':
         return '/admissions';
+      case 'expiring-clearances':
+        return '/staff-clearances';
+      case 'fee-collection-rate':
+        return '/fees/invoices';
+      case 'fees-not-due':
+        return '/fees/aging';
+      case 'fees-overdue-1-30':
+        return '/fees/aging';
+      case 'fees-overdue-31-60':
+        return '/fees/aging';
+      case 'todays-counter-collection':
+        return '/fees/receipts';
+      case 'todays-online-collection':
+        return '/fees/receipts';
+      case 'month-fees-collected':
+        return '/fees/receipts';
+      case 'month-fees-billed':
+        return '/fees/invoices';
+      case 'unreconciled-payouts':
+        return '/bank-reconciliation';
       default:
         return null;
     }

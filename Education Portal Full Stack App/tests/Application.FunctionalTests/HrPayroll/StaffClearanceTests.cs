@@ -1,5 +1,7 @@
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Dashboard.Cards;
+using EducationPortal.Application.Dashboard.Queries.GetDashboardKpis;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Users.Commands.CreateUserDetails;
 using EducationPortal.Application.HrPayroll.Commands.RecordStaffClearance;
@@ -59,6 +61,26 @@ public class StaffClearanceTests : TestBase
 
         var expiring = await TestApp.SendAsync<IReadOnlyList<StaffClearanceDto>>(new GetStaffClearancesQuery { CampusId = campus, Standing = ClearanceStanding.ExpiringSoon });
         expiring.Select(c => c.Id).ShouldBe([id]);
+    }
+
+    [Test]
+    public async Task ShouldCountOnlyExpiredAndExpiringClearancesOnTheHrDashboard()
+    {
+        var school = await SetUpSchoolAsync("Clearance Card", "clearance-card.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var soon = await AddStaffAsync(school.Id, "Kamran", "Driver");
+        var later = await AddStaffAsync(school.Id, "Farah", "Guard");
+
+        TestApp.UseTenant(school.Id);
+        foreach (var (staff, days) in new[] { (soon, StaffClearance.ExpiryWarningDays), (later, StaffClearance.ExpiryWarningDays + 1) })
+        {
+            var id = await TestApp.SendAsync<Guid>(new RecordStaffClearanceCommand { StaffId = staff, CampusId = campus, Type = ClearanceType.PoliceClearance });
+            await TestApp.SendAsync(new UpdateStaffClearanceStatusCommand { Id = id, Status = ClearanceStatus.Verified, ExpiryDate = Today.AddDays(days) });
+        }
+
+        var dashboard = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.HrManager });
+
+        dashboard.Cards.Single(c => c.Key == ClearanceExpiryCard.Key).Value.ShouldBe(1);
     }
 
     [Test]
