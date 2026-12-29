@@ -1273,4 +1273,10 @@
   <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
     <value>چھٹی کا وقت آمد کے وقت سے پہلے نہیں ہو سکتا۔</value>
   </data>
+  <data name="StudentAlreadyInYear" xml:space="preserve">
+    <value>یہ طالب علم اس تعلیمی سال میں پہلے ہی ایک کلاس میں ہے۔ اس کے بجائے اسے منتقل کریں۔</value>
+  </data>
+  <data name="TransferSameYearOnly" xml:space="preserve">
+    <value>اسی تعلیمی سال کی کلاس منتخب کریں۔</value>
+  </data>
 </root>

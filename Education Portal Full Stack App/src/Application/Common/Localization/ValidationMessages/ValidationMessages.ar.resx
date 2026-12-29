@@ -1273,4 +1273,10 @@
   <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
     <value>لا يمكن أن يكون وقت الانصراف قبل وقت الحضور.</value>
   </data>
+  <data name="StudentAlreadyInYear" xml:space="preserve">
+    <value>هذا الطالب مسجل بالفعل في صف لهذا العام الدراسي. انقله بدلاً من ذلك.</value>
+  </data>
+  <data name="TransferSameYearOnly" xml:space="preserve">
+    <value>اختر صفاً من العام الدراسي نفسه.</value>
+  </data>
 </root>

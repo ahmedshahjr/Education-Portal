@@ -3446,5 +3446,23 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         
+        /// <summary>
+        ///   Looks up a localized string similar to This student is already in a class for this academic year. Transfer them instead.
+        /// </summary>
+        internal static string StudentAlreadyInYear {
+            get {
+                return ResourceManager.GetString("StudentAlreadyInYear", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose a class of the same academic year.
+        /// </summary>
+        internal static string TransferSameYearOnly {
+            get {
+                return ResourceManager.GetString("TransferSameYearOnly", resourceCulture);
+            }
+        }
+        
     }
 }

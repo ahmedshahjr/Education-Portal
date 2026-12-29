@@ -219,11 +219,25 @@ public class StudentDirectoryTests : TestBase
         var export = await TestApp.SendAsync<StudentDirectoryExportDto>(new ExportStudentDirectoryQuery());
 
         export.Rows.ShouldBe(1);
-        export.Csv.ShouldStartWith("Student id,First name,Middle name,Last name");
+        export.Csv.ShouldStartWith("Student id,Admission number,First name,Middle name,Last name");
         export.Csv.ShouldContain(ali.ToString("D"));
         export.Csv.ShouldContain("Ali");
         (await AuditEventsAsync()).Where(e => e.Details == "rows=1").ShouldHaveSingleItem();
         (await AuditEventsAsync()).ShouldAllBe(e => e.Details == null || !e.Details.Contains("Khan"));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheExportWithTheViewRightOnly()
+    {
+        var school = await SetUpSchoolAsync("Export Denied", "export-denied.localhost");
+        TestApp.UseTenant(school.Id);
+        var person = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = "Vera", LastName = "Viewer", UserType = UserType.Teacher, Phone = "+15555550188" });
+        var account = await CreateAccountForPersonAsync(school.Id, person, "vera@export-denied.localhost");
+        await GiveViewRightAndMainCampusAsync(school.Id, account);
+        TestApp.RunAsExistingUser(school.Id, account, []);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<StudentDirectoryExportDto>(new ExportStudentDirectoryQuery()));
     }
 
     internal static async Task<List<SecurityAuditEvent>> AuditEventsAsync()

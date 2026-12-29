@@ -1273,4 +1273,10 @@
   <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
     <value>The check-out cannot be before the check-in.</value>
   </data>
+  <data name="StudentAlreadyInYear" xml:space="preserve">
+    <value>This student is already in a class for this academic year. Transfer them instead.</value>
+  </data>
+  <data name="TransferSameYearOnly" xml:space="preserve">
+    <value>Choose a class of the same academic year.</value>
+  </data>
 </root>

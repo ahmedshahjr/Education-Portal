@@ -42,7 +42,7 @@ public class StudentsController(
     [HttpGet("export")]
     [Produces("text/csv")]
     [EndpointSummary("Export the student directory as CSV")]
-    [EndpointDescription("Downloads the directory with the same search, campus and teacher limits as the list. Every export is audited with its row count. Needs the Students module and the View right.")]
+    [EndpointDescription("Downloads the directory with the same search, campus and teacher limits as the list. Every export is audited with its row count. Needs the Students module and the Export right.")]
     public async Task<IActionResult> ExportDirectory(
         [FromQuery] string? search,
         [FromQuery] Guid? campusId,
