@@ -22,6 +22,11 @@
   color: var(--mm-on-surface-variant);
 }
 
+.mm-adm__phone {
+  white-space: nowrap;
+  text-align: start;
+}
+
 .mm-adm__filters {
   display: flex;
   flex-wrap: wrap;

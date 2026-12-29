@@ -19,4 +19,16 @@ public static class EnquiryRules
             throw new ValidationException([new ValidationFailure(property, ValidationMessages.EnquiryFinished)]);
         }
     }
+
+    /// <summary>
+    /// Refuses a change to a closed or rejected enquiry. An enrolled one still passes, because a provisional child's
+    /// documents arrive after the enrolment (EDP-29).
+    /// </summary>
+    public static void EnsureNotWithdrawn(AdmissionEnquiry enquiry, string property)
+    {
+        if (enquiry.Status is EnquiryStatus.Closed or EnquiryStatus.Rejected)
+        {
+            throw new ValidationException([new ValidationFailure(property, ValidationMessages.EnquiryFinished)]);
+        }
+    }
 }

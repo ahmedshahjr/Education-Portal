@@ -56,6 +56,9 @@ public class RecordEnquiryAssessmentResultCommandHandler
         await _campusAccess.EnsureCampusAsync(assessment.CampusId, ModuleCode.Admissions, AccessRight.Edit, cancellationToken);
         await EnquiryPeriod.EnsureOpenAsync(_context, _timeProvider, assessment.CampusId, cancellationToken);
 
+        var enquiry = await _context.AdmissionEnquiries.FirstAsync(e => e.Id == assessment.EnquiryId, cancellationToken);
+        EnquiryRules.EnsureOpen(enquiry, nameof(request.AssessmentId));
+
         if (assessment.Status != AssessmentStatus.Scheduled)
         {
             throw new ValidationException([new ValidationFailure(nameof(request.AssessmentId), ValidationMessages.AssessmentResultAlreadyRecorded)]);

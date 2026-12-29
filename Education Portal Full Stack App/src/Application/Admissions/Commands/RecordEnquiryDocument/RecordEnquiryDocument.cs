@@ -51,6 +51,7 @@ public class RecordEnquiryDocumentCommandHandler
         var enquiry = await _context.AdmissionEnquiries.FirstAsync(e => e.Id == enquiryId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(enquiry.CampusId, ModuleCode.Admissions, AccessRight.Edit, cancellationToken);
         await EnquiryPeriod.EnsureOpenAsync(_context, _timeProvider, enquiry.CampusId, cancellationToken);
+        EnquiryRules.EnsureNotWithdrawn(enquiry, nameof(request.EnquiryId));
 
         var documentId = await _context.SchoolDocuments.ResolveIdAsync(request.DocumentId, cancellationToken);
         var document = await _context.SchoolDocuments.FirstOrDefaultAsync(d => d.Id == documentId, cancellationToken)
