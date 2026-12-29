@@ -24,6 +24,7 @@ const invoice = {
   discount: 300,
   tax: 0,
   previousArrears: 0,
+  currencyDecimals: 2,
   net: 700,
   lateFine: 0,
   paid: 0,
@@ -126,6 +127,17 @@ describe('FeeInvoicesPage (integration)', () => {
       expect(element.textContent).toContain('1000.00');
       expect(element.textContent).toContain('300.00');
       expect(element.textContent).toContain('200.00');
+    });
+  });
+
+  it('shows amounts with the decimals of the school currency', async () => {
+    await openPage([{ ...invoice, currencyDecimals: 3, gross: 1000.125 }]);
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('1000.125');
+      expect(element.textContent).toContain('700.000');
     });
   });
 
