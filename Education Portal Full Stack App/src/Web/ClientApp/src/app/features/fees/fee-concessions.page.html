@@ -88,7 +88,7 @@
             <dt i18n="@@fees.concession.heads">Applicable heads</dt>
             <dd>{{ headsText(row) }}</dd>
             <dt i18n="@@fees.concession.statusColumn">Status</dt>
-            <dd>{{ statusLabel(row.status) }}</dd>
+            <dd>{{ statusLabel(displayStatus(row)) }}</dd>
           </dl>
 
           <h3 i18n="@@fees.concession.siblingHeading">Household</h3>
@@ -122,8 +122,8 @@
       }
 
       <ng-template #statusCell let-row>
-        <span [class]="'fee-concessions__status fee-concessions__status--' + row.status.toLowerCase()">
-          {{ statusLabel(row.status) }}
+        <span [class]="'fee-concessions__status fee-concessions__status--' + displayStatus(row).toLowerCase()">
+          {{ statusLabel(displayStatus(row)) }}
         </span>
       </ng-template>
 

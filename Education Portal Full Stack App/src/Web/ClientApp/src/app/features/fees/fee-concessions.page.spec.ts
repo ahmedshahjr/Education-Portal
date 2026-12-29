@@ -223,4 +223,27 @@ describe('FeeConcessionsPage (integration)', () => {
     fixture.detectChanges();
     expect(element.textContent).toContain('takes 250 off this fee');
   });
+
+  it('shows the admission number with the name and an approved concession past its last day as Expired', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/FeeHeads').flush(json([tuition]));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    (await waitFor(http, '/api/Students?campusId=campus-1')).flush(
+      json([{ id: 'student-1', firstName: 'Ali', lastName: 'Khan', classApplied: 'Class 3', admissionNumber: 'ADM-7' }]),
+    );
+    (await waitFor(http, '/api/FeeConcessions?CampusId=campus-1')).flush(
+      json([{ ...concession, status: 'Approved', validFrom: '2020-04-01T00:00:00Z', validTo: '2021-03-31T00:00:00Z' }]),
+    );
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Ali Khan (ADM-7)');
+      expect(element.querySelector('.fee-concessions__status--expired')?.textContent).toContain('Expired');
+    });
+
+    fixture.componentInstance.statusFilter.set('Expired');
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Ali Khan (ADM-7)');
+  });
 });

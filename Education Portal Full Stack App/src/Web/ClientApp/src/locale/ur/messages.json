@@ -3517,6 +3517,8 @@
     "dataLocks.stateUnlocked": "کھلا",
     "dataLocks.stateOpen": "عارضی طور پر کھلا",
     "fees.schedule.colCampus": "کیمپس",
+    "fees.concession.status.expired": "میعاد ختم",
+    "fees.concession.studentNumber": "طالب علم اور داخلہ نمبر",
     "fees.concession.colCampus": "کیمپس",
     "fees.schedule.cloneNextYear": "اگلے سال میں نقل کریں",
     "fees.schedule.cloned": "فیس کے شیڈول اگلے سال میں نقل کر دیے گئے ہیں۔",

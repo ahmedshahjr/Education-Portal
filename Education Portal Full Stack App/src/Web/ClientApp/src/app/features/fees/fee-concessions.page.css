@@ -35,7 +35,8 @@
   font-size: 0.8125rem;
 }
 
-.fee-concessions__status--pending {
+.fee-concessions__status--pending,
+.fee-concessions__status--expired {
   background: var(--mm-surface-container-high);
 }
 

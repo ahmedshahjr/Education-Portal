@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -16,9 +17,9 @@ public static class SchoolSeeder
     public const string MasterAdministratorEmail = "administrator@localhost";
     public const string MasterAdministratorPassword = "Local-Dev-Only-2026!";
     public const string UnitedArabEmiratesName = "United Arab Emirates";
-    public const string AdministratorPassword = "Navigation-Admin-Scenario-2026!";
-    public const string TeacherPassword = "Navigation-Teacher-Scenario-2026!";
-    public const string TeacherNewPassword = "Navigation-Teacher-Changed-2026!";
+    public const string AdministratorPassword = "Navigation-Owner-Scenario-2026!";
+    public const string TeacherPassword = "Navigation-Staff-Scenario-2026!";
+    public const string TeacherNewPassword = "Navigation-Staff-Changed-2026!";
 
     public sealed record SeededSchool(string Domain, string TeacherEmail, string AdministratorEmail, string AdministratorPassword);
 
@@ -145,7 +146,7 @@ public static class SchoolSeeder
         return school;
     }
 
-    private static string AdministratorNewPassword(string suffix) => $"Navigation-Admin-Changed-{suffix}-2026!";
+    private static string AdministratorNewPassword(string suffix) => $"Navigation-Owner-Changed-{suffix}-2026!";
 
     /// <summary>
     /// Gives a school, created with <c>withFees</c>, one student with a billed invoice of 1000 for April 2026 at its first campus:
@@ -190,6 +191,73 @@ public static class SchoolSeeder
         await admin.PostAsync("/api/FeeInvoices/bill", new { campusId, academicYear = "2026-27", billingPeriod = "2026-04" });
     }
 
+    /// <summary>The second account of a concession scenario and the campus the concession is kept on.</summary>
+    public sealed record ConcessionApprover(string Email, string Password, string CampusName);
+
+    private const string PrincipalPassword = "Concession-Approver-Scenario-2026!";
+    private const string PrincipalNewPassword = "Concession-Approver-Changed-2026!";
+
+    /// <summary>
+    /// Gives a school (its free trial includes Fees) one student with a pending 10% concession that the school administrator
+    /// proposed, and a second account holding the Principal role at the campus, which may approve it (EDP-40). The concession
+    /// started a month ago, so it can be revoked today once approved.
+    /// </summary>
+    public static async Task<ConcessionApprover> SeedPendingConcessionAsync(SeededSchool school)
+    {
+        var webApi = AspireSetup.App.GetEndpoint(Services.WebApi);
+        using var admin = new SchoolClient(webApi, school.Domain);
+        await admin.LoginAsync(school.AdministratorEmail, school.AdministratorPassword);
+
+        var (campusId, campusName) = await admin.FirstCampusAsync();
+        var studentId = await admin.PostAsync("/api/StudentAdmissions", new
+        {
+            firstName = "Sara",
+            lastName = "Student",
+            dateOfBirth = "2015-04-01",
+            gender = "Female",
+            fatherName = "Test Father",
+            nationality = "Emirati",
+            address = "1 Test Road",
+            city = "Dubai",
+            classApplied = "Class 1",
+            guardianPhone = "+971501234568",
+            admissionDate = "2026-03-01",
+        });
+        await admin.PutAsync($"/api/UserDetails/{studentId}/campuses", new { campusIds = new[] { campusId } });
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await admin.PostAsync("/api/FeeConcessions", new
+        {
+            studentId,
+            campusId,
+            kind = "Merit",
+            discountType = "Percent",
+            value = 10,
+            validFrom = today.AddDays(-30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            validTo = today.AddDays(300).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            academicYear = "2026-27",
+            reason = "Merit list",
+        });
+
+        var email = $"principal@{school.Domain}";
+        var roleId = await admin.FindRoleIdAsync("Principal");
+        var principalId = await admin.PostAsync("/api/UserDetails", new
+        {
+            firstName = "Priya",
+            lastName = "Principal",
+            userType = "Principal",
+            email,
+            oneTimePassword = PrincipalPassword,
+        });
+        await admin.PutAsync($"/api/UserDetails/{principalId}/campuses", new { campusIds = new[] { campusId } });
+        await admin.PutAsync($"/api/UserDetails/{principalId}/roles", new { roleIds = new[] { roleId } });
+
+        using var principal = new SchoolClient(webApi, school.Domain);
+        await principal.LoginAsync(email, PrincipalPassword);
+        await principal.PostAsync("/api/Users/me/password", new { currentPassword = PrincipalPassword, newPassword = PrincipalNewPassword });
+        return new ConcessionApprover(email, PrincipalNewPassword, campusName);
+    }
+
     /// <summary>A cookie-keeping client for one host name (the school's domain or the master tenant's domain).</summary>
     private sealed class SchoolClient : IDisposable
     {
@@ -214,7 +282,7 @@ public static class SchoolSeeder
         public async Task LoginAsync(string email, string password)
         {
             await SendAsync(HttpMethod.Get, "/api/Users/me", null, allowFailure: true);
-            await PostAsync("/api/Users/login", new { email, password });
+            await PostAsync("/api/Users/login", new { identifier = email, password });
         }
 
         public async Task<string> FindCountryIdAsync(string name)
@@ -235,13 +303,20 @@ public static class SchoolSeeder
             return (stateId, cityList[0]!["id"]!.GetValue<string>());
         }
 
-        private Task<string> FindUaeCountryIdAsync() => FindCountryIdAsync(UnitedArabEmiratesName);
+        /// <summary>The country list a school may read; <c>/api/Countries</c> is the master tenant's alone.</summary>
+        private async Task<string> FindUaeCountryIdAsync()
+        {
+            var countries = (await SendAsync(HttpMethod.Get, "/api/Locations/countries", null))!.AsArray();
+            return countries.Single(c => string.Equals(c!["name"]!.GetValue<string>(), UnitedArabEmiratesName, StringComparison.OrdinalIgnoreCase))!["id"]!.GetValue<string>();
+        }
 
-        public async Task<string> FirstCampusIdAsync()
+        public async Task<string> FirstCampusIdAsync() => (await FirstCampusAsync()).Id;
+
+        public async Task<(string Id, string Name)> FirstCampusAsync()
         {
             var json = await SendAsync(HttpMethod.Get, "/api/Campuses", null);
             var campuses = json is JsonArray ? json.AsArray() : json!["items"]!.AsArray();
-            return campuses[0]!["id"]!.GetValue<string>();
+            return (campuses[0]!["id"]!.GetValue<string>(), campuses[0]!["name"]!.GetValue<string>());
         }
 
         public async Task<string> FindRoleIdAsync(string name)

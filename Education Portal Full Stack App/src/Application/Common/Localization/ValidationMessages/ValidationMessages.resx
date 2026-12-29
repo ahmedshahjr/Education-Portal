@@ -861,6 +861,9 @@
   <data name="FeeConcessionNotApproved" xml:space="preserve">
     <value>Only an approved concession can be revoked.</value>
   </data>
+  <data name="FeeConcessionNotStarted" xml:space="preserve">
+    <value>A concession that has not started is rejected, not revoked. Choose a date after its first valid day.</value>
+  </data>
   <data name="SubstituteWrongWeekday" xml:space="preserve">
     <value>The lesson is not on that day of the week.</value>
   </data>

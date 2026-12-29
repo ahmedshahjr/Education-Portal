@@ -861,6 +861,9 @@
   <data name="FeeConcessionNotApproved" xml:space="preserve">
     <value>يمكن إلغاء الخصم المعتمد فقط.</value>
   </data>
+  <data name="FeeConcessionNotStarted" xml:space="preserve">
+    <value>الخصم الذي لم يبدأ يُرفض ولا يُلغى. اختر تاريخًا بعد أول يوم من سريانه.</value>
+  </data>
   <data name="SubstituteWrongWeekday" xml:space="preserve">
     <value>لا تقع الحصة في ذلك اليوم من الأسبوع.</value>
   </data>
