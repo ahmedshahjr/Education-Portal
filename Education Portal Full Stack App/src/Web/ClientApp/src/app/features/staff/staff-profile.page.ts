@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatTableModule } from '@angular/material/table';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
@@ -59,7 +60,7 @@ import { StaffPhotoComponent } from './staff-photo.component';
  */
 @Component({
   selector: 'app-staff-profile-page',
-  imports: [RouterLink, 
+  imports: [MatTableModule, RouterLink, 
     CalendarDatePipe,
     DecimalPipe,
     MatButtonModule,

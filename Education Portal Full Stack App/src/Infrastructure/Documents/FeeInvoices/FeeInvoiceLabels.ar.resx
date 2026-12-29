@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TermInvoice" xml:space="preserve">
+    <value>فاتورة الفصل الدراسي</value>
+  </data>
+  <data name="TaxInvoice" xml:space="preserve">
+    <value>فاتورة ضريبية</value>
+  </data>
+  <data name="SimplifiedTaxInvoice" xml:space="preserve">
+    <value>فاتورة ضريبية مبسطة</value>
+  </data>
+  <data name="FeeChallan" xml:space="preserve">
+    <value>قسيمة رسوم</value>
+  </data>
+  <data name="BankCopy" xml:space="preserve">
+    <value>نسخة البنك</value>
+  </data>
+  <data name="SchoolCopy" xml:space="preserve">
+    <value>نسخة المدرسة</value>
+  </data>
+  <data name="StudentCopy" xml:space="preserve">
+    <value>نسخة الطالب</value>
+  </data>
+  <data name="InvoiceNumber" xml:space="preserve">
+    <value>رقم الفاتورة</value>
+  </data>
+  <data name="IssueDate" xml:space="preserve">
+    <value>تاريخ الإصدار</value>
+  </data>
+  <data name="DueDate" xml:space="preserve">
+    <value>تاريخ الاستحقاق</value>
+  </data>
+  <data name="TaxNumber" xml:space="preserve">
+    <value>رقم التسجيل الضريبي</value>
+  </data>
+  <data name="Student" xml:space="preserve">
+    <value>الطالب</value>
+  </data>
+  <data name="AcademicYear" xml:space="preserve">
+    <value>العام الدراسي</value>
+  </data>
+  <data name="BillingPeriod" xml:space="preserve">
+    <value>فترة الفوترة</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="Currency" xml:space="preserve">
+    <value>العملة</value>
+  </data>
+  <data name="FeeHead" xml:space="preserve">
+    <value>الرسوم</value>
+  </data>
+  <data name="Amount" xml:space="preserve">
+    <value>المبلغ</value>
+  </data>
+  <data name="Discount" xml:space="preserve">
+    <value>الخصم</value>
+  </data>
+  <data name="Tax" xml:space="preserve">
+    <value>الضريبة</value>
+  </data>
+  <data name="Net" xml:space="preserve">
+    <value>الصافي</value>
+  </data>
+  <data name="Gross" xml:space="preserve">
+    <value>الإجمالي</value>
+  </data>
+  <data name="LateFine" xml:space="preserve">
+    <value>غرامة التأخير</value>
+  </data>
+  <data name="Paid" xml:space="preserve">
+    <value>المدفوع</value>
+  </data>
+  <data name="Balance" xml:space="preserve">
+    <value>المبلغ المستحق</value>
+  </data>
+  <data name="Arrears" xml:space="preserve">
+    <value>المتأخرات السابقة</value>
+  </data>
+  <data name="OtherFees" xml:space="preserve">
+    <value>رسوم أخرى</value>
+  </data>
+  <data name="Signature" xml:space="preserve">
+    <value>التوقيع والختم</value>
+  </data>
+  <data name="Status_Issued" xml:space="preserve">
+    <value>صادرة</value>
+  </data>
+  <data name="Status_PartiallyPaid" xml:space="preserve">
+    <value>مدفوعة جزئياً</value>
+  </data>
+  <data name="Status_Paid" xml:space="preserve">
+    <value>مدفوعة</value>
+  </data>
+  <data name="Status_Overdue" xml:space="preserve">
+    <value>متأخرة</value>
+  </data>
+  <data name="Status_Voided" xml:space="preserve">
+    <value>ملغاة</value>
+  </data>
+</root>

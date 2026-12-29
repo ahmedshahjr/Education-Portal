@@ -64,29 +64,33 @@
           @if (term.publishedAt) {
             <p class="student-results__published" i18n="@@studentResults.published">Published {{ term.publishedAt | localDate }}</p>
           }
-          <table class="student-results__table">
-            <caption class="student-results__caption" i18n="@@studentResults.tableCaption">Subject results</caption>
-            <thead>
-              <tr>
-                <th scope="col" i18n="@@studentResults.subject">Subject</th>
-                <th scope="col" i18n="@@studentResults.marks">Marks</th>
-                <th scope="col" i18n="@@examTerms.colGrade">Grade</th>
-                <th scope="col" i18n="@@examTerms.colRemarks">Remarks</th>
-                <th scope="col" i18n="@@studentResults.result">Result</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (subject of term.subjects; track subject.subject) {
-                <tr>
-                  <td>{{ subject.subject }}</td>
-                  <td>{{ subjectMarks(subject) }}</td>
-                  <td>{{ subject.grade ?? '' }}</td>
-                  <td>{{ subject.remarks ?? '' }}</td>
-                  <td>{{ subjectResult(subject) }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
+          <div class="mm-table-scroll">
+            <table mat-table [dataSource]="term.subjects" class="mm-mat-table student-results__table">
+              <caption class="student-results__caption" i18n="@@studentResults.tableCaption">Subject results</caption>
+              <ng-container matColumnDef="subject">
+                <th mat-header-cell *matHeaderCellDef i18n="@@studentResults.subject">Subject</th>
+                <td mat-cell *matCellDef="let subject">{{ subject.subject }}</td>
+              </ng-container>
+              <ng-container matColumnDef="marks">
+                <th mat-header-cell *matHeaderCellDef i18n="@@studentResults.marks">Marks</th>
+                <td mat-cell *matCellDef="let subject">{{ subjectMarks(subject) }}</td>
+              </ng-container>
+              <ng-container matColumnDef="grade">
+                <th mat-header-cell *matHeaderCellDef i18n="@@examTerms.colGrade">Grade</th>
+                <td mat-cell *matCellDef="let subject">{{ subject.grade ?? '' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="remarks">
+                <th mat-header-cell *matHeaderCellDef i18n="@@examTerms.colRemarks">Remarks</th>
+                <td mat-cell *matCellDef="let subject">{{ subject.remarks ?? '' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="result">
+                <th mat-header-cell *matHeaderCellDef i18n="@@studentResults.result">Result</th>
+                <td mat-cell *matCellDef="let subject">{{ subjectResult(subject) }}</td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="['subject', 'marks', 'grade', 'remarks', 'result']"></tr>
+              <tr mat-row *matRowDef="let subject; columns: ['subject', 'marks', 'grade', 'remarks', 'result']"></tr>
+            </table>
+          </div>
           @if (subjectFilter()) {
             <p class="student-results__total" i18n="@@studentResults.subjectTotal">Subject total {{ term.total }} / {{ term.maximum }} ({{ percentageText(term) }})</p>
           } @else {

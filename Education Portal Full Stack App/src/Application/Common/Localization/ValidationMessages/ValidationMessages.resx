@@ -1309,4 +1309,13 @@
   <data name="HouseholdHasStudents" xml:space="preserve">
     <value>Take every student out of the household before deleting it.</value>
   </data>
+  <data name="StudentImportAdmissionNumberInvalid" xml:space="preserve">
+    <value>Use the format ADM-CCCC-YYYY-NNNN with the code of this campus.</value>
+  </data>
+  <data name="StudentImportAdmissionNumberRepeated" xml:space="preserve">
+    <value>This admission number is in the file more than once.</value>
+  </data>
+  <data name="StudentImportAdmissionNumberTaken" xml:space="preserve">
+    <value>A student already has this admission number.</value>
+  </data>
 </root>

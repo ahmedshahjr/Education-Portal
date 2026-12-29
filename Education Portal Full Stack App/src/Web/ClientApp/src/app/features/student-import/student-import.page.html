@@ -41,24 +41,24 @@
         @if (preview(); as result) {
           <p i18n="@@import.summary">{{ result.validRows }} of {{ result.totalRows }} rows are valid.</p>
           @if (result.errors.length > 0) {
-            <table class="import__errors" aria-live="polite">
-              <thead>
-                <tr>
-                  <th scope="col" i18n="@@import.row">Row</th>
-                  <th scope="col" i18n="@@import.column">Column</th>
-                  <th scope="col" i18n="@@import.message">Problem</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (error of result.errors; track $index) {
-                  <tr>
-                    <td>{{ error.rowNumber }}</td>
-                    <td>{{ error.column }}</td>
-                    <td>{{ error.message }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+            <div class="mm-table-scroll">
+              <table mat-table [dataSource]="result.errors" class="mm-mat-table import__errors" aria-live="polite">
+                <ng-container matColumnDef="row">
+                  <th mat-header-cell *matHeaderCellDef i18n="@@import.row">Row</th>
+                  <td mat-cell *matCellDef="let error">{{ error.rowNumber }}</td>
+                </ng-container>
+                <ng-container matColumnDef="column">
+                  <th mat-header-cell *matHeaderCellDef i18n="@@import.column">Column</th>
+                  <td mat-cell *matCellDef="let error">{{ error.column }}</td>
+                </ng-container>
+                <ng-container matColumnDef="message">
+                  <th mat-header-cell *matHeaderCellDef i18n="@@import.message">Problem</th>
+                  <td mat-cell *matCellDef="let error">{{ error.message }}</td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="['row', 'column', 'message']"></tr>
+                <tr mat-row *matRowDef="let error; columns: ['row', 'column', 'message']"></tr>
+              </table>
+            </div>
           }
           <div class="import__actions">
             <button mat-flat-button type="button" [disabled]="busy() || !canCommit()" (click)="importAll()" i18n="@@import.importAll">

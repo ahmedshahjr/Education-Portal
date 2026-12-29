@@ -1309,4 +1309,13 @@
   <data name="HouseholdHasStudents" xml:space="preserve">
     <value>گھرانہ حذف کرنے سے پہلے تمام طلبہ کو اس سے نکالیں۔</value>
   </data>
+  <data name="StudentImportAdmissionNumberInvalid" xml:space="preserve">
+    <value>اس کیمپس کے کوڈ کے ساتھ ADM-CCCC-YYYY-NNNN کی شکل استعمال کریں۔</value>
+  </data>
+  <data name="StudentImportAdmissionNumberRepeated" xml:space="preserve">
+    <value>یہ داخلہ نمبر فائل میں ایک سے زیادہ بار ہے۔</value>
+  </data>
+  <data name="StudentImportAdmissionNumberTaken" xml:space="preserve">
+    <value>یہ داخلہ نمبر پہلے ہی کسی طالب علم کے پاس ہے۔</value>
+  </data>
 </root>

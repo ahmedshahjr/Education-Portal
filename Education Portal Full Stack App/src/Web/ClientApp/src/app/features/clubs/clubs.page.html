@@ -55,35 +55,42 @@
           i18n-description="@@clubs.emptyDescription"
         />
       } @else {
-        <table class="mm-clubs__table" aria-describedby="clubs-caption">
-          <caption id="clubs-caption" class="mm-visually-hidden" i18n="@@clubs.caption">Clubs of the school</caption>
-          <thead>
-            <tr>
-              <th scope="col" i18n="@@clubs.colName">Club name</th>
-              <th scope="col" i18n="@@clubs.colCampus">Campus</th>
-              <th scope="col" i18n="@@clubs.colCategory">Category</th>
-              <th scope="col" i18n="@@clubs.colAdvisor">Faculty advisor</th>
-              <th scope="col" i18n="@@clubs.colMembersCapacity">Members / Capacity</th>
-              <th scope="col" i18n="@@clubs.colStatus">Status</th>
-              <th scope="col" i18n="@@common.actions">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (club of visibleRows(); track club.id) {
-              <tr>
-                <td>{{ club.name }}</td>
-                <td>{{ club.campusName }}</td>
-                <td>{{ categoryLabel(club.category) }}</td>
-                <td>{{ club.facultyAdvisorName ?? '' }}</td>
-                <td>{{ club.members }} / {{ club.seatCapacity }}</td>
-                <td>
+        <div class="mm-table-scroll">
+          <table mat-table [dataSource]="visibleRows()" class="mm-mat-table mm-clubs__table" aria-describedby="clubs-caption">
+            <caption id="clubs-caption" class="mm-visually-hidden" i18n="@@clubs.caption">Clubs of the school</caption>
+            <ng-container matColumnDef="name">
+              <th mat-header-cell *matHeaderCellDef i18n="@@clubs.colName">Club name</th>
+              <td mat-cell *matCellDef="let club">{{ club.name }}</td>
+            </ng-container>
+            <ng-container matColumnDef="campus">
+              <th mat-header-cell *matHeaderCellDef i18n="@@clubs.colCampus">Campus</th>
+              <td mat-cell *matCellDef="let club">{{ club.campusName }}</td>
+            </ng-container>
+            <ng-container matColumnDef="category">
+              <th mat-header-cell *matHeaderCellDef i18n="@@clubs.colCategory">Category</th>
+              <td mat-cell *matCellDef="let club">{{ categoryLabel(club.category) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="advisor">
+              <th mat-header-cell *matHeaderCellDef i18n="@@clubs.colAdvisor">Faculty advisor</th>
+              <td mat-cell *matCellDef="let club">{{ club.facultyAdvisorName ?? '' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="membersCapacity">
+              <th mat-header-cell *matHeaderCellDef i18n="@@clubs.colMembersCapacity">Members / Capacity</th>
+              <td mat-cell *matCellDef="let club">{{ club.members }} / {{ club.seatCapacity }}</td>
+            </ng-container>
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef i18n="@@clubs.colStatus">Status</th>
+              <td mat-cell *matCellDef="let club">
                   @if (club.isActive) {
                     <span i18n="@@clubs.statusActive">Active</span>
                   } @else {
                     <span i18n="@@clubs.statusInactive">Inactive</span>
                   }
                 </td>
-                <td>
+            </ng-container>
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef i18n="@@common.actions">Actions</th>
+              <td mat-cell *matCellDef="let club">
                   <button mat-button type="button" (click)="select(club)" i18n="@@clubs.manageRoster">Roster and achievements</button>
                   <button mat-button type="button" (click)="startEdit(club)" i18n="@@clubs.edit">Edit</button>
                   <button mat-button type="button" (click)="toggleStatus(club)">
@@ -94,10 +101,11 @@
                     }
                   </button>
                 </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="['name', 'campus', 'category', 'advisor', 'membersCapacity', 'status', 'actions']"></tr>
+            <tr mat-row *matRowDef="let club; columns: ['name', 'campus', 'category', 'advisor', 'membersCapacity', 'status', 'actions']"></tr>
+          </table>
+        </div>
       }
     </mat-card-content>
   </mat-card>

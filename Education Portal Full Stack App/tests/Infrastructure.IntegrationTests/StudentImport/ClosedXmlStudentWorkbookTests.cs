@@ -1,6 +1,7 @@
 using ClosedXML.Excel;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.StudentImport.Common;
+using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.StudentImport;
 using Shouldly;
 
@@ -14,13 +15,36 @@ public class ClosedXmlStudentWorkbookTests
     {
         var workbook = new ClosedXmlStudentWorkbook();
 
-        var rows = workbook.ReadRows(workbook.CreateTemplate());
+        var rows = workbook.ReadRows(workbook.CreateTemplate([]));
 
         rows.Count.ShouldBe(1);
         rows[0].RowNumber.ShouldBe(2);
         rows[0].Cell(StudentImportColumns.FirstName).ShouldBe("Ayesha");
         rows[0].Cell(StudentImportColumns.DateOfBirth).ShouldBe("2015-09-01");
         rows[0].Cell(StudentImportColumns.MiddleName).ShouldBeNull();
+    }
+
+    [Test]
+    public void TheTemplateHasNoIdentityColumnsForACountryThatAsksForNoDocument()
+    {
+        using var book = new XLWorkbook(new MemoryStream(new ClosedXmlStudentWorkbook().CreateTemplate([])));
+
+        var header = book.Worksheet(1).Row(1).CellsUsed().Select(c => c.GetString()).ToList();
+
+        header.ShouldContain(StudentImportColumns.AdmissionNumber);
+        header.ShouldNotContain(StudentImportColumns.IdentityDocument);
+        header.ShouldNotContain(StudentImportColumns.IdentityNumber);
+    }
+
+    [Test]
+    public void TheTemplateOffersTheDocumentsOfTheCountry()
+    {
+        var bytes = new ClosedXmlStudentWorkbook().CreateTemplate([IdentityDocumentType.Cnic, IdentityDocumentType.SaudiIqama]);
+        using var book = new XLWorkbook(new MemoryStream(bytes));
+        var sheet = book.Worksheet(1);
+        var column = sheet.Row(1).CellsUsed().Single(c => c.GetString() == StudentImportColumns.IdentityDocument).Address.ColumnNumber;
+
+        sheet.Cell(2, column).GetDataValidation().Value.ShouldBe("\"Cnic,SaudiIqama\"");
     }
 
     [Test]
@@ -46,9 +70,9 @@ public class ClosedXmlStudentWorkbookTests
     public void BlankRowsAreSkipped()
     {
         var workbook = new ClosedXmlStudentWorkbook();
-        var bytes = workbook.CreateTemplate();
+        var bytes = workbook.CreateTemplate([]);
         using var book = new XLWorkbook(new MemoryStream(bytes));
-        book.Worksheet(1).Cell(4, 1).Value = "Tariq";
+        book.Worksheet(1).Cell(4, 2).Value = "Tariq";
         using var output = new MemoryStream();
         book.SaveAs(output);
 

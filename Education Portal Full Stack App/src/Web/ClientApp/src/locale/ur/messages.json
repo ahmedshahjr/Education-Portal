@@ -1735,6 +1735,7 @@
     "nav.admissions": "داخلے",
     "nav.admissionDocuments": "داخلہ دستاویزات",
     "nav.attendance": "حاضری",
+    "nav.attendanceCorrections": "تصحیحات کا آڈٹ لاگ",
     "nav.audit": "تبدیلیوں کی تاریخ",
     "nav.branding": "برانڈنگ",
     "nav.calendar": "اسکول کیلنڈر",
@@ -3171,6 +3172,8 @@
     "attendance.emptyLockHistory": "ابھی تک لاک میں کوئی تبدیلی نہیں",
     "attendance.emptyLockHistoryDescription": "لاک یا کھولا گیا رجسٹر کھولنے کی وجہ کے ساتھ یہاں ظاہر ہوگا۔",
     "attendance.auditClose": "بند کریں",
+    "attendance.correctionLogTitle": "تصحیحات کا آڈٹ لاگ",
+    "attendance.correctionLogSubtitle": "محفوظ حاضری کے نشان میں ہر تبدیلی، اس کی وجہ کے ساتھ۔",
     "attendance.colLockState": "حالت",
     "attendance.stateLocked": "لاک",
     "attendance.stateUnlocked": "کھلا",
@@ -4385,6 +4388,8 @@
     "staff.photoRejected": "زیادہ سے زیادہ 2 MB کی PNG، JPEG یا WebP تصویر منتخب کریں۔",
     "staff.photoUpload": "تصویر اپ لوڈ کریں",
     "staff.photoRemove": "تصویر ہٹائیں",
-    "staff.photoFile": "عملے کی تصویر کی فائل"
+    "staff.photoFile": "عملے کی تصویر کی فائل",
+    "import.err.admissionNumber": "اس کیمپس کے کوڈ کے ساتھ ADM-CCCC-YYYY-NNNN کی شکل استعمال کریں۔",
+    "import.err.admissionNumberRepeated": "یہ داخلہ نمبر فائل میں ایک سے زیادہ بار ہے۔"
   }
 }
