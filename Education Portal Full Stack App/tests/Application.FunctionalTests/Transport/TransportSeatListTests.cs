@@ -9,6 +9,7 @@ using EducationPortal.Application.Transport.Commands.CreateTransportRoute;
 using EducationPortal.Application.Transport.Commands.CreateVehicle;
 using EducationPortal.Application.Transport.Common;
 using EducationPortal.Application.Transport.Queries.GetTransportAllocations;
+using EducationPortal.Application.Transport.Queries.GetTransportRouteDetail;
 using EducationPortal.Application.Transport.Queries.GetTransportRoutes;
 using EducationPortal.Application.Transport.Queries.GetVehicles;
 using EducationPortal.Application.Users.Commands.SetPersonCampuses;
@@ -41,7 +42,7 @@ public class TransportSeatListTests : TestBase
             InsuranceExpiry = new DateOnly(2027, 3, 31),
         });
         var route = await TestApp.SendAsync<Guid>(new CreateTransportRouteCommand { CampusId = campus, Name = "Column loop" });
-        var stop = await TestApp.SendAsync<Guid>(new AddRouteStopCommand { RouteId = route, Name = "Gate", PickupTime = new TimeOnly(7, 0), Sequence = 1, MonthlyFee = 150m });
+        var stop = await TestApp.SendAsync<Guid>(new AddRouteStopCommand { RouteId = route, Name = "Gate", PickupTime = new TimeOnly(7, 0), Sequence = 1, MonthlyFee = 150m, DropOffTime = new TimeOnly(14, 15) });
         await TestApp.SendAsync(new AssignRouteVehicleCommand { RouteId = route, VehicleId = vehicle });
         var rider = await AdmitAndEnrolAsync(offering, campus, "Sara", "Malik");
         await TestApp.SendAsync(new SetPersonCampusesCommand { PersonId = rider, CampusIds = [] });
@@ -55,6 +56,8 @@ public class TransportSeatListTests : TestBase
         seat.CurrencyDecimals.ShouldBe(2);
         (await TestApp.SendAsync<IReadOnlyList<VehicleDto>>(new GetVehiclesQuery { CampusId = campus })).Single().RouteNames.ShouldBe("Column loop");
         (await TestApp.SendAsync<IReadOnlyList<TransportRouteDto>>(new GetTransportRoutesQuery { CampusId = campus })).Single().StopCount.ShouldBe(1);
+        var detail = await TestApp.SendAsync<TransportRouteDetailDto>(new GetTransportRouteDetailQuery { RouteId = route });
+        detail.Stops.Single().DropOffTime.ShouldBe(new TimeOnly(14, 15));
     }
 
     private static async Task<(EntityIds School, Guid Campus)> SetUpSchoolAsync(params ModuleCode[] alsoSubscribed)
