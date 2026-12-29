@@ -24,7 +24,18 @@ public sealed record FeeInvoicePdfModel(
     FeeInvoiceStatus Status,
     IReadOnlyList<FeeInvoicePdfLine> Lines,
     decimal Tax,
-    decimal PreviousArrears);
+    decimal PreviousArrears,
+    FeeInvoicePdfContext Context);
+
+/// <summary>What the printed invoice needs besides its amounts: the layout, the language, the student and the seller.</summary>
+public sealed record FeeInvoicePdfContext(
+    FeeInvoiceLayout Layout,
+    string Language,
+    string StudentName,
+    string? SellerTaxNumber,
+    DateTimeOffset IssuedAt,
+    string? CurrencyCode,
+    int CurrencyDecimals);
 
 /// <summary>One fee head line of the invoice.</summary>
 public sealed record FeeInvoicePdfLine(string FeeHeadName, decimal Amount, decimal Discount, decimal Net, decimal Tax);

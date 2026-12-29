@@ -18,13 +18,14 @@ import { loadCampusOptions } from '../../shared/components/campus-filter/load-ca
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { AccessRight, AttendanceCorrectionDto, AttendanceLockChangeDto, AttendanceRegisterSummaryDto, AttendanceStatus, CampusesClient, DailyRegisterDto, SectionListItemDto, SectionsClient, UnmarkedSectionDto, UserDetailsClient } from '../../web-api-client';
+import { AccessRight, AttendanceCorrectionDto, AttendanceLockChangeDto, AttendanceRegisterSummaryDto, AttendanceStatus, CampusesClient, DailyRegisterDto, SectionListItemDto, SectionsClient, UnmarkedSectionDto } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
 import { AttendanceMarkRequest, AttendanceRegisterApi } from './attendance-register.api';
 import { AttendanceAuditDialogComponent } from './attendance-audit-dialog.component';
 import { MyTeachingDayApi } from '../my-teaching-day/my-teaching-day.api';
+import { correctionColumns } from './correction-columns';
 
 /** A section choice in the register picker. */
 interface PickerSection {
@@ -90,7 +91,6 @@ export class AttendanceRegisterPage implements OnInit {
   private readonly api = inject(AttendanceRegisterApi);
   private readonly dialog = inject(MatDialog);
   private readonly campusesClient = inject(CampusesClient);
-  private readonly peopleClient = inject(UserDetailsClient);
   private readonly sectionsClient = inject(SectionsClient);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
@@ -127,13 +127,8 @@ export class AttendanceRegisterPage implements OnInit {
   protected readonly register = signal<DailyRegisterDto | null>(null);
   protected readonly rows = signal<readonly RollRow[]>([]);
   protected readonly history = signal<readonly AttendanceRegisterSummaryDto[] | null>(null);
-  protected readonly corrections = signal<readonly AttendanceCorrectionDto[] | null>(null);
   /** The lock and unlock history of the section, with the unlock reasons (EDP-34). */
   protected readonly lockHistory = signal<readonly AttendanceLockChangeDto[] | null>(null);
-  /** The start and end of the correction log's date range; empty means no limit (EDP-34). */
-  protected readonly correctionFrom = signal<string | null>(null);
-  protected readonly correctionTo = signal<string | null>(null);
-
   /** The reason typed for the corrections of a saved register (EDP-34). */
   protected readonly correctionReason = signal('');
 
@@ -143,8 +138,6 @@ export class AttendanceRegisterPage implements OnInit {
   protected readonly errors = signal<readonly string[]>([]);
   protected readonly busy = signal(false);
 
-  /** The students of the open roll, for the student filter of the correction log (EDP-34). */
-  protected readonly studentOptions = computed(() => this.rows().map((row) => ({ id: row.studentId, name: row.name })));
 
   protected readonly counts = computed(() => countStatuses(this.rows().map((row) => row.status)));
   protected readonly locked = computed(() => this.register()?.locked === true);
@@ -164,16 +157,7 @@ export class AttendanceRegisterPage implements OnInit {
       (!this.needsReason() || this.correctionReason().trim() !== '')
   );
 
-  protected readonly correctionColumns: DataTableColumn<AttendanceCorrectionDto>[] = [
-    { key: 'changedAt', header: $localize`:@@attendance.colChangedAt:Changed at`, valueFn: (c) => new Date(c.changedAt).toLocaleString() },
-    { key: 'campus', header: $localize`:@@attendance.colCampus:Campus`, valueFn: (c) => c.campusName },
-    { key: 'section', header: $localize`:@@attendance.colSection:Section`, valueFn: (c) => c.sectionName },
-    { key: 'date', header: $localize`:@@attendance.colDate:Date`, valueFn: (c) => dateKey(fromApiDate(c.date)) },
-    { key: 'student', header: $localize`:@@attendance.colStudent:Student`, valueFn: (c) => c.studentName },
-    { key: 'change', header: $localize`:@@attendance.colChange:Change`, valueFn: (c) => `${attendanceStatusLabel(c.oldStatus)} → ${attendanceStatusLabel(c.newStatus)}` },
-    { key: 'reason', header: $localize`:@@attendance.colReason:Reason`, valueFn: (c) => c.reason },
-    { key: 'by', header: $localize`:@@attendance.colChangedBy:Changed by`, valueFn: (c) => c.changedBy ?? $localize`:@@attendance.changedByAdministrator:School administrator` },
-  ];
+  protected readonly correctionColumns = correctionColumns();
 
   protected readonly lockColumns: DataTableColumn<AttendanceLockChangeDto>[] = [
     { key: 'changedAt', header: $localize`:@@attendance.colChangedAt:Changed at`, valueFn: (c) => new Date(c.changedAt).toLocaleString() },
@@ -296,66 +280,25 @@ export class AttendanceRegisterPage implements OnInit {
     if (this.rights.can(MODULE_CODES.campus, AccessRight.View)) {
       loadCampusOptions(this.campusesClient, this.campusOptions, () => undefined);
     }
-    if (this.rights.can(MODULE_CODES.staff, AccessRight.View)) {
-      this.peopleClient.getUserDetails(undefined).subscribe({
-        next: (people) => this.changerOptions.set(people.map((person) => ({ id: person.id, name: `${person.firstName} ${person.lastName}` }))),
-        error: () => this.changerOptions.set([]),
-      });
-    }
     // The lists show at once; opening a register reloads them for its section.
     if (!linkedSection) {
       this.loadHistory();
     }
   }
 
-  /** The staff who may have changed a mark, for the "Changed by" filter (EDP-34). */
-  protected readonly changerOptions = signal<readonly { id: string; name: string }[]>([]);
-
-  /** The person the correction log is filtered to, or null for everyone (EDP-34). */
-  protected readonly correctionChangedById = signal<string | null>(null);
-
-  /** The section the correction log is filtered to, or null for every section the user may see (EDP-34). */
-  protected readonly correctionSectionId = signal<string | null>(null);
-
-  protected setCorrectionSection(sectionId: string | null): void {
-    this.correctionSectionId.set(sectionId);
-    this.loadCorrections();
-  }
-
-  /** The student whose correction timeline is shown, or null for the whole section (EDP-34). */
-  protected readonly correctionStudentId = signal<string | null>(null);
-
-  /** Shows one student's corrections, oldest to newest with the reasons (EDP-34 timeline). */
-  protected setCorrectionStudent(studentId: string | null): void {
-    this.correctionStudentId.set(studentId);
-    this.loadCorrections();
-  }
-
-  /** Filters the correction log to the changes one person made and reloads it (EDP-34). */
-  protected setCorrectionChangedBy(personId: string | null): void {
-    this.correctionChangedById.set(personId);
-    this.loadCorrections();
-  }
-
-  /** The campuses for the correction log filter (EDP-34). */
+  /** The campuses for the list filter (EDP-50). */
   protected readonly campusOptions = signal<readonly CampusOption[]>([]);
 
-  /** The campus the lists and the correction log are filtered to, or null for all campuses (EDP-34, EDP-50). */
-  protected readonly correctionCampusId = signal<string | null>(requestedCampusId());
+  /** The campus the lists are filtered to, or null for all campuses (EDP-50). */
+  protected readonly campusId = signal<string | null>(requestedCampusId());
 
   /** The unmarked sections and saved registers, narrowed to the chosen campus. */
   protected readonly unmarkedRows = computed(() => this.ofChosenCampus(this.unmarked() ?? []));
   protected readonly historyRows = computed(() => this.ofChosenCampus(this.history() ?? []));
 
   private ofChosenCampus<T extends { readonly campusId: string }>(rows: readonly T[]): T[] {
-    const campusId = this.correctionCampusId();
+    const campusId = this.campusId();
     return rows.filter((row) => campusId === null || row.campusId === campusId);
-  }
-
-  /** Filters the correction log to one campus and reloads it (EDP-34). */
-  protected setCorrectionCampus(campusId: string | null): void {
-    this.correctionCampusId.set(campusId);
-    this.loadCorrections();
   }
 
   /** Opens the register of the chosen section and day. A future date is refused before any request is sent. */
@@ -384,7 +327,6 @@ export class AttendanceRegisterPage implements OnInit {
             remarks: student.remarks ?? '',
           }))
         );
-        this.correctionSectionId.set(register.sectionId);
         this.loadHistory();
       },
       error: (error: unknown) => {
@@ -460,25 +402,7 @@ export class AttendanceRegisterPage implements OnInit {
     });
   }
 
-  /** Sets one end of the correction log's date range and reloads the log (EDP-34). */
-  protected setCorrectionDate(end: 'from' | 'to', value: string): void {
-    if (end === 'from') this.correctionFrom.set(value || null);
-    else this.correctionTo.set(value || null);
-    this.loadCorrections();
-  }
-
-  /** The correction audit log of the section in the chosen date range (EDP-34). */
-  private loadCorrections(): void {
-    this.corrections.set(null);
-    this.api
-      .listCorrections(this.correctionSectionId(), this.correctionFrom(), this.correctionTo(), this.correctionCampusId(), this.correctionChangedById(), this.correctionStudentId())
-      .subscribe({
-      next: (rows) => this.corrections.set(rows),
-      error: () => this.corrections.set([]),
-    });
-  }
-
-  /** The saved registers and the correction log of the section, shown under the roll. */
+  /** The saved registers and the lock history of the section, shown under the roll. */
   private loadHistory(): void {
     const sectionId = this.form.getRawValue().sectionId ?? '';
     const day = this.form.getRawValue().date || dateKey(new Date());
@@ -490,7 +414,6 @@ export class AttendanceRegisterPage implements OnInit {
       next: (rows) => this.history.set(rows),
       error: () => this.history.set([]),
     });
-    this.loadCorrections();
     this.api.listLockHistory(sectionId).subscribe({
       next: (rows) => this.lockHistory.set(rows),
       error: () => this.lockHistory.set([]),

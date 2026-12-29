@@ -3,6 +3,7 @@
  * what staff see in the first row and in the error report, so they match exactly, ignoring case.
  */
 export const IMPORT_COLUMNS = {
+  admissionNumber: 'Admission #',
   firstName: 'First name',
   middleName: 'Middle name',
   lastName: 'Last name',

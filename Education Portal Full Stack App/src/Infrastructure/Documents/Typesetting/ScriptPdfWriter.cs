@@ -52,6 +52,20 @@ public sealed class ScriptPdfWriter
         _top = _page!.WriteLine(text, _top, size, bold);
     }
 
+    /// <summary>Writes one row of cells below the lines already written, starting a new page when it does not fit.</summary>
+    internal void WriteCells(IReadOnlyList<ScriptCell> cells, float size, bool bold = false)
+    {
+        if (_page is null || _top + LineHeight(size) > Height - Margin)
+        {
+            BeginPage();
+        }
+
+        _top = _page!.WriteCells(cells, _top, size, bold);
+    }
+
+    /// <summary>Ends the page being written, so the next line starts a new one.</summary>
+    public void NewPage() => BeginPage();
+
     /// <summary>Moves the next line down to <paramref name="top"/> on the current page, for example below a logo.</summary>
     public void MoveTo(float top)
     {

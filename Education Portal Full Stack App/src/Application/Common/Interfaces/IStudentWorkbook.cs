@@ -1,4 +1,5 @@
 using EducationPortal.Application.StudentImport.Common;
+using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.Common.Interfaces;
 
@@ -16,8 +17,11 @@ public interface IStudentWorkbook
     /// </summary>
     IReadOnlyList<StudentImportRow> ReadRows(byte[] content);
 
-    /// <summary>A workbook with the column names in the first row and one example row.</summary>
-    byte[] CreateTemplate();
+    /// <summary>
+    /// A workbook with the column names in the first row and one example row. The identity columns are there only when the
+    /// school's country asks for <paramref name="identityDocuments"/>, and the document cell offers just those.
+    /// </summary>
+    byte[] CreateTemplate(IReadOnlyList<IdentityDocumentType> identityDocuments);
 
     /// <summary>
     /// A workbook listing each error of a refused import: the row, the column and the message. Only the fixed texts are

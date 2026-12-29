@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL } from '../../web-api-client';
 import { StudentImportPage } from './student-import.page';
-import { BAD_WORKBOOK, GOOD_WORKBOOK, workbookFile } from './student-import.fixtures';
+import { ADMISSION_NUMBER_WORKBOOK, BAD_WORKBOOK, GOOD_WORKBOOK, workbookFile } from './student-import.fixtures';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -79,6 +79,27 @@ describe('StudentImportPage', () => {
       const importButton = [...fixture.nativeElement.querySelectorAll('button')].find((b) => (b as HTMLButtonElement).textContent?.includes('Import all students')) as HTMLButtonElement;
       expect(importButton.disabled).toBe(true);
     });
+    http.expectNone('/api/StudentImports/preview');
+  });
+
+  it('refuses an admission number of another campus or one the file repeats', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'c1', name: 'Main campus', code: '0001' }]));
+    const page = fixture.componentInstance;
+    page.campusId.set('c1');
+    page.chooseFile({ target: { files: [workbookFile(ADMISSION_NUMBER_WORKBOOK)] } } as unknown as Event);
+
+    page.check();
+    await vi.waitFor(() => {
+      http.expectOne('/api/ClassOfferings').flush(json([{ id: 'o1', campusId: 'c1', level: 'Class1' }]));
+      http.expectOne('/api/CountryPacks/current').flush(json({ identityDocuments: [] }));
+    });
+
+    await vi.waitFor(() => expect(page.preview()?.errors.map((e) => e.rowNumber)).toEqual([2, 4]));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Use the format ADM-CCCC-YYYY-NNNN with the code of this campus.');
+    expect(fixture.nativeElement.textContent).toContain('This admission number is in the file more than once.');
     http.expectNone('/api/StudentImports/preview');
   });
 

@@ -38,7 +38,7 @@ public static class DependencyInjection
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.ITransferCertificateRenderer, EducationPortal.Infrastructure.Documents.PdfSharpTransferCertificateRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IOfferLetterRenderer, EducationPortal.Infrastructure.Documents.PdfSharpOfferLetterRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IPayslipRenderer, EducationPortal.Infrastructure.Documents.PdfPayslipRenderer>();
-        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFeeInvoicePdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFeeInvoiceRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFeeInvoicePdfRenderer, EducationPortal.Infrastructure.Documents.FeeInvoiceRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IRouteRosterPdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpRouteRosterRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFeeReceiptPdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFeeReceiptRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IPublishedResultRenderer, EducationPortal.Infrastructure.Documents.ReportCardPdfRenderer>();
