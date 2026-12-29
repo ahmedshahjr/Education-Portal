@@ -1,0 +1,72 @@
+<div class="mm-my-children__tab">
+  <form class="mm-my-children__leave" [formGroup]="state.form" (ngSubmit)="state.send()" novalidate>
+    <h3 class="mm-my-children__heading" i18n="@@myChildren.leaveHeading">Send a leave request</h3>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@myChildren.leaveStart">First day</mat-label>
+      <input matInput [matDatepicker]="startPicker" [formControl]="pickerControl(state.form.controls.startDate)" [errorStateMatcher]="pickerErrorState(state.form.controls.startDate)" dir="ltr" />
+      <mat-datepicker-toggle matIconSuffix [for]="startPicker" />
+      <mat-datepicker #startPicker />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@myChildren.leaveEnd">Last day</mat-label>
+      <input matInput [matDatepicker]="endPicker" [formControl]="pickerControl(state.form.controls.endDate)" [errorStateMatcher]="pickerErrorState(state.form.controls.endDate)" dir="ltr" />
+      <mat-datepicker-toggle matIconSuffix [for]="endPicker" />
+      <mat-datepicker #endPicker />
+      @if (state.form.controls.endDate.hasError('notBeforeStart')) {
+        <mat-error i18n="@@myChildren.leaveEndBeforeStart">The last day cannot be before the first day</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@myChildren.leaveReason">Reason</mat-label>
+      <textarea matInput formControlName="reason" rows="3" maxlength="500"></textarea>
+      @if (state.form.controls.reason.hasError('maxlength')) {
+        <mat-error i18n="@@myChildren.leaveReasonLength">The reason can be at most 500 characters</mat-error>
+      }
+    </mat-form-field>
+    @if (state.saveError(); as message) {
+      <p class="mm-my-children__error" role="alert">{{ message }}</p>
+    }
+    @if (state.sent()) {
+      <p class="mm-my-children__sent" role="status" i18n="@@myChildren.leaveSent">The leave request was sent</p>
+    }
+    <button mat-flat-button type="submit" [disabled]="state.saving()" i18n="@@myChildren.leaveSubmit">Send request</button>
+  </form>
+
+  @if (state.records.leavesError(); as message) {
+    <app-empty-state
+      icon="alert-triangle"
+      title="Leave requests could not be loaded"
+      i18n-title="@@myChildren.leavesLoadError"
+      [description]="message"
+    />
+  } @else if (state.records.leaves(); as rows) {
+    @if (rows.length === 0) {
+      <app-empty-state
+        icon="calendar"
+        title="No leave requests yet"
+        i18n-title="@@myChildren.leavesEmpty"
+      />
+    } @else {
+      <ul class="mm-my-children__list" aria-label="Leave requests" i18n-aria-label="@@myChildren.leavesLabel">
+        @for (row of rows; track row.id) {
+          <li class="mm-my-children__row">
+            <span>{{ row.startDate | calendarDate }} – {{ row.endDate | calendarDate }}</span>
+            <span class="mm-my-children__row--sub">{{ row.reason }}</span>
+            <span class="mm-my-children__row--sub">{{ leaveStatusLabel(row.status) }}</span>
+            @if (row.decidedAt) {
+              <span class="mm-my-children__row--sub" i18n="@@myChildren.leaveDecidedOn">Decided {{ row.decidedAt | localDate }}</span>
+            }
+            @if (row.decisionRemarks) {
+              <span class="mm-my-children__row--sub" i18n="@@myChildren.leaveRemark">Remark: {{ row.decisionRemarks }}</span>
+            }
+            @if (state.canCancel(row)) {
+              <button mat-stroked-button type="button" (click)="state.cancel(row)" i18n="@@myChildren.leaveCancel">Cancel request</button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <app-loading-state />
+  }
+</div>

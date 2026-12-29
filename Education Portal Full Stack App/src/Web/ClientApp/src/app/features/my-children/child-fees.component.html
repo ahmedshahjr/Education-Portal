@@ -1,0 +1,32 @@
+<div class="mm-my-children__tab">
+  @if (state.records.feesError(); as message) {
+    <app-empty-state
+      icon="alert-triangle"
+      title="Fees could not be loaded"
+      i18n-title="@@myChildren.feesError"
+      [description]="message"
+    />
+  } @else if (state.records.fees(); as data) {
+    @if (state.pdfError(); as message) {
+      <app-empty-state icon="alert-triangle" title="The invoice could not be downloaded" i18n-title="@@myChildren.pdfError" [description]="message" />
+    }
+    <section class="mm-my-children__summary" aria-label="Balance summary" i18n-aria-label="@@myChildren.summaryLabel">
+      <div class="mm-my-children__stat">
+        <span class="mm-my-children__meta" i18n="@@myChildren.totalDue">Total due</span>
+        <strong>{{ data.totalDue | number: '1.2-2' }} {{ data.currencyCode }}</strong>
+      </div>
+      <div class="mm-my-children__stat">
+        <span class="mm-my-children__meta" i18n="@@myChildren.overdue">Overdue</span>
+        <strong>{{ data.overdue | number: '1.2-2' }} {{ data.currencyCode }}</strong>
+      </div>
+      <div class="mm-my-children__stat">
+        <span class="mm-my-children__meta" i18n="@@myChildren.paidThisYear">Paid this year</span>
+        <strong>{{ data.paidThisYear | number: '1.2-2' }} {{ data.currencyCode }}</strong>
+      </div>
+    </section>
+    <app-child-invoices [data]="data" />
+    <app-child-receipts [data]="data" />
+  } @else {
+    <app-loading-state />
+  }
+</div>
