@@ -1303,4 +1303,13 @@
   <data name="HouseholdHasStudents" xml:space="preserve">
     <value>أخرج جميع الطلاب من الأسرة قبل حذفها.</value>
   </data>
+  <data name="StudentImportAdmissionNumberInvalid" xml:space="preserve">
+    <value>استخدم الصيغة ADM-CCCC-YYYY-NNNN مع رمز هذا الفرع.</value>
+  </data>
+  <data name="StudentImportAdmissionNumberRepeated" xml:space="preserve">
+    <value>رقم القبول هذا مكرر في الملف.</value>
+  </data>
+  <data name="StudentImportAdmissionNumberTaken" xml:space="preserve">
+    <value>يوجد طالب لديه رقم القبول هذا بالفعل.</value>
+  </data>
 </root>

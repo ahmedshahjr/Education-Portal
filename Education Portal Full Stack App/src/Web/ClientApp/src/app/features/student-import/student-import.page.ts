@@ -85,6 +85,7 @@ export class StudentImportPage {
           documents: pack?.identityDocuments ?? [],
           campusId,
           offerings: offerings.map((o) => ({ campusId: o.campusId, level: o.level })),
+          campusCode: this.campusList().find((c) => c.id === campusId)?.code ?? '',
         };
         return checkImportRows(rows, rules);
       })
