@@ -1513,6 +1513,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Choose a section of the target class.
+        /// </summary>
+        internal static string PromotionSectionNotInClass {
+            get {
+                return ResourceManager.GetString("PromotionSectionNotInClass", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The class does not have enough free seats for these students.
         /// </summary>
         internal static string PromotionNotEnoughSeats {

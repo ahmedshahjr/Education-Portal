@@ -1282,4 +1282,7 @@
   <data name="TransferSameYearOnly" xml:space="preserve">
     <value>اختر صفاً من العام الدراسي نفسه.</value>
   </data>
+  <data name="PromotionSectionNotInClass" xml:space="preserve">
+    <value>اختر شعبة من الصف المستهدف.</value>
+  </data>
 </root>

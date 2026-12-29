@@ -1282,4 +1282,7 @@
   <data name="TransferSameYearOnly" xml:space="preserve">
     <value>اسی تعلیمی سال کی کلاس منتخب کریں۔</value>
   </data>
+  <data name="PromotionSectionNotInClass" xml:space="preserve">
+    <value>ہدف جماعت کا کوئی سیکشن منتخب کریں۔</value>
+  </data>
 </root>
