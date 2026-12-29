@@ -100,6 +100,12 @@ export class EmployeeLoansPage {
     });
   }
 
+  /** The campus the list shows. Every loan in it belongs to this campus, so one name serves every row. */
+  protected campusName(): string {
+    const id = this.view.controls.campusId.value;
+    return this.campusList().find((c) => c.id === id)?.name ?? '';
+  }
+
   protected statusLabel(status: EmployeeLoanStatus): string {
     switch (status) {
       case EmployeeLoanStatus.Pending:

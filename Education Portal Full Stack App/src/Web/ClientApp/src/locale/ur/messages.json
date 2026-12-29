@@ -3653,6 +3653,7 @@
     "employeeLoans.form.reason": "وجہ",
     "employeeLoans.form.request": "قرض کی درخواست",
     "employeeLoans.col.employee": "ملازم",
+    "employeeLoans.col.campus": "کیمپس",
     "employeeLoans.col.principal": "اصل رقم",
     "employeeLoans.col.instalments": "قسطیں",
     "employeeLoans.col.recovered": "وصول شدہ",

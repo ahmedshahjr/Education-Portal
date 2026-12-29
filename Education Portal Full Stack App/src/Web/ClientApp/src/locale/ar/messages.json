@@ -3653,6 +3653,7 @@
     "employeeLoans.form.reason": "السبب",
     "employeeLoans.form.request": "طلب قرض",
     "employeeLoans.col.employee": "الموظف",
+    "employeeLoans.col.campus": "الحرم الجامعي",
     "employeeLoans.col.principal": "المبلغ الأساسي",
     "employeeLoans.col.instalments": "الأقساط",
     "employeeLoans.col.recovered": "مسترد",
