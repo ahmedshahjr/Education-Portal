@@ -140,7 +140,7 @@ describe('FeeHeadsPage without the Accounting module (integration)', () => {
     TestBed.createComponent(FeeHeadsPage).detectChanges();
     http.expectOne('/api/FeeHeads').flush(json([tuition]));
 
-    http.expectNone((request) => request.url === '/api/Accounting/accounts');
+    expect(http.match((request) => request.url === '/api/Accounting/accounts')).toHaveLength(0);
     http.verify();
   });
 });
