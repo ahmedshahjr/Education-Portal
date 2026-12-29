@@ -1186,7 +1186,6 @@
     "fees.batchPdf.action": "تنزيل ملف PDF للفواتير لفترة الفوترة",
     "fees.receipts.student": "Student",
     "fees.receipts.collectedBy": "Collected by",
-    "fees.receipts.print": "Print",
     "fees.receipts.printAction": "Print",
     "fees.aging.bucketCurrent": "جارٍ، لم يحن موعدها بعد",
     "fees.aging.bucket61Plus": "61 يومًا أو أكثر متأخرة",
@@ -4405,6 +4404,10 @@
     "staff.photoFile": "ملف صورة الموظف",
     "import.downloadErrors": "تنزيل تقرير الأخطاء",
     "import.err.admissionNumber": "استخدم الصيغة ADM-CCCC-YYYY-NNNN مع رمز هذا الفرع.",
-    "import.err.admissionNumberRepeated": "رقم القبول هذا مكرر في الملف."
+    "import.err.admissionNumberRepeated": "رقم القبول هذا مكرر في الملف.",
+    "fees.aging.student": "الطالب",
+    "fees.receipts.section": "الشعبة",
+    "fees.receipts.actions": "الإجراءات",
+    "fees.receipts.reverseAction": "عكس"
   }
 }

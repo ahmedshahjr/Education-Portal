@@ -1834,7 +1834,6 @@
     "fees.receipts.active": "Active",
     "fees.receipts.student": "Student",
     "fees.receipts.collectedBy": "Collected by",
-    "fees.receipts.print": "Print",
     "fees.receipts.reversedToast": "The receipt is reversed and the balance is back on the invoice.",
     "fees.schedule.chooseCampus": "Choose a campus",
     "fees.schedule.chooseCampusDescription": "Fee schedules are kept per campus. Choose one to see its schedules.",
@@ -4405,6 +4404,10 @@
     "admission.doc.saudiNationalId": "National ID (Saudi Arabia)",
     "admission.doc.saudiIqama": "Iqama (Saudi Arabia)",
     "admission.doc.emiratesId": "Emirates ID (UAE)",
-    "admission.doc.uaeIqama": "Iqama (UAE)"
+    "admission.doc.uaeIqama": "Iqama (UAE)",
+    "fees.aging.student": "Student",
+    "fees.receipts.section": "Section",
+    "fees.receipts.actions": "Actions",
+    "fees.receipts.reverseAction": "Reverse"
   }
 }
