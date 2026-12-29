@@ -110,8 +110,8 @@ export class LibraryPage {
   readonly campusId = signal<string | null>(null);
   readonly catalog = signal<LibraryCatalogDto | null>(null);
   protected readonly moneyText = moneyText;
-  /** The people the lending form offers: the students or the staff of the chosen campus. */
-  readonly borrowers = signal<readonly LibraryBorrowerDto[]>([]);
+  /** The people the lending form offers: the students or the staff of the chosen campus. Null until the list is loaded. */
+  readonly borrowers = signal<readonly LibraryBorrowerDto[] | null>(null);
   readonly loadError = signal<string | null>(null);
   readonly saving = signal(false);
 
@@ -301,7 +301,7 @@ export class LibraryPage {
   }
 
   private clearBorrowers(): void {
-    this.borrowers.set([]);
+    this.borrowers.set(null);
     this.issueForm.controls.borrowerId.setValue('');
   }
 

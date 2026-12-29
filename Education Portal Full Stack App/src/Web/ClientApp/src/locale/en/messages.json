@@ -2404,6 +2404,8 @@
     "library.barcode": "Barcode",
     "library.borrowerType": "Borrower",
     "library.borrowerName": "Borrower name",
+    "library.borrowersLoading": "Loading...",
+    "library.borrowersNone": "No borrowers on this campus",
     "library.issue": "Lend",
     "library.returnHeading": "Take a copy back",
     "library.return": "Return",

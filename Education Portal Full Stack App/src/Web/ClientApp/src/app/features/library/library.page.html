@@ -188,8 +188,17 @@
         <mat-form-field appearance="outline">
           <mat-label i18n="@@library.borrowerName">Borrower name</mat-label>
           <mat-select formControlName="borrowerId" required (openedChange)="$event && loadBorrowers()">
-            @for (person of borrowers(); track person.id) {
+            @for (person of borrowers() ?? []; track person.id) {
               <mat-option [value]="person.id">{{ person.name }}</mat-option>
+            } @empty {
+              <!-- Material does not open a select without options, so this row lets the list open and load. -->
+              <mat-option disabled>
+                @if (borrowers() === null) {
+                  <ng-container i18n="@@library.borrowersLoading">Loading...</ng-container>
+                } @else {
+                  <ng-container i18n="@@library.borrowersNone">No borrowers on this campus</ng-container>
+                }
+              </mat-option>
             }
           </mat-select>
         </mat-form-field>

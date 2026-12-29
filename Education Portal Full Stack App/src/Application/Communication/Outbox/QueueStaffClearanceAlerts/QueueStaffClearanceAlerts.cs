@@ -7,9 +7,9 @@ using Microsoft.EntityFrameworkCore;
 namespace EducationPortal.Application.Communication.Outbox.QueueStaffClearanceAlerts;
 
 /// <summary>
-/// Turns each unsent staff clearance expiry alert (EDP-53) into outbox messages for the school's administrators, in the school's
-/// language, and marks the alert sent, all in one save. It runs from the outbox job as the master tenant before the dispatch.
-/// An alert with no administrator with an email address is still marked sent, so it is not queued again.
+/// Turns each unsent staff clearance expiry alert (EDP-53) into outbox messages for the people who act on it (see
+/// <see cref="StaffClearanceAlertRecipients"/>), in the school's language, and marks the alert sent, all in one save. It runs from the outbox job as the master tenant before the dispatch.
+/// An alert nobody can receive is still marked sent, so it is not queued again.
 /// </summary>
 public record QueueStaffClearanceAlertsCommand
 {
@@ -23,11 +23,13 @@ public class QueueStaffClearanceAlertsCommandHandler
 
     private readonly IApplicationDbContext _context;
     private readonly IIdentityService _identityService;
+    private readonly StaffClearanceAlertRecipients _recipients;
 
-    public QueueStaffClearanceAlertsCommandHandler(IApplicationDbContext context, IIdentityService identityService)
+    public QueueStaffClearanceAlertsCommandHandler(IApplicationDbContext context, IIdentityService identityService, StaffClearanceAlertRecipients recipients)
     {
         _context = context;
         _identityService = identityService;
+        _recipients = recipients;
     }
 
     /// <summary>Queues the messages and marks the alerts. Returns how many alerts were handled.</summary>
@@ -56,13 +58,13 @@ public class QueueStaffClearanceAlertsCommandHandler
             s => s.Id,
             s => s.CountryId is { } country && countryLanguages.TryGetValue(country, out var language) ? language : null);
 
-        var administrators = new Dictionary<int, IReadOnlyList<string>>();
+        var recipients = new Dictionary<(int SchoolId, int CampusId), IReadOnlyList<string>>();
         foreach (var alert in alerts)
         {
-            if (!administrators.TryGetValue(alert.SchoolId, out var accounts))
+            if (!recipients.TryGetValue((alert.SchoolId, alert.CampusId), out var accounts))
             {
-                accounts = await SchoolAdministrators.AccountIdsAsync(_identityService, alert.SchoolId);
-                administrators[alert.SchoolId] = accounts;
+                accounts = await _recipients.AccountIdsAsync(alert.SchoolId, alert.CampusId, cancellationToken);
+                recipients[(alert.SchoolId, alert.CampusId)] = accounts;
             }
 
             languages.TryGetValue(alert.SchoolId, out var language);

@@ -11,7 +11,7 @@ namespace EducationPortal.Application.FunctionalTests.Parents;
 /// The parent's household header (EDP-65): each linked child with the class level of the active enrolment and the first campus.
 /// Only linked children appear.
 /// </summary>
-public class ParentChildSummariesTests : TestBase
+public class ParentPortalSummariesTests : TestBase
 {
     private static readonly ModuleCode[] ModulesWithStudents =
     [
