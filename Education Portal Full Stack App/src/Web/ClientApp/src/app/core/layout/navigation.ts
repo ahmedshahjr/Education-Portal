@@ -86,6 +86,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
         { id: 'homework', label: $localize`:@@nav.homework:Homework`, icon: 'notebook', route: '/homework', access: 'school-user', module: MODULE_CODES.lms, right: AccessRight.View },
       ]),
       { id: 'attendance', label: $localize`:@@nav.attendance:Attendance`, icon: 'check-square', route: '/attendance', access: 'school-user', module: MODULE_CODES.attendance, right: AccessRight.View },
+      { id: 'attendance-corrections', label: $localize`:@@nav.attendanceCorrections:Correction audit log`, icon: 'file-search', route: '/attendance/corrections', access: 'school-user', module: MODULE_CODES.attendance, right: AccessRight.View },
       group('exams-results', $localize`:@@nav.group.examsResults:Exams and results`, 'flag', [
         { id: 'exams', label: $localize`:@@nav.exams:Exams`, icon: 'file-check', route: '/exams', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
         { id: 'exam-terms', label: $localize`:@@nav.examTerms:Exam terms`, icon: 'calendar-check', route: '/exam-terms', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
