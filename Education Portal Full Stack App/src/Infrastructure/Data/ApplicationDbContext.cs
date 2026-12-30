@@ -215,6 +215,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<ClubJoinRequest> ClubJoinRequests => Set<ClubJoinRequest>();
 
+    public DbSet<ApiToken> ApiTokens => Set<ApiToken>();
+
     public DbSet<HomeroomAssignment> HomeroomAssignments => Set<HomeroomAssignment>();
 
     public DbSet<HostelBuilding> HostelBuildings => Set<HostelBuilding>();

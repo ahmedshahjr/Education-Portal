@@ -1,4 +1,4 @@
-﻿using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.DevelopmentData.Common;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Infrastructure.Data;
@@ -91,6 +91,8 @@ public static class DependencyInjection
         builder.Services.AddScoped<IReceiptNumberSequence, ReceiptNumberSequence>();
 
         AddIdentity(builder.Services);
+
+        builder.Services.AddScoped<IAccountSecurityStamps, AccountSecurityStamps>();
         ConfigureSessions(builder.Services);
 
         builder.Services.AddTransient<IIdentityService, IdentityService>();

@@ -133,6 +133,8 @@ public interface IApplicationDbContext
 
     DbSet<ClubJoinRequest> ClubJoinRequests { get; }
 
+    DbSet<ApiToken> ApiTokens { get; }
+
     DbSet<HomeroomAssignment> HomeroomAssignments { get; }
 
     DbSet<HostelBuilding> HostelBuildings { get; }

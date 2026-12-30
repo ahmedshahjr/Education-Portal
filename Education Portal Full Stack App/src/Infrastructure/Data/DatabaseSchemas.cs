@@ -42,6 +42,7 @@ public static class DatabaseSchemas
         [typeof(RolePermission)] = Access,
         [typeof(AccountRole)] = Access,
         [typeof(UserCampus)] = Access,
+        [typeof(ApiToken)] = Access,
 
         [typeof(School)] = Schools,
         [typeof(Tenant)] = Schools,

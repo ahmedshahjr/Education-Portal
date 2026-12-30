@@ -9,7 +9,7 @@ public sealed class StudentAdmissionStepDefinitions(
 {
     private const string AdministratorPassword = "Admission-Scenario-Only-2026!";
 
-    [BeforeScenario("StudentAdmission", "PeopleIdentity", "LayoutSmoke")]
+    [BeforeScenario("StudentAdmission", "PeopleIdentity", "LayoutSmoke", "McpTokens")]
     public static async Task BeforeStudentAdmissionScenario(IObjectContainer container)
     {
         // A fresh browser context per scenario: each school has its own administrator and session.
@@ -21,9 +21,10 @@ public sealed class StudentAdmissionStepDefinitions(
         container.RegisterInstanceAs(new StudentAdmissionPage(page));
         container.RegisterInstanceAs(new PersonPage(page));
         container.RegisterInstanceAs(new LayoutPage(page));
+        container.RegisterInstanceAs(new ApiTokensPage(page));
     }
 
-    [AfterScenario("StudentAdmission or PeopleIdentity or LayoutSmoke")]
+    [AfterScenario("StudentAdmission or PeopleIdentity or LayoutSmoke or McpTokens")]
     public static async Task AfterStudentAdmissionScenario(IObjectContainer container)
     {
         await container.Resolve<IBrowserContext>().DisposeAsync();

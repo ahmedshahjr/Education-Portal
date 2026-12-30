@@ -78,6 +78,27 @@ public class School : BaseSoftDeletableEntity
     public string Name { get; private set; }
 
     /// <summary>
+    /// The school's own switch for AI tool access (ADR-029), off until an administrator switches it on. On the master tenant it
+    /// is the global switch: while it is off, no school has access.
+    /// </summary>
+    public bool McpEnabled { get; private set; }
+
+    /// <summary>The master tenant's block of one school's AI tool access, whatever the school's own switch says.</summary>
+    public bool McpBlocked { get; private set; }
+
+    public void SetMcpEnabled(bool enabled) => McpEnabled = enabled;
+
+    public void SetMcpBlocked(bool blocked)
+    {
+        if (IsMaster && blocked)
+        {
+            throw new InvalidOperationException("The master tenant uses the global switch, not a block.");
+        }
+
+        McpBlocked = blocked;
+    }
+
+    /// <summary>
     /// The host name the school is reached on, in lower case without a port, for example <c>school1.com</c>, or <c>null</c>
     /// when it has none and signs in on the master tenant's domain.
     /// </summary>
