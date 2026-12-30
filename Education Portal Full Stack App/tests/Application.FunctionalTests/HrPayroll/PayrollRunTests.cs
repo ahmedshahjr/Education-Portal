@@ -13,6 +13,7 @@ using EducationPortal.Application.HrPayroll.Commands.DecideEmployeeLoan;
 using EducationPortal.Application.HrPayroll.Commands.DisbursePayrollRun;
 using EducationPortal.Application.HrPayroll.Commands.PostPayrollPostings;
 using EducationPortal.Application.HrPayroll.Commands.PreparePayrollRun;
+using EducationPortal.Application.HrPayroll.Commands.RecalculatePayrollRun;
 using EducationPortal.Application.HrPayroll.Commands.SetLeaveAllowance;
 using EducationPortal.Application.HrPayroll.Commands.RequestEmployeeLoan;
 using EducationPortal.Application.HrPayroll.Commands.SettleEmployeeLoan;
@@ -998,6 +999,85 @@ public class PayrollRunTests : TestBase
         var settled = (await LoansAsync(campus)).ShouldHaveSingleItem();
         settled.Status.ShouldBe(EmployeeLoanStatus.Settled);
         settled.Adjustment!.Amount.ShouldBe(200m);
+    }
+
+    [Test]
+    public async Task ShouldRecalculateADraftRunAndMakeTheCallerItsPreparer()
+    {
+        var school = await SetUpSchoolAsync("Payroll Recalculate", "payroll-recalculate.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        var loan = await RequestLoanAsync(school, campus, hina, principal: 300m, installments: 3);
+        await ApproveLoanAsync(school, loan);
+        var run = await PrepareAsync(campus, RunMonth);
+
+        // After the draft: another salaried person joins and an unpaid leave is approved.
+        await PaidStaffAsync(school, campus, "Bilal", 500m);
+        await ApproveLeaveAsync(school, await ApplyLeaveAsync(school, campus, hina, LeaveType.Unpaid, new DateOnly(2027, 2, 10), new DateOnly(2027, 2, 11)));
+
+        AsApprover(school);
+        await TestApp.SendAsync(new RecalculatePayrollRunCommand { RunId = run });
+        await TestApp.SendAsync(new RecalculatePayrollRunCommand { RunId = run });
+
+        var draft = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
+        draft.Lines.Count.ShouldBe(2);
+        draft.Lines.Single(l => l.StaffName == "Hina Staff").ShouldSatisfyAllConditions(
+            l => l.LoanDeductions.ShouldBe(100m),
+            l => l.UnpaidLeave.ShouldBe(100m),
+            l => l.NetPay.ShouldBe(800m));
+        draft.CanApprove.ShouldBeFalse("the person who recalculated cannot approve");
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run }));
+
+        AsAdmin(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+        (await LoansAsync(campus)).ShouldHaveSingleItem().RemainingBalance.ShouldBe(200m);
+
+        // An approved run is final.
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new RecalculatePayrollRunCommand { RunId = run }));
+    }
+
+    [Test]
+    public async Task ShouldKeepTheDraftWhenTheRecalculationIsRefused()
+    {
+        var school = await SetUpSchoolAsync("Payroll Recalc Refused", "payroll-recalc-refused.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 100m);
+        var run = await PrepareAsync(campus, RunMonth);
+        await ApproveLoanAsync(school, await RequestLoanAsync(school, campus, hina, principal: 500m, installments: 1));
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new RecalculatePayrollRunCommand { RunId = run }));
+
+        var draft = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
+        draft.TotalNet.ShouldBe(100m);
+        draft.TotalDeductions.ShouldBe(0m);
+    }
+
+    [Test]
+    public async Task ShouldRefuseARecalculationWithoutAccessOrWithTheModuleOff()
+    {
+        var one = await SetUpSchoolAsync("Payroll Recalc One", "payroll-recalc-one.localhost");
+        var two = await SetUpSchoolAsync("Payroll Recalc Two", "payroll-recalc-two.localhost");
+        var campus = await MainCampusPublicIdAsync(two.Id);
+        await PaidStaffAsync(two, campus, "Omar", 900m);
+        var run = await PrepareAsync(campus, RunMonth);
+        var command = new RecalculatePayrollRunCommand { RunId = run };
+
+        AsAdmin(one);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(command));
+
+        // A user of the school who is not assigned to the campus, then one with the View right only.
+        await TestApp.RunAsUserAsync(two.Id, "clerk@payroll-recalc-two.localhost", TestApp.AdministratorPassword, []);
+        TestApp.UseTenant(two.Id);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(command));
+        var viewerId = await TestApp.RunAsUserAsync(two.Id, "viewer@payroll-recalc-two.localhost", TestApp.AdministratorPassword, []);
+        await GiveHrPayrollAccessAsync(two.Id, viewerId, canView: true);
+        TestApp.UseTenant(two.Id);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(command));
+
+        var unsubscribed = await TestApp.AddSchoolAsync("Payroll Recalc Off", "payroll-recalc-off.localhost");
+        await TestApp.SubscribeAsync(unsubscribed.Id, [ModuleCode.Staff]);
+        await TestApp.RunAsUserAsync(unsubscribed.Id, "admin@payroll-recalc-off.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(command));
     }
 
     private static async Task<Guid> PaidStaffAsync(PayrollSchool school, Guid campus, string firstName, decimal salary)

@@ -55,7 +55,43 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
         ArgumentException.ThrowIfNullOrWhiteSpace(preparedBy);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(preparedBy.Length, PreparedByMaxLength, nameof(preparedBy));
 
-        var month = new DateOnly(billingMonth.Year, billingMonth.Month, 1);
+        var run = new PayrollRun(schoolId, campusId, new DateOnly(billingMonth.Year, billingMonth.Month, 1), preparedBy);
+        run.Calculate(staff, loanDues, unpaidLeave, nonWorkingDays, statutoryRates);
+        return run;
+    }
+
+    /// <summary>
+    /// Replaces the figures of a draft run with what the salaries, loans and leave say now. The person who recalculates becomes
+    /// its preparer, so they can never approve their own figures. An approved run is final. When the figures are refused the
+    /// run keeps the ones it had.
+    /// </summary>
+    public void Recalculate(
+        string preparedBy,
+        IReadOnlyList<StaffPay> staff,
+        IReadOnlyList<LoanDue> loanDues,
+        IReadOnlyList<UnpaidLeaveSpell> unpaidLeave,
+        IReadOnlySet<DateOnly> nonWorkingDays,
+        IReadOnlyList<decimal> statutoryRates)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(preparedBy);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(preparedBy.Length, PreparedByMaxLength, nameof(preparedBy));
+        if (Status != PayrollRunStatus.Draft)
+        {
+            throw new InvalidOperationException("Only a draft payroll run can be recalculated.");
+        }
+
+        Calculate(staff, loanDues, unpaidLeave, nonWorkingDays, statutoryRates);
+        PreparedBy = preparedBy;
+    }
+
+    private void Calculate(
+        IReadOnlyList<StaffPay> staff,
+        IReadOnlyList<LoanDue> loanDues,
+        IReadOnlyList<UnpaidLeaveSpell> unpaidLeave,
+        IReadOnlySet<DateOnly> nonWorkingDays,
+        IReadOnlyList<decimal> statutoryRates)
+    {
+        var month = BillingMonth;
         if (staff.Count == 0)
         {
             throw new InvalidOperationException("No staff member on this campus has a salary to pay.");
@@ -66,7 +102,8 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
             throw new ArgumentException("A staff member appears twice on the payroll.", nameof(staff));
         }
 
-        var run = new PayrollRun(schoolId, campusId, month, preparedBy);
+        var lines = new List<PayrollLine>(staff.Count);
+        var recoveries = new List<PayrollLoanRecovery>();
         foreach (var person in staff)
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(person.Basic, nameof(staff));
@@ -83,10 +120,10 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
                 throw new PayrollDeductionsExceedBasicException();
             }
 
-            run._lines.Add(PayrollLine.Create(schoolId, person.UserDetailsId, person.Basic, person.Allowances, unpaid, deducted, statutory));
+            lines.Add(PayrollLine.Create(SchoolId, person.UserDetailsId, person.Basic, person.Allowances, unpaid, deducted, statutory));
             foreach (var due in dues)
             {
-                run._loanRecoveries.Add(PayrollLoanRecovery.Create(schoolId, due.UserDetailsId, due.InstallmentId, due.Amount));
+                recoveries.Add(PayrollLoanRecovery.Create(SchoolId, due.UserDetailsId, due.InstallmentId, due.Amount));
             }
         }
 
@@ -95,7 +132,10 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
             throw new ArgumentException("A loan is due for someone who is not on the payroll.", nameof(loanDues));
         }
 
-        return run;
+        _lines.Clear();
+        _lines.AddRange(lines);
+        _loanRecoveries.Clear();
+        _loanRecoveries.AddRange(recoveries);
     }
 
     public int SchoolId { get; private set; }

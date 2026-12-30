@@ -110,6 +110,14 @@ public class ApprovePayrollRunCommandHandler
         // The ledger entry is queued in the same save as the approval (EDP-59); the ledger job posts it later.
         _context.PayrollPostings.Add(PayrollPosting.Queue(run));
         await PayslipNotifications.QueueAsync(_context, _identity, run, _clock.GetUtcNow(), cancellationToken);
-        await _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // The run was recalculated or approved by another request after it was read here.
+            throw CalendarRules.Invalid(nameof(request.RunId), ValidationMessages.PayrollRunNotDraft);
+        }
     }
 }

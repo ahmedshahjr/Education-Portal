@@ -7,7 +7,7 @@ import { AccessRight, ModuleCode, PayrollBankFileFormat, PayrollRunsClient, Payr
 import { dateKey } from '../academic-calendar/academic-calendar.logic';
 import { billingMonthOf, isLockedRun } from './payroll-runs.logic';
 
-/** What the signed-in user can do to one payroll run (EDP-59): approve, disburse and download its files. Used by the list and the run's page. */
+/** What the signed-in user can do to one payroll run (EDP-59): recalculate, approve, disburse and download its files. Used by the list and the run's page. */
 @Component({
   selector: 'app-payroll-run-actions',
   imports: [MatButtonModule],
@@ -22,10 +22,15 @@ export class PayrollRunActionsComponent {
   private readonly document = inject(DOCUMENT);
 
   readonly run = input.required<Pick<PayrollRunSummaryDto, 'id' | 'campusId' | 'status' | 'canApprove' | 'billingMonth'>>();
-  /** The run was approved or disbursed: whoever shows it must read it again. */
+  /** The run was recalculated, approved or disbursed: whoever shows it must read it again. */
   readonly changed = output<void>();
 
   protected readonly busy = signal(false);
+
+  /** A draft run can be calculated again after a salary, loan or leave changed (EDP-59). */
+  protected canRecalculate(): boolean {
+    return this.run().status === PayrollRunStatus.Draft && this.can(AccessRight.Create);
+  }
 
   protected canApprove(): boolean {
     return this.run().canApprove && this.can(AccessRight.Approve);
@@ -42,6 +47,14 @@ export class PayrollRunActionsComponent {
 
   protected canDownloadPayslips(): boolean {
     return isLockedRun(this.run()) && this.can(AccessRight.View);
+  }
+
+  protected recalculate(): void {
+    this.busy.set(true);
+    this.runsClient.recalculate(this.run().id).subscribe({
+      next: () => this.finished($localize`:@@payrollRuns.recalculated:The payroll run is recalculated. A second person must approve it.`),
+      error: this.failed,
+    });
   }
 
   protected approve(): void {

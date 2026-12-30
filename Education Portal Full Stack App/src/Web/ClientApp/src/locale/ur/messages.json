@@ -3189,6 +3189,8 @@
     "payrollRuns.status.draft": "مسودہ",
     "payrollRuns.prepared": "پے رول رن تیار ہو گیا ہے۔ اسے ایک دوسرے شخص کو منظور کرنا ہوگا۔",
     "payrollRuns.approved": "پے رول رن منظور ہو گیا ہے اور اب حتمی ہے۔",
+    "payrollRuns.recalculate": "دوبارہ حساب کریں",
+    "payrollRuns.recalculated": "پے رول رن دوبارہ حساب کر لیا گیا ہے۔ اس کی منظوری کسی دوسرے شخص کو دینی ہوگی۔",
     "payrollRuns.disburse": "ادا شدہ کے طور پر نشان زد کریں",
     "payrollRuns.disbursed": "پے رول رن کو ادا شدہ کے طور پر نشان زد کر دیا گیا ہے۔",
     "payrollRuns.status.disbursed": "ادا شدہ",
