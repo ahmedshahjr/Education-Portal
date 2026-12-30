@@ -41,6 +41,7 @@ export class DashboardKpisComponent {
   protected readonly cards = signal<KpiCardDto[] | null>(null);
   protected readonly moneyCards = signal<KpiMoneyCardDto[]>([]);
   protected readonly failed = signal(false);
+  protected readonly exportFailed = signal(false);
   protected readonly campuses = signal<readonly CampusOption[]>([]);
   protected readonly selectedCampus = signal<string | null>(null);
   protected readonly from = signal<Date | null>(null);
@@ -152,7 +153,6 @@ export class DashboardKpisComponent {
     return SCHOOL_KPI_ROUTES[card.key] ?? FEE_KPI_ROUTES[card.key] ?? null;
   }
 
-  /** Exports the cards on screen as CSV, so the file shows the same numbers as the page. */
   /** The dashboard table as a PDF: the title, the campus and period on screen, then every row (EDP-50). */
   protected exportPdf(): void {
     const cards = this.cards();
@@ -167,14 +167,10 @@ export class DashboardKpisComponent {
     const period = from && to ? `${dateKey(from)} to ${dateKey(to)}` : $localize`:@@dashboard.kpi.allDates:All dates`;
     const title = $localize`:@@dashboard.kpi.pdfTitle:School dashboard`;
     const subtitle = `${campus} · ${period}`;
-    const url = URL.createObjectURL(kpiRowsToPdf(rows, title, subtitle));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'dashboard-kpis.pdf';
-    link.click();
-    URL.revokeObjectURL(url);
+    this.download('Pdf', () => kpiRowsToPdf(rows, title, subtitle), 'dashboard-kpis.pdf');
   }
 
+  /** Exports the cards on screen as CSV, so the file shows the same numbers as the page. */
   protected exportCsv(): void {
     const cards = this.cards();
     if (!cards || this.isEmpty()) {
@@ -182,11 +178,25 @@ export class DashboardKpisComponent {
     }
     const allCampuses = $localize`:@@dashboard.kpi.allCampuses:All campuses`;
     const csv = kpiCardsToCsv(cards, (card) => this.label(card), allCampuses, this.moneyCards());
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'dashboard-kpis.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+    this.download('Csv', () => new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'dashboard-kpis.csv');
+  }
+
+  /** Records the export first; a file is written only once the server has logged it. */
+  private download(format: 'Csv' | 'Pdf', build: () => Blob, fileName: string): void {
+    this.exportFailed.set(false);
+    this.dashboard
+      .recordExport(format, this.selectedCampus(), this.from(), this.to(), this.view())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          const url = URL.createObjectURL(build());
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = fileName;
+          link.click();
+          URL.revokeObjectURL(url);
+        },
+        error: () => this.exportFailed.set(true),
+      });
   }
 }

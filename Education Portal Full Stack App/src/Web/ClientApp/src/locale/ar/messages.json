@@ -759,6 +759,7 @@
     "dashboard.kpi.periodClear": "مسح الفترة",
     "dashboard.kpi.periodInvalid": "تنتهي الفترة قبل أن تبدأ. اختر تاريخ انتهاء في يوم البداية أو بعده.",
     "dashboard.kpi.export": "تصدير CSV",
+    "dashboard.kpi.exportFailed": "تعذر إجراء التصدير. حاول مرة أخرى لاحقًا.",
     "dashboard.kpi.exportPdf": "تصدير PDF",
     "dashboard.kpi.pdfTitle": "لوحة المدرسة",
     "dashboard.kpi.allDates": "كل التواريخ",

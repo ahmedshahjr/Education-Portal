@@ -272,4 +272,7 @@ public enum SecurityAuditEventType
 
     /// <summary>A student's profile was edited; the details name the changed fields, never their values.</summary>
     StudentProfileUpdated = 93,
+
+    /// <summary>The dashboard figures were exported (EDP-50). Records the format and the number of cards, never the figures.</summary>
+    DashboardExported = 94,
 }

@@ -13465,6 +13465,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 93,
                             Name = "StudentProfileUpdated"
+                        },
+                        new
+                        {
+                            Id = 94,
+                            Name = "DashboardExported"
                         });
                 });
 
