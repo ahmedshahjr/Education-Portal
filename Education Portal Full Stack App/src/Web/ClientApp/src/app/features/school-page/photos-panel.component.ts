@@ -2,13 +2,13 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@ang
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { API_BASE_URL, PhotoKind, SchoolPhotoDto, SchoolPhotosClient } from '../../web-api-client';
 import { PHOTO_KINDS, photoKindLabel } from './school-page.labels';
@@ -25,7 +25,7 @@ import { checkPhoto, PHOTO_CAPTION_MAX_LENGTH, PHOTO_TYPES } from './photos.logi
 export class PhotosPanelComponent implements OnInit {
   private readonly client = inject(SchoolPhotosClient);
   private readonly toast = inject(ToastService);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly baseUrl = inject(API_BASE_URL, { optional: true }) ?? '';
 
   protected readonly kinds = PHOTO_KINDS;
@@ -102,28 +102,27 @@ export class PhotosPanelComponent implements OnInit {
 
   protected confirmDelete(photo: SchoolPhotoDto): void {
     const data: ConfirmDialogData = {
+      kind: 'delete',
       title: $localize`:@@schoolPage.deletePhotoTitle:Delete this photo?`,
+      item: photo.caption,
       message: $localize`:@@schoolPage.deletePhotoMessage:The photo is removed from the gallery.`,
       confirmLabel: $localize`:@@schoolPage.delete:Delete`,
     };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed === true) {
-          this.busy.set(true);
-          this.client.deleteSchoolPhoto(undefined, photo.id).subscribe({
-            next: () => {
-              this.busy.set(false);
-              this.toast.success($localize`:@@schoolPage.photoDeleted:Photo deleted.`);
-              this.load();
-            },
-            error: (error: unknown) => {
-              this.busy.set(false);
-              this.errors.set(problemMessages(error));
-            },
-          });
-        }
-      });
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed === true) {
+        this.busy.set(true);
+        this.client.deleteSchoolPhoto(undefined, photo.id).subscribe({
+          next: () => {
+            this.busy.set(false);
+            this.toast.success($localize`:@@schoolPage.photoDeleted:Photo deleted.`);
+            this.load();
+          },
+          error: (error: unknown) => {
+            this.busy.set(false);
+            this.errors.set(problemMessages(error));
+          },
+        });
+      }
+    });
   }
 }

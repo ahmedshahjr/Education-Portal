@@ -10,7 +10,8 @@ import { CampusOption } from '../../shared/components/campus-filter/campus-filte
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { AllocationState, CampusesClient, ClassLevel, TransportAllocationDto, TransportClient, TransportRouteDto, VehicleDto } from '../../web-api-client';
 import { moneyText } from '../../shared/regional/money-text';
@@ -34,6 +35,7 @@ export class TransportPage {
   private readonly transport = inject(TransportClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
@@ -146,24 +148,23 @@ export class TransportPage {
   /** Asks first, then deletes a vehicle. The server refuses a vehicle that is on a route. */
   confirmRemove(vehicle: VehicleDto): void {
     const data: ConfirmDialogData = {
-      title: $localize`:@@transport.removeVehicleTitle:Delete the vehicle?`,
-      message: $localize`:@@transport.removeVehicleMessage:The vehicle ${vehicle.plateNumber}:plate: is deleted. A vehicle that is on a route cannot be deleted.`,
+      kind: 'delete',
+      title: $localize`:@@transport.removeVehicleTitle:Delete this vehicle?`,
+      item: vehicle.plateNumber,
+      message: $localize`:@@transport.removeVehicleMessage:The vehicle is removed from this campus. A vehicle that is on a route cannot be deleted.`,
       confirmLabel: $localize`:@@transport.removeVehicle:Delete`,
     };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed) {
-          this.transport.deleteVehicle(undefined, vehicle.id).subscribe({
-            next: () => {
-              this.toast.success($localize`:@@transport.vehicleRemoved:The vehicle is deleted.`);
-              this.load();
-            },
-            error: (error: unknown) => this.toast.error(error),
-          });
-        }
-      });
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed) {
+        this.transport.deleteVehicle(undefined, vehicle.id).subscribe({
+          next: () => {
+            this.toast.success($localize`:@@transport.vehicleRemoved:The vehicle is deleted.`);
+            this.load();
+          },
+          error: (error: unknown) => this.toast.error(error),
+        });
+      }
+    });
   }
 
   selectSeatVehicle(vehicleId: string | null): void {

@@ -4,7 +4,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -12,7 +11,8 @@ import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
@@ -104,7 +104,7 @@ export class AcademicYearsPanelComponent {
   private readonly client = inject(AcademicYearsClient);
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
 
   readonly years = signal<readonly YearRow[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
@@ -244,7 +244,9 @@ export class AcademicYearsPanelComponent {
 
   confirmDeleteYear(year: YearRow): void {
     const data: ConfirmDialogData = {
+      kind: 'delete',
       title: $localize`:@@academicCalendar.deleteYearTitle:Delete this academic year?`,
+      item: year.name,
       message: $localize`:@@academicCalendar.deleteYearMessage:A year that still has terms cannot be deleted; delete its terms first.`,
       confirmLabel: $localize`:@@academicCalendar.delete:Delete`,
     };
@@ -297,7 +299,9 @@ export class AcademicYearsPanelComponent {
 
   confirmDeleteTerm(term: TermRow): void {
     const data: ConfirmDialogData = {
+      kind: 'delete',
       title: $localize`:@@academicCalendar.deleteTermTitle:Delete this term?`,
+      item: term.name,
       message: $localize`:@@academicCalendar.deleteTermMessage:The term is removed from the academic year.`,
       confirmLabel: $localize`:@@academicCalendar.delete:Delete`,
     };
@@ -307,14 +311,11 @@ export class AcademicYearsPanelComponent {
   }
 
   private confirm(data: ConfirmDialogData, then: () => void): void {
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed === true) {
-          then();
-        }
-      });
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed === true) {
+        then();
+      }
+    });
   }
 
   private run(request: Observable<unknown>, done: string, after?: () => void): void {

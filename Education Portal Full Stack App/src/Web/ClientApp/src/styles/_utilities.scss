@@ -707,3 +707,11 @@ table.mat-mdc-table.mm-mat-table {
     display: none;
   }
 }
+
+// The button of a step that deletes or takes something away.
+.mm-btn-danger.mat-mdc-unelevated-button:not(:disabled) {
+  --mat-button-filled-container-color: var(--mm-error);
+  --mat-button-filled-label-text-color: var(--mm-on-error);
+  background-color: var(--mm-error);
+  color: var(--mm-on-error);
+}

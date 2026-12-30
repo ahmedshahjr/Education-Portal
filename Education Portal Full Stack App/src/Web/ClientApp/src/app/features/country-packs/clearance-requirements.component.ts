@@ -3,12 +3,12 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -56,7 +56,7 @@ export class ClearanceRequirementsComponent {
   private readonly client = inject(CountryPacksClient);
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
 
   /** The country pack's code. */
   readonly code = input.required<string>();
@@ -148,28 +148,27 @@ export class ClearanceRequirementsComponent {
   /** Asks first: the staff compliance gates stop checking a removed clearance at once. */
   protected confirmRemove(row: RequirementRow): void {
     const data: ConfirmDialogData = {
+      kind: 'delete',
       title: $localize`:@@countryPackClearances.removeTitle:Remove this required clearance?`,
+      item: row.type,
       message: $localize`:@@countryPackClearances.removeMessage:Schools in this country stop requiring it. Clearances already recorded for staff are kept.`,
       confirmLabel: $localize`:@@countryPackClearances.remove:Remove`,
     };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed !== true) {
-          return;
-        }
-        this.busy.set(true);
-        this.errors.set([]);
-        this.client.removeClearanceRequirement(this.code(), row.id).subscribe({
-          next: () => {
-            this.busy.set(false);
-            this.toast.success($localize`:@@countryPackClearances.removed:Required clearance removed.`);
-            this.reload();
-          },
-          error: (error: unknown) => this.fail(error),
-        });
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed !== true) {
+        return;
+      }
+      this.busy.set(true);
+      this.errors.set([]);
+      this.client.removeClearanceRequirement(this.code(), row.id).subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.toast.success($localize`:@@countryPackClearances.removed:Required clearance removed.`);
+          this.reload();
+        },
+        error: (error: unknown) => this.fail(error),
       });
+    });
   }
 
   protected removeAria(type: string): string {

@@ -3,15 +3,15 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -63,7 +63,7 @@ export class AccessTokensPage {
   private readonly tokensClient = inject(McpTokensClient);
   private readonly settingsClient = inject(McpSettingsClient);
   private readonly campusesClient = inject(CampusesClient);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly toast = inject(ToastService);
 
   /** Only the school's administrator sees and changes the school's switch; the server checks it again. */
@@ -238,24 +238,23 @@ export class AccessTokensPage {
 
   protected revoke(token: ApiTokenDto): void {
     const data: ConfirmDialogData = {
+      kind: 'warning',
       title: $localize`:@@apiTokens.revokeTitle:Revoke this token?`,
+      item: token.name,
       message: $localize`:@@apiTokens.revokeMessage:The AI tool that uses it loses access at once. This cannot be undone.`,
       confirmLabel: $localize`:@@apiTokens.revoke:Revoke`,
     };
-    this.dialog
-      .open(ConfirmDialogComponent, { data })
-      .afterClosed()
-      .subscribe((confirmed) => {
-        if (confirmed !== true) {
-          return;
-        }
-        this.tokensClient.revokeMcpToken(token.id).subscribe({
-          next: () => {
-            this.toast.success($localize`:@@apiTokens.revoked:Token revoked.`);
-            this.load();
-          },
-          error: (error: unknown) => this.toast.error(error),
-        });
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed !== true) {
+        return;
+      }
+      this.tokensClient.revokeMcpToken(token.id).subscribe({
+        next: () => {
+          this.toast.success($localize`:@@apiTokens.revoked:Token revoked.`);
+          this.load();
+        },
+        error: (error: unknown) => this.toast.error(error),
       });
+    });
   }
 }

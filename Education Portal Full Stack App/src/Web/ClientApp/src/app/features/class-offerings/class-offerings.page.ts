@@ -3,7 +3,6 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -12,7 +11,8 @@ import { problemMessages } from '../../core/http/problem-details';
 import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { CampusFilterComponent, CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -80,7 +80,7 @@ export class ClassOfferingsPage {
   private readonly offeringsClient = inject(ClassOfferingsClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly toast = inject(ToastService);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
 
   protected readonly schoolModule = ModuleCode.School;
   protected readonly rightCreate = AccessRight.Create;
@@ -243,18 +243,17 @@ export class ClassOfferingsPage {
 
   protected confirmDelete(offering: IClassOfferingDto): void {
     const data: ConfirmDialogData = {
+      kind: 'delete',
       title: $localize`:@@classOfferings.deleteTitle:Delete this class offering?`,
+      item: `${offering.level ? this.levelLabel(offering.level) : ''} ${offering.academicYear}`.trim(),
       message: $localize`:@@classOfferings.deleteMessage:It is removed from the school's public page.`,
       confirmLabel: $localize`:@@classOfferings.delete:Delete`,
     };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed === true) {
-          this.run(this.offeringsClient.deleteClassOffering(undefined, offering.id), $localize`:@@classOfferings.deleted:Class offering deleted.`);
-        }
-      });
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed === true) {
+        this.run(this.offeringsClient.deleteClassOffering(undefined, offering.id), $localize`:@@classOfferings.deleted:Class offering deleted.`);
+      }
+    });
   }
 
   private run(request: Observable<unknown>, done: string, after?: () => void): void {

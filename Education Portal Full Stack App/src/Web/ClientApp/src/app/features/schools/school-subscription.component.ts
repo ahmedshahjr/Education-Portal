@@ -3,7 +3,6 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, signal } fro
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -12,7 +11,8 @@ import { ToastService } from '../../shared/services/toast.service';
 import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { BadgeTone, StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
@@ -64,7 +64,7 @@ export class SchoolSubscriptionComponent {
   private readonly plansClient = inject(PlansClient);
   private readonly toast = inject(ToastService);
   private readonly formBuilder = inject(FormBuilder);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
 
   readonly school = input.required<SchoolSummaryDto>();
 
@@ -143,20 +143,19 @@ export class SchoolSubscriptionComponent {
       return;
     }
     const data: ConfirmDialogData = {
+      kind: 'warning',
       title: $localize`:@@subscription.deactivateTitle:Deactivate this plan?`,
+      item: this.school().name,
       message: $localize`:@@subscription.deactivateMessage:The school loses access to its modules until the plan is activated again. Its data is kept.`,
       confirmLabel: $localize`:@@subscription.deactivate:Deactivate`,
     };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed === true) {
-          this.run(this.schools.suspendSubscription(this.school().id), $localize`:@@subscription.suspended:Plan deactivated.`);
-        } else {
-          toggle.checked = true;
-        }
-      });
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed === true) {
+        this.run(this.schools.suspendSubscription(this.school().id), $localize`:@@subscription.suspended:Plan deactivated.`);
+      } else {
+        toggle.checked = true;
+      }
+    });
   }
 
   protected start(): void {

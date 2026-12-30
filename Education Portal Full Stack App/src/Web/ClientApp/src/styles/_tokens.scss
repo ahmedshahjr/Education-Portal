@@ -56,7 +56,8 @@
 
   --mm-error: #ff6692;
   --mm-error-rgb: 255, 102, 146;
-  --mm-on-error: #ffffff;
+  // Dark text: white on this pink is 2.8:1, below the 4.5:1 of WCAG 2.2 AA.
+  --mm-on-error: #111c2d;
 
   // Neutral surface and outline tokens used by the page styles (ENG-UI-09: no hex fallbacks in components).
   --mm-surface: #ffffff;

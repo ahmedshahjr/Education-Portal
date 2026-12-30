@@ -20,7 +20,8 @@ import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { problemMessages } from '../../core/http/problem-details';
 import { LatLng } from '../../core/maps/google-maps';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -75,6 +76,7 @@ export class CampusesPage {
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly campusScope = inject(CampusScopeService);
   private readonly router = inject(Router);
 
@@ -273,18 +275,17 @@ export class CampusesPage {
   /** Asks first: a deleted campus disappears for everyone; its data is kept. */
   protected confirmDelete(campus: CampusDto): void {
     const data: ConfirmDialogData = {
+      kind: 'delete',
       title: $localize`:@@campuses.deleteTitle:Delete this campus?`,
+      item: campus.name,
       message: $localize`:@@campuses.deleteMessage:The campus disappears from the school. Its data is kept. A campus with module grants must have them turned off first.`,
       confirmLabel: $localize`:@@campuses.delete:Delete`,
     };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed === true) {
-          this.run(this.campusesClient.deleteCampus(campus.id), $localize`:@@campuses.deleted:Campus deleted.`);
-        }
-      });
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed === true) {
+        this.run(this.campusesClient.deleteCampus(campus.id), $localize`:@@campuses.deleted:Campus deleted.`);
+      }
+    });
   }
 
   private setPhones(numbers: readonly string[]): void {
