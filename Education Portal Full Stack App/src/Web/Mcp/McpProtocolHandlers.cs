@@ -26,7 +26,10 @@ internal static class McpProtocolHandlers
                 Title = t.Title,
                 Description = t.Description,
                 InputSchema = t.InputSchema,
-                Annotations = new ToolAnnotations { ReadOnlyHint = true, DestructiveHint = false, OpenWorldHint = false },
+                Annotations = new ToolAnnotations
+                {
+                    ReadOnlyHint = t.IsReadOnly, DestructiveHint = false, IdempotentHint = true, OpenWorldHint = false,
+                },
             })],
         };
     }

@@ -68,8 +68,8 @@ and header validation on an internet-facing, authenticated endpoint, and follow 
 - **Campus limit:** for a token request `ICampusAccess` returns the intersection of the owner's campuses and the token's
   campuses (a decorator over all four methods). A handler that does not consult `ICampusAccess` must be made to before a
   tool uses it (`GetCampusesQueryHandler` today). Asking to create a token with a campus the owner lacks is refused.
-- **Scopes:** `mcp:read` (required on every token), `mcp:students:read`, `mcp:finance:read`, `mcp:write:draft` (Phase 2,
-  refused by v1). Enum `McpScope { Read = 1, StudentsRead = 2, FinanceRead = 3, WriteDraft = 4 }`, sent as the strings above.
+- **Scopes:** `mcp:read` (required on every token), `mcp:students:read`, `mcp:finance:read`, `mcp:write:draft` (opt-in, for the
+  one draft write tool `create_draft_enquiry`, EDP-105; amended 2026-12-30, the earlier text refused it in v1). Enum `McpScope { Read = 1, StudentsRead = 2, FinanceRead = 3, WriteDraft = 4 }`, sent as the strings above.
   A scope never grants a right the owner does not have.
 
 ### 3. The `McpToken` scheme and the endpoint

@@ -8,6 +8,10 @@ using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Domain.ValueObjects;
 
+using System.Text.Json.Serialization;
+using FluentValidation.Results;
+using ValidationException = EducationPortal.Application.Common.Exceptions.ValidationException;
+
 namespace EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
 
 /// <summary>
@@ -35,6 +39,10 @@ public record CreateAdmissionEnquiryCommand
     public string? Email { get; init; }
 
     public string? Message { get; init; }
+
+    /// <summary>Set by callers that may retry, never bound from a request: the same value returns the same enquiry.</summary>
+    [JsonIgnore]
+    public Guid? RetryId { get; init; }
 }
 
 public class CreateAdmissionEnquiryCommandValidator : AbstractValidator<CreateAdmissionEnquiryCommand>
@@ -76,6 +84,12 @@ public class CreateAdmissionEnquiryCommandHandler
         var campusId = await _context.Campuses.ResolveIdAsync(request.CampusId, cancellationToken);
         var campus = await _context.Campuses.FirstAsync(c => c.Id == campusId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(campus.Id, ModuleCode.Admissions, AccessRight.Create, cancellationToken);
+
+        if (request.RetryId is { } retryId && await CreatedEarlierAsync(retryId, campus.Id, request, cancellationToken))
+        {
+            return retryId;
+        }
+
         await EnquiryPeriod.EnsureOpenAsync(_context, _timeProvider, campus.Id, cancellationToken);
         await DataLockRules.EnsureOpenAsync(_context, _timeProvider, campus.Id, DataLockSection.AdmissionsEnquiries, DataLockRules.Today(_timeProvider), cancellationToken);
 
@@ -96,11 +110,33 @@ public class CreateAdmissionEnquiryCommandHandler
             request.Email,
             request.Message,
             consentGivenAt: null,
-            now);
+            now,
+            request.RetryId);
 
         _context.AdmissionEnquiries.Add(enquiry);
         await _context.SaveChangesAsync(cancellationToken);
 
         return enquiry.PublicId;
+    }
+
+    /// <summary>Whether this retry id already made this enquiry. The same id with other details is refused.</summary>
+    private async Task<bool> CreatedEarlierAsync(
+        Guid retryId, int campusId, CreateAdmissionEnquiryCommand request, CancellationToken cancellationToken)
+    {
+        var earlier = await _context.AdmissionEnquiries.AsNoTracking()
+            .Where(e => e.PublicId == retryId)
+            .Select(e => new { e.CampusId, e.ChildName, e.Phone })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (earlier is null)
+        {
+            return false;
+        }
+
+        if (earlier.CampusId != campusId || earlier.ChildName != request.ChildName.Trim() || earlier.Phone != request.Phone.Trim())
+        {
+            throw new ValidationException([new ValidationFailure(nameof(request.RetryId), "Already used for another enquiry.")]);
+        }
+
+        return true;
     }
 }

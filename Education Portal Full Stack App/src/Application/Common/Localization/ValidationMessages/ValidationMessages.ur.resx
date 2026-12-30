@@ -1385,7 +1385,7 @@
     <value>یہ کلیئرنس اس گروپ کے لیے پہلے ہی لازمی ہے۔</value>
   </data>
   <data name="ApiTokenScopes" xml:space="preserve">
-    <value>ٹوکن کے لیے پڑھنے کی اجازت ضروری ہے۔ مسودہ لکھنا ابھی دستیاب نہیں۔</value>
+    <value>ٹوکن کے لیے پڑھنے کی اجازت ضروری ہے۔</value>
   </data>
   <data name="ApiTokenMcpOff" xml:space="preserve">
     <value>اس اسکول کے لیے اے آئی ٹولز کی رسائی بند ہے۔</value>

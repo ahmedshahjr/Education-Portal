@@ -4528,6 +4528,8 @@
     "apiTokens.allCampuses": "كل الفروع",
     "apiTokens.scopeRead": "القراءة",
     "apiTokens.scopeStudents": "قراءة بيانات الطلاب",
+    "apiTokens.allowWrite": "السماح للأداة بإنشاء استفسارات القبول",
+    "apiTokens.scopeWrite": "إنشاء استفسارات",
     "apiTokens.scopeFinance": "قراءة إجماليات المالية",
     "apiTokens.allowStudents": "السماح للأداة بقراءة سجلات الطلاب",
     "apiTokens.allowFinance": "السماح للأداة بقراءة إجماليات الرسوم",

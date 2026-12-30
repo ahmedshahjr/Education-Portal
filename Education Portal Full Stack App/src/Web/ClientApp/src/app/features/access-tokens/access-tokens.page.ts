@@ -87,6 +87,7 @@ export class AccessTokensPage {
     expiresInDays: [TOKEN_DEFAULT_LIFETIME_DAYS, [Validators.required, Validators.min(1), Validators.max(TOKEN_MAX_LIFETIME_DAYS), Validators.pattern(/^\d+$/)]],
     readStudents: [false],
     readFinance: [false],
+    writeDrafts: [false],
     currentPassword: ['', [Validators.required, Validators.maxLength(PASSWORD_MAX_LENGTH)]],
     campusIds: [[] as string[]],
   });
@@ -143,6 +144,8 @@ export class AccessTokensPage {
     switch (scope) {
       case McpScope.McpStudentsRead:
         return $localize`:@@apiTokens.scopeStudents:Read students`;
+      case McpScope.McpWriteDraft:
+        return $localize`:@@apiTokens.scopeWrite:Create enquiries`;
       case McpScope.McpFinanceRead:
         return $localize`:@@apiTokens.scopeFinance:Read finance totals`;
       default:
@@ -189,6 +192,7 @@ export class AccessTokensPage {
             McpScope.McpRead,
             ...(value.readStudents ? [McpScope.McpStudentsRead] : []),
             ...(value.readFinance ? [McpScope.McpFinanceRead] : []),
+            ...(value.writeDrafts ? [McpScope.McpWriteDraft] : []),
           ],
           currentPassword: value.currentPassword,
           campusIds: value.campusIds,

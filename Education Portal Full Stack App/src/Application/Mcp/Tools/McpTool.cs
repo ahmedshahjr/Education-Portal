@@ -17,6 +17,8 @@ public abstract class McpTool<TInput> : IMcpTool
 
     public abstract Type RequestType { get; }
 
+    public virtual bool IsReadOnly => true;
+
     public JsonElement InputSchema => McpArguments.Schema<TInput>();
 
     public Task<object> InvokeAsync(IReadOnlyDictionary<string, JsonElement> arguments, CancellationToken cancellationToken) =>
