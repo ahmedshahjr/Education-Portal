@@ -3,9 +3,9 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
-import { employeeLoanStatusLabel } from '../../shared/labels/loan-labels';
+import { employeeLoanAdjustmentLabel, employeeLoanStatusLabel } from '../../shared/labels/loan-labels';
 import { ToastService } from '../../shared/services/toast.service';
-import { EmployeeLoanClient, EmployeeLoanDto, EmployeeLoanStatus } from '../../web-api-client';
+import { EmployeeLoanAdjustmentType, EmployeeLoanClient, EmployeeLoanDto, EmployeeLoanStatus } from '../../web-api-client';
 
 /**
  * The signed-in staff member's own loans (EDP-58 self-service): each loan with its balance and repayment schedule. The server
@@ -30,6 +30,15 @@ export class MyLoansPage {
       next: (loans) => this.loans.set(loans),
       error: (error: unknown) => this.toast.error(error),
     });
+  }
+
+  protected adjustmentLabel(type: EmployeeLoanAdjustmentType): string {
+    return employeeLoanAdjustmentLabel(type);
+  }
+
+  /** Shows amounts with the decimals of the school's currency. */
+  protected amountFormat(loan: EmployeeLoanDto): string {
+    return `1.${loan.currencyDecimals}-${loan.currencyDecimals}`;
   }
 
   protected statusLabel(status: EmployeeLoanStatus): string {

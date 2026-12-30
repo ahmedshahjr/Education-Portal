@@ -2094,5 +2094,19 @@
       <FileName>Entities\StaffPhoto.cs</FileName>
     </TypeIdentifier>
   </Class>
+  <Class Name="EducationPortal.Domain.Entities.EmployeeLoanAdjustment" Collapsed="true">
+    <Position X="0.5" Y="216.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\EmployeeLoanAdjustment.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="EducationPortal.Domain.Enums.EmployeeLoanAdjustmentType" Collapsed="true">
+    <Position X="2.75" Y="216.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\EmployeeLoanAdjustmentType.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

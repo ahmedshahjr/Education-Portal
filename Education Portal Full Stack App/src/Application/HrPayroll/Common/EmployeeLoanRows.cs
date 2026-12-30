@@ -46,9 +46,10 @@ public static class EmployeeLoanRows
                 loan.StartRecoveryMonth,
                 loan.Reason,
                 loan.Status,
-                // A loan waiting for a decision has no schedule yet: all of it is still to be repaid if it is approved.
-                loan.Status == EmployeeLoanStatus.Pending ? loan.Principal : schedule.Where(i => !i.IsRecovered).Sum(i => i.Amount),
-                schedule);
+                loan.OutstandingBalance,
+                schedule,
+                loan.CurrencyDecimals,
+                loan.Adjustment is { } adjustment ? new EmployeeLoanAdjustmentDto(adjustment.Type, adjustment.Amount, adjustment.SettledOn, adjustment.Note) : null);
         }).ToList();
     }
 }

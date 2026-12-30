@@ -77,4 +77,38 @@ describe('EmployeeLoansPage (integration)', () => {
     expect(options).toEqual(['Ali Khan']);
     http.verify();
   });
+
+  it('offers to settle an active loan to a user with Approve only, and checks the note before sending', async () => {
+    const active = { ...loan, status: 'Active' };
+    const { fixture, http } = await renderLoans(['View', 'Approve'], [active]);
+    const element = fixture.nativeElement as HTMLElement;
+
+    element.querySelector<HTMLButtonElement>('td button')!.click();
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('app-loan-settlement-form button[type="submit"]')!.click();
+    fixture.detectChanges();
+
+    http.expectNone((r) => r.method === 'POST');
+    expect(element.textContent).toContain('Enter how the balance was repaid.');
+    http.verify();
+  });
+
+  it('shows no settlement form to a user with View only and lists a recorded settlement', async () => {
+    const settled = {
+      ...loan,
+      status: 'Settled',
+      remainingBalance: 0,
+      adjustment: { type: 'EarlySettlement', amount: 1200, settledOn: '2027-01-15', note: 'Receipt 12' },
+    };
+    const { fixture, http } = await renderLoans(['View'], [settled]);
+    const element = fixture.nativeElement as HTMLElement;
+
+    element.querySelector<HTMLButtonElement>('td button')!.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('app-loan-settlement-form')).toBeNull();
+    expect(element.textContent).toContain('Early settlement');
+    expect(element.textContent).toContain('Receipt 12');
+    http.verify();
+  });
 });
