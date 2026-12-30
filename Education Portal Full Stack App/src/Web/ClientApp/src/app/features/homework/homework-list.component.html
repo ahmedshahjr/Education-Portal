@@ -54,9 +54,13 @@
       </mat-form-field>
     </div>
 
+    @if (allCourses()) {
+      <p class="mm-ac__muted" i18n="@@homework.allCoursesHint">Showing the newest homework of all your courses (up to 200). Choose a course above to see all of its homework.</p>
+    }
+
     <app-data-table
       [data]="visibleRows()"
-      [columns]="columns"
+      [columns]="columns()"
       [loading]="list() === null && !error()"
       searchPlaceholder="Search homework..."
       i18n-searchPlaceholder="@@homework.search"
@@ -64,18 +68,14 @@
       i18n-emptyTitle="@@homework.emptyTitle"
     ></app-data-table>
 
-    @if (list(); as rows) {
-      @if (rows.length > 0) {
-        <h3 class="mm-ac__heading" i18n="@@homework.gradeHeading">Grade a homework</h3>
-        <div class="mm-hw__picks">
-          @for (assignment of visibleRows(); track assignment.id) {
-            <button mat-stroked-button type="button" (click)="gradingRequested.emit(assignment)">{{ assignment.title }}</button>
-            <button mat-button type="button" (click)="editRequested.emit(assignment)" i18n="@@homework.edit">Edit</button>
-            <button mat-button type="button" [disabled]="assignment.isClosed" (click)="closeRequested.emit(assignment)" i18n="@@homework.close">Close</button>
-            <button mat-button type="button" (click)="archiveRequested.emit(assignment)" i18n="@@homework.archive">Archive</button>
-          }
-        </div>
-      }
-    }
+    <ng-template #actionsCell let-assignment>
+      <button mat-stroked-button type="button" [matMenuTriggerFor]="menu" i18n="@@homework.colActions">Actions</button>
+      <mat-menu #menu="matMenu">
+        <button mat-menu-item type="button" (click)="gradingRequested.emit(assignment)" i18n="@@homework.viewSubmissions">View submissions</button>
+        <button mat-menu-item type="button" (click)="editRequested.emit(assignment)" i18n="@@homework.edit">Edit</button>
+        <button mat-menu-item type="button" [disabled]="assignment.isClosed" (click)="closeRequested.emit(assignment)" i18n="@@homework.close">Close</button>
+        <button mat-menu-item type="button" (click)="archiveRequested.emit(assignment)" i18n="@@homework.archive">Archive</button>
+      </mat-menu>
+    </ng-template>
   </mat-card-content>
 </mat-card>

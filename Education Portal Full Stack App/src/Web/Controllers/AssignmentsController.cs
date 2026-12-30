@@ -37,9 +37,9 @@ public class AssignmentsController(
     GetAssignmentWorksheetsQueryHandler getAssignmentWorksheets) : ApiControllerBase
 {
     [HttpGet]
-    [EndpointSummary("List the assignments of a course")]
-    [EndpointDescription("Lists the assignments published to a course, newest first, for the campuses the user is assigned to. Needs the LMS module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<AssignmentDto>>> GetAssignments(Guid courseId, CancellationToken cancellationToken)
+    [EndpointSummary("List the assignments")]
+    [EndpointDescription("Lists the published assignments, newest first, for the campuses the user is assigned to: those of one course, or without courseId the 200 newest of every course the user teaches or covers (every course for an administrator). Needs the LMS module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<AssignmentDto>>> GetAssignments(Guid? courseId, CancellationToken cancellationToken)
     {
         var query = new GetAssignmentsQuery { CourseId = courseId };
         await rules.CheckAsync(query, cancellationToken);

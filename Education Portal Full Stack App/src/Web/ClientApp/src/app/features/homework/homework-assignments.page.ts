@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -14,7 +16,8 @@ interface Opened {
 }
 
 /**
- * The teacher's homework screen (EDP-61): publish an assignment to a course and see the homework already published to it.
+ * The teacher's homework screen (EDP-61): publish an assignment to a course and see the homework already published: all of
+ * the teacher's courses, or the course chosen in the publish form.
  * The server checks the course belongs to the signed-in teacher (or an administrator) and the campus, and refuses a due date
  * before the publish time; the form shows the same rules first. A teacher grades the class and downloads the files students handed in.
  */
@@ -29,12 +32,20 @@ export class HomeworkAssignmentsPage {
   private readonly assignments = inject(AssignmentsClient);
   private readonly toast = inject(ToastService);
 
+  private readonly destroyRef = inject(DestroyRef);
+  private listRequest?: Subscription;
+
+  /** The course chosen in the publish form, or empty for every course. */
   protected readonly courseId = signal('');
-  /** The homework of the chosen course, or null while it is loading. */
+  /** The homework listed, or null while it is loading. */
   protected readonly list = signal<readonly AssignmentDto[] | null>(null);
   protected readonly listError = signal<string | null>(null);
   protected readonly editing = signal<Opened | null>(null);
   protected readonly graded = signal<Opened | null>(null);
+
+  constructor() {
+    this.loadList('');
+  }
 
   protected chooseCourse(courseId: string): void {
     this.courseId.set(courseId);
@@ -82,15 +93,15 @@ export class HomeworkAssignmentsPage {
   }
 
   private reloadList(): void {
-    const courseId = this.courseId();
-    if (courseId) this.loadList(courseId);
+    this.loadList(this.courseId());
   }
 
   private loadList(courseId: string): void {
     this.list.set(null);
     this.listError.set(null);
-    if (!courseId) return;
-    this.assignments.getAssignments(courseId).subscribe({
+    // A newer choice replaces a request still on its way, so an older answer never overwrites it.
+    this.listRequest?.unsubscribe();
+    this.listRequest = this.assignments.getAssignments(courseId || undefined).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (rows) => this.list.set(rows),
       error: (error: unknown) => this.listError.set(problemMessages(error)[0]),
     });

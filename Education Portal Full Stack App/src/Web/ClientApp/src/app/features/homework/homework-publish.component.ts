@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroupDirective, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -121,10 +121,14 @@ export class HomeworkPublishComponent implements OnInit {
     this.toast.success($localize`:@@homework.publishedWithFiles:Homework published with its worksheets.`);
   }
 
-  protected publish(): void {
+  protected retryAttach(): void {
     const waiting = this.pendingAttachmentsOf();
-    if (waiting) {
-      void this.attachPendingFiles(waiting);
+    if (waiting) void this.attachPendingFiles(waiting);
+  }
+
+  protected publish(formDirective?: FormGroupDirective): void {
+    if (this.pendingAttachmentsOf()) {
+      this.retryAttach();
       return;
     }
     if (this.form.invalid || this.busy()) return;
@@ -139,7 +143,10 @@ export class HomeworkPublishComponent implements OnInit {
     this.assignments.publishAssignment(buildPublishCommand({ ...value, campusId }, new Date())).subscribe({
       next: (id) => {
         this.busy.set(false);
-        this.form.patchValue({ title: '', instructions: '', dueAt: '', maxMarks: null });
+        // A reset, not a patch: the form also forgets it was submitted, so the emptied fields show no "required" errors.
+        const next = { courseId: value.courseId, submissionMode: value.submissionMode, title: '', instructions: '', dueAt: '', maxMarks: null };
+        if (formDirective) formDirective.resetForm(next);
+        else this.form.reset(next);
         this.published.emit({ courseId: value.courseId!, id });
         if (this.publishFiles().length > 0) {
           this.pendingAttachmentsOf.set(id);
