@@ -9,22 +9,6 @@
   <p role="alert">{{ message }}</p>
 }
 
-@if (canAdd()) {
-  <mat-card class="mm-card mm-elevated">
-    <mat-card-content>
-      <form [formGroup]="form" #formDirective="ngForm" (ngSubmit)="add(formDirective)" novalidate>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@documentChecklist.name">Document name</mat-label>
-          <input matInput formControlName="name" [maxlength]="nameMax" />
-          <mat-error i18n="@@documentChecklist.nameRequired">Enter the name of the document.</mat-error>
-        </mat-form-field>
-        <mat-checkbox formControlName="isCritical" i18n="@@documentChecklist.critical">Needed before enrolment</mat-checkbox>
-        <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@documentChecklist.add">Add document</button>
-      </form>
-    </mat-card-content>
-  </mat-card>
-}
-
 <app-data-table
   [data]="documents() ?? []"
   [columns]="columns"
@@ -35,4 +19,8 @@
   i18n-emptyTitle="@@documentChecklist.empty"
   emptyDescription="Add the documents your school asks for at admission."
   i18n-emptyDescription="@@documentChecklist.emptyDescription"
-></app-data-table>
+>
+  @if (canAdd()) {
+    <button table-actions mat-flat-button type="button" (click)="add()" i18n="@@documentChecklist.add">Add document</button>
+  }
+</app-data-table>

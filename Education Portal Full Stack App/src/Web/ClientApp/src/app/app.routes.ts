@@ -307,6 +307,18 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'admissions/new',
+        canActivate: [moduleGuard(MODULE_CODES.admissions), rightsGuard(MODULE_CODES.admissions, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/admissions/record-enquiry.page').then((m) => m.RecordEnquiryPage),
+      },
+      {
+        path: 'admissions/:id/enrol',
+        canActivate: [moduleGuard(MODULE_CODES.admissions), rightsGuard(MODULE_CODES.admissions, AccessRight.Approve)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/admissions/enrol-enquiry.page').then((m) => m.EnrolEnquiryPage),
+      },
+      {
         path: 'admissions/:id',
         canActivate: [
           moduleGuard(MODULE_CODES.admissions),

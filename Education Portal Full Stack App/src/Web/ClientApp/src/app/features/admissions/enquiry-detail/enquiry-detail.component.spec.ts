@@ -1,8 +1,12 @@
 import { HttpRequest, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL, AssessmentKind, AssessmentStatus, EnquiryChannel, EnquiryStatus, FollowUpKind } from '../../../web-api-client';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RightsService } from '../../../core/rights/rights.service';
+import { answerYes, closeDialogs } from '../../../shared/testing/confirm-question';
+import { buttonWithText, openTab } from '../../../shared/testing/http-test-helpers';
+import { openedDialog, pickOption, typeInto } from '../../../shared/testing/render-dialog';
+import { AccessRight, API_BASE_URL, AssessmentKind, AssessmentStatus, EnquiryChannel, EnquiryStatus, FollowUpKind } from '../../../web-api-client';
 import { EnquiryDetailComponent } from './enquiry-detail.component';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -45,10 +49,15 @@ const answer = async (http: HttpTestingController, match: (r: HttpRequest<unknow
   request.flush(body instanceof Blob ? body : json(body));
 };
 
-const setup = async (status: EnquiryStatus = EnquiryStatus.Contacted) => {
+const setup = async (status: EnquiryStatus = EnquiryStatus.Contacted, rights: readonly AccessRight[] = [AccessRight.Create, AccessRight.Edit]) => {
   TestBed.configureTestingModule({
     imports: [EnquiryDetailComponent],
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: API_BASE_URL, useValue: '' },
+      { provide: RightsService, useValue: { can: (_module: unknown, right: AccessRight, campusId: string) => campusId === 'campus-1' && rights.includes(right) } },
+    ],
   });
   const fixture: ComponentFixture<EnquiryDetailComponent> = TestBed.createComponent(EnquiryDetailComponent);
   fixture.componentRef.setInput('enquiry', { ...enquiry, status });
@@ -69,6 +78,10 @@ const setup = async (status: EnquiryStatus = EnquiryStatus.Contacted) => {
   return { fixture, http, element: fixture.nativeElement as HTMLElement };
 };
 
+const save = (dialog: HTMLElement) => dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+afterEach(closeDialogs);
+
 describe('EnquiryDetailComponent', () => {
   it('shows the follow-ups of the enquiry and the assessments it loads', async () => {
     const { fixture, element } = await setup();
@@ -79,54 +92,83 @@ describe('EnquiryDetailComponent', () => {
   });
 
   it('adds a follow-up and then reloads the timeline', async () => {
-    const { fixture, http } = await setup();
-    const component = fixture.componentInstance as unknown as {
-      followUpForm: { setValue: (v: { kind: FollowUpKind; note: string; scheduledFor: string }) => void };
-      addFollowUp: () => void;
-    };
-    component.followUpForm.setValue({ kind: FollowUpKind.Email, note: 'Sent the prospectus', scheduledFor: '2027-01-05T10:00' });
-    component.addFollowUp();
+    const { http, element } = await setup();
 
-    const post = http.expectOne((r) => r.method === 'POST' && r.url === `${ENQUIRY}/follow-ups`);
-    expect(JSON.parse(post.request.body as string)).toMatchObject({
-      kind: FollowUpKind.Email,
-      note: 'Sent the prospectus',
-      scheduledFor: new Date('2027-01-05T10:00').toISOString(),
-    });
-    post.flush(null);
+    buttonWithText(element, 'Add follow-up')!.click();
+    const dialog = await openedDialog('app-enquiry-follow-up-dialog');
+    typeInto(dialog, 'note', 'Sent the prospectus');
+    save(dialog);
+    http.expectOne((r) => r.method === 'POST' && r.url === `${ENQUIRY}/follow-ups`).flush(null);
 
     await answer(http, (r) => r.method === 'GET' && r.url === `${ENQUIRY}/follow-ups`, [followUp]);
   });
 
   it('saves the staff member the enquiry is given to, and tells the page to reload', async () => {
-    const { fixture, http } = await setup();
+    const { fixture, http, element } = await setup();
     const changed = vi.fn();
     fixture.componentInstance.changed.subscribe(changed);
-    const component = fixture.componentInstance as unknown as {
-      officerForm: { setValue: (v: { officerId: string }) => void };
-      assignOfficer: () => void;
-    };
-    component.officerForm.setValue({ officerId: 'staff-1' });
-    component.assignOfficer();
+    await openTab(fixture, 'Overview');
 
-    const post = http.expectOne((r) => r.method === 'PUT' && r.url === `${ENQUIRY}/officer`);
-    expect(JSON.parse(post.request.body as string)).toMatchObject({ enquiryId: 'e-1', officerId: 'staff-1' });
-    post.flush(null);
+    buttonWithText(element, 'Assign an officer')!.click();
+    const dialog = await openedDialog('app-enquiry-officer-dialog');
+    await pickOption(dialog, 'officerId', 'Hina Ali');
+    save(dialog);
+    http.expectOne((r) => r.method === 'PUT' && r.url === `${ENQUIRY}/officer`).flush(null);
+
     await vi.waitFor(() => expect(changed).toHaveBeenCalledOnce());
   });
 
-  it('refuses a score above the maximum marks without sending it', async () => {
-    const { fixture, http } = await setup();
-    const component = fixture.componentInstance as unknown as {
-      resultForm: { setValue: (v: { assessmentId: string; score: number; remarks: string }) => void };
-      recordResult: () => void;
-      errors: () => readonly string[];
-    };
-    component.resultForm.setValue({ assessmentId: 'a-1', score: 60, remarks: '' });
-    component.recordResult();
+  it('requests a visit and then reloads the visits', async () => {
+    const { fixture, http, element } = await setup();
+    await openTab(fixture, 'Campus visits');
 
-    expect(component.errors()).toHaveLength(1);
-    expect(http.match((r) => r.method === 'POST')).toHaveLength(0);
+    buttonWithText(element, 'Request visit')!.click();
+    const dialog = await openedDialog('app-enquiry-visit-dialog');
+    typeInto(dialog, 'scheduledAt', '2027-01-05T10:00');
+    save(dialog);
+    http.expectOne((r) => r.method === 'POST' && r.url === `${ENQUIRY}/visits`).flush(null);
+
+    await answer(http, (r) => r.method === 'GET' && r.url === `${ENQUIRY}/visits`);
+  });
+
+  it('schedules an assessment, and records the result of one that waits for it', async () => {
+    const { fixture, http, element } = await setup();
+    await openTab(fixture, 'Assessment');
+
+    buttonWithText(element, 'Schedule assessment')!.click();
+    const schedule = await openedDialog('app-enquiry-assessment-dialog');
+    typeInto(schedule, 'scheduledAt', '2027-01-05T10:00');
+    save(schedule);
+    http.expectOne((r) => r.method === 'POST' && r.url === `${ENQUIRY}/assessments`).flush(null);
+    await answer(http, (r) => r.method === 'GET' && r.url === `${ENQUIRY}/assessments`, [assessment]);
+
+    buttonWithText(element, 'Record result')!.click();
+    const result = await openedDialog('app-enquiry-result-dialog');
+    typeInto(result, 'score', '40');
+    save(result);
+    http.expectOne((r) => r.method === 'POST' && r.url === '/api/Admissions/assessments/a-1/result').flush(null);
+    await answer(http, (r) => r.method === 'GET' && r.url === `${ENQUIRY}/assessments`, [{ ...assessment, status: AssessmentStatus.Completed, score: 40 }]);
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('40 / 50');
+    });
+    expect(buttonWithText(element, 'Record result')).toBeUndefined();
+  });
+
+  it.each([
+    [AccessRight.Edit, ['Add follow-up'], ['Record result']],
+    [AccessRight.Create, [], ['Schedule assessment']],
+    [AccessRight.View, [], []],
+  ])('offers a user with only the %s right what that right allows', async (right, followUps, assessments) => {
+    const { fixture, element } = await setup(EnquiryStatus.Contacted, [right]);
+    const offered = () => ['Add follow-up', 'Schedule assessment', 'Record result'].filter((text) => buttonWithText(element, text));
+    expect(offered()).toEqual(followUps);
+
+    await openTab(fixture, 'Assessment');
+
+    expect(offered()).toEqual(expect.arrayContaining(assessments));
+    expect(offered().filter((text) => text !== 'Add follow-up')).toEqual(assessments);
   });
 
   it('offers only the steps ahead and moves the enquiry on', async () => {
@@ -142,19 +184,22 @@ describe('EnquiryDetailComponent', () => {
     expect(element.textContent).not.toContain('Mark as contacted');
 
     applied?.click();
+    // An enquiry only moves forward, so the page asks first.
+    expect(http.match((r) => r.method === 'PUT')).toHaveLength(0);
+    await answerYes('Ali Khan');
 
-    const put = http.expectOne((r) => r.method === 'PUT' && r.url === `${ENQUIRY}/status`);
+    const put = await vi.waitFor(() => http.expectOne((r) => r.method === 'PUT' && r.url === `${ENQUIRY}/status`));
     expect(JSON.parse(put.request.body as string)).toMatchObject({ enquiryId: 'e-1', status: EnquiryStatus.Applied });
   });
 
   it.each([EnquiryStatus.Closed, EnquiryStatus.Rejected, EnquiryStatus.Enrolled])(
-    'offers no form to add to a %s enquiry',
+    'offers nothing to add to a %s enquiry',
     async (status) => {
       const { element } = await setup(status);
 
       expect(element.textContent).toContain('nothing more can be added');
       expect(element.textContent).not.toContain('Add follow-up');
-      expect(element.querySelector('form')).toBeNull();
+      expect([...element.querySelectorAll('mat-tab-body button')]).toEqual([]);
     },
   );
 
