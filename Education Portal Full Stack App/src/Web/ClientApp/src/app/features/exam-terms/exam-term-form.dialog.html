@@ -1,0 +1,35 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog i18n-heading="@@examTerms.add" heading="New exam term" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@examTerms.colName">Name</mat-label>
+      <input matInput formControlName="name" [maxlength]="nameMax" autocomplete="off" />
+      <mat-error i18n="@@examTerms.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@examTerms.colYear">Academic year</mat-label>
+      <input matInput formControlName="academicYear" [maxlength]="yearMax" dir="ltr" autocomplete="off" />
+      <mat-error i18n="@@examTerms.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@examTerms.colCampus">Campus</mat-label>
+      <mat-select formControlName="campusId">
+        @for (campus of data.campuses; track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@examTerms.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@examTerms.colScale">Grading scale</mat-label>
+      <mat-select formControlName="gradingScaleId">
+        @for (scale of data.scales; track scale.id) {
+          <mat-option [value]="scale.id">{{ scale.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@examTerms.required">This field is required.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

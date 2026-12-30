@@ -1,23 +1,22 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { filter } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
 import { RightsService } from '../../core/rights/rights.service';
 import { MODULE_CODES } from '../../core/modules/modules.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
-import { ToastService } from '../../shared/services/toast.service';
 import {
   CampusDto,
   CampusesClient,
   AccessRight,
-  CreateExamTermCommand,
   ExamTermDto,
   ExamTermsClient,
   GradingScaleDto,
@@ -25,7 +24,7 @@ import {
 } from '../../web-api-client';
 import { academicYearsOf } from '../exam-reports/exam-reports.logic';
 import { termStatusLabel, termStatusTone } from './exam-labels';
-import { ACADEMIC_YEAR_MAX_LENGTH, EXAM_TERM_NAME_MAX_LENGTH } from './exam-terms.logic';
+import { ExamTermFormData, ExamTermFormDialog } from './exam-term-form.dialog';
 import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 /**
@@ -35,12 +34,10 @@ import { requestedCampusId } from '../../shared/components/campus-filter/request
 @Component({
   selector: 'app-exam-terms-page',
   imports: [
-    ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,
-    MatInputModule,
     MatSelectModule,
     DataTableComponent,
     PageHeaderComponent,
@@ -54,22 +51,14 @@ export class ExamTermsPage implements OnInit {
   private readonly termsClient = inject(ExamTermsClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly scalesClient = inject(GradingScalesClient);
-  private readonly toast = inject(ToastService);
-
-  protected readonly rights = inject(RightsService);
-  protected readonly modules = MODULE_CODES;
-  protected readonly access = AccessRight;
-
-  protected readonly nameMax = EXAM_TERM_NAME_MAX_LENGTH;
-  protected readonly yearMax = ACADEMIC_YEAR_MAX_LENGTH;
+  private readonly dialog = inject(MatDialog);
+  private readonly rights = inject(RightsService);
+  protected readonly canAdd = computed(() => this.rights.can(MODULE_CODES.exams, AccessRight.Create));
 
   protected readonly terms = signal<readonly ExamTermDto[] | null>(null);
   protected readonly campuses = signal<readonly CampusDto[]>([]);
   protected readonly scales = signal<readonly GradingScaleDto[]>([]);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly busy = signal(false);
-  protected readonly adding = signal(false);
-  protected readonly errors = signal<readonly string[]>([]);
 
   protected readonly campusFilter = signal(requestedCampusId() ?? '');
   protected readonly rows = computed(() => (this.terms() ?? []).filter((term) => this.campusFilter() === '' || term.campusId === this.campusFilter()));
@@ -93,13 +82,6 @@ export class ExamTermsPage implements OnInit {
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, cell: this.actionsCell() },
   ]);
 
-  protected readonly form = inject(FormBuilder).nonNullable.group({
-    name: ['', [Validators.required, Validators.maxLength(EXAM_TERM_NAME_MAX_LENGTH)]],
-    academicYear: ['', [Validators.required, Validators.maxLength(ACADEMIC_YEAR_MAX_LENGTH)]],
-    campusId: ['', Validators.required],
-    gradingScaleId: ['', Validators.required],
-  });
-
   ngOnInit(): void {
     this.load();
   }
@@ -118,45 +100,12 @@ export class ExamTermsPage implements OnInit {
     return $localize`:@@examTerms.openTerm:Open ${term.name}:INTERPOLATION:`;
   }
 
-  protected startAdd(): void {
-    this.errors.set([]);
-    this.form.reset({ name: '', academicYear: '', campusId: '', gradingScaleId: '' });
-    this.adding.set(true);
-  }
-
-  protected cancelAdd(): void {
-    this.adding.set(false);
-  }
-
-  protected save(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
-    const value = this.form.getRawValue();
-    this.busy.set(true);
-    this.errors.set([]);
-    this.termsClient
-      .createExamTerm(
-        new CreateExamTermCommand({
-          name: value.name.trim(),
-          academicYear: value.academicYear.trim(),
-          campusId: value.campusId,
-          gradingScaleId: value.gradingScaleId,
-        })
-      )
-      .subscribe({
-        next: () => {
-          this.busy.set(false);
-          this.adding.set(false);
-          this.toast.success($localize`:@@examTerms.created:Exam term created.`);
-          this.load();
-        },
-        error: (error: unknown) => {
-          this.busy.set(false);
-          this.errors.set(problemMessages(error));
-        },
-      });
+  protected openForm(): void {
+    const data: ExamTermFormData = { campuses: this.campuses(), scales: this.scales(), campusId: this.campusFilter() };
+    this.dialog
+      .open<ExamTermFormDialog, ExamTermFormData, boolean>(ExamTermFormDialog, { ...FORM_DIALOG, data })
+      .afterClosed()
+      .pipe(filter(Boolean))
+      .subscribe(() => this.load());
   }
 }

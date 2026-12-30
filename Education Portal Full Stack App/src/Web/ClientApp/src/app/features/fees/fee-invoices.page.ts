@@ -9,24 +9,27 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { Observable } from 'rxjs';
 import { paymentMethodLabel } from './fee-counter.logic';
 import { formatLocalDate } from '../../core/i18n/local-date.pipe';
 import { LocaleService } from '../../core/i18n/locale.service';
 import { problemMessages } from '../../core/http/problem-details';
 import { saveFile } from '../../shared/files/save-file';
+import { RightsService } from '../../core/rights/rights.service';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { classLevelLabel } from '../school-page/school-page.labels';
-import { FeeReasonDialogComponent, FeeReasonDialogData } from './fee-reason-dialog.component';
-import { FeeSplitDialogComponent, FeeSplitDialogData } from './fee-split-dialog.component';
+import { ReasonDialog, ReasonDialogData } from '../finance-shared/reason.dialog';
+import { FeeBillDialog, FeeBillDialogData } from './fee-bill.dialog';
+import { FeeSplitDialog, FeeSplitDialogData } from './fee-split.dialog';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { countryTermLabel } from '../../shared/regional/country-terms';
 import { ToastService } from '../../shared/services/toast.service';
 import {
+  AccessRight,
   AccrueLateFinesCommand,
-  BillFeesCommand,
   CampusesClient,
   ClassLevel,
   CountryPacksClient,
@@ -38,12 +41,11 @@ import {
   FeeInvoiceDto,
   FeeInvoicesClient,
   FeeInvoiceStatus,
-  SplitFeeInvoiceCommand,
+  ModuleCode,
   VoidFeeInvoiceCommand,
   WaiveLateFineCommand,
 } from '../../web-api-client';
 import {
-  ACADEMIC_YEAR_MAX_LENGTH,
   SECTION_MAX_LENGTH,
   BILLING_PERIOD_PATTERN,
   canCollectInvoice,
@@ -51,12 +53,13 @@ import {
   canVoidInvoice,
   canWaiveLateFine,
   invoiceStatusLabel,
+  VOID_REASON_MAX_LENGTH,
 } from './fee-invoices.logic';
 import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 /**
- * Fee invoices of a campus (EDP-41): the invoices of one billing period, a form that bills a period, and the action that
- * accrues late fines. The server checks every rule again; the forms mirror its limits first.
+ * Fee invoices of a campus (EDP-41): the invoices of one billing period, and the steps on them, each asked for in its
+ * own dialog: billing a period, accruing late fines, splitting, waiving and voiding. The server checks every rule again.
  */
 @Component({
   selector: 'app-fee-invoices-page',
@@ -85,10 +88,16 @@ export class FeeInvoicesPage {
   private readonly locale = inject(LocaleService);
   private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<FeeInvoiceDto>>>('actionsCell');
   private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
+  private readonly rights = inject(RightsService);
   private readonly router = inject(Router);
 
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
+  /** What the user may do on this campus; the server checks it again. */
+  protected readonly canBill = computed(() => this.rights.can(ModuleCode.Fees, AccessRight.Create, this.campusId() ?? undefined));
+  protected readonly canEdit = computed(() => this.rights.can(ModuleCode.Fees, AccessRight.Edit, this.campusId() ?? undefined));
+  protected readonly canApprove = computed(() => this.rights.can(ModuleCode.Fees, AccessRight.Approve, this.campusId() ?? undefined));
   readonly billingPeriod = signal<string | null>(null);
   /** The overdue-only filter: when on, the server lists only the overdue invoices (EDP-41). */
   protected readonly overdueOnly = signal(false);
@@ -121,16 +130,6 @@ export class FeeInvoicesPage {
     { key: 'status', filter: true, header: $localize`:@@fees.column.status:Status`, valueFn: (i) => invoiceStatusLabel(i.status), sortable: true },
     { key: 'actions', header: $localize`:@@fees.actions.column:Actions`, sortable: false, stickyEnd: true, cell: this.actionsCell() },
   ]);
-
-  /** The billing form: the academic year and the billing period (YYYY-MM) to bill. */
-  readonly billForm = this.formBuilder.nonNullable.group({
-    academicYear: ['', [Validators.required, Validators.maxLength(ACADEMIC_YEAR_MAX_LENGTH)]],
-    billingPeriod: ['', [Validators.required, Validators.pattern(BILLING_PERIOD_PATTERN)]],
-    level: [null as ClassLevel | null],
-    section: ['', Validators.maxLength(SECTION_MAX_LENGTH)],
-  });
-
-  protected readonly maxAcademicYear = ACADEMIC_YEAR_MAX_LENGTH;
 
   constructor() {
     this.loadDocumentTerms();
@@ -204,82 +203,65 @@ export class FeeInvoicesPage {
     });
   }
 
-  bill(): void {
-    const campus = this.campusId();
-    if (campus === null || this.billForm.invalid) {
-      this.billForm.markAllAsTouched();
+  /** Asks what to bill, then lists the invoices of the billed period. */
+  protected bill(): void {
+    const campusId = this.campusId();
+    if (campusId === null) {
       return;
     }
-
-    const value = this.billForm.getRawValue();
-    this.saving.set(true);
-    this.invoices.billFees(new BillFeesCommand({ campusId: campus, academicYear: value.academicYear, billingPeriod: value.billingPeriod, level: (value.level ?? undefined) as unknown as BillFeesCommand['level'], section: value.section.trim() || undefined })).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.toast.success($localize`:@@fees.billed:The period is billed.`);
-        this.billingPeriod.set(value.billingPeriod);
-        this.load();
-      },
-      error: (error: unknown) => {
-        this.saving.set(false);
-        this.toast.error(error);
-      },
-    });
-  }
-
-  /** Asks for the number of installments, then splits the invoice. The server refuses one already split. */
-  split(invoice: FeeInvoiceDto): void {
+    const campusName = this.campuses().find((campus) => campus.id === campusId)?.name ?? '';
     this.dialog
-      .open<FeeSplitDialogComponent, FeeSplitDialogData, number>(FeeSplitDialogComponent, { data: { number: invoice.number }, width: '360px' })
+      .open<FeeBillDialog, FeeBillDialogData, string>(FeeBillDialog, { ...FORM_DIALOG, data: { campusId, campusName } })
       .afterClosed()
-      .subscribe((count) => {
-        if (count !== undefined) {
-          this.run(this.invoices.splitFeeInvoice(invoice.id, new SplitFeeInvoiceCommand({ invoiceId: invoice.id, count })),
-            $localize`:@@fees.split.done:The invoice is split into installments.`);
+      .subscribe((period) => {
+        if (period) {
+          this.periodFilter.setValue(period);
+          this.selectBillingPeriod();
         }
       });
   }
 
-  /** Asks for a reason, then voids the invoice. The server keeps it and refuses one with payments. */
-  voidInvoice(invoice: FeeInvoiceDto): void {
-    this.askReason(invoice, $localize`:@@fees.void.heading:Void an invoice`, $localize`:@@fees.void.submit:Void invoice`, (reason) =>
-      this.run(this.invoices.voidFeeInvoice(invoice.id, new VoidFeeInvoiceCommand({ invoiceId: invoice.id, reason })),
-        $localize`:@@fees.void.done:The invoice is voided.`),
-    );
-  }
-
-  /** Asks for a reason, then waives the unpaid late fine. */
-  waiveLateFine(invoice: FeeInvoiceDto): void {
-    this.askReason(invoice, $localize`:@@fees.waive.heading:Waive the late fine`, $localize`:@@fees.waive.submit:Waive fine`, (reason) =>
-      this.run(this.invoices.waiveLateFine(invoice.id, new WaiveLateFineCommand({ invoiceId: invoice.id, reason })),
-        $localize`:@@fees.waive.done:The late fine is waived.`),
-    );
-  }
-
-  private askReason(invoice: FeeInvoiceDto, title: string, action: string, then: (reason: string) => void): void {
+  /** Asks for the number of installments and splits the invoice. The server refuses one already split. */
+  protected split({ id, number }: FeeInvoiceDto): void {
     this.dialog
-      .open<FeeReasonDialogComponent, FeeReasonDialogData, string>(FeeReasonDialogComponent, { data: { title, action, number: invoice.number }, width: '420px' })
+      .open<FeeSplitDialog, FeeSplitDialogData, boolean>(FeeSplitDialog, { ...FORM_DIALOG, data: { id, number } })
       .afterClosed()
-      .subscribe((reason) => {
-        if (reason) {
-          then(reason);
-        }
-      });
+      .subscribe((saved) => this.reloadAfter(saved));
   }
 
-  private run(request: Observable<void>, done: string): void {
-    this.saving.set(true);
-    request.subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.toast.success(done);
-        this.load();
-      },
-      error: (error: unknown) => {
-        this.saving.set(false);
-        this.toast.error(error);
-      },
+  /** Asks for a reason and voids the invoice. The server keeps it and refuses one with payments. */
+  protected voidInvoice(invoice: FeeInvoiceDto): void {
+    this.askReason({
+      title: $localize`:@@fees.void.heading:Void an invoice`,
+      item: invoice.number,
+      maxLength: VOID_REASON_MAX_LENGTH,
+      send: (reason) => this.invoices.voidFeeInvoice(invoice.id, new VoidFeeInvoiceCommand({ invoiceId: invoice.id, reason })),
+      done: $localize`:@@fees.void.done:The invoice is voided.`,
     });
+  }
+
+  /** Asks for a reason and waives the unpaid late fine. */
+  protected waiveLateFine(invoice: FeeInvoiceDto): void {
+    this.askReason({
+      title: $localize`:@@fees.waive.heading:Waive the late fine`,
+      item: invoice.number,
+      maxLength: VOID_REASON_MAX_LENGTH,
+      send: (reason) => this.invoices.waiveLateFine(invoice.id, new WaiveLateFineCommand({ invoiceId: invoice.id, reason })),
+      done: $localize`:@@fees.waive.done:The late fine is waived.`,
+    });
+  }
+
+  private askReason(data: ReasonDialogData): void {
+    this.dialog
+      .open<ReasonDialog, ReasonDialogData, boolean>(ReasonDialog, { ...FORM_DIALOG, data })
+      .afterClosed()
+      .subscribe((saved) => this.reloadAfter(saved));
+  }
+
+  private reloadAfter(saved: boolean | undefined): void {
+    if (saved) {
+      this.load();
+    }
   }
 
   protected readonly canSplit = canSplitInvoice;
@@ -341,23 +323,26 @@ export class FeeInvoicesPage {
     void this.router.navigate(['/fees/counter'], { queryParams: { invoice: invoice.id, campus: invoice.campusId } });
   }
 
-  /** Downloads the invoice as a PDF file (EDP-41). The server checks the campus and the View right. */
-  /** Downloads one PDF with a page per invoice of the chosen campus and billing period (EDP-41). */
+  /** Downloads one PDF with a page per invoice of the listed campus, billing period, grade and section (EDP-41). */
   downloadBatchPdf(): void {
     const campus = this.campusId();
-    const period = this.billForm.controls.billingPeriod.value.trim();
-    const { level, section } = this.billForm.getRawValue();
-    if (campus === null || !BILLING_PERIOD_PATTERN.test(period) || this.billForm.controls.section.invalid) {
-      this.billForm.controls.billingPeriod.markAsTouched();
-      this.billForm.controls.section.markAsTouched();
+    const period = this.periodFilter.value.trim();
+    if (campus === null || !BILLING_PERIOD_PATTERN.test(period) || this.sectionFilter.invalid) {
+      if (period === '') {
+        // The list may show every period, but one PDF holds one period.
+        this.periodFilter.setErrors({ required: true });
+      }
+      this.periodFilter.markAsTouched();
+      this.sectionFilter.markAsTouched();
       return;
     }
-    this.invoices.getFeeInvoicesPdf(campus, period, level ?? undefined, section.trim() || undefined).subscribe({
+    this.invoices.getFeeInvoicesPdf(campus, period, this.gradeFilter() ?? undefined, this.sectionFilter.value.trim() || undefined).subscribe({
       next: (file) => this.saveFile(file.data, `fee-invoices-${period}.pdf`),
       error: (error: unknown) => this.toast.error(error),
     });
   }
 
+  /** Downloads the invoice as a PDF file (EDP-41). The server checks the campus and the View right. */
   protected downloadPdf(invoice: FeeInvoiceDto): void {
     this.invoices.getFeeInvoicePdf(invoice.id).subscribe({
       next: (file) => this.saveFile(file.data, `${invoice.number}.pdf`),
@@ -393,7 +378,24 @@ export class FeeInvoicesPage {
     saveFile(this.document, data, fileName);
   }
 
+  /** Late fines cannot be taken back in bulk, only waived one by one, so the step is asked about first. */
   protected accrueLateFines(): void {
+    this.confirmation
+      .ask({
+        kind: 'question',
+        title: $localize`:@@fees.accrue.title:Accrue late fines?`,
+        item: $localize`:@@fees.accrue.item:Every overdue invoice`,
+        message: $localize`:@@fees.accrue.message:The late fine of each overdue invoice grows to today, up to its cap. A fine can only be waived one invoice at a time.`,
+        confirmLabel: $localize`:@@fees.accrueLateFines:Accrue late fines`,
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.accrue();
+        }
+      });
+  }
+
+  private accrue(): void {
     this.saving.set(true);
     this.invoices.accrueLateFines(new AccrueLateFinesCommand()).subscribe({
       next: (count) => {

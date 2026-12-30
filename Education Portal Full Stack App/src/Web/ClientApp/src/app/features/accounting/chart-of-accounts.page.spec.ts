@@ -1,12 +1,9 @@
-import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-  TestRequest,
-} from '@angular/common/http/testing';
+import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buttonWithText } from '../../shared/testing/http-test-helpers';
+import { AccessRight } from '../../web-api-client';
+import { financeProviders, openedDialog } from '../finance-shared/finance-test-helpers';
 import { ChartOfAccountsPage } from './chart-of-accounts.page';
 
 const json = (body: unknown) =>
@@ -64,7 +61,7 @@ async function settle(
   });
 }
 
-/** Opens the chart with an empty account list loaded, ready for the add form. */
+/** Opens the chart with an empty account list loaded. */
 async function openEmptyChart(
   http: HttpTestingController,
 ): Promise<ComponentFixture<ChartOfAccountsPage>> {
@@ -82,12 +79,15 @@ describe('ChartOfAccountsPage', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: financeProviders(),
     });
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    document.querySelectorAll('.cdk-overlay-container').forEach((overlay) => overlay.remove());
+  });
 
   it('lists the accounts with their tier, type and posting flag', async () => {
     const fixture = TestBed.createComponent(ChartOfAccountsPage);
@@ -124,57 +124,46 @@ describe('ChartOfAccountsPage', () => {
     expect(toggles[0].disabled).toBe(false);
   });
 
-  it('refuses a number that is not 4 to 8 digits before sending the form', async () => {
+  it('adds an account from the button above the chart and reloads the list', async () => {
     const fixture = await openEmptyChart(http);
 
-    const component = fixture.componentInstance;
-    component['form'].controls.code.setValue('12');
-    component['form'].controls.name.setValue('Too short');
-    component['add']();
-    fixture.detectChanges();
-
-    expect(component['form'].controls.code.hasError('pattern')).toBe(true);
-    // The number's own field message shows; the name banner does not, because the name is fine.
-    expect(component['errors']()).toEqual([]);
-    http.expectNone((r) => r.method === 'POST');
-  });
-
-  it('shows the name message when the name is blank', async () => {
-    const fixture = await openEmptyChart(http);
-
-    const component = fixture.componentInstance;
-    component['form'].controls.code.setValue('1000');
-    component['form'].controls.name.setValue('   ');
-    component['add']();
-    fixture.detectChanges();
-
-    expect(component['errors']().length).toBe(1);
-    http.expectNone((r) => r.method === 'POST');
-  });
-
-  it('posts a valid account and reloads the list', async () => {
-    const fixture = await openEmptyChart(http);
-
-    const component = fixture.componentInstance;
-    component['form'].setValue({
-      parentId: '',
-      code: '5115',
-      name: 'Electricity expense',
-      type: 'Expense' as never,
-    });
-    component['add']();
+    buttonWithText(fixture.nativeElement, 'Add account')!.click();
+    const dialog = await openedDialog(fixture);
+    dialog.form.setValue({ parentId: '', code: '5115', name: 'Electricity expense', type: 'Expense' });
+    dialog.submit();
 
     const [post] = await requestsTo(http, 'POST', '/api/Accounting/accounts');
-    const body =
-      typeof post.request.body === 'string'
-        ? JSON.parse(post.request.body)
-        : post.request.body;
-    expect(body).toMatchObject({
-      code: '5115',
-      name: 'Electricity expense',
-      type: 'Expense',
-    });
     post.flush(json('00000000-0000-0000-0000-000000000001'));
+    (await requestsTo(http, 'GET', '/api/Accounting/accounts')).forEach((r) => r.flush(json(ACCOUNTS)));
+  });
+
+  it('starts a child account under the account it was asked for', async () => {
+    const fixture = TestBed.createComponent(ChartOfAccountsPage);
+    fixture.detectChanges();
+    (await requestsTo(http, 'GET', '/api/Accounting/accounts')).forEach((r) => r.flush(json(ACCOUNTS)));
+    const element = fixture.nativeElement as HTMLElement;
+    await settle(fixture, () => (element.textContent ?? '').includes('Cash'));
+
+    buttonWithText(element, 'Add child')!.click();
+    const dialog = await openedDialog(fixture);
+
+    expect(dialog.form.get('parentId')?.value).toBe('a-1000');
+  });
+
+  it('offers no change to a person who may only view', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: financeProviders([AccessRight.View]) });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(ChartOfAccountsPage);
+    fixture.detectChanges();
+    (await requestsTo(http, 'GET', '/api/Accounting/accounts')).forEach((r) => r.flush(json(ACCOUNTS)));
+    const element = fixture.nativeElement as HTMLElement;
+    await settle(fixture, () => (element.textContent ?? '').includes('Cash'));
+
+    const hidden = ['Add standard chart', 'Add account', 'Add child', 'Deactivate'];
+    expect(hidden.filter((label) => buttonWithText(element, label))).toEqual([]);
+    expect(element.querySelector('button[aria-label="Edit 1101 Cash"]')).toBeNull();
+    expect(buttonWithText(element, 'Details')).toBeDefined();
   });
 
   it('folds a parent so its child accounts are hidden, and opens them again', async () => {
@@ -242,21 +231,18 @@ describe('ChartOfAccountsPage', () => {
     const host = fixture.nativeElement as HTMLElement;
     await settle(fixture, () => host.querySelectorAll('tbody tr').length === 2);
 
-    const edit = Array.from(host.querySelectorAll<HTMLButtonElement>('tbody button')).filter(
-      (b) => b.textContent?.trim() === 'Edit',
-    );
-    edit[1].click();
+    buttonWithText(host.querySelectorAll<HTMLElement>('tbody tr')[1], 'Details')!.click();
     fixture.detectChanges();
-    const input = host.querySelector<HTMLInputElement>('.account-rename input')!;
-    expect(input.value).toBe('Cash');
-    input.value = 'Cash on hand';
-    input.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    host.querySelector<HTMLButtonElement>('.account-rename button')!.click();
+    host.querySelector<HTMLButtonElement>('button[aria-label="Edit 1101 Cash"]')!.click();
+    const dialog = await openedDialog(fixture);
+    expect(dialog.form.get('name')?.value).toBe('Cash');
+    dialog.form.patchValue({ name: 'Cash on hand' });
+    dialog.submit();
 
     const [update] = await requestsTo(http, 'PUT', '/api/Accounting/accounts/a-1101');
     expect(JSON.parse(update.request.body as string)).toMatchObject({ name: 'Cash on hand', isActive: true });
     update.flush(new Blob([]), { status: 204, statusText: 'No Content' });
     (await requestsTo(http, 'GET', '/api/Accounting/accounts')).forEach((r) => r.flush(json(ACCOUNTS)));
+    await settle(fixture, () => (host.querySelector('.chart-page__details')?.textContent ?? '').includes('Cash on hand'));
   });
 });

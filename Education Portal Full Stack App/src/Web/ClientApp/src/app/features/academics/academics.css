@@ -19,6 +19,20 @@
   font-weight: 600;
 }
 
+/* A heading with its button at the end of the line. */
+.mm-ac__heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mm-space-2) var(--mm-space-3);
+  margin-block-end: var(--mm-space-3);
+}
+
+.mm-ac__heading-row .mm-ac__heading {
+  margin: 0;
+}
+
 .mm-ac__muted {
   margin: 0 0 var(--mm-space-3);
   color: var(--mm-text-muted);

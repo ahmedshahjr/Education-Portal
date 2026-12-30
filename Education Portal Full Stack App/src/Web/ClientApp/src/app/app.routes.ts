@@ -425,6 +425,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'journal-vouchers/new',
+        canActivate: [moduleGuard(MODULE_CODES.accounting), rightsGuard(MODULE_CODES.accounting, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/accounting/voucher-form.page').then((m) => m.VoucherFormPage),
+      },
+      {
         path: 'bank-reconciliation',
         canActivate: [
           moduleGuard(MODULE_CODES.accounting),
@@ -468,6 +474,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/fees/fee-concessions.page').then((m) => m.FeeConcessionsPage),
       },
       {
+        path: 'fees/concessions/new',
+        canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/fees/fee-concession-form.page').then((m) => m.FeeConcessionFormPage),
+      },
+      {
         path: 'fees/receipts',
         canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.View)],
         loadComponent: () => import('./features/fees/fee-receipts.page').then((m) => m.FeeReceiptsPage),
@@ -491,6 +503,18 @@ export const routes: Routes = [
         path: 'fees/schedules',
         canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.View)],
         loadComponent: () => import('./features/fees/fee-schedules.page').then((m) => m.FeeSchedulesPage),
+      },
+      {
+        path: 'fees/schedules/new',
+        canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/fees/fee-schedule-form.page').then((m) => m.FeeScheduleFormPage),
+      },
+      {
+        path: 'fees/schedules/:scheduleId/edit',
+        canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/fees/fee-schedule-form.page').then((m) => m.FeeScheduleFormPage),
       },
       {
         path: 'fees/invoices',
@@ -591,6 +615,30 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'academic-calendar/holidays/new',
+        canActivate: [moduleGuard(MODULE_CODES.academicSetup), rightsGuard(MODULE_CODES.academicSetup, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/academic-calendar/holiday-form.page').then((m) => m.HolidayFormPage),
+      },
+      {
+        path: 'academic-calendar/holidays/:holidayId/edit',
+        canActivate: [moduleGuard(MODULE_CODES.academicSetup), rightsGuard(MODULE_CODES.academicSetup, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/academic-calendar/holiday-form.page').then((m) => m.HolidayFormPage),
+      },
+      {
+        path: 'academic-calendar/events/new',
+        canActivate: [moduleGuard(MODULE_CODES.academicSetup), rightsGuard(MODULE_CODES.academicSetup, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/academic-calendar/calendar-event-form.page').then((m) => m.CalendarEventFormPage),
+      },
+      {
+        path: 'academic-calendar/events/:eventId/edit',
+        canActivate: [moduleGuard(MODULE_CODES.academicSetup), rightsGuard(MODULE_CODES.academicSetup, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/academic-calendar/calendar-event-form.page').then((m) => m.CalendarEventFormPage),
+      },
+      {
         path: 'settings/school-details',
         canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.View)],
         loadComponent: () =>
@@ -679,6 +727,18 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'class-offerings/new',
+        canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/class-offerings/class-offering-form.page').then((m) => m.ClassOfferingFormPage),
+      },
+      {
+        path: 'class-offerings/:offeringId/edit',
+        canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/class-offerings/class-offering-form.page').then((m) => m.ClassOfferingFormPage),
+      },
+      {
         path: 'school-page',
         canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.View)],
         loadComponent: () =>
@@ -735,6 +795,7 @@ export const routes: Routes = [
           rightsGuard(MODULE_CODES.academicSetup, AccessRight.Edit),
           moduleGuard(MODULE_CODES.academicSetup),
         ],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/homerooms/homerooms.page').then((m) => m.HomeroomsPage),
       },
@@ -776,6 +837,12 @@ export const routes: Routes = [
         ],
         loadComponent: () =>
           import('./features/exams/exams.page').then((m) => m.ExamsPage),
+      },
+      {
+        path: 'exams/grading-scales/new',
+        canActivate: [moduleGuard(MODULE_CODES.exams), rightsGuard(MODULE_CODES.exams, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/exams/grading-scale-form.page').then((m) => m.GradingScaleFormPage),
       },
       {
         path: 'year-end-promotions',
@@ -858,6 +925,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/homework/homework-assignments.page').then((m) => m.HomeworkAssignmentsPage),
       },
       {
+        path: 'homework/new',
+        canActivate: [moduleGuard(MODULE_CODES.lms), rightsGuard(MODULE_CODES.lms, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/homework/homework-publish.page').then((m) => m.HomeworkPublishPage),
+      },
+      {
         path: 'timetable',
         canActivate: [
           rightsGuard(MODULE_CODES.timetable, AccessRight.View),
@@ -867,6 +940,18 @@ export const routes: Routes = [
           import('./features/timetable/timetable.page').then(
             (m) => m.TimetablePage,
           ),
+      },
+      {
+        path: 'timetable/lessons/new',
+        canActivate: [moduleGuard(MODULE_CODES.timetable), rightsGuard(MODULE_CODES.timetable, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/timetable/lesson-form.page').then((m) => m.LessonFormPage),
+      },
+      {
+        path: 'timetable/lessons/:slotId/edit',
+        canActivate: [moduleGuard(MODULE_CODES.timetable), rightsGuard(MODULE_CODES.timetable, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/timetable/lesson-form.page').then((m) => m.LessonFormPage),
       },
       {
         path: 'timetable/substitutes',

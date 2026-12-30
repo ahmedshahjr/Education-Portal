@@ -1,8 +1,9 @@
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AccessRight } from '../../web-api-client';
+import { financeProviders, openedDialog } from '../finance-shared/finance-test-helpers';
 import { buttonByText } from './fee-test-helpers';
 import { FeeReceiptsPage } from './fee-receipts.page';
 import { REVERSAL_REASON_MAX_LENGTH } from './fee-receipts.logic';
@@ -33,13 +34,16 @@ describe('FeeReceiptsPage (integration)', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [FeeReceiptsPage],
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: ActivatedRoute, useValue: { snapshot: { get queryParamMap() { return convertToParamMap(requestedCampus ? { campusId: requestedCampus } : {}); } } } }],
+      providers: [...financeProviders(), { provide: ActivatedRoute, useValue: { snapshot: { get queryParamMap() { return convertToParamMap(requestedCampus ? { campusId: requestedCampus } : {}); } } } }],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(FeeReceiptsPage);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    document.querySelectorAll('.cdk-overlay-container').forEach((overlay) => overlay.remove());
+  });
 
   it('asks the server for the receipts of the chosen section', async () => {
     fixture.detectChanges();
@@ -91,12 +95,13 @@ describe('FeeReceiptsPage (integration)', () => {
     const request = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeReceipts')));
     request.flush(json([receipt('a', true), receipt('b', false)]));
 
-    const page = fixture.componentInstance;
+    const element = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(page.reversible().map((r) => r.id)).toEqual(['b']);
-      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Reversed');
+      expect(element.textContent).toContain('Reversed');
     });
+    const offered = [...element.querySelectorAll<HTMLElement>('tr.mat-mdc-row')].filter((row) => buttonByText(row, 'Reverse'));
+    expect(offered.map((row) => row.textContent?.includes('RCP-b'))).toEqual([true]);
   });
 
   it('refuses a reason longer than the server limit before any request is sent', async () => {
@@ -105,15 +110,20 @@ describe('FeeReceiptsPage (integration)', () => {
     const request = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeReceipts')));
     request.flush(json([receipt('b', false)]));
 
-    const page = fixture.componentInstance;
-    page.form.patchValue({ receiptId: 'b', reason: 'X'.repeat(REVERSAL_REASON_MAX_LENGTH + 1) });
-    page.reverse();
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      buttonByText(element, 'Reverse')!.click();
+    });
+    const dialog = await openedDialog(fixture);
+    dialog.form.setValue({ reason: 'X'.repeat(REVERSAL_REASON_MAX_LENGTH + 1) });
+    dialog.submit();
 
-    expect(page.form.controls.reason.invalid).toBe(true);
+    expect(dialog.form.invalid).toBe(true);
     http.expectNone((r) => r.method === 'POST');
   });
 
-  it('starts a reversal from a row and leaves no field in red once it is saved', async () => {
+  it('reverses a receipt from its row with a reason, then reloads the list', async () => {
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
     const request = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeReceipts')));
@@ -126,17 +136,33 @@ describe('FeeReceiptsPage (integration)', () => {
       expect(buttonByText(element, 'Reverse')).toBeDefined();
     });
 
-    const page = fixture.componentInstance;
     buttonByText(element, 'Reverse')!.click();
-    expect(page.form.controls.receiptId.value).toBe('b');
+    const dialog = await openedDialog(fixture);
+    expect(dialog.element.textContent).toContain('RCP-b');
+    dialog.form.setValue({ reason: 'Entered twice' });
+    dialog.submit();
 
-    page.form.controls.reason.setValue('Entered twice');
-    buttonByText(element, 'Reverse receipt')!.click();
-    (await vi.waitFor(() => http.expectOne((r) => r.method === 'POST'))).flush(null, { status: 204, statusText: 'No Content' });
+    const post = http.expectOne((r) => r.method === 'POST');
+    expect(JSON.parse(post.request.body as string)).toEqual({ receiptId: 'b', reason: 'Entered twice' });
+    post.flush(null, { status: 204, statusText: 'No Content' });
     (await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeReceipts?')))).flush(json([receipt('c', false)]));
-    fixture.detectChanges();
+  });
 
-    expect(element.querySelector('.fee-receipts__form .mat-form-field-invalid')).toBeNull();
+  it('offers no reversal to a person without the Approve right', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ imports: [FeeReceiptsPage], providers: financeProviders([AccessRight.View, AccessRight.Create]) });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(FeeReceiptsPage);
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    (await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeReceipts')))).flush(json([receipt('b', false)]));
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(buttonByText(element, 'Print')).toBeDefined();
+    });
+    expect(buttonByText(element, 'Reverse')).toBeUndefined();
   });
 
   it('keeps the row actions in view while the table scrolls sideways', async () => {

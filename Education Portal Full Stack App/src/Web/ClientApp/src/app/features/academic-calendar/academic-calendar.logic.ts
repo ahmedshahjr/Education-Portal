@@ -16,6 +16,13 @@ export function dateKey(value: Date): string {
   return `${value.getFullYear()}-${month}-${day}`;
 }
 
+/** The local date a `yyyy-MM-dd` names, or null when the text is not a date (it can come from the address bar). */
+export function fromDateKey(key: string | null): Date | null {
+  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key ?? '');
+  const day = parts && new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
+  return day && dateKey(day) === key ? day : null;
+}
+
 /** The first and last day of the month that holds `day`. */
 export function monthRange(day: Date): { from: Date; to: Date } {
   return {

@@ -1,0 +1,29 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog i18n-heading="@@academics.addCourseHeading" heading="Add a course" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@academics.colOffering">Class</mat-label>
+      <mat-select formControlName="classOfferingId">
+        @for (offering of lookups.offerings(); track offering.id) {
+          <mat-option [value]="offering.id">{{ offeringLabel(offering) }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@academics.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@academics.courseName">Course name</mat-label>
+      <input matInput formControlName="name" [maxlength]="nameMax" autocomplete="off" />
+      <mat-error i18n="@@academics.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@academics.colTeacher">Teacher</mat-label>
+      <mat-select formControlName="teacherId">
+        @for (teacher of lookups.teachers(); track teacher.id) {
+          <mat-option [value]="teacher.id">{{ personName(teacher) }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@academics.required">This field is required.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

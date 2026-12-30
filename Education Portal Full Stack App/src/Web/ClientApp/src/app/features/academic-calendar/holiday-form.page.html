@@ -1,0 +1,77 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-page [heading]="heading" [breadcrumbs]="breadcrumbs" [form]="form" [busy]="busy()" [errors]="errors()" (cancelled)="back()">
+    @if (canDelete() && entry(); as current) {
+      <button formActions mat-stroked-button type="button" class="mm-btn-danger-outline" [disabled]="busy()" (click)="confirmDelete(current)">
+        <app-icon name="trash-2" [size]="16" />
+        <span i18n="@@academicCalendar.delete">Delete</span>
+      </button>
+    }
+
+    <app-form-section
+      heading="Holiday"
+      i18n-heading="@@academicCalendar.sectionHoliday"
+      hint="Its name and the days it covers."
+      i18n-hint="@@academicCalendar.sectionHolidayHint"
+    >
+      <mat-form-field appearance="outline" class="mm-form-wide">
+        <mat-label i18n="@@academicCalendar.title">Title</mat-label>
+        <input matInput formControlName="title" maxlength="200" autocomplete="off" />
+        <mat-error i18n="@@academicCalendar.required">This field is required.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="mm-form-wide">
+        <mat-label i18n="@@academicCalendar.dates">Start and end</mat-label>
+        <mat-date-range-input [rangePicker]="holidayPicker" required>
+          <input matStartDate formControlName="startDate" placeholder="Start" i18n-placeholder="@@academicCalendar.start" />
+          <input matEndDate formControlName="endDate" placeholder="End" i18n-placeholder="@@academicCalendar.end" />
+        </mat-date-range-input>
+        <mat-datepicker-toggle matIconSuffix [for]="holidayPicker" />
+        <mat-date-range-picker #holidayPicker />
+        <mat-hint i18n="@@academicCalendar.holidayLengthHint">At most 120 days.</mat-hint>
+        <mat-error i18n="@@academicCalendar.datesRequired">Choose a start and an end date.</mat-error>
+      </mat-form-field>
+      @if (form.hasError('endsBeforeStart')) {
+        <p class="mm-form-alert mm-form-wide" role="alert" i18n="@@academicCalendar.endBeforeStart">The end date cannot be before the start date.</p>
+      } @else if (form.hasError('spanTooLong')) {
+        <p class="mm-form-alert mm-form-wide" role="alert" i18n="@@academicCalendar.holidayTooLong">A holiday must be under 120 days long.</p>
+      }
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@academicCalendar.type">Type</mat-label>
+        <mat-select formControlName="type">
+          @for (option of types; track option.value) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-checkbox formControlName="isTentative" class="mm-form-wide" i18n="@@academicCalendar.tentative">Tentative (the date may still change)</mat-checkbox>
+    </app-form-section>
+
+    <app-form-section
+      heading="Who it is for"
+      i18n-heading="@@academicCalendar.sectionWho"
+      hint="The whole school, or one campus."
+      i18n-hint="@@academicCalendar.sectionWhoHint"
+    >
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@academicCalendar.colCampus">Campus</mat-label>
+        <mat-select formControlName="campusId">
+          <mat-option value="" i18n="@@academicCalendar.wholeSchool">Whole school</mat-option>
+          @for (campus of campuses(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@academicCalendar.appliesTo">Applies to</mat-label>
+        <mat-select formControlName="appliesTo">
+          @for (option of audiences; track option.value) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </app-form-section>
+  </app-form-page>
+</form>

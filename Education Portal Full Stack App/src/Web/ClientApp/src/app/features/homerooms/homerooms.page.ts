@@ -1,12 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { FormBuilder, FormGroupDirective, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
-import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
+import { readyToSave } from '../../shared/components/entity-form/form-checks';
+import { FormPageComponent } from '../../shared/components/entity-form/form-page.component';
+import { FormSectionComponent } from '../../shared/components/entity-form/form-section.component';
+import { HasUnsavedChanges } from '../../shared/components/entity-form/unsaved-changes.guard';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AssignHomeroomTeacherCommand,
@@ -32,30 +34,30 @@ export const HOMEROOM_SECTION_MAX_LENGTH = 10;
   selector: 'app-homerooms-page',
   imports: [
     ReactiveFormsModule,
-    MatButtonModule,
-    MatCardModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
-    PageHeaderComponent,
+    FormPageComponent,
+    FormSectionComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './homerooms.page.html',
-  styleUrl: './homerooms.page.css',
 })
-export class HomeroomsPage {
+export class HomeroomsPage implements HasUnsavedChanges {
   private readonly fb = inject(FormBuilder);
   private readonly homerooms = inject(HomeroomsClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly offeringsClient = inject(ClassOfferingsClient);
   private readonly usersClient = inject(UserDetailsClient);
   private readonly toast = inject(ToastService);
+  private readonly confirmation = inject(ConfirmationService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly sectionMaxLength = HOMEROOM_SECTION_MAX_LENGTH;
   protected readonly campuses = signal<readonly CampusDto[]>([]);
   protected readonly offerings = signal<readonly ClassOfferingDto[]>([]);
   protected readonly teachers = signal<readonly UserDetailsDto[]>([]);
-  protected readonly loadError = signal<string | null>(null);
+  protected readonly errors = signal<readonly string[]>([]);
   protected readonly saving = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
@@ -65,19 +67,21 @@ export class HomeroomsPage {
     teacherId: ['', Validators.required],
   });
 
+  /** Resetting through the directive also forgets that the form was sent, so the empty fields show no error. */
+  private readonly formView = viewChild.required(FormGroupDirective);
+
   constructor() {
     this.load();
   }
 
   protected load(): void {
-    this.loadError.set(null);
     this.campusesClient.getCampuses().subscribe({
       next: (rows) => this.campuses.set(rows),
-      error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
+      error: (error: unknown) => this.errors.set(problemMessages(error)),
     });
     this.offeringsClient.getClassOfferings(undefined).subscribe({
       next: (rows) => this.offerings.set(rows),
-      error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
+      error: (error: unknown) => this.errors.set(problemMessages(error)),
     });
     this.loadTeachers();
   }
@@ -85,7 +89,24 @@ export class HomeroomsPage {
   private loadTeachers(): void {
     this.usersClient.getUserDetails(UserType.Teacher).subscribe({
       next: (rows) => this.teachers.set(rows),
-      error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
+      error: (error: unknown) => this.errors.set(problemMessages(error)),
+    });
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
+  }
+
+  /** Empties the form, after a question when something was typed: the screen has no list to go back to. */
+  protected clear(): void {
+    if (!this.form.dirty) {
+      this.formView().resetForm();
+      return;
+    }
+    this.confirmation.askToLeave().subscribe((leave) => {
+      if (leave) {
+        this.formView().resetForm();
+      }
     });
   }
 
@@ -95,12 +116,12 @@ export class HomeroomsPage {
   }
 
   protected assign(): void {
-    if (this.form.invalid || this.saving()) {
-      this.form.markAllAsTouched();
+    if (this.saving() || !readyToSave(this.form, this.host)) {
       return;
     }
     const value = this.form.getRawValue();
     this.saving.set(true);
+    this.errors.set([]);
     this.homerooms
       .assignTeacher(
         undefined,
@@ -114,12 +135,13 @@ export class HomeroomsPage {
       .subscribe({
         next: () => {
           this.saving.set(false);
-          this.form.patchValue({ section: '', teacherId: '' });
+          // The next section is often of the same class.
+          this.formView().resetForm({ campusId: value.campusId, classOfferingId: value.classOfferingId });
           this.toast.success($localize`:@@homerooms.assigned:Homeroom teacher assigned.`);
         },
         error: (error: unknown) => {
           this.saving.set(false);
-          this.toast.error(problemMessages(error)[0]);
+          this.errors.set(problemMessages(error));
         },
       });
   }

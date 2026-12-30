@@ -1,0 +1,84 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-page [heading]="heading" [breadcrumbs]="breadcrumbs" [form]="form" [busy]="busy()" [errors]="errors()" (cancelled)="back()">
+    <app-form-section heading="Class" i18n-heading="@@classOfferings.sectionClass" hint="Which class is offered, where and for which year." i18n-hint="@@classOfferings.sectionClassHint">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@classOfferings.colCampus">Campus</mat-label>
+        <mat-select formControlName="campusId">
+          @for (campus of campuses(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+        @if (id) {
+          <mat-hint i18n="@@classOfferings.campusHint">An offering stays with its campus and class.</mat-hint>
+        }
+        <mat-error i18n="@@classOfferings.required">This field is required.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@classOfferings.colLevel">Class</mat-label>
+        <mat-select formControlName="level">
+          @for (level of levels; track level) {
+            <mat-option [value]="level">{{ levelLabel(level) }}</mat-option>
+          }
+        </mat-select>
+        <mat-error i18n="@@classOfferings.required">This field is required.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@classOfferings.colYear">Academic year</mat-label>
+        <input matInput formControlName="academicYear" placeholder="2026-27" dir="ltr" autocomplete="off" />
+        <mat-error i18n="@@classOfferings.yearInvalid">Use a year like 2026 or 2026-27.</mat-error>
+      </mat-form-field>
+    </app-form-section>
+
+    <app-form-section heading="Fees" i18n-heading="@@classOfferings.sectionFees" hint="What a student pays. The admission fee can stay empty." i18n-hint="@@classOfferings.sectionFeesHint">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@classOfferings.currency">Currency</mat-label>
+        <input matInput formControlName="currencyCode" maxlength="3" placeholder="PKR" dir="ltr" autocomplete="off" />
+        <mat-error i18n="@@classOfferings.currencyInvalid">Use a three-letter currency code.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@classOfferings.colFee">Monthly fee</mat-label>
+        <input matInput type="number" min="0" formControlName="monthlyFee" dir="ltr" />
+        <mat-error i18n="@@classOfferings.numberInvalid">Enter a number of 0 or more.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@classOfferings.admissionFee">Admission fee</mat-label>
+        <input matInput type="number" min="0" formControlName="admissionFee" dir="ltr" />
+        <mat-error i18n="@@classOfferings.numberInvalid">Enter a number of 0 or more.</mat-error>
+      </mat-form-field>
+
+      <mat-checkbox formControlName="showFee" class="mm-form-wide" i18n="@@classOfferings.showFee">Show the fee on the public page</mat-checkbox>
+    </app-form-section>
+
+    <app-form-section heading="Seats and admissions" i18n-heading="@@classOfferings.sectionSeats" hint="How many places there are, and whether parents can apply." i18n-hint="@@classOfferings.sectionSeatsHint">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@classOfferings.seatsTotal">Seats in total</mat-label>
+        <input matInput type="number" min="0" formControlName="seatsTotal" dir="ltr" />
+        <mat-error i18n="@@classOfferings.numberInvalid">Enter a number of 0 or more.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@classOfferings.colSeats">Seats left</mat-label>
+        <input matInput type="number" min="0" formControlName="seatsAvailable" dir="ltr" />
+        <mat-error i18n="@@classOfferings.numberInvalid">Enter a number of 0 or more.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@classOfferings.colStatus">Admissions</mat-label>
+        <mat-select formControlName="status">
+          @for (status of statuses; track status) {
+            <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
+          }
+        </mat-select>
+        <mat-error i18n="@@classOfferings.required">This field is required.</mat-error>
+      </mat-form-field>
+
+      @if (form.hasError('seats')) {
+        <p class="mm-form-alert mm-form-wide" role="alert" i18n="@@classOfferings.seatsInvalid">The seats left cannot be more than the seats in total.</p>
+      }
+    </app-form-section>
+  </app-form-page>
+</form>

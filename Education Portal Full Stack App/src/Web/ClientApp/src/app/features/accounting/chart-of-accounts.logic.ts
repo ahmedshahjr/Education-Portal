@@ -9,12 +9,6 @@ export function isValidAccountCode(code: string): boolean {
   return ACCOUNT_CODE_PATTERN.test(code);
 }
 
-/** True when the name is not blank and at most 100 characters after trimming, as the server checks it. */
-export function isValidAccountName(name: string): boolean {
-  const trimmed = name.trim();
-  return trimmed.length > 0 && trimmed.length <= ACCOUNT_NAME_MAX_LENGTH;
-}
-
 /** The indentation of an account in the tree, in rem: each tier one step deeper than its parent. */
 export function accountIndent(tier: number): string {
   return `${Math.max(0, tier - 1) * 1.25}rem`;

@@ -1,56 +1,66 @@
-<app-page-header
-  title="Homeroom sections"
-  i18n-title="@@homerooms.title"
-  subtitle="Name the homeroom teacher of a section of a class on a campus."
-  i18n-subtitle="@@homerooms.subtitle"
-/>
-
-<mat-card class="mm-card mm-elevated">
-  <mat-card-content>
-    @if (loadError(); as message) {
-      <p class="mm-homerooms__error" role="alert">{{ message }}</p>
-    }
-
-    <form class="mm-homerooms__form" [formGroup]="form" (ngSubmit)="assign()">
-      <mat-form-field>
+<form [formGroup]="form" (ngSubmit)="assign()" novalidate>
+  <app-form-page
+    heading="Homeroom sections"
+    i18n-heading="@@homerooms.title"
+    subtitle="Name the homeroom teacher of a section of a class on a campus."
+    i18n-subtitle="@@homerooms.subtitle"
+    [form]="form"
+    [busy]="saving()"
+    [errors]="errors()"
+    (cancelled)="clear()"
+  >
+    <app-form-section
+      heading="Class and section"
+      i18n-heading="@@homerooms.classAndSection"
+      hint="The class on a campus, and the section of it."
+      i18n-hint="@@homerooms.sectionHint"
+    >
+      <mat-form-field appearance="outline">
         <mat-label i18n="@@homerooms.campus">Campus</mat-label>
         <mat-select formControlName="campusId">
           @for (campus of campuses(); track campus.id) {
             <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
           }
         </mat-select>
+        <mat-error i18n="@@homerooms.required">This field is required.</mat-error>
       </mat-form-field>
 
-      <mat-form-field>
+      <mat-form-field appearance="outline">
         <mat-label i18n="@@homerooms.classLabel">Class</mat-label>
         <mat-select formControlName="classOfferingId">
           @for (offering of offerings(); track offering.id) {
             <mat-option [value]="offering.id">{{ offeringLabel(offering) }}</mat-option>
           }
         </mat-select>
+        <mat-error i18n="@@homerooms.required">This field is required.</mat-error>
       </mat-form-field>
 
-      <mat-form-field>
+      <mat-form-field appearance="outline">
         <mat-label i18n="@@homerooms.section">Section</mat-label>
-        <input matInput formControlName="section" [maxlength]="sectionMaxLength" />
-        @if (form.controls.section.hasError('required') && form.controls.section.touched) {
-          <mat-error i18n="@@homerooms.sectionRequired">Enter the section, such as A.</mat-error>
-        }
+        <input matInput formControlName="section" [maxlength]="sectionMaxLength" autocomplete="off" />
         @if (form.controls.section.hasError('maxlength')) {
           <mat-error i18n="@@homerooms.sectionTooLong">The section can be at most 10 characters.</mat-error>
+        } @else {
+          <mat-error i18n="@@homerooms.sectionRequired">Enter the section, such as A.</mat-error>
         }
       </mat-form-field>
+    </app-form-section>
 
-      <mat-form-field>
+    <app-form-section
+      heading="Homeroom teacher"
+      i18n-heading="@@homerooms.teacher"
+      hint="A section has one homeroom teacher."
+      i18n-hint="@@homerooms.teacherHint"
+    >
+      <mat-form-field appearance="outline">
         <mat-label i18n="@@homerooms.teacher">Homeroom teacher</mat-label>
         <mat-select formControlName="teacherId">
           @for (teacher of teachers(); track teacher.id) {
             <mat-option [value]="teacher.id">{{ teacher.firstName }} {{ teacher.lastName }}</mat-option>
           }
         </mat-select>
+        <mat-error i18n="@@homerooms.required">This field is required.</mat-error>
       </mat-form-field>
-
-      <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@homerooms.assign">Assign homeroom teacher</button>
-    </form>
-  </mat-card-content>
-</mat-card>
+    </app-form-section>
+  </app-form-page>
+</form>

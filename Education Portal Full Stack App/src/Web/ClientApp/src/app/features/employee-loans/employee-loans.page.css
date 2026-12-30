@@ -1,3 +1,11 @@
+.employee-loans__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .employee-loans__form {
   display: grid;
   gap: 12px;

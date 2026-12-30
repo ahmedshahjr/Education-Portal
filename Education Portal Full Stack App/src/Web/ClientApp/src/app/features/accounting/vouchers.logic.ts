@@ -1,5 +1,8 @@
 import { JournalVoucherDto } from '../../web-api-client';
 
+/** Maximum length of a reversal reason. Mirrors the server rule in JournalEntry.ReasonMaxLength (EDP-45). */
+export const REVERSAL_REASON_MAX_LENGTH = 500;
+
 /** One line of a voucher as the form holds it, before it is sent. */
 export interface VoucherLineDraft {
   accountId: string;

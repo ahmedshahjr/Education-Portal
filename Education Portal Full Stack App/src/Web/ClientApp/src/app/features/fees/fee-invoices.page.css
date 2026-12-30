@@ -14,13 +14,15 @@
   gap: 0.25rem;
 }
 
-.fee-invoices__heading {
-  margin-block: 1.5rem 0.5rem;
-}
-
-.fee-invoices__form {
+.fee-invoices__head {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
   align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 0.5rem;
+}
+
+.fee-invoices__head h2 {
+  margin: 0;
 }
