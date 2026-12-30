@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -29,6 +30,7 @@ import { SubscriptionsClient } from '../../web-api-client';
 export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly route = inject(ActivatedRoute);
   private readonly locale = inject(LocaleService);
   private readonly subscriptions = inject(SubscriptionsClient);
@@ -71,16 +73,20 @@ export class LoginPage {
   }
 
   /**
-   * Opens the page after sign-in. The account's own locale now applies (see LocaleService); when it differs from this
-   * page's, the page reloads there to load it.
+   * Opens the page after sign-in. The account's own locale now applies (see LocaleService). When it differs from this
+   * page's, the browser loads that page afresh, once: opening it here first would show it in the old locale and then
+   * reload it under the user's hands.
    */
   private async openDestination(): Promise<void> {
     const localeChanged = await firstValueFrom(this.locale.localeChangedBySignIn()).catch(() => false);
-    await this.router.navigateByUrl(this.destination());
-
+    const destination = this.destination();
     if (localeChanged) {
+      this.location.replaceState(destination);
       this.locale.reloadPage();
+      return;
     }
+
+    await this.router.navigateByUrl(destination);
   }
 
   protected submit(): void {

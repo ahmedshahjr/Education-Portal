@@ -1,7 +1,8 @@
+import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrandingService } from '../../core/branding/branding.service';
 import { PAGE_RELOAD } from '../../core/i18n/locale.service';
@@ -106,6 +107,9 @@ describe('LoginPage language after sign-in', () => {
 
   for (const [saved, reloads] of [['ur', true], ['en', false]] as const) {
     it(`${reloads ? 'reloads' : 'does not reload'} when the account's saved language is ${saved}`, async () => {
+      const location = TestBed.inject(Location);
+      location.go('/login');
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
       const fixture = TestBed.createComponent(LoginPage);
       await fixture.whenStable();
       const element: HTMLElement = fixture.nativeElement;
@@ -140,9 +144,13 @@ describe('LoginPage language after sign-in', () => {
 
       if (reloads) {
         await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+        // The page is loaded once, at its address: it is never drawn first in the old language.
+        expect(navigate).not.toHaveBeenCalled();
+        expect(location.path()).not.toBe('/login');
       } else {
         await new Promise((resolve) => setTimeout(resolve, 20));
         expect(reload).not.toHaveBeenCalled();
+        expect(navigate).toHaveBeenCalledOnce();
       }
     });
   }
