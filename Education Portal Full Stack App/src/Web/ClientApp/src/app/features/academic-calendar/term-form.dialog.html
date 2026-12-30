@@ -16,8 +16,8 @@
     <mat-form-field appearance="outline" class="mm-form-wide">
       <mat-label i18n="@@academicCalendar.dates">Start and end</mat-label>
       <mat-date-range-input [rangePicker]="termPicker" [min]="year.startDate" [max]="year.endDate" required>
-        <input matStartDate formControlName="startDate" placeholder="Start" i18n-placeholder="@@academicCalendar.start" />
-        <input matEndDate formControlName="endDate" placeholder="End" i18n-placeholder="@@academicCalendar.end" />
+        <input matStartDate formControlName="startDate" placeholder="Start" i18n-placeholder="@@academicCalendar.start" aria-label="Start date" i18n-aria-label="@@academicCalendar.startDate" />
+        <input matEndDate formControlName="endDate" placeholder="End" i18n-placeholder="@@academicCalendar.end" aria-label="End date" i18n-aria-label="@@academicCalendar.endDate" />
       </mat-date-range-input>
       <mat-datepicker-toggle matIconSuffix [for]="termPicker" />
       <mat-date-range-picker #termPicker [startAt]="year.startDate" />

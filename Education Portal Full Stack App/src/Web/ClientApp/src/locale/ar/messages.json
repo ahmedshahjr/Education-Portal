@@ -4215,6 +4215,8 @@
     "academicCalendar.sectionHolidayHint": "اسمها والأيام التي تشملها.",
     "academicCalendar.editTermHeading": "تعديل الفصل الدراسي",
     "academicCalendar.addTermHeading": "إضافة فصل دراسي",
+    "academicCalendar.startDate": "تاريخ البداية",
+    "academicCalendar.endDate": "تاريخ النهاية",
     "roles.editSubtitle": "غيّر اسم الدور ووصفه وما يمكنه فعله في كل وحدة.",
     "roles.addSubtitle": "سمِّ الدور واختر ما يمكنه فعله في كل وحدة.",
     "dataLocks.unlockReason": "السبب",
