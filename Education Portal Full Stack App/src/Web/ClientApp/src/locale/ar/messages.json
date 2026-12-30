@@ -4261,6 +4261,8 @@
     "academicCalendar.sectionHolidayHint": "اسمها والأيام التي تشملها.",
     "academicCalendar.editTermHeading": "تعديل الفصل الدراسي",
     "academicCalendar.addTermHeading": "إضافة فصل دراسي",
+    "academicCalendar.startDate": "تاريخ البداية",
+    "academicCalendar.endDate": "تاريخ النهاية",
     "dataLocks.unlockReason": "السبب",
     "invoices.issuedNotice": "تم إصدار الفاتورة.",
     "invoices.referenceRequired": "أدخل مرجع الدفعة.",

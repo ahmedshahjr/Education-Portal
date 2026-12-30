@@ -4261,6 +4261,8 @@
     "academicCalendar.sectionHolidayHint": "اس کا نام اور وہ دن جن پر یہ لاگو ہے۔",
     "academicCalendar.editTermHeading": "ٹرم میں ترمیم کریں",
     "academicCalendar.addTermHeading": "ٹرم شامل کریں",
+    "academicCalendar.startDate": "آغاز کی تاریخ",
+    "academicCalendar.endDate": "اختتام کی تاریخ",
     "dataLocks.unlockReason": "وجہ",
     "invoices.issuedNotice": "انوائس جاری ہو گئی۔",
     "invoices.referenceRequired": "ادائیگی کا حوالہ درج کریں۔",

@@ -57,6 +57,26 @@ export function renderFormDialog<T>(component: Type<T>, data: unknown, prepare: 
   return { fixture, http: TestBed.inject(HttpTestingController), close: dialogRef.close, ...driver(fixture, fixture.nativeElement as HTMLElement, form) };
 }
 
+type FormDialog = Pick<ReturnType<typeof renderFormDialog>, 'http' | 'form' | 'submit' | 'shows' | 'close'>;
+
+/** Sends a form with a wrong value: the message is shown and nothing reaches the server at `url`. */
+export async function expectNotSent({ http, form, submit, shows }: Pick<FormDialog, 'http' | 'form' | 'submit' | 'shows'>, value: object, url: string, message: string) {
+  form.setValue(value);
+  submit();
+  await shows(message);
+  http.expectNone(url);
+}
+
+/** Sends a right form that the server refuses: the reason is shown, what was typed stays and the dialog stays open. */
+export async function expectRefusalShown({ http, form, submit, shows, close }: FormDialog, value: object, url: string, reason: string) {
+  form.setValue(value);
+  submit();
+  http.expectOne(url).flush(...refusal(reason));
+  await shows(reason);
+  expect(form.value).toEqual(value);
+  expect(close).not.toHaveBeenCalled();
+}
+
 /** Draws a form page on its own, with the parameters its address carries. */
 export function renderFormPage<T>(component: Type<T>, params: Params, query: Params) {
   const snapshot = { paramMap: convertToParamMap(params), queryParamMap: convertToParamMap(query) };
