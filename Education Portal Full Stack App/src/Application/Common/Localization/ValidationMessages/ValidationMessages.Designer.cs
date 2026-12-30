@@ -3007,6 +3007,24 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This route was changed in the meantime. Reload it and try again..
+        /// </summary>
+        internal static string TransportRouteChanged {
+            get {
+                return ResourceManager.GetString("TransportRouteChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This route has no changes waiting for approval..
+        /// </summary>
+        internal static string TransportNothingToApprove {
+            get {
+                return ResourceManager.GetString("TransportNothingToApprove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This voucher has already been reversed..
         /// </summary>
         internal static string JournalAlreadyReversed {

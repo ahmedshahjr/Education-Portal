@@ -6,13 +6,19 @@ namespace EducationPortal.Application.Transport.Common;
 public sealed record VehicleDto(Guid Id, Guid CampusId, string PlateNumber, int SeatCapacity, DateOnly FitnessExpiry, DateOnly InsuranceExpiry, DriverCompliance DriverStatus, DriverCompliance ConductorStatus, int SeatsTaken, string? DriverName, string? RouteNames);
 
 /// <summary>A transport route of a campus. Ids are public ids (ENG-ID-02).</summary>
-public sealed record TransportRouteDto(Guid Id, Guid CampusId, string Name, int StopCount);
+public sealed record TransportRouteDto(Guid Id, Guid CampusId, string Name, int StopCount, bool PendingApproval);
 
 /// <summary>A stop of a route, in pickup order. Ids are public ids (ENG-ID-02).</summary>
 public sealed record RouteStopDto(Guid Id, string Name, TimeOnly PickupTime, int Sequence, decimal MonthlyFee, TimeOnly? DropOffTime);
 
 /// <summary>A route with its stops in order. Ids are public ids (ENG-ID-02).</summary>
-public sealed record TransportRouteDetailDto(Guid Id, Guid CampusId, string Name, IReadOnlyList<RouteStopDto> Stops, Guid? VehicleId);
+public sealed record TransportRouteDetailDto(Guid Id, Guid CampusId, string Name, IReadOnlyList<RouteStopDto> Stops, Guid? VehicleId, RouteApprovalDto Approval);
+
+/// <summary>
+/// Whether a route's changes wait for approval (EDP-90). <see cref="ChangeNumber"/> is sent back with the approval;
+/// <see cref="ChangedByMe"/> lets the screen hide the button from whoever made a waiting change.
+/// </summary>
+public sealed record RouteApprovalDto(DateTimeOffset? PendingSince, DateTimeOffset? ApprovedAt, int ChangeNumber, bool ChangedByMe);
 
 /// <summary>A student's open seat on a route: who, at which stop, since when. Ids are public ids (ENG-ID-02).</summary>
 /// <summary>A student seat of a campus's routes, with its route, vehicle, stop and monthly fee, for the allocation list (EDP-71).</summary>

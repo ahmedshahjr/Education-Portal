@@ -35,12 +35,16 @@ public class CreateTransportRouteCommandHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
+    private readonly IUser _user;
+    private readonly TimeProvider _clock;
 
-    public CreateTransportRouteCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    public CreateTransportRouteCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, IUser user, TimeProvider clock)
     {
         _campusAccess = campusAccess;
         _context = context;
         _tenant = tenant;
+        _user = user;
+        _clock = clock;
     }
 
     public async Task<Guid> Handle(CreateTransportRouteCommand request, CancellationToken cancellationToken)
@@ -52,6 +56,7 @@ public class CreateTransportRouteCommandHandler
         await TransportRules.EnsureRouteNameFreeAsync(_context, campusId, request.Name, cancellationToken);
 
         var route = TransportRoute.Create(schoolId, campusId, request.Name);
+        route.RecordChange(TransportRules.RequireUser(_user), _clock.GetUtcNow());
         _context.TransportRoutes.Add(route);
         await _context.SaveChangesAsync(cancellationToken);
 

@@ -93,7 +93,7 @@ describe('TransportPage', () => {
     expect(element.textContent).toContain('Class 5 / A');
     expect(element.textContent).toContain('Bilal Khan');
     const routeCells = [...element.querySelectorAll('table')[1].querySelectorAll('tbody td')].map((td) => td.textContent?.trim());
-    expect(routeCells).toEqual(['North loop', '3']);
+    expect(routeCells).toEqual(['North loop', '3', '']);
   });
 
   it('lists the vehicles of the campus with their seats and expiry dates', async () => {

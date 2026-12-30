@@ -24,12 +24,14 @@ public class GetTransportRouteDetailQueryHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
+    private readonly IUser _user;
 
-    public GetTransportRouteDetailQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    public GetTransportRouteDetailQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, IUser user)
     {
         _campusAccess = campusAccess;
         _context = context;
         _tenant = tenant;
+        _user = user;
     }
 
     public async Task<TransportRouteDetailDto> Handle(GetTransportRouteDetailQuery request, CancellationToken cancellationToken)
@@ -58,6 +60,12 @@ public class GetTransportRouteDetailQueryHandler
             .Select(v => (Guid?)v.PublicId)
             .SingleOrDefaultAsync(cancellationToken);
 
-        return new TransportRouteDetailDto(route.PublicId, campusPublicId, route.Name, stops, vehiclePublicId);
+        var approval = new RouteApprovalDto(
+            route.PendingSince,
+            route.ApprovedAt,
+            route.ChangeNumber,
+            _user.Id is { } userId && route.PendingChangedBy.Contains(userId));
+
+        return new TransportRouteDetailDto(route.PublicId, campusPublicId, route.Name, stops, vehiclePublicId, approval);
     }
 }
