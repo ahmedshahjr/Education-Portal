@@ -8,5 +8,6 @@ public abstract class BasePage(IPage page)
 
     protected IPage Page { get; } = page;
 
-    public Task GotoAsync() => Page.GotoAsync(PagePath);
+    // The first page load waits for the Angular dev server to compile, which takes longer on a cold CI runner.
+    public Task GotoAsync() => Page.GotoAsync(PagePath, new() { Timeout = 180_000 });
 }
