@@ -12,51 +12,30 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatCalendar, MatCalendarCellClassFunction, MatDatepickerModule } from '@angular/material/datepicker';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { Observable } from 'rxjs';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { problemMessages } from '../../core/http/problem-details';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { RightsService } from '../../core/rights/rights.service';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { CampusFilterComponent, CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
-import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { ToastService } from '../../shared/services/toast.service';
+import { AccessRight, CalendarEventDto, HolidayDto, ModuleCode, SchoolCalendarClient, SchoolEventDto } from '../../web-api-client';
 import {
-  CalendarEventAudience,
-  CalendarEventDto,
-  CalendarEventType,
-  CreateCalendarEventCommand,
-  CreateHolidayCommand,
-  HolidayAudience,
-  HolidayDto,
-  HolidayType,
-  SchoolCalendarClient,
-  SchoolEventDto,
-  UpdateCalendarEventCommand,
-  UpdateHolidayCommand,
-} from '../../web-api-client';
-import {
+  deleteEntryQuestion,
   eventAudienceOptions,
   eventTypeOptions,
   holidayAudienceOptions,
   holidayTypeOptions,
   labelOf,
 } from './academic-calendar.labels';
-import { coversDay, dateKey, fromApiDate, fromApiTime, isTimeRangeValid, monthRange, toApiTime } from './academic-calendar.logic';
-import {
-  endsOnOrAfterStartValidator,
-  HOLIDAY_MAX_DAYS,
-  spanUnderDaysValidator,
-} from '../../shared/validation/date-validators';
+import { coversDay, dateKey, fromApiDate, fromApiTime, fromDateKey, monthRange } from './academic-calendar.logic';
 import { SchoolCalendarApi } from './school-calendar.api';
 
 /**
@@ -74,9 +53,6 @@ export interface CalendarEntry {
   readonly audienceLabel: string;
   readonly timeLabel: string;
   readonly isTentative: boolean;
-  readonly holiday?: HolidayDto;
-  readonly event?: CalendarEventDto;
-  readonly schoolEvent?: SchoolEventDto;
 }
 
 /** The local calendar day of an instant, as a date at local midnight. */
@@ -103,7 +79,6 @@ function schoolEventEntry(event: SchoolEventDto): CalendarEntry {
     audienceLabel: '',
     timeLabel: `${twoDigits(starts.getHours())}:${twoDigits(starts.getMinutes())} – ${twoDigits(ends.getHours())}:${twoDigits(ends.getMinutes())}`,
     isTentative: false,
-    schoolEvent: event,
   };
 }
 
@@ -119,7 +94,6 @@ function holidayEntry(holiday: HolidayDto): CalendarEntry {
     audienceLabel: labelOf(holidayAudienceOptions(), holiday.appliesTo),
     timeLabel: '',
     isTentative: holiday.isTentative,
-    holiday,
   };
 }
 
@@ -138,18 +112,7 @@ function eventEntry(event: CalendarEventDto): CalendarEntry {
     audienceLabel: labelOf(eventAudienceOptions(), event.audience),
     timeLabel: start === '' ? '' : end === '' ? start : `${start} – ${end}`,
     isTentative: false,
-    event,
   };
-}
-
-/** An event's end time needs a start time and must come after it. */
-function eventTimesValidator(group: AbstractControl): ValidationErrors | null {
-  const start = group.get('startTime')?.value as string;
-  const end = group.get('endTime')?.value as string;
-  if (end && !start) {
-    return { endNeedsStart: true };
-  }
-  return start && end && !isTimeRangeValid(start, end) ? { timeRange: true } : null;
 }
 
 /**
@@ -162,14 +125,11 @@ function eventTimesValidator(group: AbstractControl): ValidationErrors | null {
   imports: [
     CalendarDatePipe,
     NgTemplateOutlet,
-    ReactiveFormsModule,
+    RouterLink,
     MatButtonModule,
     MatCardModule,
     MatCheckboxModule,
     MatDatepickerModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
     AppIconComponent,
     CampusFilterComponent,
     EmptyStateComponent,
@@ -182,20 +142,27 @@ function eventTimesValidator(group: AbstractControl): ValidationErrors | null {
 export class SchoolCalendarPanelComponent {
   private readonly api = inject(SchoolCalendarApi);
   private readonly client = inject(SchoolCalendarClient);
-  private readonly formBuilder = inject(FormBuilder);
+  private readonly rights = inject(RightsService);
+  /** The day and the campus a link asks for, such as the way back from a form page. */
+  private readonly link = inject(ActivatedRoute).snapshot.queryParamMap;
   private readonly toast = inject(ToastService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
+
+  /** What the user may do here; the server checks it again. */
+  protected readonly canAdd = computed(() => this.rights.can(ModuleCode.AcademicSetup, AccessRight.Create));
+  protected readonly canEdit = computed(() => this.rights.can(ModuleCode.AcademicSetup, AccessRight.Edit));
+  protected readonly canDelete = computed(() => this.rights.can(ModuleCode.AcademicSetup, AccessRight.Delete));
 
   /** The school's campuses, loaded once by the page. */
   readonly campuses = input.required<readonly CampusOption[]>();
 
   private readonly calendar = viewChild(MatCalendar<Date>);
 
-  readonly selectedDay = signal<Date>(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()));
+  readonly selectedDay = signal<Date>(fromDateKey(this.link.get('day')) ?? localDay(new Date()));
   /** The first day of the month the calendar shows. */
-  readonly month = signal<Date>(monthRange(new Date()).from);
-  readonly campusId = signal<string | null>(null);
+  readonly month = signal<Date>(monthRange(this.selectedDay()).from);
+  readonly campusId = signal<string | null>(this.link.get('campusId'));
 
   /** Whether the school's own events (the Calendar feature's school events) are listed beside the holidays and events. */
   readonly showSchoolEvents = signal(true);
@@ -205,13 +172,8 @@ export class SchoolCalendarPanelComponent {
   protected readonly busy = signal(false);
   protected readonly errors = signal<readonly string[]>([]);
 
-  /** The form that is open: a new or existing holiday or event, or null. */
-  readonly editing = signal<{ kind: 'holiday' | 'event'; id: string | null } | null>(null);
-
-  protected readonly holidayTypes = holidayTypeOptions();
-  protected readonly holidayAudiences = holidayAudienceOptions();
-  protected readonly eventTypes = eventTypeOptions();
-  protected readonly eventAudiences = eventAudienceOptions();
+  /** What the add pages start with: the chosen day and the campus filter. */
+  protected readonly addParams = computed(() => ({ day: dateKey(this.selectedDay()), campusId: this.campusId() }));
 
   /** What happens on the chosen day. */
   readonly dayEntries = computed(() => (this.entries() ?? []).filter((entry) => coversDay(entry.startDate, entry.endDate, this.selectedDay())));
@@ -227,38 +189,6 @@ export class SchoolCalendarPanelComponent {
       'mm-calendar-day--event': onDay.some((entry) => entry.kind !== 'holiday'),
     };
   };
-
-  readonly holidayForm = this.formBuilder.group(
-    {
-      title: this.formBuilder.nonNullable.control('', [Validators.required, Validators.maxLength(200)]),
-      campusId: this.formBuilder.nonNullable.control(''),
-      startDate: this.formBuilder.control<Date | null>(null, Validators.required),
-      endDate: this.formBuilder.control<Date | null>(null, Validators.required),
-      type: this.formBuilder.nonNullable.control(HolidayType.Public),
-      appliesTo: this.formBuilder.nonNullable.control(HolidayAudience.Both),
-      isTentative: this.formBuilder.nonNullable.control(false),
-    },
-    {
-      validators: [
-        endsOnOrAfterStartValidator('startDate', 'endDate'),
-        spanUnderDaysValidator('startDate', 'endDate', HOLIDAY_MAX_DAYS),
-      ],
-    }
-  );
-
-  readonly eventForm = this.formBuilder.group(
-    {
-      title: this.formBuilder.nonNullable.control('', [Validators.required, Validators.maxLength(200)]),
-      description: this.formBuilder.nonNullable.control('', [Validators.maxLength(2000)]),
-      campusId: this.formBuilder.nonNullable.control(''),
-      eventDate: this.formBuilder.control<Date | null>(null, Validators.required),
-      startTime: this.formBuilder.nonNullable.control(''),
-      endTime: this.formBuilder.nonNullable.control(''),
-      type: this.formBuilder.nonNullable.control(CalendarEventType.Other),
-      audience: this.formBuilder.nonNullable.control(CalendarEventAudience.All),
-    },
-    { validators: [eventTimesValidator] }
-  );
 
   constructor() {
     // Reload whenever the month or the campus changes.
@@ -317,161 +247,35 @@ export class SchoolCalendarPanelComponent {
     }
   }
 
-  startAddHoliday(): void {
-    this.errors.set([]);
-    const day = this.selectedDay();
-    this.holidayForm.reset({
-      title: '',
-      campusId: this.campusId() ?? '',
-      startDate: day,
-      endDate: day,
-      type: HolidayType.Public,
-      appliesTo: HolidayAudience.Both,
-      isTentative: false,
-    });
-    this.editing.set({ kind: 'holiday', id: null });
+  /** The page that edits an entry, and the day it finds the entry on. */
+  protected editLink(entry: CalendarEntry): readonly string[] {
+    return ['/academic-calendar', entry.kind === 'holiday' ? 'holidays' : 'events', entry.id, 'edit'];
   }
 
-  startAddEvent(): void {
-    this.errors.set([]);
-    this.eventForm.reset({
-      title: '',
-      description: '',
-      campusId: this.campusId() ?? '',
-      eventDate: this.selectedDay(),
-      startTime: '',
-      endTime: '',
-      type: CalendarEventType.Other,
-      audience: CalendarEventAudience.All,
-    });
-    this.editing.set({ kind: 'event', id: null });
+  protected editParams(entry: CalendarEntry): { day: string; campusId: string | null } {
+    return { day: dateKey(entry.startDate), campusId: this.campusId() };
   }
 
-  startEdit(entry: CalendarEntry): void {
+  confirmDelete(entry: CalendarEntry): void {
     // A school event is changed in the school calendar, not here.
     if (entry.kind === 'school') {
       return;
     }
-    this.errors.set([]);
-    if (entry.holiday) {
-      const holiday = entry.holiday;
-      this.holidayForm.reset({
-        title: holiday.title,
-        campusId: holiday.campusId ?? '',
-        startDate: entry.startDate,
-        endDate: entry.endDate,
-        type: holiday.type,
-        appliesTo: holiday.appliesTo,
-        isTentative: holiday.isTentative,
-      });
-    } else if (entry.event) {
-      const event = entry.event;
-      this.eventForm.reset({
-        title: event.title,
-        description: event.description ?? '',
-        campusId: event.campusId ?? '',
-        eventDate: entry.startDate,
-        startTime: fromApiTime(event.startTime),
-        endTime: fromApiTime(event.endTime),
-        type: event.type,
-        audience: event.audience,
-      });
-    }
-    this.editing.set({ kind: entry.kind, id: entry.id });
-  }
-
-  cancel(): void {
-    this.errors.set([]);
-    this.editing.set(null);
-  }
-
-  saveHoliday(): void {
-    const value = this.holidayForm.getRawValue();
-    const editing = this.editing();
-    if (this.holidayForm.invalid || value.startDate === null || value.endDate === null || editing === null) {
-      this.holidayForm.markAllAsTouched();
-      return;
-    }
-    const body = {
-      title: value.title.trim(),
-      campusId: value.campusId || undefined,
-      startDate: value.startDate,
-      endDate: value.endDate,
-      type: value.type,
-      appliesTo: value.appliesTo,
-      isTentative: value.isTentative,
-    };
-    const request: Observable<unknown> =
-      editing.id === null
-        ? this.client.createHoliday(undefined, new CreateHolidayCommand(body))
-        : this.client.updateHoliday(undefined, editing.id, new UpdateHolidayCommand(body));
-    this.run(request, $localize`:@@academicCalendar.holidaySaved:Holiday saved.`, () => this.editing.set(null));
-  }
-
-  saveEvent(): void {
-    const value = this.eventForm.getRawValue();
-    const editing = this.editing();
-    if (this.eventForm.invalid || value.eventDate === null || editing === null) {
-      this.eventForm.markAllAsTouched();
-      return;
-    }
-    const body = {
-      title: value.title.trim(),
-      description: value.description.trim() || undefined,
-      campusId: value.campusId || undefined,
-      eventDate: value.eventDate,
-      startTime: toApiTime(value.startTime),
-      endTime: toApiTime(value.endTime),
-      type: value.type,
-      audience: value.audience,
-    };
-    const request: Observable<unknown> =
-      editing.id === null
-        ? this.client.createCalendarEvent(undefined, new CreateCalendarEventCommand(body))
-        : this.client.updateCalendarEvent(undefined, editing.id, new UpdateCalendarEventCommand(body));
-    this.run(request, $localize`:@@academicCalendar.eventSaved:Event saved.`, () => this.editing.set(null));
-  }
-
-  confirmDelete(entry: CalendarEntry): void {
-    if (entry.kind === 'school') {
-      return;
-    }
-    const data: ConfirmDialogData =
-      entry.kind === 'holiday'
-        ? {
-            kind: 'delete',
-            title: $localize`:@@academicCalendar.deleteHolidayTitle:Delete this holiday?`,
-            item: entry.title,
-            message: $localize`:@@academicCalendar.deleteHolidayMessage:The holiday is removed from the calendar.`,
-            confirmLabel: $localize`:@@academicCalendar.delete:Delete`,
-          }
-        : {
-            kind: 'delete',
-            title: $localize`:@@academicCalendar.deleteEventTitle:Delete this event?`,
-            item: entry.title,
-            message: $localize`:@@academicCalendar.deleteEventMessage:The event is removed from the calendar.`,
-            confirmLabel: $localize`:@@academicCalendar.delete:Delete`,
-          };
-    this.confirmation.ask(data).subscribe((confirmed) => {
-      if (confirmed !== true) {
-        return;
+    this.confirmation.ask(deleteEntryQuestion(entry.kind, entry.title)).subscribe((confirmed) => {
+      if (confirmed) {
+        this.delete(entry);
       }
-      const request =
-        entry.kind === 'holiday'
-          ? this.client.deleteHoliday(undefined, entry.id)
-          : this.client.deleteCalendarEvent(undefined, entry.id);
-      this.run(request, $localize`:@@academicCalendar.entryDeleted:Removed from the calendar.`);
     });
   }
 
-  private run(request: Observable<unknown>, done: string, after?: () => void): void {
+  private delete(entry: CalendarEntry): void {
+    const request = entry.kind === 'holiday' ? this.client.deleteHoliday(undefined, entry.id) : this.client.deleteCalendarEvent(undefined, entry.id);
     this.busy.set(true);
     this.errors.set([]);
     request.subscribe({
       next: () => {
         this.busy.set(false);
-        this.toast.success(done);
-        after?.();
+        this.toast.success($localize`:@@academicCalendar.entryDeleted:Removed from the calendar.`);
         this.reload();
       },
       error: (error: unknown) => {

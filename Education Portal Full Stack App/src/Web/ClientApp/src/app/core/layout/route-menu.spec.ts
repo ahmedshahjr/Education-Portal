@@ -11,6 +11,8 @@ const REACHED_FROM_ANOTHER_SCREEN: ReadonlyMap<string, string> = new Map([
   ['campuses/new', 'opened by the Add campus button on the campuses list'],
   ['roles/new', 'opened by the Add role button on the roles list'],
   ['transport/vehicles/new', 'opened by the Add vehicle button on the transport screen'],
+  ['academic-calendar/holidays/new', 'opened by the Add holiday button on the academic calendar'],
+  ['academic-calendar/events/new', 'opened by the Add event button on the academic calendar'],
   ['country-packs/:code/:version', 'opened by a row of the country packs list'],
   ['access-denied', 'shown by a guard when it refuses a screen, not from the menu'],
 ]);
