@@ -2121,6 +2121,55 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EducationPortal.Domain.Entities.CountryClearanceRequirement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("Department")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PackCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Track")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PublicId");
+
+                    b.HasIndex("PackCode", "Type", "Track", "Department")
+                        .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("PackCode", "Type", "Track", "Department"), false);
+
+                    b.ToTable("CountryClearanceRequirements", "schools");
+                });
+
             modelBuilder.Entity("EducationPortal.Domain.Entities.CountryPack", b =>
                 {
                     b.Property<int>("Id")
@@ -10911,6 +10960,16 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 4,
                             Name = "TeachingPermit"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "MedicalFitness"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Name = "WorkPermit"
                         });
                 });
 
@@ -13465,6 +13524,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 93,
                             Name = "StudentProfileUpdated"
+                        },
+                        new
+                        {
+                            Id = 94,
+                            Name = "ClearanceRequirementChanged"
                         });
                 });
 

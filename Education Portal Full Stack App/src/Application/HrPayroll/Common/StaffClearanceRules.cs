@@ -33,16 +33,23 @@ public static class StaffClearanceRules
     }
 
     /// <summary>
-    /// Checks every clearance the country pack requires (see <see cref="CountryPackClearanceRequirements"/>). A pack that
-    /// requires none passes at once.
+    /// Checks every clearance the master tenant has entered for the country pack. A pack with none passes at once.
     /// </summary>
-    public static Task EnsureRequiredForPackAsync(
+    public static async Task EnsureRequiredForPackAsync(
         IApplicationDbContext context,
         TimeProvider clock,
         int staffId,
         string packCode,
-        CancellationToken cancellationToken) =>
-        EnsureRequirementsAsync(context, clock, staffId, CountryPackClearanceRequirements.For(packCode), cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        var entered = await context.CountryClearanceRequirements
+            .AsNoTracking()
+            .Where(r => r.PackCode == packCode)
+            .OrderBy(r => r.Type)
+            .ToListAsync(cancellationToken);
+
+        await EnsureRequirementsAsync(context, clock, staffId, [.. entered.Select(r => r.ToRequirement())], cancellationToken);
+    }
 
     /// <summary>
     /// Checks the requirements that bind the person's track and department. The first missing clearance is refused.

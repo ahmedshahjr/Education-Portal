@@ -1336,4 +1336,10 @@
   <data name="StudentImportArrearsNotAllowed" xml:space="preserve">
     <value>ابتدائی بقایاجات کے لیے فیس ماڈیول اور اس کیمپس پر فیس بنانے کا حق ضروری ہے۔</value>
   </data>
+  <data name="ClearanceDepartmentNeedsNonTeaching" xml:space="preserve">
+    <value>شعبہ صرف غیر تدریسی عملے پر لاگو ہوتا ہے۔</value>
+  </data>
+  <data name="ClearanceRequirementExists" xml:space="preserve">
+    <value>یہ کلیئرنس اس گروپ کے لیے پہلے ہی لازمی ہے۔</value>
+  </data>
 </root>

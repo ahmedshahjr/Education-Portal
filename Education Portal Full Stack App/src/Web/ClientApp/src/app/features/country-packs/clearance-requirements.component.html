@@ -1,0 +1,80 @@
+<section class="clearances">
+  <h2 i18n="@@countryPackClearances.title">Required staff clearances</h2>
+  <p class="clearances__hint" i18n="@@countryPackClearances.hint">Schools in this country must hold these clearances for their staff. With no entries, nothing is required.</p>
+
+  @if (loadError(); as message) {
+    <app-empty-state
+      icon="alert-triangle"
+      title="The required clearances could not be loaded"
+      i18n-title="@@countryPackClearances.loadError"
+      [description]="message"
+      actionLabel="Try again"
+      i18n-actionLabel="@@common.tryAgain"
+      (action)="reload()"
+    />
+  } @else {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <form class="clearances__form" [formGroup]="form" (ngSubmit)="add()" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@countryPackClearances.colType">Clearance</mat-label>
+            <mat-select formControlName="type">
+              @for (type of types; track type) {
+                <mat-option [value]="type">{{ typeLabel(type) }}</mat-option>
+              }
+            </mat-select>
+            @if (form.controls.type.hasError('required')) {
+              <mat-error i18n="@@countryPackClearances.typeRequired">Choose a clearance.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@countryPackClearances.colTrack">Staff track</mat-label>
+            <mat-select formControlName="track">
+              <mat-option value="" i18n="@@countryPackClearances.allStaff">All staff</mat-option>
+              @for (track of tracks; track track) {
+                <mat-option [value]="track">{{ trackLabel(track) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@countryPackClearances.colDepartment">Department</mat-label>
+            <mat-select formControlName="department">
+              <mat-option value="" i18n="@@countryPackClearances.allDepartments">All departments</mat-option>
+              @for (department of departments; track department) {
+                <mat-option [value]="department">{{ departmentLabel(department) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <button mat-flat-button type="submit" [disabled]="busy() || form.invalid || requirements() === null" i18n="@@countryPackClearances.add">Add requirement</button>
+        </form>
+
+        @if (form.hasError('duplicate')) {
+          <p class="clearances__error" role="alert" i18n="@@countryPackClearances.duplicate">This clearance is already required for these staff.</p>
+        }
+        @for (message of errors(); track message) {
+          <p class="clearances__error" role="alert">{{ message }}</p>
+        }
+
+        <app-data-table
+          [data]="rows()"
+          [columns]="columns()"
+          [loading]="requirements() === null"
+          [searchable]="false"
+          emptyTitle="No required clearances"
+          i18n-emptyTitle="@@countryPackClearances.empty"
+          emptyDescription="Add the clearances the law of this country asks for."
+          i18n-emptyDescription="@@countryPackClearances.emptyDescription"
+        />
+      </mat-card-content>
+    </mat-card>
+  }
+</section>
+
+<ng-template #actionsCell let-row>
+  <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy()" [attr.aria-label]="removeAria(row.type)" (click)="confirmRemove(row)">
+    <app-icon name="trash-2" [size]="16" />
+  </button>
+</ng-template>

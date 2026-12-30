@@ -202,6 +202,24 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A department applies to non-teaching staff only..
+        /// </summary>
+        internal static string ClearanceDepartmentNeedsNonTeaching {
+            get {
+                return ResourceManager.GetString("ClearanceDepartmentNeedsNonTeaching", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This clearance is already required for that group..
+        /// </summary>
+        internal static string ClearanceRequirementExists {
+            get {
+                return ResourceManager.GetString("ClearanceRequirementExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A country with this code already exists..
         /// </summary>
         internal static string CountryCodeTaken {

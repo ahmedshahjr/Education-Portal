@@ -143,6 +143,7 @@ public static class DatabaseSchemas
         [typeof(Country)] = Schools,
         [typeof(CountryPack)] = Schools,
         [typeof(CountryPackStatutoryRate)] = Schools,
+        [typeof(CountryClearanceRequirement)] = Schools,
         [typeof(State)] = Schools,
         [typeof(City)] = Schools,
 

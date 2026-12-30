@@ -272,4 +272,7 @@ public enum SecurityAuditEventType
 
     /// <summary>A student's profile was edited; the details name the changed fields, never their values.</summary>
     StudentProfileUpdated = 93,
+
+    /// <summary>The master tenant added or removed a clearance a country pack requires (EDP-53). Records the row's id.</summary>
+    ClearanceRequirementChanged = 94,
 }
