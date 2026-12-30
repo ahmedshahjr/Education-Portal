@@ -117,7 +117,7 @@ export class VouchersPage {
   protected readonly statuses = Object.values(JournalStatus);
 
   protected campusName(campusId: string): string {
-    return this.campuses().find((c) => c.id === campusId)?.name ?? campusId;
+    return this.campuses().find((c) => c.id === campusId)?.name ?? '—';
   }
 
   protected dateText(value: Date | string): string {

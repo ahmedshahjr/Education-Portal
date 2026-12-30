@@ -133,7 +133,7 @@
         <dt i18n="@@postingQueue.col.voucher">Voucher</dt>
         <dd>
           @if (posting.voucherId) {
-          <a routerLink="/journal-vouchers" [queryParams]="{ voucher: posting.voucherId }">{{ posting.voucherNumber }}</a>
+          <a class="posting-queue-page__link" routerLink="/journal-vouchers" [queryParams]="{ voucher: posting.voucherId }">{{ posting.voucherNumber }}</a>
           } @else {
           —
           }

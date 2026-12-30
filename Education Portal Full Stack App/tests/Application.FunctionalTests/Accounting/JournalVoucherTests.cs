@@ -67,6 +67,32 @@ public class JournalVoucherTests : TestBase
     }
 
     [Test]
+    public async Task ShouldListOnlyTheChosenCampusVouchers()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Journal Campus Filter", "journal-campus-filter.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Accounting]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var accounts = await AccountsByCodeAsync();
+        var posted = await TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus,
+            Type = VoucherType.Journal,
+            EntryDate = VoucherDate,
+            Narration = "Electricity",
+            Lines = [Line(accounts["5101"], debit: 100), Line(accounts["1101"], credit: 100)],
+        });
+
+        var chosen = await TestApp.SendAsync<IReadOnlyList<JournalVoucherDto>>(new GetJournalVouchersQuery { CampusId = campus });
+        var unknown = await TestApp.SendAsync<IReadOnlyList<JournalVoucherDto>>(new GetJournalVouchersQuery { CampusId = Guid.NewGuid() });
+
+        chosen.Single().Id.ShouldBe(posted);
+        unknown.ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task ShouldShowTheNetBalanceOfEachAccountFromTheVouchersPosted()
     {
         await TestApp.RunAsAdministratorAsync();
