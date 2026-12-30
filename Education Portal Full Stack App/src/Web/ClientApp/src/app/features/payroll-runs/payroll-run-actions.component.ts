@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, inject, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { formatCalendarDate } from '../../core/i18n/calendar-date.pipe';
+import { LocaleService } from '../../core/i18n/locale.service';
 import { RightsService } from '../../core/rights/rights.service';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { saveFile } from '../../shared/files/save-file';
 import { ToastService } from '../../shared/services/toast.service';
 import { AccessRight, ModuleCode, PayrollBankFileFormat, PayrollRunsClient, PayrollRunStatus, PayrollRunSummaryDto } from '../../web-api-client';
@@ -20,6 +23,8 @@ export class PayrollRunActionsComponent {
   private readonly rights = inject(RightsService);
   private readonly toast = inject(ToastService);
   private readonly document = inject(DOCUMENT);
+  private readonly confirmation = inject(ConfirmationService);
+  private readonly locale = inject(LocaleService);
 
   readonly run = input.required<Pick<PayrollRunSummaryDto, 'id' | 'campusId' | 'status' | 'canApprove' | 'billingMonth'>>();
   /** The run was recalculated, approved or disbursed: whoever shows it must read it again. */
@@ -57,7 +62,17 @@ export class PayrollRunActionsComponent {
     });
   }
 
+  /** An approved run is final, so the approval is asked about first. */
   protected approve(): void {
+    this.confirmAndSend(
+      $localize`:@@payrollRuns.approveTitle:Approve this payroll run?`,
+      $localize`:@@payrollRuns.approveMessage:An approved run is final. Its pay can no longer be recalculated.`,
+      $localize`:@@payrollRuns.approve:Approve run`,
+      () => this.sendApproval(),
+    );
+  }
+
+  private sendApproval(): void {
     this.busy.set(true);
     this.runsClient.approve(this.run().id).subscribe({
       next: () => this.finished($localize`:@@payrollRuns.approved:The payroll run is approved and is now final.`),
@@ -65,7 +80,17 @@ export class PayrollRunActionsComponent {
     });
   }
 
+  /** A disbursed run cannot go back to approved, so the step is asked about first. */
   protected disburse(): void {
+    this.confirmAndSend(
+      $localize`:@@payrollRuns.disburseTitle:Mark this payroll run as disbursed?`,
+      $localize`:@@payrollRuns.disburseMessage:Do this only once the salaries are paid out. It cannot be undone.`,
+      $localize`:@@payrollRuns.disburse:Mark as disbursed`,
+      () => this.sendDisbursement(),
+    );
+  }
+
+  private sendDisbursement(): void {
     this.busy.set(true);
     this.runsClient.disburse(this.run().id).subscribe({
       next: () => this.finished($localize`:@@payrollRuns.disbursed:The payroll run is marked as disbursed.`),
@@ -87,6 +112,16 @@ export class PayrollRunActionsComponent {
     this.runsClient.getPayslips(this.run().id).subscribe({
       next: (file) => this.save(file.data, 'payslips', 'zip'),
       error: this.failed,
+    });
+  }
+
+  /** Asks about a step on this run, named by its billing month, and sends it once confirmed. */
+  private confirmAndSend(title: string, message: string, confirmLabel: string, send: () => void): void {
+    const item = formatCalendarDate(billingMonthOf(this.run()), this.locale.culture, 'monthYear');
+    this.confirmation.ask({ kind: 'question', title, item, message, confirmLabel }).subscribe((confirmed) => {
+      if (confirmed) {
+        send();
+      }
     });
   }
 

@@ -2,23 +2,17 @@
   min-width: 16rem;
 }
 
-.fee-concessions__heading {
-  margin-block: 1.5rem 0.5rem;
-}
-
-.fee-concessions__form {
+.fee-concessions__head {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
   align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 0.5rem;
 }
 
-.fee-concessions__reason {
-  flex: 1 1 20rem;
-}
-
-.fee-concessions__decision-reason {
-  width: 100%;
+.fee-concessions__head h2 {
+  margin: 0;
 }
 
 .fee-concessions__status {

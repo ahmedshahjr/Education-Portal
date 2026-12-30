@@ -1,8 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { FormGroup } from '@angular/forms';
 import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL } from '../../web-api-client';
+import { answerQuestion, expectFormRoute } from '../../shared/testing/form-test-helpers';
+import { buttonWithText } from '../../shared/testing/http-test-helpers';
+import { AccessRight, API_BASE_URL, ModuleCode } from '../../web-api-client';
 import { HomeroomsPage } from './homerooms.page';
 
 /** A JSON response body, as a Blob (the generated client reads response bodies as Blobs). */
@@ -51,29 +54,86 @@ describe('HomeroomsPage', () => {
     expect(page.teachers().map((t) => t.firstName)).toEqual(['Sara']);
   });
 
-  it('sends the assignment when the form is complete, and does not send a section longer than the server allows', async () => {
-    const { http, fixture } = render();
-    answerLists(http);
-    await vi.waitFor(() => fixture.detectChanges());
+  const typed = { campusId: CAMPUS, classOfferingId: OFFERING, section: 'A', teacherId: TEACHER };
+  const refused = { status: 400, statusText: 'Bad Request' };
 
-    const page = fixture.componentInstance as unknown as {
-      form: { setValue: (v: Record<string, string>) => void; controls: { section: { setValue: (v: string) => void; value: string } } };
-      assign: () => void;
+  function open() {
+    const page = render();
+    answerLists(page.http);
+    const { fixture, element } = page;
+    return {
+      ...page,
+      form: (fixture.componentInstance as unknown as { form: FormGroup }).form,
+      press: (text: string) => {
+        buttonWithText(element, text)!.click();
+        fixture.detectChanges();
+      },
+      messages: () => [...element.querySelectorAll('mat-error, [role="alert"]')].map((node) => node.textContent!.trim()),
     };
+  }
 
-    // Too long: the form mirrors the server limit, so nothing is sent.
-    page.form.setValue({ campusId: CAMPUS, classOfferingId: OFFERING, section: 'ABCDEFGHIJK', teacherId: TEACHER });
-    page.assign();
-    http.expectNone((r) => r.url.endsWith('/api/Homerooms'));
+  it('sends the assignment, then keeps the class for the next section and shows no error on the emptied fields', async () => {
+    const { http, form, press, messages, fixture } = open();
+    form.setValue({ ...typed, section: ' A ' });
+    form.markAsDirty();
 
-    // Valid: the assignment is sent once.
-    page.form.setValue({ campusId: CAMPUS, classOfferingId: OFFERING, section: 'A', teacherId: TEACHER });
-    page.assign();
+    press('Save');
+
     const request = http.expectOne((r) => r.url.endsWith('/api/Homerooms') && r.method === 'POST');
-    const body = JSON.parse(request.request.body as string) as Record<string, string>;
-    expect(body).toEqual(expect.objectContaining({ campusId: CAMPUS, classOfferingId: OFFERING, section: 'A', teacherId: TEACHER }));
+    expect(JSON.parse(request.request.body as string)).toEqual(typed);
     request.flush(blob(TEACHER));
     // The reply is read asynchronously; the form clears only when it has been handled, before the test ends.
-    await vi.waitFor(() => expect(page.form.controls.section.value).toBe(''));
+    await vi.waitFor(() => expect(form.getRawValue()).toEqual({ campusId: CAMPUS, classOfferingId: OFFERING, section: '', teacherId: '' }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
+    expect(messages()).toEqual([]);
+  });
+
+  it.each([
+    ['no campus', { campusId: '' }, 'This field is required.'],
+    ['no class', { classOfferingId: '' }, 'This field is required.'],
+    ['no section', { section: '' }, 'Enter the section, such as A.'],
+    ['a section longer than the server allows', { section: 'ABCDEFGHIJK' }, 'The section can be at most 10 characters.'],
+    ['no teacher', { teacherId: '' }, 'This field is required.'],
+  ])('sends nothing for %s and says why', (_, wrong, message) => {
+    const { http, form, press, messages } = open();
+    form.setValue({ ...typed, ...wrong });
+
+    press('Save');
+
+    http.expectNone((r) => r.url.endsWith('/api/Homerooms'));
+    expect(messages()).toEqual([message]);
+  });
+
+  it('shows why the server refused the assignment and keeps what was typed', async () => {
+    const { fixture, http, form, press, messages } = open();
+    form.setValue(typed);
+    press('Save');
+
+    http.expectOne((r) => r.url.endsWith('/api/Homerooms')).flush(blob({ errors: { Section: ['The section has a homeroom teacher.'] } }), refused);
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(messages()).toEqual(['The section has a homeroom teacher.']);
+    });
+    expect(form.getRawValue()).toEqual(typed);
+  });
+
+  it('empties the form on Cancel, after a question when something was typed', async () => {
+    const { form, press } = open();
+    form.setValue(typed);
+    form.markAsDirty();
+
+    press('Cancel');
+    await answerQuestion('Leave without saving?', 'Keep editing');
+    expect(form.getRawValue()).toEqual(typed);
+    press('Cancel');
+    await answerQuestion('Leave without saving?', 'Discard changes');
+
+    expect(form.getRawValue()).toEqual({ campusId: '', classOfferingId: '', section: '', teacherId: '' });
+  });
+
+  it('needs the Academic setup module and the Edit right, and asks before typed changes are lost', async () => {
+    await expectFormRoute('homerooms', ModuleCode.AcademicSetup, AccessRight.Edit);
   });
 });

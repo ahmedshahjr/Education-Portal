@@ -5,7 +5,7 @@
   i18n-subtitle="@@exams.subtitle"
 ></app-page-header>
 
-<mat-tab-group animationDuration="0ms" mat-stretch-tabs="false">
+<mat-tab-group animationDuration="0ms" mat-stretch-tabs="false" [selectedIndex]="firstTab">
   <mat-tab label="Assessments and scores" i18n-label="@@exams.tabAssessments">
     <ng-template matTabContent>
       <div class="mm-ac__tab"><app-assessments-panel /></div>

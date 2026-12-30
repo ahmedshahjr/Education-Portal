@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatTabsModule } from '@angular/material/tabs';
+import { ActivatedRoute } from '@angular/router';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { AssessmentsPanelComponent } from './assessments-panel.component';
 import { GradingScalesPanelComponent } from './grading-scales-panel.component';
@@ -13,4 +14,7 @@ import { ReportCardPanelComponent } from './report-card-panel.component';
   templateUrl: './exams.page.html',
   styleUrl: '../academics/academics.css',
 })
-export class ExamsPage {}
+export class ExamsPage {
+  /** The first tab, or the grading scales when the way back from adding one asks for them (`?tab=scales`). */
+  protected readonly firstTab = inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'scales' ? 1 : 0;
+}

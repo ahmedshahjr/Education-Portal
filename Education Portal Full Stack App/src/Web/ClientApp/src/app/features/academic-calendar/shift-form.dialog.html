@@ -1,0 +1,35 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog [heading]="heading" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@academicCalendar.colCampus">Campus</mat-label>
+      <mat-select formControlName="campusId">
+        @for (campus of data.campuses; track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@academicCalendar.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@academicCalendar.shiftName">Shift name</mat-label>
+      <input matInput formControlName="name" maxlength="50" autocomplete="off" />
+      <mat-error i18n="@@academicCalendar.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@academicCalendar.colStarts">Starts</mat-label>
+      <input matInput type="time" formControlName="startTime" dir="ltr" />
+      <mat-error i18n="@@academicCalendar.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@academicCalendar.colEnds">Ends</mat-label>
+      <input matInput type="time" formControlName="endTime" dir="ltr" />
+      <mat-error i18n="@@academicCalendar.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    @if (form.hasError('timeRange')) {
+      <p class="mm-form-alert mm-form-wide" role="alert" i18n="@@academicCalendar.timeRangeInvalid">The end time must be after the start time.</p>
+    }
+  </app-form-dialog>
+</form>

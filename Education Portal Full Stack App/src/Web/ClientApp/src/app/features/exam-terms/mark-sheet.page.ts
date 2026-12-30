@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { forkJoin, Observable } from 'rxjs';
+import { filter, forkJoin, Observable } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -13,6 +13,7 @@ import { problemMessages } from '../../core/http/problem-details';
 import { MODULE_CODES } from '../../core/modules/modules.service';
 import { RightsService } from '../../core/rights/rights.service';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -30,9 +31,9 @@ import {
   SubmitMarkSheetCommand,
 } from '../../web-api-client';
 import { markSheetStatusLabel, markSheetStatusTone } from './exam-labels';
-import { ExamReasonFormComponent } from './exam-reason-form.component';
+import { ExamReasonData, ExamReasonDialog } from './exam-reason.dialog';
 import { MarkSheetHistoryComponent } from './mark-sheet-history.component';
-import { canReopen, canReview, canSubmit, PaperFlag, parseMarkDraft, RETURN_REMARKS_MAX_LENGTH, savedFlagOf } from './exam-terms.logic';
+import { canReopen, canReview, canSubmit, PaperFlag, parseMarkDraft, savedFlagOf } from './exam-terms.logic';
 
 /** One roster row that will be saved: its mark, its flag and the remarks typed (when any). */
 interface RosterChange {
@@ -51,7 +52,6 @@ interface RosterChange {
   selector: 'app-mark-sheet-page',
   imports: [
     MatTableModule,
-    ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
     MatCardModule,
@@ -60,7 +60,6 @@ interface RosterChange {
     MatSelectModule,
     CalendarDatePipe,
     DataTableComponent,
-    ExamReasonFormComponent,
     MarkSheetHistoryComponent,
     PageHeaderComponent,
     StatusBadgeComponent,
@@ -74,11 +73,11 @@ export class MarkSheetPage implements OnInit {
   private readonly client = inject(MarkSheetsClient);
   private readonly scores = inject(ScoresClient);
   private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
   protected readonly rights = inject(RightsService);
 
   protected readonly modules = MODULE_CODES;
   protected readonly access = AccessRight;
-  protected readonly remarksMax = RETURN_REMARKS_MAX_LENGTH;
   protected readonly returnedStatus = MarkSheetStatus.ReturnedForCorrection;
   protected readonly termId = this.route.snapshot.paramMap.get('termId') ?? '';
   protected readonly paperId = this.route.snapshot.paramMap.get('paperId') ?? '';
@@ -87,7 +86,6 @@ export class MarkSheetPage implements OnInit {
   protected readonly loadError = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly errors = signal<readonly string[]>([]);
-  protected readonly returning = signal(false);
   /** The marks typed into the roster, by student id; a student not in the map keeps the saved mark (EDP-10). */
   protected readonly drafts = signal<Readonly<Record<string, string>>>({});
   /** Remarks typed per student (EDP-10). A remark is saved with the student's mark, so a row needs a mark to save a remark. */
@@ -105,16 +103,11 @@ export class MarkSheetPage implements OnInit {
     return current !== null && canReview(current.status) && this.rights.can(MODULE_CODES.exams, AccessRight.Approve);
   });
 
-  protected readonly form = inject(FormBuilder).nonNullable.group({
-    remarks: ['', [Validators.required, Validators.maxLength(RETURN_REMARKS_MAX_LENGTH)]],
-  });
-
   /** The principal can open an approved sheet again while the term's results are not out (EDP-36). */
   protected readonly canReopenSheet = computed(() => {
     const current = this.sheet();
     return current !== null && canReopen(current.status, current.termPublished) && this.rights.can(MODULE_CODES.exams, AccessRight.Approve);
   });
-  protected readonly reopening = signal(false);
   protected readonly reopenLabel = $localize`:@@examTerms.reopen:Reopen for correction`;
 
   protected readonly statusLabel = markSheetStatusLabel;
@@ -277,41 +270,51 @@ export class MarkSheetPage implements OnInit {
     this.act(() => this.client.approveMarkSheet(new ApproveMarkSheetCommand({ examPaperId: this.paperId })), $localize`:@@examTerms.approved:Mark sheet approved.`);
   }
 
-  protected startReturn(): void {
-    this.errors.set([]);
-    this.form.reset({ remarks: '' });
-    this.returning.set(true);
-  }
-
-  protected sendBack(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-    const remarks = this.form.getRawValue().remarks.trim();
-    this.act(
-      () => this.client.returnMarkSheet(new ReturnMarkSheetCommand({ examPaperId: this.paperId, remarks })),
-      $localize`:@@examTerms.returned:Mark sheet sent back for correction.`,
-      () => this.returning.set(false)
+  protected openReturn(): void {
+    this.askReason(
+      {
+        heading: $localize`:@@examTerms.return:Send back`,
+        hint: $localize`:@@examTerms.returnHint:The teacher can change the marks and send the sheet for review again.`,
+        label: $localize`:@@examTerms.remarksForTeacher:Remarks for the teacher`,
+        required: $localize`:@@examTerms.remarksRequired:Say what must be corrected.`,
+        send: (remarks) => this.client.returnMarkSheet(new ReturnMarkSheetCommand({ examPaperId: this.paperId, remarks })),
+      },
+      $localize`:@@examTerms.returned:Mark sheet sent back for correction.`
     );
   }
 
-  protected reopen(reason: string): void {
-    this.act(
-      () => this.client.reopenMarkSheet(new ReopenMarkSheetCommand({ examPaperId: this.paperId, reason })),
-      $localize`:@@examTerms.reopened:Mark sheet reopened for correction.`,
-      () => this.reopening.set(false)
+  protected openReopen(): void {
+    this.askReason(
+      {
+        heading: this.reopenLabel,
+        hint: $localize`:@@examTerms.reopenHint:The marks can be changed again, and the sheet needs a new approval.`,
+        label: $localize`:@@examTerms.reason:Reason`,
+        required: $localize`:@@examTerms.reasonRequired:Enter the reason.`,
+        send: (reason) => this.client.reopenMarkSheet(new ReopenMarkSheetCommand({ examPaperId: this.paperId, reason })),
+      },
+      $localize`:@@examTerms.reopened:Mark sheet reopened for correction.`
     );
+  }
+
+  /** Asks for the reason of a review step, sends it, and reads the sheet again. */
+  private askReason(data: ExamReasonData, done: string): void {
+    this.dialog
+      .open<ExamReasonDialog, ExamReasonData, boolean>(ExamReasonDialog, { ...FORM_DIALOG, data })
+      .afterClosed()
+      .pipe(filter(Boolean))
+      .subscribe(() => {
+        this.toast.success(done);
+        this.load();
+      });
   }
 
   /** Runs one review step, then shows the server's answer and reads the sheet again. */
-  private act(call: () => Observable<void>, done: string, after?: () => void): void {
+  private act(call: () => Observable<void>, done: string): void {
     this.busy.set(true);
     this.errors.set([]);
     call().subscribe({
       next: () => {
         this.busy.set(false);
-        after?.();
         this.toast.success(done);
         this.load();
       },

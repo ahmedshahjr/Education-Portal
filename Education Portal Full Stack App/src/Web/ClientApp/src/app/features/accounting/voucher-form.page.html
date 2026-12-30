@@ -1,0 +1,75 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-page [heading]="heading" [breadcrumbs]="breadcrumbs" [form]="form" [busy]="busy()" [errors]="errors()" (cancelled)="back()">
+    <app-form-section
+      heading="Voucher"
+      i18n-heading="@@vouchers.section.voucher"
+      hint="A posted voucher cannot be edited. A mistake is put right by reversing it."
+      i18n-hint="@@vouchers.section.voucherHint"
+    >
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@vouchers.type">Type</mat-label>
+        <mat-select formControlName="type">
+          @for (type of voucherTypes; track type) {
+            <mat-option [value]="type">{{ type }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@vouchers.campus">Campus</mat-label>
+        <mat-select formControlName="campusId">
+          @for (campus of campuses(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error i18n="@@reconcile.campusRequired">Choose a campus.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@vouchers.date">Date</mat-label>
+        <input matInput [matDatepicker]="entryPicker" formControlName="entryDate" />
+        <mat-datepicker-toggle matIconSuffix [for]="entryPicker" />
+        <mat-datepicker #entryPicker />
+        <mat-error i18n="@@accounting.dateRequired">Choose a date.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="mm-form-wide">
+        <mat-label i18n="@@vouchers.narration">Narration</mat-label>
+        <input matInput formControlName="narration" maxlength="250" />
+        <mat-error i18n="@@vouchers.narrationBlank">Enter a narration.</mat-error>
+      </mat-form-field>
+    </app-form-section>
+
+    <app-form-section
+      heading="Lines"
+      i18n-heading="@@vouchers.section.lines"
+      hint="Each line has a debit or a credit, and both sides add up to the same amount."
+      i18n-hint="@@vouchers.section.linesHint"
+    >
+      <div formArrayName="lines" class="mm-form-wide voucher-form__lines">
+        @for (line of form.controls.lines.controls; track line; let i = $index) {
+          <div class="voucher-form__line" [formGroupName]="i">
+            <mat-form-field appearance="outline">
+              <mat-label i18n="@@vouchers.account">Account</mat-label>
+              <mat-select formControlName="accountId">
+                @for (account of postingAccounts(); track account.id) {
+                  <mat-option [value]="account.id">{{ account.code }} {{ account.name }}</mat-option>
+                }
+              </mat-select>
+              <mat-error i18n="@@vouchers.accountRequired">Choose an account.</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label i18n="@@vouchers.debit">Debit</mat-label>
+              <input matInput type="number" min="0" step="0.01" formControlName="debit" />
+              <mat-error i18n="@@vouchers.amountInvalid">Enter zero or more.</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label i18n="@@vouchers.credit">Credit</mat-label>
+              <input matInput type="number" min="0" step="0.01" formControlName="credit" />
+              <mat-error i18n="@@vouchers.amountInvalid">Enter zero or more.</mat-error>
+            </mat-form-field>
+            <button mat-button type="button" [disabled]="form.controls.lines.length <= 2" (click)="removeLine(i)" i18n="@@vouchers.removeLine">Remove line</button>
+          </div>
+        }
+        <button mat-stroked-button type="button" class="voucher-form__add" (click)="addLine()" i18n="@@vouchers.addLine">Add line</button>
+      </div>
+    </app-form-section>
+  </app-form-page>
+</form>

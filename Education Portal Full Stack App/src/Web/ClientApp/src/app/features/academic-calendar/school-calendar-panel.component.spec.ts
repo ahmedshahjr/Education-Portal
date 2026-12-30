@@ -2,18 +2,21 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideNativeDateAdapter } from '@angular/material/core';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HolidayAudience, HolidayType } from '../../web-api-client';
+import { answerQuestion, provideRights } from '../../shared/testing/form-test-helpers';
+import { AccessRight } from '../../web-api-client';
 import { SchoolCalendarPanelComponent } from './school-calendar-panel.component';
 
 const today = new Date();
 const pad = (n: number) => String(n).padStart(2, '0');
 const day = (d: number) => `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(d)}`;
 
-async function render() {
+async function render(rights: readonly AccessRight[] = Object.values(AccessRight), query: Record<string, string> = {}) {
   TestBed.configureTestingModule({
     imports: [SchoolCalendarPanelComponent],
-    providers: [provideHttpClient(), provideHttpClientTesting(), provideNativeDateAdapter()],
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideNativeDateAdapter(), provideRouter([]), provideRights(...rights),
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } }],
   });
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(SchoolCalendarPanelComponent);
@@ -30,7 +33,7 @@ async function render() {
     fixture.detectChanges();
     expect(fixture.componentInstance.entries()).not.toBeNull();
   });
-  return { fixture, http, element: fixture.nativeElement as HTMLElement };
+  return { fixture, http, asked: request.request.params, element: fixture.nativeElement as HTMLElement };
 }
 
 describe('SchoolCalendarPanelComponent', () => {
@@ -47,24 +50,6 @@ describe('SchoolCalendarPanelComponent', () => {
     expect(panel.dayEntries().map((e) => e.title)).toEqual(['Spring break', 'Sports day']);
     panel.selectDay(new Date(today.getFullYear(), today.getMonth(), 4));
     expect(panel.dayEntries()).toEqual([]);
-  });
-
-  it('adds a holiday for the whole school on the chosen day', async () => {
-    const { fixture, http } = await render();
-    const panel = fixture.componentInstance;
-
-    panel.selectDay(new Date(today.getFullYear(), today.getMonth(), 5));
-    panel.startAddHoliday();
-    panel.holidayForm.patchValue({ title: '  Founders day ', type: HolidayType.School, appliesTo: HolidayAudience.Students });
-    panel.saveHoliday();
-
-    const request = http.expectOne({ method: 'POST', url: '/api/SchoolCalendar/holidays' });
-    const body = JSON.parse(request.request.body as string) as Record<string, unknown>;
-    expect(body).toEqual({ title: 'Founders day', startDate: day(5), endDate: day(5), type: 'School', appliesTo: 'Students', isTentative: false });
-    request.flush(new Blob([JSON.stringify('id')], { type: 'application/json' }));
-
-    await vi.waitFor(() => http.expectOne((r) => r.url === '/api/SchoolCalendar').flush({ holidays: [], events: [], schoolEvents: [] }));
-    expect(panel.editing()).toBeNull();
   });
 
   it('lists a school event as read-only and asks for school events, or leaves them out on request', async () => {
@@ -97,44 +82,46 @@ describe('SchoolCalendarPanelComponent', () => {
     await vi.waitFor(() => expect(panel.entries()?.some((e) => e.kind === 'school')).toBe(false));
   });
 
-  it('accepts an event that ends after it starts, and refuses one that ends when it starts', async () => {
-    const { fixture } = await render();
-    const panel = fixture.componentInstance;
+  it('opens the add pages on the chosen day and campus, and the edit page on the day of the entry', async () => {
+    const { fixture, element } = await render();
+    fixture.componentInstance.selectDay(new Date(today.getFullYear(), today.getMonth(), 5));
+    fixture.detectChanges();
+    const link = (text: string) => [...element.querySelectorAll('a')].find((a) => a.textContent?.trim() === text)?.getAttribute('href');
 
-    panel.startAddEvent();
-    panel.eventForm.patchValue({ title: 'Assembly', eventDate: new Date(today.getFullYear(), today.getMonth(), 5), startTime: '08:00', endTime: '13:00' });
-    expect(panel.eventForm.valid).toBe(true);
-
-    panel.eventForm.patchValue({ endTime: '08:00' });
-    expect(panel.eventForm.hasError('timeRange')).toBe(true);
+    expect(link('Add holiday')).toBe(`/academic-calendar/holidays/new?day=${day(5)}`);
+    expect(link('Add event')).toBe(`/academic-calendar/events/new?day=${day(5)}`);
+    expect(element.querySelector('a[aria-label="Edit Spring break"]')!.getAttribute('href')).toBe(`/academic-calendar/holidays/h1/edit?day=${day(1)}`);
+    expect(element.querySelector('a[aria-label="Edit Sports day"]')!.getAttribute('href')).toBe(`/academic-calendar/events/e1/edit?day=${day(2)}`);
   });
 
-  it('does not send an event whose end time comes without a start time', async () => {
-    const { fixture, http } = await render();
-    const panel = fixture.componentInstance;
+  it('opens on the day and the campus the way back from a form asks for', async () => {
+    const { fixture, asked } = await render(undefined, { day: day(2), campusId: 'campus-1' });
 
-    panel.startAddEvent();
-    panel.eventForm.patchValue({ title: 'Assembly', endTime: '10:00' });
-    panel.saveEvent();
-
-    expect(panel.eventForm.hasError('endNeedsStart')).toBe(true);
-    http.expectNone({ method: 'POST', url: '/api/SchoolCalendar/events' });
+    expect(asked.get('campusId')).toBe('campus-1');
+    expect(fixture.componentInstance.dayEntries().map((e) => e.title)).toEqual(['Spring break', 'Sports day']);
   });
 
-  it('accepts a holiday of 119 days, the last one under the limit, and refuses one of 120', async () => {
-    const { fixture } = await render();
-    const panel = fixture.componentInstance;
-    const start = new Date(today.getFullYear(), today.getMonth(), 5);
-    const after = (days: number) => {
-      const d = new Date(start);
-      d.setDate(d.getDate() + days);
-      return d;
-    };
+  it('opens on today when the address holds no real day', async () => {
+    const { fixture } = await render(undefined, { day: '2026-02-31' });
 
-    panel.startAddHoliday();
-    panel.holidayForm.patchValue({ title: 'Long break', startDate: start, endDate: after(119) });
-    expect(panel.holidayForm.valid).toBe(true);
-    panel.holidayForm.patchValue({ endDate: after(120) });
-    expect(panel.holidayForm.invalid).toBe(true);
+    expect(fixture.componentInstance.selectedDay().toDateString()).toBe(today.toDateString());
+  });
+
+  it('deletes a holiday only after the question that names it', async () => {
+    const { http, element } = await render();
+
+    element.querySelector<HTMLButtonElement>('button[aria-label="Delete Spring break"]')!.click();
+    await answerQuestion('Spring break', 'Delete');
+
+    http.expectOne({ method: 'DELETE', url: '/api/SchoolCalendar/holidays/h1' }).flush(null);
+    await vi.waitFor(() => http.expectOne((r) => r.url === '/api/SchoolCalendar').flush({ holidays: [], events: [], schoolEvents: [] }));
+  });
+
+  it('shows no add, edit or delete button to a user who may only view', async () => {
+    const { element } = await render([AccessRight.View]);
+
+    expect(element.textContent).toContain('Spring break');
+    expect(element.textContent).not.toContain('Add holiday');
+    expect(element.querySelector('.mm-crud-actions :is(a, button)')).toBeNull();
   });
 });

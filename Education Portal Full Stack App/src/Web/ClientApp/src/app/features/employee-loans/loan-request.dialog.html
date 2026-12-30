@@ -1,0 +1,37 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Request loan" i18n-heading="@@employeeLoans.form.request" [hint]="data.campusName" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@employeeLoans.form.staff">Staff member</mat-label>
+      <mat-select formControlName="staffId">
+        @for (p of data.staff(); track p.id) {
+          <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@employeeLoans.form.required">This field is required.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@employeeLoans.form.principal">Principal</mat-label>
+      <input matInput type="number" min="0.01" [max]="maxPrincipal" step="0.01" formControlName="principal" />
+      @if (form.controls.principal.hasError('max')) {
+        <mat-error i18n="@@employeeLoans.form.principalMax">The principal is too large.</mat-error>
+      } @else {
+        <mat-error i18n="@@employeeLoans.form.principalMin">Enter an amount above zero.</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@employeeLoans.form.installments">Instalments</mat-label>
+      <input matInput type="number" min="1" [max]="maxInstallments" formControlName="installmentCount" />
+      <mat-error i18n="@@employeeLoans.form.installmentsRange">Enter 1 to 120 instalments.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@employeeLoans.form.startMonth">First recovery month</mat-label>
+      <input matInput type="month" formControlName="startMonth" />
+      <mat-error i18n="@@employeeLoans.form.required">This field is required.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@employeeLoans.form.reason">Reason</mat-label>
+      <input matInput formControlName="reason" [maxlength]="maxLength" />
+      <mat-error i18n="@@employeeLoans.form.required">This field is required.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

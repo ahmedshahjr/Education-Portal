@@ -1,0 +1,20 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog
+    heading="Split an invoice into installments"
+    i18n-heading="@@fees.split.heading"
+    [hint]="data.number"
+    [form]="form"
+    [busy]="saving()"
+    [errors]="errors()"
+  >
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@fees.split.count">Installments</mat-label>
+      <mat-select formControlName="count">
+        @for (count of counts; track count) {
+          <mat-option [value]="count">{{ count }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@fees.split.countError">Choose 2 to 6 installments.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>
