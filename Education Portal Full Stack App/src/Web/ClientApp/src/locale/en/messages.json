@@ -1911,6 +1911,7 @@
     "dashboard.kpi.periodTo": "To",
     "dashboard.kpi.periodClear": "Clear period",
     "dashboard.kpi.export": "Export CSV",
+    "dashboard.kpi.exportFailed": "The export could not be made. Try again later.",
     "dashboard.kpi.exportPdf": "Export PDF",
     "dashboard.kpi.periodInvalid": "The period ends before it starts. Choose an end date on or after the start date.",
     "dashboard.kpi.loadFailed": "The dashboard could not be loaded. Try again later.",

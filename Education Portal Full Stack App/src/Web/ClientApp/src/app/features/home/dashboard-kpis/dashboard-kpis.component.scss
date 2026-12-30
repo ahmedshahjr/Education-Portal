@@ -9,9 +9,15 @@
   color: var(--mm-on-surface-variant, inherit);
 }
 
+// A long amount such as -PKR1,320,300.00 stays on one line: the figure shrinks with the card instead of wrapping (EDP-50).
+.mm-kpi-card mat-card-content {
+  container-type: inline-size;
+}
+
 .mm-kpi-value {
   margin: 4px 0 12px;
-  font-size: 2rem;
+  font-size: clamp(1.125rem, 10cqi, 2rem);
+  white-space: nowrap;
   font-weight: 600;
 }
 

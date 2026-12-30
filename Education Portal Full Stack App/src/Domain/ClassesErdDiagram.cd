@@ -2115,5 +2115,12 @@
       <FileName>Enums\EmployeeLoanAdjustmentType.cs</FileName>
     </TypeIdentifier>
   </Enum>
+  <Enum Name="EducationPortal.Domain.Enums.DashboardExportFormat" Collapsed="true">
+    <Position X="0.5" Y="221.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\DashboardExportFormat.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

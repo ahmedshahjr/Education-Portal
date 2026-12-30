@@ -13563,6 +13563,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 94,
                             Name = "EmployeeLoanSettled"
+                        },
+                        new
+                        {
+                            Id = 95,
+                            Name = "DashboardExported"
                         });
                 });
 
