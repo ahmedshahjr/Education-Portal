@@ -279,6 +279,11 @@ jobs:
     timeout-minutes: 30
     env:
       NODE_VERSION: 24.15.0
+      # A build worker that stays alive keeps the output of Aspire's project build open, so the app never becomes
+      # ready and the setup times out after 10 minutes. No build process may outlive its build.
+      MSBUILDDISABLENODEREUSE: 1
+      DOTNET_CLI_USE_MSBUILD_SERVER: 0
+      UseSharedCompilation: false
     steps:
       - name: Fetch repository
         shell: bash
