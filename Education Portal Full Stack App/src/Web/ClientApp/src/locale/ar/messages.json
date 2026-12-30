@@ -3189,6 +3189,8 @@
     "payrollRuns.status.draft": "مسودة",
     "payrollRuns.prepared": "أُعِدّ مسير الرواتب. يجب أن يعتمده شخص ثانٍ.",
     "payrollRuns.approved": "اُعتمد مسير الرواتب وأصبح نهائياً.",
+    "payrollRuns.recalculate": "إعادة الحساب",
+    "payrollRuns.recalculated": "تمت إعادة حساب مسير الرواتب. يجب أن يعتمده شخص آخر.",
     "payrollRuns.disburse": "تحديد كمصروف",
     "payrollRuns.disbursed": "تم تحديد مسير الرواتب كمصروف.",
     "payrollRuns.status.disbursed": "مصروف",

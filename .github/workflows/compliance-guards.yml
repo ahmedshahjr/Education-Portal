@@ -270,10 +270,11 @@ jobs:
         run: ./node_modules/.bin/ng test --watch=false
 
   acceptance-tests:
-    # The country-pack browser scenarios (EDP-5, EDP-26, EDP-27) against the whole app, started by the Aspire AppHost.
+    # The country-pack browser scenarios (EDP-5, EDP-26, EDP-27) and the layout checks (EDP-116) against the whole app,
+    # started by the Aspire AppHost.
     # The other features are not run here yet. Each filter starts its own app, because the sign-in rate limit counts
     # every sign-in from one address.
-    name: Acceptance tests (country packs)
+    name: Acceptance tests (country packs and layout)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -335,6 +336,10 @@ jobs:
       - name: Master portal scenarios
         working-directory: ${{ env.SOLUTION_DIR }}
         run: dotnet test tests/Web.AcceptanceTests --no-build --filter "TestCategory=MasterPortal" -- --trace off
+
+      - name: Layout smoke checks (overflow, plain clicks, shortcuts menu)
+        working-directory: ${{ env.SOLUTION_DIR }}
+        run: dotnet test tests/Web.AcceptanceTests --no-build --filter "TestCategory=LayoutSmoke" -- --trace off
 
   functional-tests:
     # The functional suite shares one database and runs its tests one after another, so it is split into shards that
