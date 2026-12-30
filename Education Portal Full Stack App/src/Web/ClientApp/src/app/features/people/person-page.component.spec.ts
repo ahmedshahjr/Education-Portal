@@ -59,6 +59,7 @@ async function render(pack: unknown = null) {
 
 interface PersonPageHost {
   loading(): boolean;
+  hasUnsavedChanges(): boolean;
   form: { patchValue(value: Record<string, unknown>): void; invalid: boolean };
   selectedType(): UserType;
   showAdmissionNote(): boolean;
@@ -143,6 +144,51 @@ describe('PersonPageComponent, adding a person', () => {
     expect(JSON.parse(request.request.body as string)).toMatchObject({ middleName: 'Noor', phone: '+92 300 1234567' });
     request.flush(json(NEW_PERSON));
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/people']));
+  });
+});
+
+describe('PersonPageComponent, the shared form page', () => {
+  const typed = { firstName: 'Ayesha', lastName: 'Khan', userType: UserType.Teacher, email: 'ayesha@school.local', oneTimePassword: 'violet harbour lantern 47' };
+
+  it.each([
+    ['no first name', { firstName: '' }, 'This field is required.'],
+    ['no last name', { lastName: '' }, 'This field is required.'],
+    ['a phone number with letters', { phone: '12ab' }, 'Use digits with an optional leading +'],
+    ['a wrong email', { email: 'ayesha' }, 'Enter a valid email address.'],
+    ['a short one-time password', { oneTimePassword: 'too short' }, 'Use 15 to 128 characters.'],
+  ])('sends nothing for %s and says why', async (_, wrong, message) => {
+    const { page, http, fixture } = await render();
+    page.form.patchValue({ ...typed, ...wrong });
+
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    fixture.detectChanges();
+
+    http.expectNone({ method: 'POST', url: '/api/UserDetails' });
+    expect(root.querySelector('mat-error')!.textContent).toContain(message);
+    expect(root.querySelector('[role="status"]')!.textContent).toBe('Fields that need attention: 1');
+  });
+
+  it('shows why the server refused the save and keeps what was typed', async () => {
+    const { page, http, fixture } = await render();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const root = fixture.nativeElement as HTMLElement;
+    page.form.patchValue(typed);
+    const lastName = root.querySelector<HTMLInputElement>('input[formcontrolname="lastName"]')!;
+    lastName.value = 'Noor';
+    lastName.dispatchEvent(new Event('input'));
+
+    page.save();
+    http.expectOne({ method: 'POST', url: '/api/UserDetails' })
+      .flush(json({ errors: { Email: ['This email is already used.'] } }), { status: 400, statusText: 'Bad Request' });
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(root.querySelector('[role="alert"]')?.textContent).toContain('This email is already used.');
+    });
+    expect(lastName.value).toBe('Noor');
+    expect(page.hasUnsavedChanges()).toBe(true);
+    expect(navigate).not.toHaveBeenCalled();
   });
 });
 

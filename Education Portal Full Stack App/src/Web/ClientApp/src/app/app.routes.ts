@@ -254,9 +254,17 @@ export const routes: Routes = [
           import('./features/people/people.page').then((m) => m.PeoplePage),
       },
       {
-        // A person's own page: `new` adds one, an id changes one (large entities get pages, ADR-024).
+        // Only a school administrator adds a user, as the server asks.
+        path: 'people/new',
+        canActivate: [moduleGuard(MODULE_CODES.staff), administratorGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/people/person-page.component').then((m) => m.PersonPageComponent),
+      },
+      {
+        // Also where an identity number is verified or revealed, with rights of their own, so View opens it (EDP-27).
         path: 'people/:id',
         canActivate: [moduleGuard(MODULE_CODES.staff), rightsGuard(MODULE_CODES.staff, AccessRight.View)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/people/person-page.component').then(
             (m) => m.PersonPageComponent,

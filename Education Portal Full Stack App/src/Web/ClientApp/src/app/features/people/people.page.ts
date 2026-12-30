@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { ToastService } from '../../shared/services/toast.service';
 import { Observable } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
 import { problemMessages } from '../../core/http/problem-details';
+import { RightsService } from '../../core/rights/rights.service';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
@@ -12,7 +14,7 @@ import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../..
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
-import { UserDetailsClient, UserDetailsDto } from '../../web-api-client';
+import { AccessRight, ModuleCode, UserDetailsClient, UserDetailsDto } from '../../web-api-client';
 
 /**
  * The users of the school (principals, teachers and other staff, the Staff module), as a table. The type column filters by type.
@@ -25,6 +27,7 @@ import { UserDetailsClient, UserDetailsDto } from '../../web-api-client';
   imports: [
     MatButtonModule,
     MatCardModule,
+    RouterLink,
     PageHeaderComponent,
     EmptyStateComponent,
     StatusBadgeComponent,
@@ -39,7 +42,14 @@ export class PeoplePage {
   private readonly peopleClient = inject(UserDetailsClient);
   private readonly toast = inject(ToastService);
   private readonly confirmation = inject(ConfirmationService);
-  private readonly router = inject(Router);
+  private readonly rights = inject(RightsService);
+
+  /** Only a school administrator adds or deletes a user; the server checks it again. */
+  protected readonly isAdministrator = inject(AuthService).isAdministrator;
+  /** The person's page also verifies and reveals an identity number, so those rights open it too (EDP-27). */
+  protected readonly canOpen = computed(
+    () => this.isAdministrator() || this.rights.can(ModuleCode.Staff, AccessRight.Edit) || this.rights.can(ModuleCode.Staff, AccessRight.Unmask),
+  );
 
   protected readonly people = signal<readonly UserDetailsDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
@@ -80,17 +90,12 @@ export class PeoplePage {
     });
   }
 
-  /** Opens the person's page: a new person, or the one in the row. */
-  protected openDialog(person: UserDetailsDto | null): void {
-    this.router.navigate(person ? ['/people', person.id] : ['/people', 'new']);
-  }
-
   /** Asks first. The user is hidden everywhere; the server refuses a principal of a campus. */
   protected confirmDelete(person: UserDetailsDto): void {
     const data: ConfirmDialogData = {
       kind: 'delete',
       title: $localize`:@@people.deleteTitle:Delete this user?`,
-      item: `${person.firstName} ${person.lastName}`,
+      item: this.fullName(person),
       message: $localize`:@@people.deleteMessage:The user is hidden from the school. A principal of a campus must be replaced there first.`,
       confirmLabel: $localize`:@@people.delete:Delete`,
     };
