@@ -3373,6 +3373,7 @@
     "library.ruleRange": "أدخل رقمًا من {$min} إلى {$max}.",
     "library.noBooksYet": "تظهر هنا العناوين المضافة إلى هذا الحرم.",
     "library.writeOffReasonRequired": "أدخل سبب الشطب.",
+    "library.bookSection": "الكتاب",
     "communication.detailEmpty": "اختر رسالة من سجل التسليم لعرض مسارها الزمني.",
     "communication.detailHeading": "تفاصيل التسليم",
     "communication.schoolWide": "على مستوى المدرسة",

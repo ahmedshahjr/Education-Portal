@@ -8,7 +8,7 @@
     [errors]="errors()"
     (cancelled)="back()"
   >
-    <app-form-section heading="Title" i18n-heading="@@library.title">
+    <app-form-section heading="Book" i18n-heading="@@library.bookSection">
       <mat-form-field appearance="outline" class="mm-form-wide">
         <mat-label i18n="@@library.title">Title</mat-label>
         <input matInput formControlName="title" [maxlength]="limits.title" required autocomplete="off" />

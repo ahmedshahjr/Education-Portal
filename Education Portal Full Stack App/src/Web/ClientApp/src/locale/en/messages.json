@@ -2507,6 +2507,7 @@
     "library.ruleRange": "Enter a number from {$min} to {$max}.",
     "library.noBooksYet": "Titles added to this campus appear here.",
     "library.writeOffReasonRequired": "Enter the reason for the write-off.",
+    "library.bookSection": "Book",
     "markSheets.title": "Mark sheets",
     "markSheets.subtitle": "The mark sheets of every exam term, with who sent them for review and their state.",
     "markSheets.colTerm": "Exam term",

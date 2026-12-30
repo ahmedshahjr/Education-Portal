@@ -3373,6 +3373,7 @@
     "library.ruleRange": "{$min} سے {$max} تک کا نمبر درج کریں۔",
     "library.noBooksYet": "اس کیمپس میں شامل کیے گئے عنوانات یہاں نظر آتے ہیں۔",
     "library.writeOffReasonRequired": "خارج کرنے کی وجہ درج کریں۔",
+    "library.bookSection": "کتاب",
     "communication.detailEmpty": "ٹائم لائن دیکھنے کے لیے ترسیل کے لاگ میں ایک پیغام منتخب کریں۔",
     "communication.detailHeading": "ترسیل کی تفصیلات",
     "communication.schoolWide": "پورے اسکول کے لیے",
