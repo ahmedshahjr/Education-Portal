@@ -60,3 +60,21 @@ public class JournalLineConfiguration : IEntityTypeConfiguration<JournalLine>
         });
     }
 }
+
+public class JournalEntryAttachmentConfiguration : IEntityTypeConfiguration<JournalEntryAttachment>
+{
+    public void Configure(EntityTypeBuilder<JournalEntryAttachment> builder)
+    {
+        builder.HasOne<School>().WithMany().HasForeignKey(a => a.SchoolId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Campus>().WithMany().HasForeignKey(a => a.CampusId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<JournalEntry>().WithMany().HasForeignKey(a => a.JournalEntryId).OnDelete(DeleteBehavior.Cascade);
+
+        builder.Property(a => a.FileName).HasMaxLength(HomeworkFileRules.FileNameMaxLength);
+        builder.Property(a => a.ContentType).HasMaxLength(100);
+        builder.Property(a => a.Sha256).HasMaxLength(64);
+
+        builder.HasIndex(a => new { a.SchoolId, a.JournalEntryId });
+        builder.HasIndex(a => a.CampusId);
+        builder.HasIndex(a => a.JournalEntryId);
+    }
+}

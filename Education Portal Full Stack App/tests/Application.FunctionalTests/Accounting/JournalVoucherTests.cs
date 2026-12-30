@@ -3,10 +3,13 @@ using EducationPortal.Application.Accounting.Commands.CreateLedgerAccount;
 using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
 using EducationPortal.Application.Accounting.Commands.PostJournalVoucher;
 using EducationPortal.Application.Accounting.Commands.ReverseJournalVoucher;
+using EducationPortal.Application.Accounting.Commands.UploadVoucherAttachment;
 using EducationPortal.Application.Accounting.Common;
 using EducationPortal.Application.Accounting.Queries.GetJournalVoucher;
 using EducationPortal.Application.Accounting.Queries.GetJournalVouchers;
 using EducationPortal.Application.Accounting.Queries.GetLedgerAccounts;
+using EducationPortal.Application.Accounting.Queries.GetVoucherAttachmentFile;
+using EducationPortal.Application.Accounting.Queries.GetVoucherAttachments;
 using EducationPortal.Application.Campuses.Commands.DeleteCampus;
 using EducationPortal.Application.Modules.Commands.UpdateModule;
 using EducationPortal.Application.Common.Exceptions;
@@ -492,6 +495,101 @@ public class JournalVoucherTests : TestBase
         TestApp.UseTenant(TestApp.MasterSchoolId, isMaster: true);
         await TestApp.SendAsync(AccountingModule(active: true));
     }
+
+    [Test]
+    public async Task ShouldAttachListAndDownloadADocument()
+    {
+        var (_, campus, accounts) = await ArrangeSchoolAsync("Journal Attach", "journal-attach.localhost");
+        var voucher = await PostAsync(campus, accounts);
+        var other = await PostAsync(campus, accounts);
+
+        await TestApp.SendAsync(Upload(voucher, Pdf(), "bill.pdf"));
+
+        var file = (await AttachmentsAsync(voucher)).Single();
+        file.FileName.ShouldBe("bill.pdf");
+        file.ContentType.ShouldBe("application/pdf");
+        var downloaded = await TestApp.SendAsync<VoucherAttachmentFileDto>(new GetVoucherAttachmentFileQuery { VoucherId = voucher, AttachmentId = file.Id });
+        downloaded.Content.ShouldBe(Pdf());
+
+        // An attachment belongs to its voucher only.
+        (await AttachmentsAsync(other)).ShouldBeEmpty();
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetVoucherAttachmentFileQuery { VoucherId = other, AttachmentId = file.Id }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAWrongInfectedOrOversizedFileAndASixthOne()
+    {
+        var (_, campus, accounts) = await ArrangeSchoolAsync("Journal Attach Refused", "journal-attach-refused.localhost");
+        var voucher = await PostAsync(campus, accounts);
+
+        await AssertUploadRefusedAsync(voucher, "plain text"u8.ToArray());
+        await AssertUploadRefusedAsync(voucher, []);
+        await AssertUploadRefusedAsync(voucher, Pdf(HomeworkFileScannerFake.EicarTestString));
+        await AssertUploadRefusedAsync(voucher, [.. Pdf(), .. new byte[HomeworkFileRules.MaxBytes]]);
+
+        for (var i = 0; i < JournalEntryAttachment.MaxPerVoucher; i++)
+        {
+            await TestApp.SendAsync(Upload(voucher, Pdf(), $"bill-{i}.pdf"));
+        }
+
+        await AssertUploadRefusedAsync(voucher, Pdf());
+        (await AttachmentsAsync(voucher)).Count.ShouldBe(JournalEntryAttachment.MaxPerVoucher);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAttachmentsWithoutTheRightOrOnAnotherCampus()
+    {
+        var (school, campus, accounts) = await ArrangeSchoolAsync("Journal Attach Rights", "journal-attach-rights.localhost");
+        var north = Campus.Create(school, "North", "0002");
+        await TestApp.AddAsync(north);
+        var atMain = await PostAsync(campus, accounts);
+        var atNorth = await PostAsync(north.PublicId, accounts);
+
+        var viewerId = await TestApp.RunAsUserAsync(school, "viewer@journal-attach-rights.local", TestApp.AdministratorPassword, []);
+        await GiveRightAsync(school, viewerId, approve: false);
+        TestApp.UseTenant(school);
+
+        // View lets the user see the attachments of their own campus, but not add one, and nothing of another campus.
+        (await AttachmentsAsync(atMain)).ShouldBeEmpty();
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(Upload(atMain, Pdf(), "bill.pdf")));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new GetVoucherAttachmentsQuery { VoucherId = atNorth }));
+    }
+
+    [Test]
+    public async Task ShouldHideAttachmentsFromAnotherSchoolAndWhenTheModuleIsOff()
+    {
+        var (school, campus, accounts) = await ArrangeSchoolAsync("Journal Attach One", "journal-attach-one.localhost");
+        var voucher = await PostAsync(campus, accounts);
+        await TestApp.SendAsync(Upload(voucher, Pdf(), "bill.pdf"));
+        var file = (await AttachmentsAsync(voucher)).Single();
+
+        await TestApp.RunAsAdministratorAsync();
+        var other = await TestApp.AddSchoolAsync("Journal Attach Two", "journal-attach-two.localhost");
+        await TestApp.SubscribeAsync(other.Id, [ModuleCode.Accounting]);
+        TestApp.UseTenant(other.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetVoucherAttachmentsQuery { VoucherId = voucher }));
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetVoucherAttachmentFileQuery { VoucherId = voucher, AttachmentId = file.Id }));
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(Upload(voucher, Pdf(), "other.pdf")));
+
+        TestApp.UseTenant(TestApp.MasterSchoolId, isMaster: true);
+        await TestApp.SendAsync(AccountingModule(active: false));
+        TestApp.UseTenant(school);
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new GetVoucherAttachmentsQuery { VoucherId = voucher }));
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(Upload(voucher, Pdf(), "off.pdf")));
+        TestApp.UseTenant(TestApp.MasterSchoolId, isMaster: true);
+        await TestApp.SendAsync(AccountingModule(active: true));
+    }
+
+    private static byte[] Pdf(string text = "bill") => System.Text.Encoding.ASCII.GetBytes("%PDF-1.7\n" + text);
+
+    private static UploadVoucherAttachmentCommand Upload(Guid voucher, byte[] content, string name) =>
+        new() { VoucherId = voucher, FileName = name, Content = content };
+
+    private static Task<IReadOnlyList<VoucherAttachmentDto>> AttachmentsAsync(Guid voucher) =>
+        TestApp.SendAsync<IReadOnlyList<VoucherAttachmentDto>>(new GetVoucherAttachmentsQuery { VoucherId = voucher });
+
+    private static async Task AssertUploadRefusedAsync(Guid voucher, byte[] content) =>
+        (await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(Upload(voucher, content, "bill.pdf")))).Errors.ShouldContainKey("Content");
 
     private static UpdateModuleCommand AccountingModule(bool active) => new()
     {

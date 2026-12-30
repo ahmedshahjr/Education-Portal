@@ -243,6 +243,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<BankPayout> BankPayouts => Set<BankPayout>();
 
     public DbSet<JournalLine> JournalLines => Set<JournalLine>();
+    public DbSet<JournalEntryAttachment> JournalEntryAttachments => Set<JournalEntryAttachment>();
 
     public DbSet<Holiday> Holidays => Set<Holiday>();
 

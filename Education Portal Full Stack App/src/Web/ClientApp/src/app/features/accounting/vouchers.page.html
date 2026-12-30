@@ -328,7 +328,7 @@
           <tr mat-footer-row *matFooterRowDef="['account', 'debit', 'credit']"></tr>
         </table>
       </div>
-      <p class="vouchers-page__hint" i18n="@@vouchers.attachmentNote">Attachments are not stored with vouchers yet.</p>
+      <app-voucher-attachments [voucherId]="d.voucher.id" [campusId]="d.voucher.campusId" />
     </section>
     }
   </mat-card>

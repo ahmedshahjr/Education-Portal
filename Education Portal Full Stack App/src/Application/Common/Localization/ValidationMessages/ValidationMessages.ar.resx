@@ -813,6 +813,18 @@
   <data name="JournalVoucherChanged" xml:space="preserve">
     <value>تم تغيير هذا القيد في الوقت نفسه. أعد تحميله وحاول مرة أخرى.</value>
   </data>
+  <data name="VoucherAttachmentType" xml:space="preserve">
+    <value>يجب أن يكون المرفق ملف PDF أو PNG أو JPEG أو WebP.</value>
+  </data>
+  <data name="VoucherAttachmentTooLarge" xml:space="preserve">
+    <value>الحد الأقصى لحجم المرفق 10 ميغابايت.</value>
+  </data>
+  <data name="VoucherAttachmentInfected" xml:space="preserve">
+    <value>لم يجتز الملف فحص الفيروسات.</value>
+  </data>
+  <data name="VoucherAttachmentLimit" xml:space="preserve">
+    <value>يمكن أن يحتوي القيد على 5 مرفقات كحد أقصى.</value>
+  </data>
   <data name="StatementPeriodInvalid" xml:space="preserve">
     <value>يجب أن يكون تاريخ النهاية في أو بعد تاريخ البداية.</value>
   </data>

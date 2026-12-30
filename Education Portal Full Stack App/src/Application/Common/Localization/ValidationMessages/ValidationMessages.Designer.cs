@@ -3007,6 +3007,42 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to An attachment must be a PDF, PNG, JPEG or WebP file..
+        /// </summary>
+        internal static string VoucherAttachmentType {
+            get {
+                return ResourceManager.GetString("VoucherAttachmentType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An attachment can be at most 10 MB..
+        /// </summary>
+        internal static string VoucherAttachmentTooLarge {
+            get {
+                return ResourceManager.GetString("VoucherAttachmentTooLarge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file did not pass the virus scan..
+        /// </summary>
+        internal static string VoucherAttachmentInfected {
+            get {
+                return ResourceManager.GetString("VoucherAttachmentInfected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A voucher can have at most 5 attachments..
+        /// </summary>
+        internal static string VoucherAttachmentLimit {
+            get {
+                return ResourceManager.GetString("VoucherAttachmentLimit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This voucher has already been reversed..
         /// </summary>
         internal static string JournalAlreadyReversed {

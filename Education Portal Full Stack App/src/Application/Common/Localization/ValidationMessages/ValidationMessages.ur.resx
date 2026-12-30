@@ -813,6 +813,18 @@
   <data name="JournalVoucherChanged" xml:space="preserve">
     <value>یہ واؤچر اسی وقت تبدیل ہوا۔ دوبارہ لوڈ کر کے کوشش کریں۔</value>
   </data>
+  <data name="VoucherAttachmentType" xml:space="preserve">
+    <value>منسلکہ PDF، PNG، JPEG یا WebP فائل ہونی چاہیے۔</value>
+  </data>
+  <data name="VoucherAttachmentTooLarge" xml:space="preserve">
+    <value>منسلکہ زیادہ سے زیادہ 10 ایم بی ہو سکتا ہے۔</value>
+  </data>
+  <data name="VoucherAttachmentInfected" xml:space="preserve">
+    <value>فائل وائرس اسکین میں کامیاب نہیں ہوئی۔</value>
+  </data>
+  <data name="VoucherAttachmentLimit" xml:space="preserve">
+    <value>ایک واؤچر پر زیادہ سے زیادہ 5 منسلکات ہو سکتے ہیں۔</value>
+  </data>
   <data name="StatementPeriodInvalid" xml:space="preserve">
     <value>تاریخ اختتام تاریخ آغاز کے برابر یا بعد کا ہونا چاہیے۔</value>
   </data>

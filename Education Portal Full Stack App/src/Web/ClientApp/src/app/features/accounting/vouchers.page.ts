@@ -52,6 +52,7 @@ import {
   voucherMatches,
   voucherDateKey,
 } from './vouchers.logic';
+import { VoucherAttachmentsComponent } from './voucher-attachments.component';
 
 /**
  * Manual journal vouchers (EDP-45): the school's vouchers, a form to post a balanced one on a campus, and a reversal with
@@ -70,6 +71,7 @@ import {
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    VoucherAttachmentsComponent,
   ],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,

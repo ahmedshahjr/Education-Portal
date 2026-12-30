@@ -2122,33 +2122,40 @@
       <FileName>Entities\CountryClearanceRequirement.cs</FileName>
     </TypeIdentifier>
   </Class>
-  <Class Name="EducationPortal.Domain.Entities.ApiToken" Collapsed="true">
+  <Class Name="EducationPortal.Domain.Entities.JournalEntryAttachment" Collapsed="true">
     <Position X="0.5" Y="226.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\JournalEntryAttachment.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.ApiToken" Collapsed="true">
+    <Position X="0.5" Y="229.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\ApiToken.cs</FileName>
     </TypeIdentifier>
   </Class>
-  <Enum Name="EducationPortal.Domain.Enums.McpScope" Collapsed="true">
-    <Position X="2.75" Y="226.75" Width="1.75" />
-    <TypeIdentifier>
-      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
-      <FileName>Enums\McpScope.cs</FileName>
-    </TypeIdentifier>
-  </Enum>
   <Class Name="EducationPortal.Domain.Entities.McpPlatformSetting" Collapsed="true">
-    <Position X="0.5" Y="229.25" Width="1.75" />
+    <Position X="2.75" Y="229.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\McpPlatformSetting.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="EducationPortal.Domain.Entities.McpSchoolSetting" Collapsed="true">
-    <Position X="2.75" Y="229.25" Width="1.75" />
+    <Position X="5" Y="229.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\McpSchoolSetting.cs</FileName>
     </TypeIdentifier>
   </Class>
+  <Enum Name="EducationPortal.Domain.Enums.McpScope" Collapsed="true">
+    <Position X="7.25" Y="229.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\McpScope.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

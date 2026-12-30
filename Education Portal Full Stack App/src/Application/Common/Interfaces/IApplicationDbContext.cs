@@ -275,6 +275,7 @@ public interface IApplicationDbContext
     DbSet<BankPayout> BankPayouts { get; }
 
     DbSet<JournalLine> JournalLines { get; }
+    DbSet<JournalEntryAttachment> JournalEntryAttachments { get; }
 
     /// <summary>Holidays on each school's calendar.</summary>
     DbSet<Holiday> Holidays { get; }
