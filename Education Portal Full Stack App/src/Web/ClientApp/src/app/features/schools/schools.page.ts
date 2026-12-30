@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { ToastService } from '../../shared/services/toast.service';
@@ -9,7 +8,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import { problemMessages } from '../../core/http/problem-details';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -61,7 +61,7 @@ export class SchoolsPage {
   private readonly countriesClient = inject(CountriesClient);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
 
   protected readonly schools = signal<readonly SchoolSummaryDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
@@ -173,18 +173,17 @@ export class SchoolsPage {
   /** Asks first: a deleted school disappears everywhere, but its rows are kept. */
   protected confirmDeleteSchool(school: SchoolSummaryDto): void {
     const data: ConfirmDialogData = {
+      kind: 'delete',
       title: $localize`:@@schools.deleteTitle:Delete this school?`,
+      item: school.name,
       message: $localize`:@@schools.deleteMessage:The school disappears everywhere: its domain stops working and its subscription stops running. Its data is kept.`,
       confirmLabel: $localize`:@@schools.delete:Delete`,
     };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed === true) {
-          this.deleteSchool(school);
-        }
-      });
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed === true) {
+        this.deleteSchool(school);
+      }
+    });
   }
 
   private deleteSchool(school: SchoolSummaryDto): void {

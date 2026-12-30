@@ -7,7 +7,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { forkJoin, Observable, of } from 'rxjs';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -73,6 +74,7 @@ export class HostelPage implements OnInit {
   private readonly hostel = inject(HostelClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly toast = inject(ToastService);
   private readonly students = inject(StudentsClient);
 
@@ -249,7 +251,8 @@ export class HostelPage implements OnInit {
 
   deleteBuilding(building: HostelBuildingDto): void {
     this.confirm(
-      $localize`:@@hostel.deleteBuilding.title:Delete building?`,
+      $localize`:@@hostel.deleteBuilding.title:Delete this building?`,
+      building.name,
       $localize`:@@hostel.deleteBuilding.message:The building and its rooms are removed. This is refused if any room has ever had a boarder.`,
       () => this.hostel.deleteBuilding(undefined, building.id),
       () => {
@@ -262,7 +265,8 @@ export class HostelPage implements OnInit {
 
   deleteRoom(room: HostelRoomRow): void {
     this.confirm(
-      $localize`:@@hostel.deleteRoom.title:Delete room?`,
+      $localize`:@@hostel.deleteRoom.title:Delete this room?`,
+      room.roomNumber,
       $localize`:@@hostel.deleteRoom.message:This is refused if the room has ever had a boarder.`,
       () => this.hostel.deleteRoom(undefined, room.id),
       () => this.loadRooms(),
@@ -281,19 +285,16 @@ export class HostelPage implements OnInit {
       });
   }
 
-  private confirm(title: string, message: string, run: () => Observable<unknown>, done: () => void): void {
-    const data: ConfirmDialogData = { title, message, confirmLabel: $localize`:@@hostel.delete.confirm:Delete` };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed === true) {
-          run().subscribe({
-            next: () => done(),
-            error: (error: unknown) => this.toast.error(error),
-          });
-        }
-      });
+  private confirm(title: string, item: string, message: string, run: () => Observable<unknown>, done: () => void): void {
+    const data: ConfirmDialogData = { kind: 'delete', title, item, message, confirmLabel: $localize`:@@hostel.delete.confirm:Delete` };
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed === true) {
+        run().subscribe({
+          next: () => done(),
+          error: (error: unknown) => this.toast.error(error),
+        });
+      }
+    });
   }
 
   private loadStudents(campusId: string): void {

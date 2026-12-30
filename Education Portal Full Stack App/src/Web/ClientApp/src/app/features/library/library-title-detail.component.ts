@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, TemplateRef, untracked, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { filter } from 'rxjs';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -30,7 +30,7 @@ const openLoanLabel = $localize`:@@library.openLoan:On loan`;
 export class LibraryTitleDetailComponent {
   private readonly library = inject(LibraryClient);
   private readonly toast = inject(ToastService);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
 
   readonly campusId = input.required<string>();
   readonly bookId = input.required<string>();
@@ -76,7 +76,7 @@ export class LibraryTitleDetailComponent {
   /** Removes a copy entered by mistake, after a confirmation. The server keeps a copy that was ever lent. */
   removeCopy(copy: LibraryCopyDto): void {
     const campus = this.campusId();
-    this.confirmRemoval($localize`:@@library.removeCopyMessage:The copy ${copy.barcode}:barcode: is removed from the catalogue.`, () =>
+    this.confirmRemoval(copy.barcode, $localize`:@@library.removeCopyMessage:The copy is removed from the catalogue. A copy that was ever lent is kept.`, () =>
       this.library.removeCopy(new RemoveLibraryCopyCommand({ campusId: campus, barcode: copy.barcode })).subscribe({
         next: () => {
           this.toast.success($localize`:@@library.copyRemoved:The copy is removed.`);
@@ -89,7 +89,7 @@ export class LibraryTitleDetailComponent {
 
   /** Removes the open title and its copies, after a confirmation. The server keeps a title that was ever lent. */
   removeBook(book: { readonly id: string; readonly title: string }): void {
-    this.confirmRemoval($localize`:@@library.removeBookMessage:The title ${book.title}:title: and its copies are removed from the catalogue.`, () =>
+    this.confirmRemoval(book.title, $localize`:@@library.removeBookMessage:The title and its copies are removed from the catalogue. A title that was ever lent is kept.`, () =>
       this.library.removeBook(book.id).subscribe({
         next: () => {
           this.toast.success($localize`:@@library.bookRemoved:The title is removed.`);
@@ -101,16 +101,15 @@ export class LibraryTitleDetailComponent {
     );
   }
 
-  private confirmRemoval(message: string, remove: () => void): void {
+  private confirmRemoval(item: string, message: string, remove: () => void): void {
     const data: ConfirmDialogData = {
+      kind: 'delete',
       title: $localize`:@@library.removeTitle:Remove from the catalogue?`,
+      item,
       message,
       confirmLabel: $localize`:@@library.removeConfirm:Remove`,
     };
-    this.dialog
-      .open(ConfirmDialogComponent, { data })
-      .afterClosed()
-      .pipe(filter((confirmed) => confirmed === true))
+    this.confirmation.ask(data).pipe(filter((confirmed) => confirmed === true))
       .subscribe(() => remove());
   }
 

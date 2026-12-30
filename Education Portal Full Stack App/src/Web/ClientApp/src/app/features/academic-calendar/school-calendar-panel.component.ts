@@ -17,7 +17,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatCalendar, MatCalendarCellClassFunction, MatDatepickerModule } from '@angular/material/datepicker';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -26,7 +25,8 @@ import { problemMessages } from '../../core/http/problem-details';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { CampusFilterComponent, CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -184,7 +184,7 @@ export class SchoolCalendarPanelComponent {
   private readonly client = inject(SchoolCalendarClient);
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
 
   /** The school's campuses, loaded once by the page. */
@@ -439,28 +439,29 @@ export class SchoolCalendarPanelComponent {
     const data: ConfirmDialogData =
       entry.kind === 'holiday'
         ? {
+            kind: 'delete',
             title: $localize`:@@academicCalendar.deleteHolidayTitle:Delete this holiday?`,
+            item: entry.title,
             message: $localize`:@@academicCalendar.deleteHolidayMessage:The holiday is removed from the calendar.`,
             confirmLabel: $localize`:@@academicCalendar.delete:Delete`,
           }
         : {
+            kind: 'delete',
             title: $localize`:@@academicCalendar.deleteEventTitle:Delete this event?`,
+            item: entry.title,
             message: $localize`:@@academicCalendar.deleteEventMessage:The event is removed from the calendar.`,
             confirmLabel: $localize`:@@academicCalendar.delete:Delete`,
           };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed !== true) {
-          return;
-        }
-        const request =
-          entry.kind === 'holiday'
-            ? this.client.deleteHoliday(undefined, entry.id)
-            : this.client.deleteCalendarEvent(undefined, entry.id);
-        this.run(request, $localize`:@@academicCalendar.entryDeleted:Removed from the calendar.`);
-      });
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed !== true) {
+        return;
+      }
+      const request =
+        entry.kind === 'holiday'
+          ? this.client.deleteHoliday(undefined, entry.id)
+          : this.client.deleteCalendarEvent(undefined, entry.id);
+      this.run(request, $localize`:@@academicCalendar.entryDeleted:Removed from the calendar.`);
+    });
   }
 
   private run(request: Observable<unknown>, done: string, after?: () => void): void {

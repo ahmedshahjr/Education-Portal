@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { ToastService } from '../../shared/services/toast.service';
 import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -38,7 +38,7 @@ import { UserDetailsClient, UserDetailsDto } from '../../web-api-client';
 export class PeoplePage {
   private readonly peopleClient = inject(UserDetailsClient);
   private readonly toast = inject(ToastService);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly router = inject(Router);
 
   protected readonly people = signal<readonly UserDetailsDto[] | null>(null);
@@ -88,18 +88,17 @@ export class PeoplePage {
   /** Asks first. The user is hidden everywhere; the server refuses a principal of a campus. */
   protected confirmDelete(person: UserDetailsDto): void {
     const data: ConfirmDialogData = {
+      kind: 'delete',
       title: $localize`:@@people.deleteTitle:Delete this user?`,
+      item: `${person.firstName} ${person.lastName}`,
       message: $localize`:@@people.deleteMessage:The user is hidden from the school. A principal of a campus must be replaced there first.`,
       confirmLabel: $localize`:@@people.delete:Delete`,
     };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed === true) {
-          this.run(this.peopleClient.deleteUserDetails(person.id), $localize`:@@people.deleted:User deleted.`);
-        }
-      });
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed === true) {
+        this.run(this.peopleClient.deleteUserDetails(person.id), $localize`:@@people.deleted:User deleted.`);
+      }
+    });
   }
 
   private run(request: Observable<unknown>, done: string): void {

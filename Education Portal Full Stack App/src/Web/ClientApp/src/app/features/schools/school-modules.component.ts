@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
 import { MatSlideToggle, MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ToastService } from '../../shared/services/toast.service';
 import { problemMessages } from '../../core/http/problem-details';
 import { ModuleTextPipe } from '../../core/i18n/module-text.pipe';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
@@ -26,7 +26,7 @@ import { SchoolModuleDto, SchoolsClient, SchoolSummaryDto, SetSchoolModuleComman
 export class SchoolModulesComponent {
   private readonly schools = inject(SchoolsClient);
   private readonly toast = inject(ToastService);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
 
   readonly school = input.required<SchoolSummaryDto>();
 
@@ -63,25 +63,24 @@ export class SchoolModulesComponent {
     }
 
     const data: ConfirmDialogData = {
+      kind: 'warning',
       title: $localize`:@@modules.removeTitle:Turn this module off for the school?`,
+      item: module.name,
       message: $localize`:@@modules.removeMessage:The school's users lose access to this module at once. Its data is kept.`,
       confirmLabel: $localize`:@@modules.remove:Turn off`,
     };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed === true) {
-          this.run(
-            this.schools.setSchoolModule(this.school().id, module.code, new SetSchoolModuleCommand({ enabled: false })),
-            $localize`:@@modules.removed:Module turned off.`,
-            module,
-            toggle
-          );
-        } else {
-          toggle.checked = true;
-        }
-      });
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed === true) {
+        this.run(
+          this.schools.setSchoolModule(this.school().id, module.code, new SetSchoolModuleCommand({ enabled: false })),
+          $localize`:@@modules.removed:Module turned off.`,
+          module,
+          toggle
+        );
+      } else {
+        toggle.checked = true;
+      }
+    });
   }
 
   private run(request: ReturnType<SchoolsClient['setSchoolModule']>, done: string, module: SchoolModuleDto, toggle: MatSlideToggle): void {

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, si
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -11,7 +10,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { problemMessages } from '../../core/http/problem-details';
 import { RightsService } from '../../core/rights/rights.service';
 import { MODULE_CODES } from '../../core/modules/modules.service';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { GuardianAuthorityFormComponent } from './guardian-authority-form.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -49,7 +49,7 @@ export class HouseholdProfilePage implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly rights = inject(RightsService);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly router = inject(Router);
 
   /** Only an administrator sets guardian authority. */
@@ -195,18 +195,17 @@ export class HouseholdProfilePage implements OnInit {
   /** Asks first, then deletes the empty household and returns to the list. The server refuses one with students. */
   protected confirmDelete(): void {
     const data: ConfirmDialogData = {
+      kind: 'delete',
       title: $localize`:@@households.deleteTitle:Delete this household?`,
+      item: this.profile()?.code,
       message: $localize`:@@households.deleteMessage:The household has no students. It is removed for good.`,
       confirmLabel: $localize`:@@households.delete:Delete`,
     };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed === true) {
-          this.deleteHousehold();
-        }
-      });
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed === true) {
+        this.deleteHousehold();
+      }
+    });
   }
 
   private deleteHousehold(): void {

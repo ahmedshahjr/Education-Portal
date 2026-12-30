@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal, Te
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -10,7 +9,8 @@ import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { CampusFilterComponent, CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -49,7 +49,7 @@ export class ShiftsPanelComponent {
   private readonly client = inject(ShiftsClient);
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
 
   /** The school's campuses, loaded once by the page. */
   readonly campuses = input.required<readonly CampusOption[]>();
@@ -146,18 +146,17 @@ export class ShiftsPanelComponent {
 
   confirmDelete(shift: IShiftDto): void {
     const data: ConfirmDialogData = {
+      kind: 'delete',
       title: $localize`:@@academicCalendar.deleteShiftTitle:Delete this shift?`,
+      item: shift.name,
       message: $localize`:@@academicCalendar.deleteShiftMessage:The shift is removed from its campus.`,
       confirmLabel: $localize`:@@academicCalendar.delete:Delete`,
     };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed === true) {
-          this.run(this.client.deleteShift(undefined, shift.id), $localize`:@@academicCalendar.shiftDeleted:Shift deleted.`);
-        }
-      });
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed === true) {
+        this.run(this.client.deleteShift(undefined, shift.id), $localize`:@@academicCalendar.shiftDeleted:Shift deleted.`);
+      }
+    });
   }
 
   private run(request: Observable<unknown>, done: string, after?: () => void): void {

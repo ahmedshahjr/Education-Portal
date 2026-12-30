@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { AddClubMemberCommand, ClubMemberDto, ClubsClient, StudentDirectoryItemDto } from '../../web-api-client';
 
@@ -18,6 +19,7 @@ import { AddClubMemberCommand, ClubMemberDto, ClubsClient, StudentDirectoryItemD
 export class ClubRosterComponent {
   private readonly clubs = inject(ClubsClient);
   private readonly toast = inject(ToastService);
+  private readonly confirmation = inject(ConfirmationService);
 
   readonly clubId = input.required<string>();
   readonly members = input.required<readonly ClubMemberDto[]>();
@@ -44,7 +46,24 @@ export class ClubRosterComponent {
     });
   }
 
-  protected removeMember(studentId: string): void {
+  /** Asks first, then takes the student off the roster. */
+  protected confirmRemove(member: ClubMemberDto): void {
+    this.confirmation
+      .ask({
+        kind: 'delete',
+        title: $localize`:@@clubs.removeMemberTitle:Remove this student from the club?`,
+        item: member.name,
+        message: $localize`:@@clubs.removeMemberMessage:The student leaves the roster and the place becomes free.`,
+        confirmLabel: $localize`:@@clubs.remove:Remove`,
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.removeMember(member.studentId);
+        }
+      });
+  }
+
+  private removeMember(studentId: string): void {
     this.clubs.removeMember(undefined, this.clubId(), studentId).subscribe({
       next: () => this.changed.emit(),
       error: (error: unknown) => this.toast.error(problemMessages(error)[0]),

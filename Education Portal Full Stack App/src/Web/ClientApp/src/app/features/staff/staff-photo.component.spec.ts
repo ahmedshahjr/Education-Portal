@@ -63,6 +63,22 @@ describe('StaffPhotoComponent', () => {
     return vi.waitFor(() => expect(changed).toHaveBeenCalled());
   });
 
+  it('asks before it removes the photo', async () => {
+    const { fixture, http, element } = setup('abc123');
+    const changed = vi.fn();
+    fixture.componentInstance.changed.subscribe(changed);
+
+    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Remove photo'))!.click();
+    await vi.waitFor(() => expect(document.querySelector('.mm-confirm__item')?.textContent).toBe('Hina Khan'));
+    http.expectNone('/api/StaffProfiles/staff-1/photo');
+    document.querySelector<HTMLButtonElement>('mat-dialog-container .mm-btn-danger')!.click();
+
+    const request = await vi.waitFor(() => http.expectOne('/api/StaffProfiles/staff-1/photo'));
+    expect(request.request.method).toBe('DELETE');
+    request.flush(null);
+    await vi.waitFor(() => expect(changed).toHaveBeenCalled());
+  });
+
   it('offers no upload to a viewer', () => {
     const { element } = setup('abc123', false);
 

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, inject, signal, WritableSignal } fr
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -10,7 +9,8 @@ import { ToastService } from '../../shared/services/toast.service';
 import { priceValidator } from '../../shared/validation/money-validators';
 import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -48,7 +48,7 @@ export class PricingPage {
   private readonly countriesClient = inject(CountriesClient);
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
 
   protected readonly plans = signal<readonly PlanDto[] | null>(null);
   protected readonly books = signal<readonly PriceBookDto[] | null>(null);
@@ -124,6 +124,7 @@ export class PricingPage {
   protected deletePlan(plan: PlanDto): void {
     this.confirm(
       $localize`:@@pricing.deletePlanTitle:Delete this plan?`,
+      plan.name,
       $localize`:@@pricing.deletePlanMessage:Schools already on it keep their modules. The plan can no longer be chosen.`,
       () => this.run(this.plansClient.deletePlan(plan.id), $localize`:@@pricing.planDeleted:Plan deleted.`, this.planErrors)
     );
@@ -146,6 +147,7 @@ export class PricingPage {
   protected deleteBook(book: PriceBookDto): void {
     this.confirm(
       $localize`:@@pricing.deleteBookTitle:Delete this price book?`,
+      `${book.countryCode} (${book.currencyCode})`,
       $localize`:@@pricing.deleteBookMessage:Schools in this country cannot be registered until a price book exists again.`,
       () => this.run(this.bookClient.deletePriceBook(book.id), $localize`:@@pricing.bookDeleted:Price book deleted.`, this.bookErrors)
     );
@@ -184,20 +186,19 @@ export class PricingPage {
     return this.modules().filter((m) => !m.isCore);
   }
 
-  private confirm(title: string, message: string, onConfirm: () => void): void {
+  private confirm(title: string, item: string, message: string, onConfirm: () => void): void {
     const data: ConfirmDialogData = {
+      kind: 'delete',
       title,
+      item,
       message,
       confirmLabel: $localize`:@@pricing.delete:Delete`,
     };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed === true) {
-          onConfirm();
-        }
-      });
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed === true) {
+        onConfirm();
+      }
+    });
   }
 
   /** The names of a plan's paid modules, for display. */

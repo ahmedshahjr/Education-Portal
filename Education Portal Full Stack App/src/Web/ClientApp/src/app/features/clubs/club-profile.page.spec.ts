@@ -32,6 +32,11 @@ describe('ClubProfilePage', () => {
 
     [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Remove'))!.click();
 
+    await until(fixture, () => expect(document.querySelector('.mm-confirm__item')?.textContent).toBe('Ali Khan'));
+    http.expectNone((r) => r.method === 'DELETE');
+    document.querySelector<HTMLButtonElement>('mat-dialog-container .mm-btn-danger')!.click();
+
+    await vi.waitFor(() => expect(document.querySelector('mat-dialog-container')).toBeNull());
     const remove = http.expectOne((r) => r.method === 'DELETE');
     expect(remove.request.url).toContain(`/api/Clubs/${CLUB}/members`);
     remove.flush(null);

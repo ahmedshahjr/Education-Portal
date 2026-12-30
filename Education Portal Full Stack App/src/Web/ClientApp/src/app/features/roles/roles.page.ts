@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
 import { ToastService } from '../../shared/services/toast.service';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
 import { moduleText, ModuleTextPipe } from '../../core/i18n/module-text.pipe';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -42,7 +42,7 @@ export class RolesPage {
   private readonly rolesClient = inject(SchoolRolesClient);
   private readonly modulesClient = inject(ModulesClient);
   private readonly toast = inject(ToastService);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly router = inject(Router);
 
   protected readonly roles = signal<readonly SchoolRoleDto[] | null>(null);
@@ -108,18 +108,17 @@ export class RolesPage {
 
   protected confirmDelete(role: SchoolRoleDto): void {
     const data: ConfirmDialogData = {
+      kind: 'delete',
       title: $localize`:@@roles.deleteTitle:Delete this role?`,
+      item: role.name,
       message: $localize`:@@roles.deleteMessage:The staff who had it lose its rights at once.`,
       confirmLabel: $localize`:@@roles.delete:Delete`,
     };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed === true) {
-          this.run(this.rolesClient.deleteRole(role.id), $localize`:@@roles.deleted:Role deleted.`);
-        }
-      });
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed === true) {
+        this.run(this.rolesClient.deleteRole(role.id), $localize`:@@roles.deleted:Role deleted.`);
+      }
+    });
   }
 
   /** The rights of a role in one module, as text for the table. */
