@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>تنخواہ کی رسید</value></data>
+  <data name="StaffMember" xml:space="preserve"><value>عملے کا رکن: {0}</value></data>
+  <data name="Campus" xml:space="preserve"><value>کیمپس: {0}</value></data>
+  <data name="BillingMonth" xml:space="preserve"><value>تنخواہ کا مہینہ: {0}</value></data>
+  <data name="Basic" xml:space="preserve"><value>بنیادی تنخواہ: {0}</value></data>
+  <data name="Allowances" xml:space="preserve"><value>الاؤنسز: {0}</value></data>
+  <data name="UnpaidLeave" xml:space="preserve"><value>بلا تنخواہ چھٹی کی کٹوتی: {0}</value></data>
+  <data name="LoanDeductions" xml:space="preserve"><value>قرض کی کٹوتیاں: {0}</value></data>
+  <data name="StatutoryDeductions" xml:space="preserve"><value>قانونی کٹوتیاں: {0}</value></data>
+  <data name="NetPay" xml:space="preserve"><value>خالص تنخواہ: {0}</value></data>
+  <data name="ApprovedOn" xml:space="preserve"><value>{0} کو منظور ہوئی۔</value></data>
+  <data name="NotApproved" xml:space="preserve"><value>ابھی منظور نہیں ہوئی۔</value></data>
+</root>

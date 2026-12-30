@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Payslip</value></data>
+  <data name="StaffMember" xml:space="preserve"><value>Staff member: {0}</value></data>
+  <data name="Campus" xml:space="preserve"><value>Campus: {0}</value></data>
+  <data name="BillingMonth" xml:space="preserve"><value>Billing month: {0}</value></data>
+  <data name="Basic" xml:space="preserve"><value>Basic pay: {0}</value></data>
+  <data name="Allowances" xml:space="preserve"><value>Allowances: {0}</value></data>
+  <data name="UnpaidLeave" xml:space="preserve"><value>Unpaid leave deduction: {0}</value></data>
+  <data name="LoanDeductions" xml:space="preserve"><value>Loan deductions: {0}</value></data>
+  <data name="StatutoryDeductions" xml:space="preserve"><value>Statutory deductions: {0}</value></data>
+  <data name="NetPay" xml:space="preserve"><value>Net pay: {0}</value></data>
+  <data name="ApprovedOn" xml:space="preserve"><value>Approved on {0}.</value></data>
+  <data name="NotApproved" xml:space="preserve"><value>Not yet approved.</value></data>
+</root>
