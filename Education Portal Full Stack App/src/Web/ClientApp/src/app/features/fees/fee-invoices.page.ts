@@ -123,7 +123,7 @@ export class FeeInvoicesPage {
     { key: 'lateFine', header: $localize`:@@fees.column.lateFine:Late fine`, valueFn: (i) => i.lateFine.toFixed(i.currencyDecimals) },
     { key: 'balance', header: $localize`:@@fees.column.balance:Balance`, valueFn: (i) => i.balance.toFixed(i.currencyDecimals), sortable: true },
     { key: 'status', header: $localize`:@@fees.column.status:Status`, valueFn: (i) => invoiceStatusLabel(i.status), sortable: true },
-    { key: 'actions', header: $localize`:@@fees.actions.column:Actions`, sortable: false, cell: this.actionsCell() },
+    { key: 'actions', header: $localize`:@@fees.actions.column:Actions`, sortable: false, stickyEnd: true, cell: this.actionsCell() },
   ]);
 
   /** The billing form: the academic year and the billing period (YYYY-MM) to bill. */
