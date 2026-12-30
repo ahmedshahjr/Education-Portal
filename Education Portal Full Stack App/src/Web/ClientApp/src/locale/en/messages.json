@@ -3415,6 +3415,7 @@
     "staffAttendance.shiftName.afternoon": "Afternoon",
     "staffAttendance.shiftName.night": "Night",
     "staffAttendance.shiftName.rotating": "Rotating",
+    "staffClearances.removedStaff": "Removed staff member",
     "staffClearances.title": "Staff clearances",
     "staffClearances.view.campus": "Campus",
     "staffClearances.view.type": "Clearance",
