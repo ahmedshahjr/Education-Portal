@@ -1,3 +1,4 @@
+using EducationPortal.Application.Accounting.Commands.ApproveJournalVoucher;
 using EducationPortal.Application.Accounting.Commands.PostJournalVoucher;
 using EducationPortal.Application.Accounting.Commands.ReverseJournalVoucher;
 using EducationPortal.Application.Accounting.Common;
@@ -17,7 +18,8 @@ public class JournalVouchersController(
     GetJournalVouchersQueryHandler getVouchers,
     GetJournalVoucherQueryHandler getVoucher,
     PostJournalVoucherCommandHandler postVoucher,
-    ReverseJournalVoucherCommandHandler reverseVoucher) : ApiControllerBase
+    ReverseJournalVoucherCommandHandler reverseVoucher,
+    ApproveJournalVoucherCommandHandler approveVoucher) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List vouchers")]
@@ -59,5 +61,17 @@ public class JournalVouchersController(
         var request = command with { SchoolId = schoolId, VoucherId = id };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await reverseVoucher.Handle(request, cancellationToken));
+    }
+
+    [HttpPost("{id:guid}/approve")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Approve a voucher")]
+    [EndpointDescription("Records a second person's approval of a posted voucher. The poster cannot approve it. Needs the Accounting module and the Approve right on the campus.")]
+    public async Task<IActionResult> ApproveVoucher(Guid? schoolId, Guid id, CancellationToken cancellationToken)
+    {
+        var command = new ApproveJournalVoucherCommand { SchoolId = schoolId, VoucherId = id };
+        await rules.CheckAsync(command, cancellationToken);
+        await approveVoucher.Handle(command, cancellationToken);
+        return NoContent();
     }
 }
