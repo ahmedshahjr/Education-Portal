@@ -16,14 +16,20 @@ public class SetGlobalMcpCommandHandler(IApplicationDbContext context, ISecurity
 {
     public async Task Handle(SetGlobalMcpCommand request, CancellationToken cancellationToken)
     {
-        var setting = await context.McpPlatformSettings.FirstOrDefaultAsync(cancellationToken);
-        if (setting is null)
+        // Every row is set, so a second row left by two first saves at once cannot keep the platform on.
+        var settings = await context.McpPlatformSettings.OrderBy(s => s.Id).ToListAsync(cancellationToken);
+        if (settings.Count == 0)
         {
-            setting = new McpPlatformSetting();
-            context.McpPlatformSettings.Add(setting);
+            settings.Add(new McpPlatformSetting());
+            context.McpPlatformSettings.Add(settings[0]);
         }
 
-        setting.SetEnabled(request.Enabled);
+        foreach (var row in settings)
+        {
+            row.SetEnabled(request.Enabled);
+        }
+
+        var setting = settings[0];
         await context.SaveChangesAsync(cancellationToken);
         await audit.WriteAsync(
             SecurityAuditEventType.McpSettingChanged,
