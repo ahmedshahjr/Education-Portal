@@ -1002,6 +1002,60 @@ public class PayrollRunTests : TestBase
     }
 
     [Test]
+    public async Task ShouldCloseThePayrollPeriodWhenARunIsApproved()
+    {
+        var school = await SetUpSchoolAsync("Payroll Close", "payroll-close.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Hina", 1000m);
+        var september = await PrepareAsync(campus, new DateOnly(2026, 9, 1));
+        var october = await PrepareAsync(campus, new DateOnly(2026, 10, 1));
+
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = october });
+        AsAdmin(school);
+
+        (await HrPayrollCutoffAsync(school.Id)).ShouldBe(new DateOnly(2026, 10, 31));
+        await Should.ThrowAsync<DataLockViolationException>(() => PrepareCommandAsync(campus, new DateOnly(2026, 8, 1)));
+        AsApprover(school);
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = september }));
+        AsAdmin(school);
+
+        // The next month is still open.
+        await PrepareAsync(campus, new DateOnly(2026, 11, 1));
+    }
+
+    [Test]
+    public async Task ShouldOnlyMoveThePayrollCutoffForwardAndNeverIntoTheFuture()
+    {
+        var school = await SetUpSchoolAsync("Payroll Close Order", "payroll-close-order.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Hina", 1000m);
+        var september = await PrepareAsync(campus, new DateOnly(2026, 9, 1));
+        var october = await PrepareAsync(campus, new DateOnly(2026, 10, 1));
+        var future = await PrepareAsync(campus, RunMonth);
+
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = future });
+        (await HrPayrollCutoffAsync(school.Id)).ShouldBeNull("a month that has not started closes nothing");
+
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = september });
+        (await HrPayrollCutoffAsync(school.Id)).ShouldBe(new DateOnly(2026, 9, 30));
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = october });
+        (await HrPayrollCutoffAsync(school.Id)).ShouldBe(new DateOnly(2026, 10, 31));
+    }
+
+    private static async Task<DateOnly?> HrPayrollCutoffAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.PeriodLocks
+            .Where(l => l.SchoolId == schoolId && l.Section == DataLockSection.HrPayrollRuns)
+            .Select(l => l.CutoffDate)
+            .SingleOrDefaultAsync();
+    }
+
+    [Test]
     public async Task ShouldRecalculateADraftRunAndMakeTheCallerItsPreparer()
     {
         var school = await SetUpSchoolAsync("Payroll Recalculate", "payroll-recalculate.localhost");
