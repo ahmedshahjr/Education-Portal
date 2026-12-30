@@ -15,4 +15,15 @@ export class ConfirmationService {
       .afterClosed()
       .pipe(map((confirmed) => confirmed === true));
   }
+
+  /** The question before a form with unsaved changes closes. */
+  askToLeave(): Observable<boolean> {
+    return this.ask({
+      kind: 'warning',
+      title: $localize`:@@form.leaveTitle:Leave without saving?`,
+      message: $localize`:@@form.leaveMessage:Your changes will be lost.`,
+      confirmLabel: $localize`:@@form.discard:Discard changes`,
+      cancelLabel: $localize`:@@form.keepEditing:Keep editing`,
+    });
+  }
 }

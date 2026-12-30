@@ -26,12 +26,6 @@
   margin-block-start: 1rem;
 }
 
-.transport__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
 .transport__filters {
   display: flex;
   flex-wrap: wrap;

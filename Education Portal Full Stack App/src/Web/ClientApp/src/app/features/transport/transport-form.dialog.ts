@@ -1,21 +1,20 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { provideNativeDateAdapter } from '@angular/material/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
+import { problemMessages } from '../../core/http/problem-details';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
+import { readyToSave } from '../../shared/components/entity-form/form-checks';
+import { FormDialogComponent } from '../../shared/components/entity-form/form-dialog.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { toApiTime } from '../academic-calendar/academic-calendar.logic';
 import {
   AddRouteStopCommand,
   AssignRouteVehicleCommand,
   CreateTransportRouteCommand,
-  CreateVehicleCommand,
   ReportRouteDelayCommand,
   UpdateTransportRouteCommand,
   TransportClient,
@@ -27,10 +26,7 @@ import {
   DELAY_MIN_MINUTES,
   DELAY_REASON_MAX_LENGTH,
   NOT_BLANK,
-  PLATE_MAX_LENGTH,
   ROUTE_NAME_MAX_LENGTH,
-  SEAT_CAPACITY_MAX,
-  SEAT_CAPACITY_MIN,
   STOP_NAME_MAX_LENGTH,
   STOP_SEQUENCE_MAX,
   STOP_MONTHLY_FEE_MAX,
@@ -51,7 +47,6 @@ export interface TransportFormData {
 
 /** The controls each form uses. A control that a form does not show is disabled, so it does not block the form. */
 const CONTROLS_BY_KIND: Record<TransportFormKind, readonly string[]> = {
-  vehicle: ['campusId', 'plateNumber', 'seatCapacity', 'fitnessExpiry', 'insuranceExpiry'],
   route: ['campusId', 'name'],
   stop: ['name', 'pickupTime', 'dropOffTime', 'sequence', 'monthlyFee'],
   assignVehicle: ['vehicleId'],
@@ -60,24 +55,20 @@ const CONTROLS_BY_KIND: Record<TransportFormKind, readonly string[]> = {
 };
 
 /**
- * The transport forms (EDP-71): add a vehicle, add a route, add a stop to a route, put a vehicle on a route and report a route delay.
+ * The transport forms (EDP-71): add a route, add a stop to a route, put a vehicle on a route and report a route delay.
  * Each form is small enough for a dialog (ADR-024). The forms mirror the server's limits; the server checks every rule again.
  */
 @Component({
   selector: 'app-transport-form-dialog',
   imports: [
     ReactiveFormsModule,
-    MatButtonModule,
-    MatDatepickerModule,
-    MatDialogModule,
+    FormDialogComponent,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
   ],
-  providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './transport-form.dialog.html',
-  styleUrl: './transport-form.dialog.css',
 })
 export class TransportFormDialog {
   protected readonly data = inject<TransportFormData>(MAT_DIALOG_DATA);
@@ -86,13 +77,13 @@ export class TransportFormDialog {
   private readonly toast = inject(ToastService);
   private readonly formBuilder = inject(FormBuilder);
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
   protected readonly saving = signal(false);
-  protected readonly plateMax = PLATE_MAX_LENGTH;
+  protected readonly errors = signal<readonly string[]>([]);
   protected readonly routeNameMax = ROUTE_NAME_MAX_LENGTH;
   protected readonly stopNameMax = STOP_NAME_MAX_LENGTH;
   protected readonly reasonMax = DELAY_REASON_MAX_LENGTH;
-  protected readonly seatMin = SEAT_CAPACITY_MIN;
-  protected readonly seatMax = SEAT_CAPACITY_MAX;
   protected readonly sequenceMin = STOP_SEQUENCE_MIN;
   protected readonly sequenceMax = STOP_SEQUENCE_MAX;
   protected readonly feeMin = STOP_MONTHLY_FEE_MIN;
@@ -102,14 +93,6 @@ export class TransportFormDialog {
 
   protected readonly form = this.formBuilder.group({
     campusId: this.formBuilder.nonNullable.control(this.data.campusId ?? '', Validators.required),
-    plateNumber: this.formBuilder.nonNullable.control('', [Validators.required, Validators.pattern(NOT_BLANK), Validators.maxLength(PLATE_MAX_LENGTH)]),
-    seatCapacity: this.formBuilder.nonNullable.control(SEAT_CAPACITY_MIN, [
-      Validators.required,
-      Validators.min(SEAT_CAPACITY_MIN),
-      Validators.max(SEAT_CAPACITY_MAX),
-    ]),
-    fitnessExpiry: this.formBuilder.control<Date | null>(null, Validators.required),
-    insuranceExpiry: this.formBuilder.control<Date | null>(null, Validators.required),
     name: this.formBuilder.nonNullable.control('', [Validators.required, Validators.pattern(NOT_BLANK), Validators.maxLength(ROUTE_NAME_MAX_LENGTH)]),
     pickupTime: this.formBuilder.nonNullable.control('', Validators.required),
     dropOffTime: this.formBuilder.nonNullable.control(''),
@@ -142,8 +125,6 @@ export class TransportFormDialog {
 
   protected get heading(): string {
     switch (this.data.kind) {
-      case 'vehicle':
-        return $localize`:@@transport.form.vehicleTitle:Add a vehicle`;
       case 'route':
         return $localize`:@@transport.form.routeTitle:Add a route`;
       case 'stop':
@@ -160,12 +141,12 @@ export class TransportFormDialog {
   }
 
   protected save(): void {
-    if (this.form.invalid || this.saving()) {
-      this.form.markAllAsTouched();
+    if (this.saving() || !readyToSave(this.form, this.host)) {
       return;
     }
     const request = this.request();
     this.saving.set(true);
+    this.errors.set([]);
     request.subscribe({
       next: () => {
         this.toast.success(this.doneMessage());
@@ -173,7 +154,7 @@ export class TransportFormDialog {
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        this.toast.error(error);
+        this.errors.set(problemMessages(error));
       },
     });
   }
@@ -182,17 +163,6 @@ export class TransportFormDialog {
     const v = this.form.getRawValue();
     const routeId = this.data.routeId ?? '';
     switch (this.data.kind) {
-      case 'vehicle':
-        return this.transport.createVehicle(
-          undefined,
-          new CreateVehicleCommand({
-            campusId: v.campusId,
-            plateNumber: v.plateNumber.trim(),
-            seatCapacity: v.seatCapacity,
-            fitnessExpiry: v.fitnessExpiry ?? undefined,
-            insuranceExpiry: v.insuranceExpiry ?? undefined,
-          }),
-        );
       case 'route':
         return this.transport.createRoute(undefined, new CreateTransportRouteCommand({ campusId: v.campusId, name: v.name.trim() }));
       case 'stop':
@@ -216,8 +186,6 @@ export class TransportFormDialog {
 
   private doneMessage(): string {
     switch (this.data.kind) {
-      case 'vehicle':
-        return $localize`:@@transport.saved.vehicle:The vehicle is added.`;
       case 'route':
         return $localize`:@@transport.saved.route:The route is added.`;
       case 'stop':

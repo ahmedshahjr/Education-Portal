@@ -1,3 +1,4 @@
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { fitsDialog, FormSize } from '../../shared/components/entity-form/form-size';
 import { DriverCompliance } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
@@ -19,11 +20,10 @@ export const DELAY_MAX_MINUTES = 240;
 export const DELAY_REASON_MAX_LENGTH = 200;
 
 /** The forms the transport screens open. Each one is checked against the size rule (ADR-024) before it is a dialog. */
-export type TransportFormKind = 'vehicle' | 'route' | 'stop' | 'assignVehicle' | 'delay' | 'rename';
+export type TransportFormKind = 'route' | 'stop' | 'assignVehicle' | 'delay' | 'rename';
 
-/** The number of fields each form shows (a select counts as one). No form has a grid, so every one fits a dialog. */
+/** The number of fields each form shows (a select counts as one). No form has a grid, so every one fits a dialog; a vehicle has seven and is a page. */
 export const TRANSPORT_FORM_SIZES: Record<TransportFormKind, FormSize> = {
-  vehicle: { fields: 5, gridRows: 0 },
   route: { fields: 2, gridRows: 0 },
   stop: { fields: 4, gridRows: 0 },
   assignVehicle: { fields: 1, gridRows: 0 },
@@ -65,4 +65,15 @@ export function driverStatusText(status: DriverCompliance): string {
     default:
       return '';
   }
+}
+
+/** The question before a vehicle is deleted, from the list or from its page. */
+export function deleteVehicleQuestion(plateNumber: string): ConfirmDialogData {
+  return {
+    kind: 'delete',
+    title: $localize`:@@transport.removeVehicleTitle:Delete this vehicle?`,
+    item: plateNumber,
+    message: $localize`:@@transport.removeVehicleMessage:The vehicle is removed from this campus. A vehicle that is on a route cannot be deleted.`,
+    confirmLabel: $localize`:@@transport.removeVehicle:Delete`,
+  };
 }

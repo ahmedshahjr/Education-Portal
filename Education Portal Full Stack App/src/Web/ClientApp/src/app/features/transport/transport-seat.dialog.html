@@ -1,8 +1,6 @@
-<h2 mat-dialog-title i18n="@@transport.form.seatTitle">Seat a student</h2>
-
 <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-  <mat-dialog-content>
-    <mat-form-field appearance="outline" class="transport-seat__field">
+  <app-form-dialog heading="Seat a student" i18n-heading="@@transport.form.seatTitle" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
       <mat-label i18n="@@transport.seat.student">Student</mat-label>
       <mat-select formControlName="studentId">
         @for (student of students(); track student.id) {
@@ -14,7 +12,7 @@
       }
     </mat-form-field>
 
-    <mat-form-field appearance="outline" class="transport-seat__field">
+    <mat-form-field appearance="outline" class="mm-form-wide">
       <mat-label i18n="@@transport.seat.stop">Stop</mat-label>
       <mat-select formControlName="stopId">
         @for (stop of data.stops; track stop.id) {
@@ -25,10 +23,5 @@
         <mat-error i18n="@@transport.seat.stopRequired">Choose a stop.</mat-error>
       }
     </mat-form-field>
-  </mat-dialog-content>
-
-  <mat-dialog-actions align="end">
-    <button mat-button type="button" mat-dialog-close i18n="@@transport.form.cancel">Cancel</button>
-    <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@transport.form.save">Save</button>
-  </mat-dialog-actions>
+  </app-form-dialog>
 </form>

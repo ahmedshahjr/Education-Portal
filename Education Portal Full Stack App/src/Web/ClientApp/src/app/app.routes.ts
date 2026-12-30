@@ -13,6 +13,7 @@ import {
 } from './core/auth/auth.guards';
 import { AccessRight } from './web-api-client';
 import { MODULE_CODES } from './core/modules/modules.service';
+import { unsavedChangesGuard } from './shared/components/entity-form/unsaved-changes.guard';
 import { publicSiteMatchGuard } from './features/public-site/public-site.guard';
 
 export const routes: Routes = [
@@ -500,6 +501,18 @@ export const routes: Routes = [
         path: 'hostel/out-passes',
         canActivate: [moduleGuard(MODULE_CODES.hostel), rightsGuard(MODULE_CODES.hostel, AccessRight.View)],
         loadComponent: () => import('./features/hostel/hostel-out-passes.page').then((m) => m.HostelOutPassesPage),
+      },
+      {
+        path: 'transport/vehicles/new',
+        canActivate: [moduleGuard(MODULE_CODES.transport), rightsGuard(MODULE_CODES.transport, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/transport/vehicle-form.page').then((m) => m.VehicleFormPage),
+      },
+      {
+        path: 'transport/vehicles/:vehicleId/edit',
+        canActivate: [moduleGuard(MODULE_CODES.transport), rightsGuard(MODULE_CODES.transport, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/transport/vehicle-form.page').then((m) => m.VehicleFormPage),
       },
       {
         path: 'transport/routes/:routeId',
