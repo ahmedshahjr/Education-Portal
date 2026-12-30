@@ -1,5 +1,4 @@
 using EducationPortal.Application.Common.Interfaces;
-using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,16 +11,6 @@ namespace EducationPortal.Application.Timetable.Common;
 /// </summary>
 public static class SubstituteAccess
 {
-    /// <summary>Today's date in the school's country time zone (UTC when the school has no zone).</summary>
-    public static async Task<DateOnly> TodayAsync(IApplicationDbContext context, TimeProvider clock, int schoolId, CancellationToken cancellationToken)
-    {
-        var timeZoneId = await context.Schools.AsNoTracking()
-            .Where(s => s.Id == schoolId)
-            .Join(context.Countries.AsNoTracking(), s => s.CountryId, c => c.Id, (s, c) => c.TimeZoneId)
-            .SingleOrDefaultAsync(cancellationToken);
-        return DataLockRules.TodayIn(clock, timeZoneId);
-    }
-
     /// <summary>True when the person covers the given course's lesson on the date.</summary>
     public static Task<bool> CoversCourseOnAsync(
         IApplicationDbContext context, int personId, int courseId, DateOnly date, CancellationToken cancellationToken) =>

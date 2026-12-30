@@ -1,9 +1,10 @@
 using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Attendance.Common;
-using EducationPortal.Application.Common.Localization;
-using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Common.Time;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -33,9 +34,11 @@ public class GetUnmarkedSectionsQueryHandler
     private readonly IApplicationDbContext _context;
     private readonly AttendanceSectionScope _scope;
     private readonly TimeProvider _clock;
+    private readonly ICurrentTenant _tenant;
 
-    public GetUnmarkedSectionsQueryHandler(IApplicationDbContext context, TimeProvider clock, AttendanceSectionScope scope)
+    public GetUnmarkedSectionsQueryHandler(IApplicationDbContext context, TimeProvider clock, AttendanceSectionScope scope, ICurrentTenant tenant)
     {
+        _tenant = tenant;
         _context = context;
         _scope = scope;
         _clock = clock;
@@ -44,7 +47,7 @@ public class GetUnmarkedSectionsQueryHandler
     public async Task<IReadOnlyList<UnmarkedSectionDto>> Handle(GetUnmarkedSectionsQuery request, CancellationToken cancellationToken)
     {
         // A register is not taken for a future day, so there is nothing to mark on one.
-        if (request.Date > DataLockRules.Today(_clock))
+        if (request.Date > await SchoolDate.TodayAsync(_context, _clock, _tenant.SchoolId, cancellationToken))
         {
             throw CalendarRules.Invalid(nameof(request.Date), ValidationMessages.AttendanceDateInFuture);
         }

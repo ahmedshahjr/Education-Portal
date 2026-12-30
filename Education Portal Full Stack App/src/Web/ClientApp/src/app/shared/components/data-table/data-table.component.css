@@ -54,6 +54,13 @@
   padding-inline: 8px;
 }
 
+/* A pinned column needs its own background, or the cells scrolling under it show through. */
+.mm-data-table th.mat-mdc-table-sticky,
+.mm-data-table td.mat-mdc-table-sticky {
+  background: var(--mm-bg-surface);
+  border-inline-start: 1px solid var(--mm-border-color);
+}
+
 .mm-data-table .text-right {
   text-align: end;
 }

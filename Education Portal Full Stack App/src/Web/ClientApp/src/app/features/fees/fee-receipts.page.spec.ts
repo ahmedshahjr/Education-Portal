@@ -123,6 +123,19 @@ describe('FeeReceiptsPage (integration)', () => {
     expect(element.querySelector('.fee-receipts__form .mat-form-field-invalid')).toBeNull();
   });
 
+  it('keeps the row actions in view while the table scrolls sideways', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    const request = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeReceipts')));
+    request.flush(json([receipt('b', false)]));
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('td.mat-column-actions')?.classList).toContain('mat-mdc-table-sticky');
+    });
+  });
+
   it('opens the campus that the dashboard drill-down names', () => {
     requestedCampus = 'campus-2';
     try {

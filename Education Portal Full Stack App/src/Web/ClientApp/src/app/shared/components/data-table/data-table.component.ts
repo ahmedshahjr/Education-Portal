@@ -32,6 +32,8 @@ export interface DataTableColumn<T> {
   readonly header: string;
   readonly align?: 'left' | 'right' | 'center';
   readonly sortable?: boolean;
+  /** Keeps the column in view at the end of the row while a wide table scrolls, for row actions. */
+  readonly stickyEnd?: boolean;
   readonly valueFn?: (row: T) => string | number | null | undefined;
   readonly cell?: TemplateRef<DataTableCellContext<T>>;
 }

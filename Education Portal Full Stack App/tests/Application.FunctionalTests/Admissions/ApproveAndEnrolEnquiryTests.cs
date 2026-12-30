@@ -57,6 +57,10 @@ public class ApproveAndEnrolEnquiryTests : TestBase
 
             (await context.Enrolments.CountAsync(e => e.StudentUserDetailsId == student.Id && e.ClassOfferingId == offering.Id)).ShouldBe(1);
             (await context.ClassOfferings.SingleAsync(o => o.Id == offering.Id)).SeatsAvailable.ShouldBe(1);
+
+            // The child is a member of the enquiry's campus, so campus filters such as the households list include them.
+            var membership = await context.UserCampuses.SingleAsync(c => c.UserDetailsId == student.Id);
+            (await context.Campuses.SingleAsync(c => c.Id == membership.CampusId)).PublicId.ShouldBe(campus);
         });
     }
 

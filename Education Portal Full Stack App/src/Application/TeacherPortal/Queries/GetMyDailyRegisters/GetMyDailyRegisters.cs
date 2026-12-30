@@ -1,7 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
-using EducationPortal.Application.Timetable.Common;
+using EducationPortal.Application.Common.Time;
 using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.TeacherPortal.Queries.GetMyDailyRegisters;
@@ -47,7 +47,7 @@ public class GetMyDailyRegistersQueryHandler
             return [];
         }
 
-        var date = request.Date ?? await SubstituteAccess.TodayAsync(_context, _time, _tenant.SchoolId, cancellationToken);
+        var date = request.Date ?? await SchoolDate.TodayAsync(_context, _time, _tenant.SchoolId, cancellationToken);
         var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Attendance, AccessRight.View, cancellationToken))?.ToList();
 
         return await (

@@ -137,7 +137,8 @@ public static class StudentImportPlanner
             }
 
             (IdentityDocumentType Type, string Number)? identity = null;
-            if (rowErrors.Count == 0)
+            // Checked even when another cell of the row is wrong, so the preview shows every problem at once (EDP-32).
+            if (!reported.Contains(StudentImportColumns.IdentityDocument) && !reported.Contains(StudentImportColumns.IdentityNumber))
             {
                 try
                 {

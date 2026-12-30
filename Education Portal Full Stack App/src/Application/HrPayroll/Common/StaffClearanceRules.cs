@@ -34,16 +34,38 @@ public static class StaffClearanceRules
 
     /// <summary>
     /// Checks every clearance the country pack requires (see <see cref="CountryPackClearanceRequirements"/>). A pack that
-    /// requires none passes at once. The first missing clearance is refused.
+    /// requires none passes at once.
     /// </summary>
-    public static async Task EnsureRequiredForPackAsync(
+    public static Task EnsureRequiredForPackAsync(
         IApplicationDbContext context,
         TimeProvider clock,
         int staffId,
         string packCode,
+        CancellationToken cancellationToken) =>
+        EnsureRequirementsAsync(context, clock, staffId, CountryPackClearanceRequirements.For(packCode), cancellationToken);
+
+    /// <summary>
+    /// Checks the requirements that bind the person's track and department. The first missing clearance is refused.
+    /// </summary>
+    public static async Task EnsureRequirementsAsync(
+        IApplicationDbContext context,
+        TimeProvider clock,
+        int staffId,
+        IReadOnlyList<ClearanceRequirement> requirements,
         CancellationToken cancellationToken)
     {
-        foreach (var type in CountryPackClearanceRequirements.For(packCode))
+        if (requirements.Count == 0)
+        {
+            return;
+        }
+
+        var profile = await context.StaffProfiles
+            .AsNoTracking()
+            .Where(p => p.UserDetailsId == staffId)
+            .Select(p => new { p.Track, p.Department })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        foreach (var type in requirements.Where(r => r.AppliesTo(profile?.Track, profile?.Department)).Select(r => r.Type).Distinct())
         {
             await EnsureClearedAsync(context, clock, staffId, type, cancellationToken);
         }
