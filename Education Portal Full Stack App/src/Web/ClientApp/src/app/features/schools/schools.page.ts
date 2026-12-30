@@ -17,13 +17,10 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
 import {
   CountriesClient,
   CountryDto,
-  CreateSchoolCommand,
-  DataRegion2,
   SchoolsClient,
   SchoolSummaryDto,
   UpdateSchoolCountryCommand,
 } from '../../web-api-client';
-import { NewSchool, SchoolFormComponent } from './school-form.component';
 import { SchoolPlan, schoolPlan } from './school-plan.logic';
 
 /** How long a search waits after the last key press, in milliseconds (kept for the search box's timing). */
@@ -34,7 +31,7 @@ const ALL_ITEMS = 100;
 
 /**
  * Master portal: every school on the platform, as a table. The country filter and the search narrow it; each row can change its
- * country, open its modules, open its branding, or be deleted. Adding a school takes its first administrator. Master tenant
+ * country, open its modules, open its branding, or be deleted. Adding a school has its own page. Master tenant
  * administrators only.
  */
 @Component({
@@ -50,7 +47,6 @@ const ALL_ITEMS = 100;
     AppIconComponent,
     DataTableComponent,
     StatusBadgeComponent,
-    SchoolFormComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './schools.page.html',
@@ -69,11 +65,6 @@ export class SchoolsPage {
   /** The countries to pick from. */
   protected readonly countries = signal<readonly CountryDto[]>([]);
   protected readonly assigning = signal<string | null>(null);
-
-  /** The "Add school" form: whether it is open, being sent, and the server's messages. */
-  protected readonly adding = signal(false);
-  protected readonly creating = signal(false);
-  protected readonly createErrors = signal<readonly string[]>([]);
 
   /** The country the table is limited to, or null for every country. */
   private readonly countryCell = viewChild.required<TemplateRef<DataTableCellContext<SchoolSummaryDto>>>('countryCell');
@@ -122,36 +113,9 @@ export class SchoolsPage {
     return this.countries().find((c) => c.id === countryId)?.name ?? '';
   }
 
-  protected startAdding(): void {
-    this.createErrors.set([]);
-    this.adding.set(true);
-  }
-
-  protected create(school: NewSchool): void {
-    this.creating.set(true);
-    this.createErrors.set([]);
-    const command = new CreateSchoolCommand({
-      name: school.name,
-      domain: school.domain,
-      countryId: school.countryId ?? undefined,
-      // NSwag types a nullable enum as an empty class (DataRegion2); on the wire it is the enum's name, as here.
-      dataRegion: (school.dataRegion ?? undefined) as unknown as DataRegion2 | undefined,
-      administratorEmail: school.administratorEmail,
-      administratorPassword: school.administratorPassword,
-    });
-
-    this.client.createSchool(command).subscribe({
-      next: () => {
-        this.creating.set(false);
-        this.adding.set(false);
-        this.toast.success($localize`:@@schools.created:${school.name}:SCHOOL: added. Its administrator signs in on ${school.domain}:DOMAIN: and must change the one-time password.`);
-        this.load();
-      },
-      error: (error: unknown) => {
-        this.creating.set(false);
-        this.createErrors.set(problemMessages(error));
-      },
-    });
+  /** Adding a school has its own page: `/schools/new`. */
+  protected addSchool(): void {
+    void this.router.navigate(['/schools', 'new']);
   }
 
   protected assignCountry(school: SchoolSummaryDto, countryId: string | null): void {
@@ -194,6 +158,18 @@ export class SchoolsPage {
       },
       error: (error: unknown) => this.toast.error(error),
     });
+  }
+
+  protected planLabel(school: SchoolSummaryDto): string {
+    return $localize`:@@schools.planOfSchool:Plan and modules of ${school.name}:SCHOOL:`;
+  }
+
+  protected brandingLabel(school: SchoolSummaryDto): string {
+    return $localize`:@@schools.brandingOfSchool:Branding of ${school.name}:SCHOOL:`;
+  }
+
+  protected deleteLabel(school: SchoolSummaryDto): string {
+    return $localize`:@@schools.deleteSchool:Delete ${school.name}:SCHOOL:`;
   }
 
   protected showModules(school: SchoolSummaryDto): void {

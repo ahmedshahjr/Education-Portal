@@ -1,9 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { of } from 'rxjs';
+import { MatSelectHarness } from '@angular/material/select/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { answerConfirm, dialogClosed, dialogErrors, openedDialog, removeOverlays, saveDialog, typeInto } from '../../shared/testing/open-dialog';
 import { SchoolSummaryDto } from '../../web-api-client';
 import { SchoolSubscriptionComponent } from './school-subscription.component';
 
@@ -25,12 +26,10 @@ const subscription = {
 };
 const plans = [{ id: 'p1', code: 'BASIC', name: 'Basic', description: '', isActive: true, modules: ['Exams'] }];
 
-const openDialog = vi.fn();
-
 async function render(subscriptionResponse: { body?: unknown; status?: number }) {
   TestBed.configureTestingModule({
     imports: [SchoolSubscriptionComponent],
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: MatDialog, useValue: { open: openDialog } }],
+    providers: [provideHttpClient(), provideHttpClientTesting()],
   });
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(SchoolSubscriptionComponent);
@@ -60,14 +59,31 @@ async function reloadAfterChange(http: HttpTestingController, body: unknown) {
 }
 
 describe('SchoolSubscriptionComponent', () => {
-  beforeEach(() => openDialog.mockReset());
-  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+    removeOverlays();
+  });
 
-  it('offers to start a subscription when the school has none', async () => {
-    const { element } = await render({ status: 404 });
+  it('starts a subscription with the plan chosen in the dialog, and asks for a plan first', async () => {
+    const { fixture, http, element } = await render({ status: 404 });
+    button(element, 'Start subscription').click();
+    const dialog = await openedDialog();
+    saveDialog();
+    expect(dialogErrors()).toBe('Choose a plan.');
 
-    expect(element.querySelector('form')).not.toBeNull();
-    expect(button(element, 'Start subscription').disabled).toBe(true); // a plan must be chosen first
+    const [plan] = await TestbedHarnessEnvironment.documentRootLoader(fixture).getAllHarnesses(MatSelectHarness);
+    await plan.open();
+    await plan.clickOptions({ text: 'Basic' });
+    typeInto(dialog, 'trialDays', '91');
+    saveDialog();
+    expect(dialogErrors()).toBe('Enter 0 to 90 days.');
+    typeInto(dialog, 'trialDays', '90');
+    saveDialog();
+
+    const request = http.expectOne({ method: 'POST', url: url('subscription') });
+    expect(JSON.parse(request.request.body as string)).toEqual({ planCode: 'BASIC', modules: [], billingCycle: 'Monthly', trialDays: 90 });
+    request.flush(json('0190f3a0-0000-7000-8000-000000000009'));
+    await reloadAfterChange(http, subscription);
   });
 
   it('shows the plan switch on while the plan runs', async () => {
@@ -77,24 +93,24 @@ describe('SchoolSubscriptionComponent', () => {
   });
 
   it('suspends the plan only after the master confirms', async () => {
-    openDialog.mockReturnValue({ afterClosed: () => of(true) });
     const { http, element } = await render({ body: subscription });
 
     element.querySelector<HTMLButtonElement>('[role="switch"]')!.click();
 
-    expect(openDialog).toHaveBeenCalledOnce();
-    const request = http.expectOne(url('subscription/suspend'));
+    await answerConfirm('School One', true);
+    const request = await vi.waitFor(() => http.expectOne(url('subscription/suspend')));
     expect(request.request.method).toBe('POST');
     request.flush(null, { status: 204, statusText: 'No Content' });
     await reloadAfterChange(http, { ...subscription, status: 'Suspended' });
   });
 
   it('keeps the plan on when the master declines the confirm step', async () => {
-    openDialog.mockReturnValue({ afterClosed: () => of(false) });
     const { http, element } = await render({ body: subscription });
 
     const toggle = element.querySelector<HTMLButtonElement>('[role="switch"]')!;
     toggle.click();
+    await answerConfirm('School One', false);
+    await dialogClosed();
 
     http.expectNone(url('subscription/suspend'));
     expect(toggle.getAttribute('aria-checked')).toBe('true');
@@ -112,17 +128,42 @@ describe('SchoolSubscriptionComponent', () => {
   });
 
   it('extends the period and reloads it', async () => {
-    const { fixture, http, element } = await render({ body: subscription });
-    const days = element.querySelector<HTMLInputElement>('input[formcontrolname="days"]')!;
-    days.value = '10';
-    days.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-
+    const { http, element } = await render({ body: subscription });
     button(element, 'Extend').click();
+    typeInto(await openedDialog(), 'days', '10');
+
+    saveDialog();
 
     const request = http.expectOne(url('subscription/extend'));
     expect(JSON.parse(request.request.body as string)).toMatchObject({ days: 10 });
     request.flush(null, { status: 204, statusText: 'No Content' });
     await reloadAfterChange(http, subscription);
+  });
+
+  it.each(['0', '367', ''])('sends nothing to extend by "%s" days', async (days) => {
+    const { element } = await render({ body: subscription });
+    button(element, 'Extend').click();
+    typeInto(await openedDialog(), 'days', days);
+
+    saveDialog();
+
+    expect(dialogErrors()).toBe('Enter 1 to 366 days.');
+  });
+
+  it('changes the plan, and keeps the choice when the server refuses it', async () => {
+    const { fixture, http, element } = await render({ body: subscription });
+    button(element, 'Change plan').click();
+    await openedDialog();
+    const plan = await TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(MatSelectHarness);
+    await plan.open();
+    await plan.clickOptions({ text: 'Basic' });
+
+    saveDialog();
+
+    const request = http.expectOne({ method: 'PUT', url: url('subscription/plan') });
+    expect(JSON.parse(request.request.body as string)).toEqual({ planCode: 'BASIC' });
+    request.flush(json({ errors: { PlanCode: ['The price book has no price for this plan.'] } }), { status: 400, statusText: 'Bad Request' });
+    await vi.waitFor(() => expect(dialogErrors()).toBe('The price book has no price for this plan.'));
+    expect(await plan.getValueText()).toBe('Basic');
   });
 });

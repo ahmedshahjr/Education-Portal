@@ -103,7 +103,7 @@
         }
       </mat-form-field>
 
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@campuses.postalCodeLabel">Postal code</mat-label>
         <input matInput formControlName="postalCode" maxlength="10" autocomplete="off" dir="ltr" />
         @if (form.controls.postalCode.hasError('required')) {
@@ -125,7 +125,7 @@
         <legend i18n="@@campuses.phonesLabel">Phone numbers (one to five)</legend>
         @for (phone of phones.controls; track $index; let i = $index) {
           <div class="mm-campuses__phone-row">
-            <mat-form-field appearance="outline">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label i18n="@@campuses.phoneNumber">Phone number</mat-label>
               <input matInput [formControlName]="i" maxlength="30" autocomplete="off" dir="ltr" />
               @if (phone.hasError('phone')) {

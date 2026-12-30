@@ -11,7 +11,7 @@ import { RightsService } from '../../core/rights/rights.service';
 import { problemMessages } from '../../core/http/problem-details';
 import { FormInputComponent } from '../../shared/components/form-input/form-input.component';
 import { LanguageMenuComponent } from '../../shared/components/language-menu/language-menu.component';
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../schools/school-form.component';
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../schools/school-limits';
 
 /**
  * Lets the signed-in user replace their password. An account created with a one-time password is sent here first and

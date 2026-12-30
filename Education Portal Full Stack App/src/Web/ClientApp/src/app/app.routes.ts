@@ -168,6 +168,16 @@ export const routes: Routes = [
           import('./features/schools/schools.page').then((m) => m.SchoolsPage),
       },
       {
+        // Before the school id route, which would match `new`.
+        path: 'schools/new',
+        canActivate: [masterAdministratorGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/schools/school-form.page').then(
+            (m) => m.SchoolFormPage,
+          ),
+      },
+      {
         path: 'schools/:schoolId',
         canActivate: [masterAdministratorGuard],
         loadComponent: () =>
