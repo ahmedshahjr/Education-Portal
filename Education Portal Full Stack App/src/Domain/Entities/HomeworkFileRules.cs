@@ -47,13 +47,13 @@ public static class HomeworkFileRules
     }
 
     /// <summary>The file name for display only: no folders, no control characters, capped in length.</summary>
-    public static string CleanFileName(string? fileName)
+    public static string CleanFileName(string? fileName, string fallback = "homework")
     {
         var name = Path.GetFileName(fileName ?? string.Empty).Trim();
         var cleaned = new string(name.Where(c => !char.IsControl(c)).ToArray());
         if (cleaned.Length == 0)
         {
-            return "homework";
+            return fallback;
         }
 
         return cleaned.Length > FileNameMaxLength ? cleaned[..FileNameMaxLength] : cleaned;
