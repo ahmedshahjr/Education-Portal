@@ -12,6 +12,7 @@ import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confir
 import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { LocaleService } from '../../core/i18n/locale.service';
 import { formatLocalDate } from '../../core/i18n/local-date.pipe';
 import { MODULE_CODES } from '../../core/modules/modules.service';
@@ -107,7 +108,7 @@ export class HostelOutPassesPage implements OnInit {
     }
     const data: HostelOutPassData = { campusId, students: this.studentOptions() };
     this.dialog
-      .open(HostelOutPassDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
+      .open(HostelOutPassDialog, { ...FORM_DIALOG, data })
       .afterClosed()
       .subscribe((saved: boolean | undefined) => {
         if (saved) {

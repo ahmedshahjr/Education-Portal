@@ -1,14 +1,6 @@
-<h2 mat-dialog-title>
-  @if (isTransfer) {
-    <span i18n="@@hostel.bed.transfer">Transfer to another bed</span>
-  } @else {
-    <span i18n="@@hostel.bed.allocate">Give a bed</span>
-  }
-</h2>
-
-<form [formGroup]="form" (ngSubmit)="save()" class="hostel-bed" novalidate>
-  <mat-dialog-content>
-    <mat-form-field appearance="outline">
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog [heading]="heading" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
       <mat-label i18n="@@hostel.bed.student">Student</mat-label>
       <mat-select formControlName="studentId">
         @for (student of data.students; track student.id) {
@@ -20,7 +12,7 @@
       }
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" class="mm-form-wide">
       <mat-label i18n="@@hostel.bed.room">Room with a free bed</mat-label>
       <mat-select formControlName="roomId">
         @for (room of targetRooms; track room.id) {
@@ -39,10 +31,5 @@
         <mat-error i18n="@@hostel.bed.dateRequired">Choose a day.</mat-error>
       }
     </mat-form-field>
-  </mat-dialog-content>
-
-  <mat-dialog-actions align="end">
-    <button mat-button type="button" (click)="dialogRef.close(false)" i18n="@@hostel.form.cancel">Cancel</button>
-    <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@hostel.bed.save">Save</button>
-  </mat-dialog-actions>
+  </app-form-dialog>
 </form>

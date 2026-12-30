@@ -1,21 +1,5 @@
-<h2 mat-dialog-title>
-  @if (isBuilding) {
-    @if (isEdit) {
-      <span i18n="@@hostel.form.editBuilding">Edit hostel building</span>
-    } @else {
-      <span i18n="@@hostel.form.addBuilding">Add hostel building</span>
-    }
-  } @else {
-    @if (isEdit) {
-      <span i18n="@@hostel.form.editRoom">Edit room</span>
-    } @else {
-      <span i18n="@@hostel.form.addRoom">Add room</span>
-    }
-  }
-</h2>
-
-<form [formGroup]="form" (ngSubmit)="save()" class="hostel-form" novalidate>
-  <mat-dialog-content>
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog [heading]="heading" [form]="form" [busy]="saving()" [errors]="errors()">
     @if (isBuilding) {
       <mat-form-field appearance="outline">
         <mat-label i18n="@@hostel.form.buildingName">Building name</mat-label>
@@ -34,7 +18,7 @@
         </mat-select>
       </mat-form-field>
 
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-form-wide">
         <mat-label i18n="@@hostel.form.monthlyMessRate">Monthly meal rate per boarder</mat-label>
         <input matInput type="number" formControlName="monthlyMessRate" [min]="rateMin" step="0.01" />
         <mat-hint i18n="@@hostel.form.monthlyMessRateHint">Billed to each boarder every month as Mess through Fees. Leave empty to not bill meals.</mat-hint>
@@ -54,12 +38,12 @@
       <mat-form-field appearance="outline">
         <mat-label i18n="@@hostel.form.bedCapacity">Bed capacity</mat-label>
         <input matInput type="number" formControlName="bedCapacity" [min]="capacityMin" />
-        @if (form.controls.bedCapacity.hasError('min') && form.controls.bedCapacity.touched) {
+        @if (form.controls.bedCapacity.invalid) {
           <mat-error i18n="@@hostel.form.bedCapacityMin">A room has at least one bed.</mat-error>
         }
       </mat-form-field>
 
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-form-wide">
         <mat-label i18n="@@hostel.form.monthlyRate">Monthly rate per boarder</mat-label>
         <input matInput type="number" formControlName="monthlyRate" [min]="rateMin" step="0.01" />
         <mat-hint i18n="@@hostel.form.monthlyRateHint">Billed to each boarder every month through Fees. Leave empty to not bill this room.</mat-hint>
@@ -68,10 +52,5 @@
         }
       </mat-form-field>
     }
-  </mat-dialog-content>
-
-  <mat-dialog-actions align="end">
-    <button mat-button type="button" (click)="dialogRef.close(false)" i18n="@@hostel.form.cancel">Cancel</button>
-    <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@hostel.form.save">Save</button>
-  </mat-dialog-actions>
+  </app-form-dialog>
 </form>

@@ -1,12 +1,8 @@
-<h2 mat-dialog-title i18n="@@hostel.warden.title">Name a warden</h2>
-
-<form [formGroup]="form" (ngSubmit)="save()" class="hostel-warden" novalidate>
-  <mat-dialog-content>
-    <p class="hostel-warden__hint" i18n="@@hostel.warden.hint">Only a member of staff with a verified police clearance can be named warden.</p>
-
-    <mat-form-field appearance="outline">
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Name a warden" i18n-heading="@@hostel.warden.title" hint="Only a member of staff with a verified police clearance can be named warden." i18n-hint="@@hostel.warden.hint" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
       <mat-label i18n="@@hostel.warden.staff">Member of staff</mat-label>
-      <mat-select formControlName="staffId" [disabled]="loadingStaff()">
+      <mat-select formControlName="staffId">
         @for (person of staffOptions(); track person.id) {
           <mat-option [value]="person.personId">{{ person.firstName }} {{ person.lastName }}</mat-option>
         }
@@ -15,10 +11,5 @@
         <mat-error i18n="@@hostel.warden.required">Choose a member of staff.</mat-error>
       }
     </mat-form-field>
-  </mat-dialog-content>
-
-  <mat-dialog-actions align="end">
-    <button mat-button type="button" (click)="dialogRef.close(false)" i18n="@@hostel.form.cancel">Cancel</button>
-    <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@hostel.form.save">Save</button>
-  </mat-dialog-actions>
+  </app-form-dialog>
 </form>
