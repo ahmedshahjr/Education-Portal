@@ -1,3 +1,7 @@
+.mm-households__view {
+  white-space: nowrap;
+}
+
 .mm-households__error {
   color: var(--mm-error);
 }
