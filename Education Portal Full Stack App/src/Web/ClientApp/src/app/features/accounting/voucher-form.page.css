@@ -1,0 +1,21 @@
+.voucher-form__lines {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.voucher-form__line {
+  align-items: baseline;
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: 2fr 1fr 1fr auto;
+}
+
+.voucher-form__add {
+  justify-self: start;
+}
+
+@media (max-width: 48rem) {
+  .voucher-form__line {
+    grid-template-columns: 1fr;
+  }
+}

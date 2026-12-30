@@ -1,12 +1,5 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
-import {
-  FormArray,
-  FormBuilder,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -15,41 +8,34 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
-import { ActivatedRoute } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { ReasonDialog, ReasonDialogData } from '../finance-shared/reason.dialog';
 import { ToastService } from '../../shared/services/toast.service';
 import { RightsService } from '../../core/rights/rights.service';
 import { MODULE_CODES } from '../../core/modules/modules.service';
 import {
   AccessRight,
-  AccountingClient,
   CampusDto,
   CampusesClient,
-  JournalLineInput,
   JournalStatus,
   JournalVoucherDetailDto,
   JournalVoucherDto,
   JournalVouchersClient,
-  LedgerAccountDto,
-  PostJournalVoucherCommand,
   ReverseJournalVoucherCommand,
-  VoucherType,
 } from '../../web-api-client';
-import {
-  hasAtMostTwoDecimals,
-  isVoucherBalanced,
-  VoucherLineDraft,
-  isVoucherBetween,
-  voucherDateKey,
-} from './vouchers.logic';
+import { isVoucherBetween, REVERSAL_REASON_MAX_LENGTH, voucherDateKey } from './vouchers.logic';
 import { VoucherAttachmentsComponent } from './voucher-attachments.component';
 
 /**
- * Manual journal vouchers (EDP-45): the school's vouchers, a form to post a balanced one on a campus, and a reversal with
- * a reason for a posted voucher. The form mirrors the server's balance and line rules before a request is sent.
+ * Manual journal vouchers (EDP-45): the school's vouchers with their details, the approval of a voucher by a second person,
+ * and a reversal with a reason. Posting a voucher has its own page.
  */
 @Component({
   selector: 'app-vouchers-page',
@@ -58,7 +44,7 @@ import { VoucherAttachmentsComponent } from './voucher-attachments.component';
     MatTableModule,
     DecimalPipe,
     LocalDatePipe,
-    ReactiveFormsModule,
+    RouterLink,
     MatButtonModule,
     MatCardModule,
     MatDatepickerModule,
@@ -73,25 +59,20 @@ import { VoucherAttachmentsComponent } from './voucher-attachments.component';
   styleUrl: './vouchers.page.css',
 })
 export class VouchersPage {
-  private readonly accounting = inject(AccountingClient);
   private readonly vouchersClient = inject(JournalVouchersClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly toast = inject(ToastService);
   private readonly rights = inject(RightsService);
-  private readonly fb = inject(FormBuilder);
+  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
 
   protected readonly vouchers = signal<JournalVoucherDto[]>([]);
-  protected readonly accounts = signal<LedgerAccountDto[]>([]);
   protected readonly campuses = signal<CampusDto[]>([]);
   protected readonly errors = signal<string[]>([]);
   protected readonly saving = signal(false);
-  protected readonly reasons = signal<Record<string, string>>({});
 
-  /** Only active accounts without sub-accounts take an entry. */
-  protected readonly postingAccounts = computed(() =>
-    this.accounts().filter((a) => a.isPostingLeaf && a.isActive),
-  );
-  protected readonly voucherTypes = Object.values(VoucherType);
+  /** Whether the user may post a voucher on any campus; the server checks the voucher's own campus. */
+  protected readonly canPost = computed(() => this.rights.can(MODULE_CODES.accounting, AccessRight.Create));
   /** The dates above the list, the voucher whose details are open, and its reversal lookup (EDP-45). */
   protected readonly fromDate = signal('');
   protected readonly toDate = signal('');
@@ -150,7 +131,11 @@ export class VouchersPage {
   protected print(): void {
     window.print();
   }
-  protected readonly posted = JournalStatus.Posted;
+
+  /** Only a posted voucher is reversed, by a person with the Approve right on its campus. The server refuses the poster's own. */
+  protected canReverse(voucher: JournalVoucherDto): boolean {
+    return voucher.status === JournalStatus.Posted && this.rights.can(MODULE_CODES.accounting, AccessRight.Approve, voucher.campusId);
+  }
 
   /**
    * Only a second person with the Approve right on the voucher's campus may approve it (EDP-90). The server checks again.
@@ -164,7 +149,24 @@ export class VouchersPage {
     );
   }
 
-  protected approve(voucherId: string): void {
+  /** An approval cannot be taken back, so it is asked about first. */
+  protected approve({ id, number }: JournalVoucherDto): void {
+    this.confirmation
+      .ask({
+        kind: 'question',
+        title: $localize`:@@vouchers.approveTitle:Approve this voucher?`,
+        item: number,
+        message: $localize`:@@vouchers.approveMessage:The approval is recorded under your name and cannot be taken back.`,
+        confirmLabel: $localize`:@@vouchers.approve:Approve voucher`,
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.sendApproval(id);
+        }
+      });
+  }
+
+  private sendApproval(voucherId: string): void {
     this.errors.set([]);
     this.saving.set(true);
     this.vouchersClient.approveVoucher(undefined, voucherId).subscribe({
@@ -180,14 +182,6 @@ export class VouchersPage {
       },
     });
   }
-
-  protected readonly form = this.fb.nonNullable.group({
-    type: [VoucherType.Journal as VoucherType, Validators.required],
-    campusId: ['', Validators.required],
-    entryDate: [null as Date | null, Validators.required],
-    narration: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(250)]],
-    lines: this.fb.array([this.lineGroup(), this.lineGroup()]),
-  });
 
   private readonly amountCell = viewChild.required<TemplateRef<DataTableCellContext<JournalVoucherDto>>>('amountCell');
   private readonly approvalCell = viewChild.required<TemplateRef<DataTableCellContext<JournalVoucherDto>>>('approvalCell');
@@ -215,41 +209,7 @@ export class VouchersPage {
     }
   }
 
-  protected get lines(): FormArray {
-    return this.form.controls.lines;
-  }
-
-  protected addLine(): void {
-    this.lines.push(this.lineGroup());
-  }
-
-  protected removeLine(index: number): void {
-    if (this.lines.length > 2) {
-      this.lines.removeAt(index);
-    }
-  }
-
-  /** The lines as the form holds them, so the balance is shown before a request is sent. */
-  protected drafts(): VoucherLineDraft[] {
-    return this.lines.controls.map((c) => {
-      const v = c.getRawValue() as {
-        accountId: string;
-        debit: number | null;
-        credit: number | null;
-      };
-      return {
-        accountId: v.accountId,
-        debit: Number(v.debit ?? 0),
-        credit: Number(v.credit ?? 0),
-      };
-    });
-  }
-
   protected load(): void {
-    this.accounting.getAccounts(undefined).subscribe({
-      next: (accounts) => this.accounts.set(accounts),
-      error: (error: unknown) => this.errors.set(problemMessages(error)),
-    });
     this.campusesClient.getCampuses().subscribe({
       next: (campuses) => this.campuses.set(campuses),
       error: (error: unknown) => this.errors.set(problemMessages(error)),
@@ -260,111 +220,29 @@ export class VouchersPage {
     });
   }
 
-  protected post(): void {
-    this.errors.set([]);
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-    const value = this.form.getRawValue();
-    const drafts = this.drafts();
-    if (!isVoucherBalanced(drafts)) {
-      this.errors.set([
-        $localize`:@@vouchers.unbalanced:The debits and credits must be equal, with at least two lines, each with a debit or a credit.`,
-      ]);
-      return;
-    }
-    if (
-      !drafts.every(
-        (d) => hasAtMostTwoDecimals(d.debit) && hasAtMostTwoDecimals(d.credit),
-      )
-    ) {
-      this.errors.set([
-        $localize`:@@vouchers.decimals:Amounts can have at most two decimal places.`,
-      ]);
-      return;
-    }
-
-    const command = new PostJournalVoucherCommand({
-      campusId: value.campusId,
-      type: value.type,
-      entryDate: value.entryDate ?? undefined,
-      narration: value.narration.trim(),
-      lines: drafts.map(
-        (d) =>
-          new JournalLineInput({
-            accountId: d.accountId,
-            debit: d.debit,
-            credit: d.credit,
-          }),
-      ),
-    });
-
-    this.saving.set(true);
-    this.vouchersClient.postVoucher(undefined, command).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.form.reset({
-          type: VoucherType.Journal,
-          campusId: '',
-          entryDate: null,
-          narration: '',
-        });
-        this.lines.clear();
-        this.lines.push(this.lineGroup());
-        this.lines.push(this.lineGroup());
-        this.load();
-      },
-      error: (error: unknown) => {
-        this.saving.set(false);
-        this.errors.set(problemMessages(error));
-      },
-    });
-  }
-
-  protected setReason(voucherId: string, reason: string): void {
-    this.reasons.update((r) => ({ ...r, [voucherId]: reason }));
-  }
-
-  /** Reverses a posted voucher. The server refuses the poster's own reversal and a second reversal. */
+  /** Asks for a reason and reverses a posted voucher. The server refuses the poster's own reversal and a second reversal. */
   protected reverse(voucher: JournalVoucherDto): void {
-    const reason = (this.reasons()[voucher.id] ?? '').trim();
-    if (!reason) {
-      this.errors.set([
-        $localize`:@@vouchers.reasonRequired:Enter a reason for the reversal.`,
-      ]);
-      return;
-    }
-
-    this.errors.set([]);
-    this.saving.set(true);
-    this.vouchersClient
-      .reverseVoucher(
-        undefined,
-        voucher.id,
-        new ReverseJournalVoucherCommand({ reason }),
-      )
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.load();
-          // The open voucher now has a reversal and a new status; reload it so the details are not stale.
-          if (this.detail()?.voucher.id === voucher.id) {
-            this.openById(voucher.id);
-          }
+    this.dialog
+      .open<ReasonDialog, ReasonDialogData, boolean>(ReasonDialog, {
+        ...FORM_DIALOG,
+        data: {
+          title: $localize`:@@vouchers.reverseTitle:Reverse a voucher`,
+          item: voucher.number,
+          maxLength: REVERSAL_REASON_MAX_LENGTH,
+          send: (reason) => this.vouchersClient.reverseVoucher(undefined, voucher.id, new ReverseJournalVoucherCommand({ reason })),
+          done: $localize`:@@vouchers.reversedDone:The voucher is reversed.`,
         },
-        error: (error: unknown) => {
-          this.saving.set(false);
-          this.toast.error(error);
-        },
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (!saved) {
+          return;
+        }
+        this.load();
+        // The open voucher now has a reversal and a new status; reload it so the details are not stale.
+        if (this.detail()?.voucher.id === voucher.id) {
+          this.openById(voucher.id);
+        }
       });
-  }
-
-  private lineGroup(): FormGroup {
-    return this.fb.nonNullable.group({
-      accountId: ['', Validators.required],
-      debit: [0 as number],
-      credit: [0 as number],
-    });
   }
 }

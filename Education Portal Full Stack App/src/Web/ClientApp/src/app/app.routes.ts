@@ -365,6 +365,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'journal-vouchers/new',
+        canActivate: [moduleGuard(MODULE_CODES.accounting), rightsGuard(MODULE_CODES.accounting, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/accounting/voucher-form.page').then((m) => m.VoucherFormPage),
+      },
+      {
         path: 'bank-reconciliation',
         canActivate: [
           moduleGuard(MODULE_CODES.accounting),

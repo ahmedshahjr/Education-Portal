@@ -1,0 +1,35 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog [heading]="heading" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@accounting.field.parent">Parent account</mat-label>
+      <mat-select formControlName="parentId">
+        <mat-option value="" i18n="@@accounting.field.parentNone">None (top level)</mat-option>
+        @for (account of data.accounts; track account.id) {
+          <mat-option [value]="account.id">{{ account.code }} {{ account.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@accounting.field.code">Number</mat-label>
+      <input matInput formControlName="code" inputmode="numeric" [attr.maxlength]="8" autocomplete="off" />
+      @if (form.controls.code.hasError('required')) {
+        <mat-error i18n="@@accounting.error.codeRequired">Enter the account number.</mat-error>
+      } @else {
+        <mat-error i18n="@@accounting.error.codeFormat">An account number has 4 to 8 digits.</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@accounting.field.name">Name</mat-label>
+      <input matInput formControlName="name" [attr.maxlength]="nameMaxLength" autocomplete="off" />
+      <mat-error i18n="@@accounting.nameRequired">Enter a name of up to 100 characters.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@accounting.field.type">Type</mat-label>
+      <mat-select formControlName="type">
+        @for (type of accountTypes; track type) {
+          <mat-option [value]="type">{{ type }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

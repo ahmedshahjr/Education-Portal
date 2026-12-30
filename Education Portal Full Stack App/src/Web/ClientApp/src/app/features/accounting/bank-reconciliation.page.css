@@ -4,6 +4,14 @@
   padding-block: var(--mm-space-4, 16px);
 }
 
+.reconcile-page__header {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mm-space-3, 12px);
+  justify-content: space-between;
+}
+
 .reconcile-page__header h1 {
   margin: 0;
 }
