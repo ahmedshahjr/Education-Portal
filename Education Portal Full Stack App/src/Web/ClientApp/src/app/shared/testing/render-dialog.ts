@@ -1,14 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ApplicationRef, Type } from '@angular/core';
+import { ApplicationRef, Provider, Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { expect, vi } from 'vitest';
 import { API_BASE_URL } from '../../web-api-client';
 import { dialogRefStub } from './dialog-ref-stub';
 
-/** Draws a form dialog with its data and nothing answered yet. `type` fills an input and `submit` presses Save, as the user does. */
-export function renderDialog<T>(dialog: Type<T>, data: unknown) {
+/** Draws a form dialog with its data and nothing answered yet; `providers` adds what else it needs. `type` fills an input and `submit` presses Save, as the user does. */
+export function renderDialog<T>(dialog: Type<T>, data: unknown, providers: Provider[] = []) {
   const dialogRef = dialogRefStub();
   TestBed.configureTestingModule({
     providers: [
@@ -17,6 +17,7 @@ export function renderDialog<T>(dialog: Type<T>, data: unknown) {
       { provide: API_BASE_URL, useValue: '' },
       { provide: MAT_DIALOG_DATA, useValue: data },
       { provide: MatDialogRef, useValue: dialogRef },
+      ...providers,
     ],
   });
   const fixture = TestBed.createComponent(dialog);
@@ -44,9 +45,12 @@ export async function openedDialog(selector: string): Promise<HTMLElement> {
 
 /** Chooses an option of a select by its text, as the user does. */
 export async function pickOption(host: HTMLElement, name: string, text: string): Promise<void> {
-  host.querySelector<HTMLElement>(`mat-select[formcontrolname="${name}"]`)!.click();
   let option: HTMLElement | undefined;
   await vi.waitFor(() => {
+    // A select without options does not open, so it is pressed again until its options have arrived.
+    if (!document.querySelector('mat-option')) {
+      host.querySelector<HTMLElement>(`mat-select[formcontrolname="${name}"]`)!.click();
+    }
     option = [...document.querySelectorAll<HTMLElement>('mat-option')].find((item) => item.textContent?.trim() === text);
     expect(option).toBeDefined();
   });

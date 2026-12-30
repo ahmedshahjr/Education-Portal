@@ -1,0 +1,21 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Record a clearance" i18n-heading="@@staffClearances.recordTitle" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@staffClearances.form.staff">Staff member</mat-label>
+      <mat-select formControlName="staffId">
+        @for (p of data.staff; track p.id) {
+          <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@staffClearances.form.staffRequired">Choose a staff member.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@staffClearances.form.type">Clearance</mat-label>
+      <mat-select formControlName="type">
+        @for (t of types; track t) {
+          <mat-option [value]="t">{{ typeLabel(t) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </app-form-dialog>
+</form>
