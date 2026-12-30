@@ -1,25 +1,21 @@
-using System.Text.Json;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Modules.Queries.GetEnabledModules;
-using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.Mcp.Tools;
 
-public sealed class ListEnabledModulesTool(IRequestRules rules, GetEnabledModulesQueryHandler handler) : IMcpTool
+public sealed class NoInput;
+
+public sealed class ListEnabledModulesTool(IRequestRules rules, GetEnabledModulesQueryHandler handler) : McpTool<NoInput>
 {
-    public string Name => "list_enabled_modules";
+    public override string Name => "list_enabled_modules";
 
-    public string Title => "Enabled modules";
+    public override string Title => "Enabled modules";
 
-    public string Description => "Lists the modules this school may use.";
+    public override string Description => "Lists the modules this school may use.";
 
-    public IReadOnlyList<McpScope> ExtraScopes => [];
+    public override Type RequestType => typeof(GetEnabledModulesQuery);
 
-    public Type RequestType => typeof(GetEnabledModulesQuery);
-
-    public JsonElement InputSchema => McpInputSchemas.None;
-
-    public async Task<object> InvokeAsync(IReadOnlyDictionary<string, JsonElement> arguments, CancellationToken cancellationToken)
+    protected override async Task<object> RunAsync(NoInput input, CancellationToken cancellationToken)
     {
         var query = new GetEnabledModulesQuery();
         await rules.CheckAsync(query, cancellationToken);

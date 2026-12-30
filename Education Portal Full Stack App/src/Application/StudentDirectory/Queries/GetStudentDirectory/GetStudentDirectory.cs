@@ -45,6 +45,9 @@ public record GetStudentDirectoryQuery
     /// The right the user must hold on a campus for its students to be listed. Set by the export, never by a request.
     /// </summary>
     public AccessRight CampusRight { get; init; } = AccessRight.View;
+
+    /// <summary>Set by callers that show the guardian's phone masked, never bound from a request.</summary>
+    public bool MatchGuardianPhone { get; init; } = true;
 }
 
 public class GetStudentDirectoryQueryValidator : AbstractValidator<GetStudentDirectoryQuery>
@@ -154,7 +157,7 @@ public class GetStudentDirectoryQueryHandler
             .Where(s => search == null
                 || nameMatchIds.Contains(s.UserDetailsId)
                 || (s.UserDetails.AdmissionNumber != null && s.UserDetails.AdmissionNumber.ToLower().Contains(search))
-                || s.GuardianPhone.ToLower().Contains(search)
+                || (request.MatchGuardianPhone && s.GuardianPhone.ToLower().Contains(search))
                 || rollNumberStudentIds!.Contains(s.UserDetailsId))
             .OrderBy(s => s.UserDetails.FirstName).ThenBy(s => s.UserDetails.LastName)
             .Select(s => new
