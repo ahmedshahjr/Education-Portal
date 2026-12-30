@@ -1,0 +1,24 @@
+.clearances {
+  display: block;
+  margin-block-start: 24px;
+}
+
+.clearances h2 {
+  font-size: 1rem;
+  margin-block: 0 8px;
+}
+
+.clearances__hint {
+  color: var(--mm-on-surface-variant);
+}
+
+.clearances__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.clearances__error {
+  color: var(--mat-sys-error);
+}

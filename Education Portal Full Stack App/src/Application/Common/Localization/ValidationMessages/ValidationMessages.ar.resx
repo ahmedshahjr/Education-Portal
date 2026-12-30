@@ -1351,4 +1351,10 @@
   <data name="StudentImportArrearsNotAllowed" xml:space="preserve">
     <value>تتطلب المتأخرات الافتتاحية وحدة الرسوم وصلاحية إنشاء الرسوم في هذا الفرع.</value>
   </data>
+  <data name="ClearanceDepartmentNeedsNonTeaching" xml:space="preserve">
+    <value>القسم ينطبق على الموظفين غير المدرسين فقط.</value>
+  </data>
+  <data name="ClearanceRequirementExists" xml:space="preserve">
+    <value>هذا التصريح مطلوب بالفعل لهذه المجموعة.</value>
+  </data>
 </root>

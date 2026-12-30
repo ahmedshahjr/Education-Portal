@@ -1351,4 +1351,10 @@
   <data name="StudentImportArrearsNotAllowed" xml:space="preserve">
     <value>Opening arrears need the Fees module and the right to create fees on this campus.</value>
   </data>
+  <data name="ClearanceDepartmentNeedsNonTeaching" xml:space="preserve">
+    <value>A department applies to non-teaching staff only.</value>
+  </data>
+  <data name="ClearanceRequirementExists" xml:space="preserve">
+    <value>This clearance is already required for that group.</value>
+  </data>
 </root>

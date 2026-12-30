@@ -23,6 +23,9 @@ public interface IApplicationDbContext
     /// <summary>Statutory payroll deduction rates per country pack. Platform reference data that only the master tenant sets.</summary>
     DbSet<CountryPackStatutoryRate> CountryPackStatutoryRates { get; }
 
+    /// <summary>The clearances each country pack requires of staff. Platform reference data that only the master tenant sets.</summary>
+    DbSet<CountryClearanceRequirement> CountryClearanceRequirements { get; }
+
     /// <summary>States and provinces of each country, for address dropdowns. Platform reference data, not owned by a school.</summary>
     DbSet<State> States { get; }
 

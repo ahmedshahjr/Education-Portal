@@ -27,6 +27,10 @@ export function clearanceTypeLabel(type: ClearanceType): string {
       return $localize`:@@staffClearances.type.goodConduct:Good conduct certificate`;
     case ClearanceType.TeachingPermit:
       return $localize`:@@staffClearances.type.teachingPermit:Teaching permit`;
+    case ClearanceType.MedicalFitness:
+      return $localize`:@@staffClearances.type.medicalFitness:Medical fitness certificate`;
+    case ClearanceType.WorkPermit:
+      return $localize`:@@staffClearances.type.workPermit:Work permit`;
   }
 }
 
