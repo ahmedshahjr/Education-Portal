@@ -142,6 +142,7 @@ public class ProblemDetailsExceptionHandler(
                 {
                     ["code"] = ClearanceRequiredException.ErrorCode,
                     ["clearanceType"] = clearance.Type.ToString(),
+                    ["field"] = clearance.Field,
                 },
             }),
             // The secret store or the malware scanner is not configured or does not answer (EDP-112, EDP-113). The reason is

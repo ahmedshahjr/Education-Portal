@@ -30,18 +30,20 @@ public class Vehicle : BaseAuditableEntity, ITenantOwned
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
+        EnsureSeatCapacity(seatCapacity);
 
-        if (string.IsNullOrWhiteSpace(plateNumber))
-        {
-            throw new ArgumentException("A vehicle needs a plate number.", nameof(plateNumber));
-        }
+        return new Vehicle(schoolId, campusId, NormalizePlate(plateNumber), seatCapacity, fitnessExpiry, insuranceExpiry);
+    }
 
-        var trimmedPlate = plateNumber.Trim().ToUpperInvariant();
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmedPlate.Length, PlateNumberMaxLength, nameof(plateNumber));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seatCapacity, nameof(seatCapacity));
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(seatCapacity, MaxSeatCapacity, nameof(seatCapacity));
+    /// <summary>Corrects the vehicle's details. It stays on its campus, because its routes belong to that campus.</summary>
+    public void Update(string plateNumber, int seatCapacity, DateOnly fitnessExpiry, DateOnly insuranceExpiry)
+    {
+        EnsureSeatCapacity(seatCapacity);
 
-        return new Vehicle(schoolId, campusId, trimmedPlate, seatCapacity, fitnessExpiry, insuranceExpiry);
+        PlateNumber = NormalizePlate(plateNumber);
+        SeatCapacity = seatCapacity;
+        FitnessExpiry = fitnessExpiry;
+        InsuranceExpiry = insuranceExpiry;
     }
 
     public int SchoolId { get; private set; }
@@ -78,4 +80,22 @@ public class Vehicle : BaseAuditableEntity, ITenantOwned
     }
 
     public void ClearConductor() => ConductorUserDetailsId = null;
+
+    private static string NormalizePlate(string plateNumber)
+    {
+        if (string.IsNullOrWhiteSpace(plateNumber))
+        {
+            throw new ArgumentException("A vehicle needs a plate number.", nameof(plateNumber));
+        }
+
+        var plate = plateNumber.Trim().ToUpperInvariant();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(plate.Length, PlateNumberMaxLength, nameof(plateNumber));
+        return plate;
+    }
+
+    private static void EnsureSeatCapacity(int seatCapacity)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seatCapacity);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(seatCapacity, MaxSeatCapacity);
+    }
 }
