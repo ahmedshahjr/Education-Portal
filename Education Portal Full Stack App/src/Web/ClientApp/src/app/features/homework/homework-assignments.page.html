@@ -1,22 +1,21 @@
 <app-page-header
   title="Homework"
   i18n-title="@@homework.title"
-  subtitle="Publish homework to one of your courses and see what is already published to it."
-  i18n-subtitle="@@homework.subtitle"
+  subtitle="Publish homework to one of your courses and see what is already published."
+  i18n-subtitle="@@homework.pageSubtitle"
 ></app-page-header>
 
 <app-homework-publish (courseChosen)="chooseCourse($event)" (published)="showPublished($event.courseId, $event.id)" />
 
-@if (courseId()) {
-  <app-homework-list
-    [list]="list()"
-    [error]="listError()"
-    (gradingRequested)="openGrading($event)"
-    (editRequested)="openEdit($event)"
-    (closeRequested)="closeHomework($event)"
-    (archiveRequested)="archiveHomework($event)"
-  />
-}
+<app-homework-list
+  [list]="list()"
+  [error]="listError()"
+  [allCourses]="!courseId()"
+  (gradingRequested)="openGrading($event)"
+  (editRequested)="openEdit($event)"
+  (closeRequested)="closeHomework($event)"
+  (archiveRequested)="archiveHomework($event)"
+/>
 
 <!-- Tracked by the opening, so choosing the same homework again starts its panel afresh. -->
 @for (edit of editing() ? [editing()!] : []; track edit) {

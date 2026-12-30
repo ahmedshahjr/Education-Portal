@@ -51,6 +51,25 @@ public class PublishAssignmentTests : TestBase
     }
 
     [Test]
+    public async Task ShouldListEveryCourseOfTheSchoolToItsAdministratorAndNoneOfAnotherSchool()
+    {
+        var mine = await SetUpCourseAsync("Homework All Mine", "homework-all-mine.localhost");
+        var theirs = await SetUpCourseAsync("Homework All Theirs", "homework-all-theirs.localhost");
+        var theirId = await TestApp.SendAsync<Guid>(PublishCommand(theirs, dueAt: Published.AddDays(3)));
+        await TestApp.RunAsUserAsync(mine.School.Id, "all-mine@homework-all-mine.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(mine.School.Id);
+        var mineId = await TestApp.SendAsync<Guid>(PublishCommand(mine, dueAt: Published.AddDays(3)));
+
+        var listed = await TestApp.SendAsync<IReadOnlyList<AssignmentDto>>(new GetAssignmentsQuery());
+
+        var row = listed.ShouldHaveSingleItem();
+        row.Id.ShouldBe(mineId);
+        row.Id.ShouldNotBe(theirId);
+        row.CourseId.ShouldBe(mine.CourseId);
+        row.CourseName.ShouldBe("Math");
+    }
+
+    [Test]
     public async Task ShouldRefuseADueTimeBeforeThePublishTime()
     {
         var setUp = await SetUpCourseAsync("Homework Due", "homework-due.localhost");
