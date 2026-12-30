@@ -23,12 +23,14 @@ output, log or audit row. There is no unmasking scope in v1. A field that is not
 - Inputs are C# records; the SDK publishes their JSON Schema. Unknown properties are refused.
 - Lists take `page` (integer, 1 or more, default 1) and `pageSize` (1 to 50, default 20; `search_students` 1 to 25,
   default 10) and return `{ items, page, pageSize, total }`.
-- A tool is listed only when the token has its scopes and the owner has its module and View right now. The handler then
-  applies the campus rules. Where the handler returns everything, the tool slices the page after it, which costs the same
+- A tool is listed only when the token has its scopes and the owner has its module and View right now; a call to any
+  other tool is refused by the MCP pipeline with the same check, before the handler. The handler then applies the campus
+  rules. Where the handler returns everything, the tool slices the page after it, which costs the same
   as today's screen. Move paging into the query when a tool proves slow.
 - Each tool is one class that checks the named request with `IRequestRules`, calls its handler and maps the result. A tool
   reads nothing else: no `DbContext` and no SQL. Note that `GetEnabledModulesQuery` and `GetDashboardKpisQuery` carry no
-  `[Authorize]` attribute, so the MCP pipeline itself must have authenticated the caller (it always has).
+  `[Authorize]` attribute, so `IRequestRules` checks nothing for them: the pipeline's authentication and, for the fee tool,
+  its module and View check are what protect them.
 
 ## 3. Tools
 
@@ -37,19 +39,23 @@ Every tool needs `mcp:read`; extra scopes are listed. `?` marks an optional prop
 | Tool | Extra scope | Module, View right | Request | Input | Output |
 |---|---|---|---|---|---|
 | `list_enabled_modules` | | none | `GetEnabledModulesQuery` | `{}` | `{ modules: ModuleCode[] }` |
-| `list_campuses` | | Campus | `GetCampusesQuery` | paging | items `{ id, name, code, kind, genderPolicy }` |
+| `list_campuses` | | Campus | `GetCampusesQuery` (the handler gains a campus filter) | paging | items `{ id, name, code, kind, genderPolicy }` |
 | `get_school_summary` | | Campus | `GetSchoolOverviewQuery` | `{ campusId? }` | `{ campuses: [{ campusId, campusName, students?, staff?, enrolments? }] }` |
 | `list_academic_terms` | | AcademicSetup | `GetAcademicYearsQuery` | paging | items `{ id, name, startDate, endDate, isCurrent, status, terms: [{ id, name, sequence, startDate, endDate }] }` |
 | `get_admissions_summary` | | Admissions | `GetAdmissionEnquiriesQuery` | `{ campusId?, submittedFrom?, submittedTo? }` | `{ total, byStatus: [{ status, count }], byLevel: [{ level, count }] }` |
 | `search_students` | `mcp:students:read` | Students | `GetStudentDirectoryQuery` | `{ search?, campusId?, status?, grade?, sectionId?, academicYear?, page?, pageSize? }` | items `{ id, name, admissionNumber?, rollNumber?, campusName?, classLevel?, academicYear?, status, guardianPhoneMasked }` |
-| `get_student_overview` | `mcp:students:read` | Students | `GetStudentProfileQuery` | `{ studentId }` | `{ id, name, admissionNumber?, rollNumber?, campusName?, classLevel?, status, admissionDate, phoneMasked?, guardianPhoneMasked }` |
+| `get_student_overview` | `mcp:students:read` | Students | `GetStudentProfileQuery` | `{ studentId }` | `{ id, name, campusId?, classLevel?, status, admissionDate, phoneMasked?, guardianPhoneMasked }` (campus and class from the current enrolment) |
 | `list_sections` | | Attendance | `GetSectionsQuery` | paging | items `{ sectionId, name, level, academicYear, campusId, campusName }` |
 | `get_attendance_summary` | | Attendance | `GetDailyRegisterQuery` | `{ sectionId, date }` | `{ sectionId, sectionName, date, saved, locked, present, absent, late, excused, halfDay, percentage?, holidayTitle? }` (no student rows) |
 | `list_timetable_slots` | | Timetable | `GetTimetableSlotsQuery` | `{ courseId?, page?, pageSize? }` | items `{ id, courseId, courseName, day, start, end, campusId?, room? }` |
-| `list_homework_assignments` | | Lms | `GetAssignmentsQuery` | `{ courseId?, page?, pageSize? }` | items `{ id, courseId, campusId, title, publishedAt, dueAt, submittedCount }` (no instructions) |
+| `list_homework_assignments` | | Lms | `GetAssignmentsQuery` | `{ courseId?, page?, pageSize? }` | items `{ id, courseId, campusId, title, publishedAt, dueAt, submittedCount }` (no instructions); `truncated` is true without `courseId` when the query's 200-row cap was reached |
 | `list_exam_terms` | | Exams | `GetExamTermsQuery` | `{ campusId?, page?, pageSize? }` | items `{ id, name, academicYear, campusId, campusName, paperCount, approvedCount, isPublished }` |
-| `get_fee_collection_summary` | `mcp:finance:read` | Fees | `GetDashboardKpisQuery` (view `Accountant`) | `{ campusId?, fromDate?, toDate? }` | `{ cards: [{ key, totals: [{ currencyCode, amount }] }] }`, fee cards only |
-| `list_overdue_fee_summary` | `mcp:finance:read` | Fees | `GetFeeAgingReportQuery` | `{ campusId? }` | `{ currencyCode?, buckets: [{ bucket, count, amount }], studentsWithBalance }` (no student rows) |
+| `get_fee_collection_summary` | `mcp:finance:read` | Fees | `GetDashboardKpisQuery` (view `Accountant`) | `{ campusId?, fromDate?, toDate? }` | `{ cards: [{ key, totals: [{ currencyCode, amount }] }] }`, only cards whose `module` is Fees (the view also holds Accounting cards); passing `campusId` also needs Students View today |
+| `list_overdue_fee_summary` | `mcp:finance:read` | Fees | `GetFeeAgingReportQuery` | `{ campusId? }` | `{ currencyCode?, buckets: [{ bucket, count, amount }], studentsOverdue }` (students with an overdue amount; no student rows) |
+
+`search_students` must not match on the guardian's phone: an AI client could rebuild a masked number from hits and
+misses. `GetStudentDirectoryQuery` gains a flag, set by the tool and never bound from a request (like `CampusRight`), and a
+test searches for a phone fragment and expects nothing.
 
 Period data locks limit writes, not reads, so they change nothing here. A query that takes no campus argument but returns
 rows of several campuses must still respect the token's campuses, and each tool has a test for that.

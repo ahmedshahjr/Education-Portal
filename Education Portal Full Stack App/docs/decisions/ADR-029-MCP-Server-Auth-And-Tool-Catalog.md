@@ -49,19 +49,24 @@ and header validation on an internet-facing, authenticated endpoint, and follow 
 - **Note on SEC-AUTHN-02** ("no custom token formats"): the format above is the one the ticket asks for. We read the rule
   as forbidding home-made signed or encrypted tokens, which this is not. The maintainer can overrule this reading.
 - **Entity:** `ApiToken` (`ITenantOwned`, schema `integrations`, RLS as in ADR-026): name, prefix, hash, owner account,
-  campuses (none means the owner's campuses), scopes, `ExpiresAt`, `LastUsedAt`, `RevokedAt`, the owner's security stamp at
-  creation. Tokens are revoked, not deleted. Retention of revoked rows is **TODO** (SEC-PII-06).
+  campuses (none means the owner's campuses), scopes, `ExpiresAt`, `LastUsedAt`, `RevokedAt`, and the owner's token
+  version at creation. Tokens are revoked, not deleted. Retention of revoked rows is **TODO** (SEC-PII-06).
 - **Lifetime:** required; default 30 days, maximum 90. At most 5 live tokens per account and 50 per school.
 - **Who creates:** a signed-in staff account of the school, **for itself only** (never for another account). Students,
   parents, master-tenant accounts and accounts that must change their password cannot. Creation is refused while MCP is
-  off for the school.
+  off for the school. The create call also takes the current password (step-up), so a borrowed browser session cannot
+  mint a long-lived credential.
 - **Who revokes:** the owner revokes their own; a school administrator lists and revokes every token of the school.
 - **A token is never more than its owner.** Every request rebuilds the owner's principal with the current roles (no claims
   are stored in the token), so module entitlement, role rights and campus assignment are checked as they are now. The
   token then narrows that further by scope and campus. A token stops working when it expires, is revoked, the account is
-  disabled or locked, must change its password, or the security stamp has changed (password or role change).
+  disabled or locked, or must change its password, or when the account's token version has changed.
+- **Token version:** a per-account number, raised on password change or reset, account disable, MFA change and
+  `RevokeSessionsOfPersonAsync`. The Identity security stamp is **not** used: sign-out rotates it, which would kill every
+  token at the next sign-out. A role change needs no bump, because rights are read on every request.
 - **Campus limit:** for a token request `ICampusAccess` returns the intersection of the owner's campuses and the token's
-  campuses (a decorator; handlers do not change). Asking to create a token with a campus the owner lacks is refused.
+  campuses (a decorator over all four methods). A handler that does not consult `ICampusAccess` must be made to before a
+  tool uses it (`GetCampusesQueryHandler` today). Asking to create a token with a campus the owner lacks is refused.
 - **Scopes:** `mcp:read` (required on every token), `mcp:students:read`, `mcp:finance:read`, `mcp:write:draft` (Phase 2,
   refused by v1). Enum `McpScope { Read = 1, StudentsRead = 2, FinanceRead = 3, WriteDraft = 4 }`, sent as the strings above.
   A scope never grants a right the owner does not have.
@@ -70,9 +75,12 @@ and header validation on an internet-facing, authenticated endpoint, and follow 
 
 - A dedicated authentication scheme `McpToken`, used only on `/api/mcp`, reading `Authorization: Bearer`. Tokens in a query
   string are not read.
-- **Cookies are ignored on `/api/mcp`.** A browser session never authenticates there, and the path must be excluded from
-  `UseTenantSessionCheck`'s master bypass, so that a signed-in master browser gains nothing on it. No antiforgery token is
-  needed because no ambient credential is accepted. A token is refused on every other endpoint.
+- **Cookies are ignored on `/api/mcp`.** Today `Program.cs` authenticates the Identity cookie and runs
+  `UseTenantSessionCheck` for every path, which can act as the cookie's school or grant the master bypass. So `/api/mcp`
+  must skip cookie authentication (the default scheme is chosen by path), the **whole** of `UseTenantSessionCheck` and the
+  antiforgery token cookie. No antiforgery token is needed because no ambient credential is accepted. A token is refused
+  on every other endpoint. Tests send a valid token together with a cookie of the same school, another school and the
+  master, and the cookie changes nothing.
 - A request with an `Origin` header that is not the request's own origin gets 403 (required by the specification against
   DNS rebinding). No CORS policy is added. GET and DELETE get 405.
 - A 401 carries `WWW-Authenticate: Bearer` and the same body whatever the reason (missing, unknown, wrong school, expired,
@@ -122,7 +130,8 @@ and `PUT /api/Schools/{id}/mcp` (master only), `GET/POST /api/McpTokens`, `POST 
 | School off or blocked (after the token is verified) | 403, code `MCP_DISABLED` |
 | Over a token, school or global limit | 429 with `Retry-After` |
 | Tool that the token cannot use (scope, module, right) | not listed; a call gets the tool error `FORBIDDEN` or `MODULE_NOT_ENABLED` |
-| Another school's or campus's record | tool error `NOT_FOUND` |
+| Another school's record | tool error `NOT_FOUND` |
+| A campus the owner or token may not use | tool error `FORBIDDEN`, or rows of that campus are simply absent |
 | Invalid arguments | tool error `VALIDATION_FAILED` with field names |
 | Anything else | tool error or ProblemDetails with a trace id only (SEC-WEB-06) |
 
