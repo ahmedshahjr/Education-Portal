@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -6,8 +6,8 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { CampusDto, CampusesClient } from '../../web-api-client';
@@ -22,6 +22,7 @@ import { StudentImportHistoryService } from './student-import-history.service';
 @Component({
   selector: 'app-student-import-history-page',
   imports: [
+    DataTableComponent,
     LocalDatePipe,
     MatButtonModule,
     MatCardModule,
@@ -29,7 +30,6 @@ import { StudentImportHistoryService } from './student-import-history.service';
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
-    MatTableModule,
     PageHeaderComponent,
   ],
   providers: [provideNativeDateAdapter()],
@@ -42,7 +42,6 @@ export class StudentImportHistoryPage {
   private readonly campuses = inject(CampusesClient);
   private readonly toast = inject(ToastService);
 
-  readonly columns = ['batchId', 'importedAt', 'campus', 'uploadedBy', 'rows', 'imported', 'errors', 'outcome', 'report'];
   readonly campusList = signal<CampusDto[]>([]);
   readonly campusId = signal('');
   readonly outcome = signal<ImportOutcome | ''>('');
@@ -51,6 +50,21 @@ export class StudentImportHistoryPage {
   readonly batches = signal<ImportBatch[]>([]);
   readonly loading = signal(true);
   readonly rangeInvalid = computed(() => !isImportRangeValid(this.importedFrom(), this.importedTo()));
+
+  private readonly importedAtCell = viewChild.required<TemplateRef<DataTableCellContext<ImportBatch>>>('importedAtCell');
+  private readonly reportCell = viewChild.required<TemplateRef<DataTableCellContext<ImportBatch>>>('reportCell');
+
+  protected readonly columns = computed<DataTableColumn<ImportBatch>[]>(() => [
+    { key: 'batchId', header: $localize`:@@history.columnBatchId:Import batch ID`, valueFn: (r) => r.batchId },
+    { key: 'importedAt', header: $localize`:@@history.columnImportedAt:Imported at`, valueFn: (r) => r.importedAt, cell: this.importedAtCell() },
+    { key: 'campus', header: $localize`:@@history.columnCampus:Campus`, valueFn: (r) => this.campusName(r.campusId) },
+    { key: 'uploadedBy', filter: true, header: $localize`:@@history.columnUploadedBy:Uploaded by`, valueFn: (r) => r.uploadedBy ?? '' },
+    { key: 'rows', header: $localize`:@@history.columnRows:Rows`, valueFn: (r) => r.totalRows, align: 'right' },
+    { key: 'imported', header: $localize`:@@history.columnImported:Students imported`, valueFn: (r) => r.importedCount, align: 'right' },
+    { key: 'errors', header: $localize`:@@history.columnErrors:Errors`, valueFn: (r) => r.errorCount, align: 'right' },
+    { key: 'outcome', header: $localize`:@@history.columnOutcome:Status`, valueFn: (r) => this.outcomeLabel(r.outcome) },
+    { key: 'report', header: $localize`:@@history.columnReport:Error report`, sortable: false, cell: this.reportCell() },
+  ]);
 
   constructor() {
     this.campuses.getCampuses().subscribe({

@@ -7,6 +7,7 @@ import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { StaffLeavePage } from './staff-leave.page';
 import { answerWhenRequested } from '../../shared/testing/hr-page-test-helpers';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const CAMPUS = 'campus-1';
@@ -64,7 +65,7 @@ describe('StaffLeavePage (integration)', () => {
     const { fixture, http } = await render(['View']);
 
     expect(fixture.nativeElement.querySelectorAll('form').length).toBe(2);
-    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).map((b) => b.textContent?.trim());
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('td button') as NodeListOf<HTMLButtonElement>).map((b) => b.textContent?.trim());
     expect(buttons).toEqual(['Details']);
     http.verify();
   });
@@ -72,21 +73,28 @@ describe('StaffLeavePage (integration)', () => {
   it('shows approve and reject only for a pending application to a user with Approve', async () => {
     const { fixture, http } = await render(['View', 'Approve'], [leave, { ...leave, id: 'leave-2', status: 'Approved' }]);
 
-    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).map((b) => b.textContent?.trim());
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('td button') as NodeListOf<HTMLButtonElement>).map((b) => b.textContent?.trim());
     expect(buttons.filter((text) => text === 'Approve' || text === 'Reject')).toEqual(['Approve', 'Reject']);
     http.verify();
   });
 
-  it('sends the status and type filters with the list request', async () => {
-    const { fixture, http } = await render(['View']);
-    fixture.componentInstance['filters'].patchValue({ status: 'Approved', type: 'Sick', track: 'NonTeaching' });
+  it('filters the loaded leave by status and type from the column headers, and asks the server only for other dates', async () => {
+    const annual = { ...leave, id: 'leave-2', staffName: 'Sara Malik', type: 'Annual', status: 'Approved' };
+    const { fixture, http } = await render(['View'], [leave, annual]);
+    const rows = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')].map((row) => row.textContent ?? '');
 
-    const filtered = http.expectOne((r) => r.url.split('?')[0] === '/api/Leave' && r.url.includes('status=Approved'));
-    expect(filtered.request.url).toContain('type=Sick');
-    expect(filtered.request.url).toContain('track=NonTeaching');
-    filtered.flush(json([]));
+    await filterColumn(fixture, 'Status', 'Approved');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toContain('Sara Malik');
+    await filterColumn(fixture, 'Type', 'Sick');
+    expect(rows()).toHaveLength(0);
     http.verify();
-    expect(fixture.componentInstance).toBeTruthy();
+
+    fixture.componentInstance['filters'].patchValue({ from: '2026-12-01' });
+    const byDate = http.expectOne((r) => r.url.split('?')[0] === '/api/Leave');
+    expect(byDate.request.urlWithParams).toContain('2026-12-01');
+    byDate.flush(json([]));
+    http.verify();
   });
 
   it('opens the detail of a leave with its day breakdown, and cancels an approved leave only with a reason', async () => {
@@ -102,7 +110,7 @@ describe('StaffLeavePage (integration)', () => {
     expect(fixture.nativeElement.textContent).toContain('Unpaid days');
     expect(fixture.nativeElement.textContent).toContain('Decided by');
     expect(fixture.nativeElement.textContent).toContain('Paid days left this year');
-    expect(Array.from(fixture.nativeElement.querySelectorAll('.staff-leave__table th') as NodeListOf<HTMLElement>, (th) => th.textContent?.trim())).toContain('Campus');
+    expect(Array.from(fixture.nativeElement.querySelectorAll('.mm-data-table th') as NodeListOf<HTMLElement>, (th) => th.textContent?.trim())).toContain('Campus');
 
     page.cancelReason.setValue('   ');
     page.cancel(approved);

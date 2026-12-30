@@ -9,13 +9,6 @@
   margin: 0 0 0.75rem;
 }
 
-.mm-clubs__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-}
-
 .mm-clubs__actions {
   display: flex;
   gap: 0.5rem;
@@ -23,16 +16,7 @@
   grid-column: 1 / -1;
 }
 
-.mm-clubs__table th,
-.mm-clubs__table td {
-  vertical-align: middle;
-}
-
 .mm-clubs__error {
   color: var(--mm-error);
   grid-column: 1 / -1;
-}
-
-.mm-clubs__row {
-  cursor: pointer;
 }

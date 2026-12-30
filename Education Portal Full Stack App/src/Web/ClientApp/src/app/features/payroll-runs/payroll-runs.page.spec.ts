@@ -96,23 +96,18 @@ describe('PayrollRunsPage (integration)', () => {
     expect(approved.element.textContent).not.toContain('Not approved yet');
   });
 
-  it('asks the server for the runs of the chosen state and billing month, and clears them again', async () => {
+  it('asks the server for the runs of the chosen billing month, and clears it again', async () => {
     const { fixture, http, element } = await render(['View']);
-    const page = fixture.componentInstance as unknown as { filterForm: { controls: { status: { setValue(v: unknown): void }; month: { setValue(v: unknown): void } } } };
-
-    page.filterForm.controls.status.setValue(PayrollRunStatus.Approved);
-    http.expectOne((r) => r.url.startsWith('/api/PayrollRuns') && r.urlWithParams.includes('status=Approved')).flush(json([]));
-    await settle(fixture);
+    const page = fixture.componentInstance as unknown as { filterForm: { controls: { month: { setValue(v: unknown): void } } } };
 
     page.filterForm.controls.month.setValue(new Date(2027, 1, 15));
-    const byMonth = http.expectOne((r) => r.url.startsWith('/api/PayrollRuns') && r.urlWithParams.includes('status=Approved'));
+    const byMonth = http.expectOne((r) => r.url.startsWith('/api/PayrollRuns'));
     expect(byMonth.request.urlWithParams).toContain(`month=${encodeURIComponent('2027-02-01T00:00:00.000Z')}`);
     byMonth.flush(json([]));
     await settle(fixture);
 
-    buttonWithText(element, 'Clear filters')!.click();
+    buttonWithText(element, 'Clear month')!.click();
     const cleared = http.expectOne((r) => r.url.startsWith('/api/PayrollRuns'));
-    expect(cleared.request.urlWithParams).not.toContain('status=');
     expect(cleared.request.urlWithParams).not.toContain('month=');
     cleared.flush(json([]));
     await settle(fixture);

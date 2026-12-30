@@ -50,55 +50,10 @@
       } @else if (tokens()!.length === 0) {
         <app-empty-state icon="key-round" title="No tokens yet" i18n-title="@@apiTokens.empty" description="Tokens you create appear here." i18n-description="@@apiTokens.emptyDescription" />
       } @else {
-        <div class="mm-table-scroll">
-          <table mat-table [dataSource]="tokens()!" class="mm-mat-table" aria-describedby="api-tokens-caption">
-            <caption id="api-tokens-caption" class="mm-visually-hidden" i18n="@@apiTokens.caption">Access tokens</caption>
-            <ng-container matColumnDef="name">
-              <th mat-header-cell *matHeaderCellDef i18n="@@apiTokens.colName">Name</th>
-              <td mat-cell *matCellDef="let token">{{ token.name }}<br /><small dir="ltr">{{ token.prefix }}</small></td>
-            </ng-container>
-            <ng-container matColumnDef="owner">
-              <th mat-header-cell *matHeaderCellDef i18n="@@apiTokens.colOwner">Acts as</th>
-              <td mat-cell *matCellDef="let token">{{ token.ownerName }}</td>
-            </ng-container>
-            <ng-container matColumnDef="scopes">
-              <th mat-header-cell *matHeaderCellDef i18n="@@apiTokens.colScopes">Can</th>
-              <td mat-cell *matCellDef="let token">{{ scopeNames(token) }}</td>
-            </ng-container>
-            <ng-container matColumnDef="campuses">
-              <th mat-header-cell *matHeaderCellDef i18n="@@apiTokens.colCampuses">Campuses</th>
-              <td mat-cell *matCellDef="let token">{{ campusNames(token) }}</td>
-            </ng-container>
-            <ng-container matColumnDef="expires">
-              <th mat-header-cell *matHeaderCellDef i18n="@@apiTokens.colExpires">Expires</th>
-              <td mat-cell *matCellDef="let token">{{ token.expiresAt | localDate }}</td>
-            </ng-container>
-            <ng-container matColumnDef="lastUsed">
-              <th mat-header-cell *matHeaderCellDef i18n="@@apiTokens.colLastUsed">Last used</th>
-              <td mat-cell *matCellDef="let token">
-                @if (token.lastUsedAt) {
-                  {{ token.lastUsedAt | localDate: 'dateTime' }}
-                } @else {
-                  <span i18n="@@apiTokens.neverUsed">Never</span>
-                }
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="state">
-              <th mat-header-cell *matHeaderCellDef i18n="@@apiTokens.colState">Status</th>
-              <td mat-cell *matCellDef="let token">{{ stateName(token) }}</td>
-            </ng-container>
-            <ng-container matColumnDef="actions">
-              <th mat-header-cell *matHeaderCellDef i18n="@@common.actions">Actions</th>
-              <td mat-cell *matCellDef="let token">
-                @if (token.state !== revoked) {
-                  <button mat-button type="button" (click)="revoke(token)" i18n="@@apiTokens.revoke">Revoke</button>
-                }
-              </td>
-            </ng-container>
-            <tr mat-header-row *matHeaderRowDef="['name', 'owner', 'scopes', 'campuses', 'expires', 'lastUsed', 'state', 'actions']"></tr>
-            <tr mat-row *matRowDef="let token; columns: ['name', 'owner', 'scopes', 'campuses', 'expires', 'lastUsed', 'state', 'actions']"></tr>
-          </table>
-        </div>
+        <app-data-table
+          [data]="tokens() ?? []"
+          [columns]="columns()"
+        />
       }
     </mat-card-content>
   </mat-card>
@@ -166,3 +121,21 @@
     </mat-card>
   }
 }
+
+<ng-template #nameCell let-token>{{ token.name }}<br /><small dir="ltr">{{ token.prefix }}</small></ng-template>
+
+<ng-template #expiresCell let-token>{{ token.expiresAt | localDate }}</ng-template>
+
+<ng-template #lastUsedCell let-token>
+  @if (token.lastUsedAt) {
+    {{ token.lastUsedAt | localDate: 'dateTime' }}
+  } @else {
+    <span i18n="@@apiTokens.neverUsed">Never</span>
+  }
+</ng-template>
+
+<ng-template #actionsCell let-token>
+  @if (token.state !== revoked) {
+    <button mat-button type="button" (click)="revoke(token)" i18n="@@apiTokens.revoke">Revoke</button>
+  }
+</ng-template>

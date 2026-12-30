@@ -33,9 +33,10 @@ Filters need no extra right. The list already holds only the campuses and record
 |---|---|---|
 | *No matching rows* under the column names | No row has all the values you ticked. | Untick a value, or select **Clear filters**. |
 | A value is missing from the dropdown | No row in the list has it. | Check the choices above the list, such as the campus or the dates, which decide what is loaded. |
+| Student leave shows only pending requests | It opens with *Pending* ticked in the **Status** column. | Tick another status as well, or select **Clear filters**. |
 | The Conflict inbox shows only open conflicts | It opens with *Open* ticked in the **Status** column. | Tick *Resolved* as well, or select **Clear filters**. |
 
-A few lists keep their dropdowns above the table, because the server loads only the matching part of a long list or uses them for an export: the student directory, fee aging, messages, out passes and the library catalogue.
+A few lists keep their dropdowns above the table, because the server loads only the matching part of a long list or uses them for an export: the student directory, fee aging, messages, out passes, the library catalogue, the posting queue and the student import history.
 
 ## Worked example
 

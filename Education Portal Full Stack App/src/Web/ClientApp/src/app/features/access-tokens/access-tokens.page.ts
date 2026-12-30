@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -7,11 +7,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatTableModule } from '@angular/material/table';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -42,6 +42,7 @@ export const PASSWORD_MAX_LENGTH = 128;
 @Component({
   selector: 'app-access-tokens-page',
   imports: [
+    DataTableComponent,
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
@@ -50,7 +51,6 @@ export const PASSWORD_MAX_LENGTH = 128;
     MatInputModule,
     MatSelectModule,
     MatSlideToggleModule,
-    MatTableModule,
     LocalDatePipe,
     PageHeaderComponent,
     EmptyStateComponent,
@@ -91,6 +91,22 @@ export class AccessTokensPage {
     currentPassword: ['', [Validators.required, Validators.maxLength(PASSWORD_MAX_LENGTH)]],
     campusIds: [[] as string[]],
   });
+
+  private readonly nameCell = viewChild.required<TemplateRef<DataTableCellContext<ApiTokenDto>>>('nameCell');
+  private readonly expiresCell = viewChild.required<TemplateRef<DataTableCellContext<ApiTokenDto>>>('expiresCell');
+  private readonly lastUsedCell = viewChild.required<TemplateRef<DataTableCellContext<ApiTokenDto>>>('lastUsedCell');
+  private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<ApiTokenDto>>>('actionsCell');
+
+  protected readonly columns = computed<DataTableColumn<ApiTokenDto>[]>(() => [
+    { key: 'name', header: $localize`:@@apiTokens.colName:Name`, valueFn: (r) => `${r.name} ${r.prefix}`, cell: this.nameCell() },
+    { key: 'owner', filter: true, header: $localize`:@@apiTokens.colOwner:Acts as`, valueFn: (r) => r.ownerName },
+    { key: 'scopes', filter: true, header: $localize`:@@apiTokens.colScopes:Can`, valueFn: (r) => this.scopeNames(r) },
+    { key: 'campuses', filter: true, header: $localize`:@@apiTokens.colCampuses:Campuses`, valueFn: (r) => this.campusNames(r) },
+    { key: 'expires', header: $localize`:@@apiTokens.colExpires:Expires`, valueFn: (r) => r.expiresAt.toISOString(), cell: this.expiresCell() },
+    { key: 'lastUsed', header: $localize`:@@apiTokens.colLastUsed:Last used`, valueFn: (r) => r.lastUsedAt?.toISOString() ?? '', cell: this.lastUsedCell() },
+    { key: 'state', filter: true, header: $localize`:@@apiTokens.colState:Status`, valueFn: (r) => this.stateName(r) },
+    { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, stickyEnd: true, cell: this.actionsCell() },
+  ]);
 
   constructor() {
     this.load();

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { FormBuilder, FormGroupDirective, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -9,11 +9,11 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { RightsService } from '../../core/rights/rights.service';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -39,7 +39,7 @@ import { billingMonthOf, payrollStatusLabel } from './payroll-runs.logic';
 @Component({
   selector: 'app-payroll-runs-page',
   imports: [
-    MatTableModule,
+    DataTableComponent,
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
@@ -77,8 +77,6 @@ export class PayrollRunsPage {
 
   protected readonly campusOptions = computed(() => this.campuses().map((campus) => ({ id: campus.id, name: campus.name })));
   protected readonly disbursed = PayrollRunStatus.Disbursed;
-  /** The states a run can be filtered by. */
-  protected readonly statusOptions: readonly PayrollRunStatus[] = [PayrollRunStatus.Draft, PayrollRunStatus.Approved, PayrollRunStatus.Disbursed];
 
   /** Ends a request that failed: the controls come back and the problem is shown. */
   private readonly failed = (error: unknown): void => {
@@ -91,11 +89,31 @@ export class PayrollRunsPage {
     billingMonth: [null as Date | null, Validators.required],
   });
 
-  /** The filters of the list: a billing month (any day of it) and a state. Every change asks the server again. */
+  /** The billing month of the list (any day of it). Every change asks the server again. */
   protected readonly filterForm = this.formBuilder.nonNullable.group({
     month: [null as Date | null],
-    status: [null as PayrollRunStatus | null],
   });
+
+  private readonly monthCell = viewChild.required<TemplateRef<DataTableCellContext<PayrollRunSummaryDto>>>('monthCell');
+  private readonly grossCell = viewChild.required<TemplateRef<DataTableCellContext<PayrollRunSummaryDto>>>('grossCell');
+  private readonly deductionsCell = viewChild.required<TemplateRef<DataTableCellContext<PayrollRunSummaryDto>>>('deductionsCell');
+  private readonly netCell = viewChild.required<TemplateRef<DataTableCellContext<PayrollRunSummaryDto>>>('netCell');
+  private readonly approvedByCell = viewChild.required<TemplateRef<DataTableCellContext<PayrollRunSummaryDto>>>('approvedByCell');
+  private readonly statusCell = viewChild.required<TemplateRef<DataTableCellContext<PayrollRunSummaryDto>>>('statusCell');
+  private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<PayrollRunSummaryDto>>>('actionsCell');
+
+  protected readonly columns = computed<DataTableColumn<PayrollRunSummaryDto>[]>(() => [
+    { key: 'month', header: $localize`:@@payrollRuns.column.month:Billing month`, valueFn: (r) => r.billingMonth.toISOString(), cell: this.monthCell() },
+    { key: 'campus', header: $localize`:@@payrollRuns.column.campus:Campus`, valueFn: (r) => this.campusName(r.campusId) },
+    { key: 'employees', header: $localize`:@@payrollRuns.column.employees:Employee count`, valueFn: (r) => r.employeeCount, align: 'right' },
+    { key: 'gross', header: $localize`:@@payrollRuns.column.gross:Total gross`, valueFn: (r) => r.totalGross, align: 'right', cell: this.grossCell() },
+    { key: 'deductions', header: $localize`:@@payrollRuns.column.deductions:Total deductions`, valueFn: (r) => r.totalDeductions, align: 'right', cell: this.deductionsCell() },
+    { key: 'net', header: $localize`:@@payrollRuns.column.net:Total net`, valueFn: (r) => r.totalNet, align: 'right', cell: this.netCell() },
+    { key: 'preparedBy', filter: true, header: $localize`:@@payrollRuns.column.preparedBy:Prepared by`, valueFn: (r) => r.preparedByName ?? this.noStaffRecord },
+    { key: 'approvedBy', filter: true, header: $localize`:@@payrollRuns.column.approvedBy:Approved by`, valueFn: (r) => r.approvedAt ? (r.approvedByName ?? this.noStaffRecord) : $localize`:@@payrollRuns.notApproved:Not approved yet`, cell: this.approvedByCell() },
+    { key: 'status', filter: true, header: $localize`:@@payrollRuns.column.status:Status`, valueFn: (r) => payrollStatusLabel(r.status), cell: this.statusCell() },
+    { key: 'actions', header: $localize`:@@payrollRuns.column.actions:Actions`, sortable: false, cell: this.actionsCell() },
+  ]);
 
   constructor() {
     this.filterForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.load());
@@ -141,10 +159,10 @@ export class PayrollRunsPage {
       return;
     }
     this.loadError.set(null);
-    const { month, status } = this.filterForm.getRawValue();
+    const { month } = this.filterForm.getRawValue();
     // The first day of the chosen month at midnight UTC: the API reads the month from that instant.
     const billingMonth = month ? new Date(Date.UTC(month.getFullYear(), month.getMonth(), 1)) : undefined;
-    this.runsClient.getRuns(campusId, status ?? undefined, billingMonth).subscribe({
+    this.runsClient.getRuns(campusId, undefined, billingMonth).subscribe({
       next: (runs) => this.runs.set(runs),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { RightsService } from '../../core/rights/rights.service';
 import { ToastService } from '../../shared/services/toast.service';
@@ -43,14 +44,6 @@ export const CLEARANCE_TYPES: readonly ClearanceType[] = [
   ClearanceType.WorkPermit,
 ];
 
-const STANDINGS: readonly ClearanceStanding[] = [
-  ClearanceStanding.Pending,
-  ClearanceStanding.Verified,
-  ClearanceStanding.ExpiringSoon,
-  ClearanceStanding.Expired,
-  ClearanceStanding.Failed,
-];
-
 /** Statuses a user can set. Verifying also needs the Approve right, so the list is built per user. */
 const STATUS_CHOICES: readonly ClearanceStatus[] = [ClearanceStatus.Pending, ClearanceStatus.Verified, ClearanceStatus.Failed];
 
@@ -71,7 +64,7 @@ const expiryRequiredValidator: ValidatorFn = (control: AbstractControl) => {
  */
 @Component({
   selector: 'app-staff-clearances-page',
-  imports: [MatTableModule, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, CalendarDatePipe, LocalDatePipe, StatusBadgeComponent],
+  imports: [DataTableComponent, MatTableModule, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, CalendarDatePipe, LocalDatePipe, StatusBadgeComponent],
   providers: [provideNativeDateAdapter()],
   templateUrl: './staff-clearances.page.html',
   styleUrl: './staff-clearances.page.css',
@@ -87,7 +80,6 @@ export class StaffClearancesPage {
 
   protected readonly removedStaff = $localize`:@@staffClearances.removedStaff:Removed staff member`;
   protected readonly types = CLEARANCE_TYPES;
-  protected readonly standings = STANDINGS;
   protected readonly historyOf = signal<StaffClearanceDto | null>(null);
   protected readonly history = signal<readonly StaffClearanceHistoryDto[]>([]);
   protected readonly campusName = computed(() => new Map(this.campusList().map((c) => [c.id, c.name])));
@@ -111,8 +103,6 @@ export class StaffClearancesPage {
   protected readonly pickerControl = pickerControl;
   protected readonly view = this.fb.nonNullable.group({
     campusId: ['', [Validators.required]],
-    type: ['' as ClearanceType | ''],
-    standing: ['' as ClearanceStanding | ''],
   });
 
   protected readonly form = this.fb.nonNullable.group({
@@ -124,6 +114,22 @@ export class StaffClearancesPage {
     status: [ClearanceStatus.Pending as ClearanceStatus, [Validators.required]],
     expiry: ['', [expiryRequiredValidator]],
   });
+
+  private readonly staffCell = viewChild.required<TemplateRef<DataTableCellContext<StaffClearanceDto>>>('staffCell');
+  private readonly statusCell = viewChild.required<TemplateRef<DataTableCellContext<StaffClearanceDto>>>('statusCell');
+  private readonly expiryCell = viewChild.required<TemplateRef<DataTableCellContext<StaffClearanceDto>>>('expiryCell');
+  private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<StaffClearanceDto>>>('actionsCell');
+
+  protected readonly columns = computed<DataTableColumn<StaffClearanceDto>[]>(() => [
+    { key: 'code', header: $localize`:@@staffClearances.col.code:Employee code`, valueFn: (r) => r.employeeCode },
+    { key: 'staff', header: $localize`:@@staffClearances.col.staff:Staff member`, valueFn: (r) => r.staffName || this.removedStaff, cell: this.staffCell() },
+    { key: 'campus', header: $localize`:@@staffClearances.col.campus:Campus`, valueFn: (r) => this.campusName().get(r.campusId) ?? '' },
+    { key: 'track', filter: true, header: $localize`:@@staffClearances.col.track:Track / Department`, valueFn: (r) => this.trackText(r) },
+    { key: 'type', filter: true, header: $localize`:@@staffClearances.col.type:Clearance`, valueFn: (r) => clearanceTypeLabel(r.type) },
+    { key: 'status', filter: true, header: $localize`:@@staffClearances.col.status:Status`, valueFn: (r) => clearanceStandingLabel(r.standing), cell: this.statusCell() },
+    { key: 'expiry', header: $localize`:@@staffClearances.col.expiry:Expiry`, valueFn: (r) => r.expiryDate?.toISOString() ?? '', cell: this.expiryCell() },
+    { key: 'actions', header: $localize`:@@staffClearances.col.actions:Actions`, sortable: false, stickyEnd: true, cell: this.actionsCell() },
+  ]);
 
   constructor() {
     this.campuses.getCampuses().subscribe({
@@ -154,12 +160,12 @@ export class StaffClearancesPage {
   }
 
   protected load(): void {
-    const { campusId, type, standing } = this.view.getRawValue();
+    const { campusId } = this.view.getRawValue();
     if (!campusId) {
       this.clearances.set([]);
       return;
     }
-    this.clearanceApi.getClearances(undefined, campusId, type || undefined, standing || undefined).subscribe({
+    this.clearanceApi.getClearances(undefined, campusId, undefined, undefined).subscribe({
       next: (rows) => this.clearances.set(rows),
       error: (error: unknown) => this.toast.error(error),
     });

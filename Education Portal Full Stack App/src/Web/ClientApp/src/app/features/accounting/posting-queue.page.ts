@@ -1,9 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -11,10 +6,10 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
 import { ToastService } from '../../shared/services/toast.service';
 import {
@@ -36,7 +31,7 @@ import { utcDateOrUndefined } from './posting-queue.logic';
 @Component({
   selector: 'app-posting-queue-page',
   imports: [
-    MatTableModule,
+    DataTableComponent,
     LocalDatePipe,
     MatButtonModule,
     MatCardModule,
@@ -72,6 +67,22 @@ export class PostingQueuePage {
   protected readonly toDate = signal('');
   protected readonly toPickerDate = toPickerDate;
   protected readonly fromPickerDate = fromPickerDate;
+
+  private readonly queuedAtCell = viewChild.required<TemplateRef<DataTableCellContext<PostingQueueItemDto>>>('queuedAtCell');
+  private readonly voucherCell = viewChild.required<TemplateRef<DataTableCellContext<PostingQueueItemDto>>>('voucherCell');
+  private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<PostingQueueItemDto>>>('actionsCell');
+
+  protected readonly columns = computed<DataTableColumn<PostingQueueItemDto>[]>(() => [
+    { key: 'eventId', header: $localize`:@@postingQueue.col.eventId:Event ID`, valueFn: (r) => r.id.slice(0, 8) },
+    { key: 'campus', header: $localize`:@@postingQueue.col.campus:Campus`, valueFn: (r) => this.campusName(r.campusId) },
+    { key: 'source', header: $localize`:@@postingQueue.col.source:Source`, valueFn: (r) => r.source },
+    { key: 'eventType', filter: true, header: $localize`:@@postingQueue.col.eventType:Event type`, valueFn: (r) => r.eventType },
+    { key: 'queuedAt', header: $localize`:@@postingQueue.col.queuedAt:Queued at`, valueFn: (r) => r.createdAt.toISOString(), cell: this.queuedAtCell() },
+    { key: 'status', header: $localize`:@@postingQueue.col.status:Status`, valueFn: (r) => r.status },
+    { key: 'attempts', header: $localize`:@@postingQueue.col.attempts:Retries`, valueFn: (r) => r.attempts },
+    { key: 'voucher', header: $localize`:@@postingQueue.col.voucher:Voucher`, valueFn: (r) => r.voucherNumber ?? '', cell: this.voucherCell() },
+    { key: 'actions', header: $localize`:@@postingQueue.col.actions:Actions`, sortable: false, stickyEnd: true, cell: this.actionsCell() },
+  ]);
 
   constructor() {
     this.campusesClient.getCampuses().subscribe({

@@ -1,11 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import {
   FormArray,
   FormBuilder,
@@ -24,6 +18,7 @@ import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute } from '@angular/router';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
 import { ToastService } from '../../shared/services/toast.service';
 import { RightsService } from '../../core/rights/rights.service';
@@ -34,7 +29,6 @@ import {
   CampusDto,
   CampusesClient,
   JournalLineInput,
-  JournalSource,
   JournalStatus,
   JournalVoucherDetailDto,
   JournalVoucherDto,
@@ -48,8 +42,7 @@ import {
   hasAtMostTwoDecimals,
   isVoucherBalanced,
   VoucherLineDraft,
-  VoucherFilter,
-  voucherMatches,
+  isVoucherBetween,
   voucherDateKey,
 } from './vouchers.logic';
 import { VoucherAttachmentsComponent } from './voucher-attachments.component';
@@ -61,6 +54,7 @@ import { VoucherAttachmentsComponent } from './voucher-attachments.component';
 @Component({
   selector: 'app-vouchers-page',
   imports: [
+    DataTableComponent,
     MatTableModule,
     DecimalPipe,
     LocalDatePipe,
@@ -98,29 +92,13 @@ export class VouchersPage {
     this.accounts().filter((a) => a.isPostingLeaf && a.isActive),
   );
   protected readonly voucherTypes = Object.values(VoucherType);
-  /** The filters above the list, the voucher whose details are open, and its reversal lookup (EDP-45). */
-  protected readonly search = signal('');
-  protected readonly typeFilter = signal<VoucherType | null>(null);
-  protected readonly statusFilter = signal<JournalStatus | null>(null);
-  protected readonly sourceFilter = signal<JournalSource | null>(null);
-  protected readonly campusFilter = signal<string | null>(null);
+  /** The dates above the list, the voucher whose details are open, and its reversal lookup (EDP-45). */
   protected readonly fromDate = signal('');
   protected readonly toDate = signal('');
   protected readonly toPickerDate = toPickerDate;
   protected readonly fromPickerDate = fromPickerDate;
-  protected readonly filter = computed<VoucherFilter>(() => ({
-    search: this.search(),
-    type: this.typeFilter(),
-    status: this.statusFilter(),
-    source: this.sourceFilter(),
-    campusId: this.campusFilter(),
-    from: this.fromDate(),
-    to: this.toDate(),
-  }));
-  protected readonly shownVouchers = computed(() => this.vouchers().filter((v) => voucherMatches(v, this.filter())));
+  protected readonly shownVouchers = computed(() => this.vouchers().filter((v) => isVoucherBetween(v, this.fromDate(), this.toDate())));
   protected readonly detail = signal<JournalVoucherDetailDto | null>(null);
-  protected readonly sources = Object.values(JournalSource);
-  protected readonly statuses = Object.values(JournalStatus);
 
   protected campusName(campusId: string): string {
     return this.campuses().find((c) => c.id === campusId)?.name ?? '—';
@@ -210,6 +188,23 @@ export class VouchersPage {
     narration: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(250)]],
     lines: this.fb.array([this.lineGroup(), this.lineGroup()]),
   });
+
+  private readonly amountCell = viewChild.required<TemplateRef<DataTableCellContext<JournalVoucherDto>>>('amountCell');
+  private readonly approvalCell = viewChild.required<TemplateRef<DataTableCellContext<JournalVoucherDto>>>('approvalCell');
+  private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<JournalVoucherDto>>>('actionsCell');
+
+  protected readonly columns = computed<DataTableColumn<JournalVoucherDto>[]>(() => [
+    { key: 'number', header: $localize`:@@vouchers.col.number:Number`, valueFn: (r) => r.number },
+    { key: 'date', header: $localize`:@@vouchers.col.date:Date`, valueFn: (r) => voucherDateKey(r.entryDate) },
+    { key: 'type', filter: true, header: $localize`:@@vouchers.col.type:Type`, valueFn: (r) => r.type },
+    { key: 'source', filter: true, header: $localize`:@@vouchers.col.source:Source`, valueFn: (r) => r.source },
+    { key: 'campus', filter: true, header: $localize`:@@vouchers.col.campus:Campus`, valueFn: (r) => this.campusName(r.campusId) },
+    { key: 'narration', header: $localize`:@@vouchers.col.narration:Narration`, valueFn: (r) => r.narration },
+    { key: 'amount', header: $localize`:@@vouchers.col.amount:Amount`, valueFn: (r) => r.amount, align: 'right', cell: this.amountCell() },
+    { key: 'status', filter: true, header: $localize`:@@vouchers.col.status:Status`, valueFn: (r) => r.status },
+    { key: 'approval', filter: true, header: $localize`:@@vouchers.col.approval:Approval`, valueFn: (r) => r.approvedAt ? $localize`:@@vouchers.approval.approved:Approved` : $localize`:@@vouchers.approval.none:Not approved`, cell: this.approvalCell() },
+    { key: 'actions', header: $localize`:@@vouchers.col.actions:Actions`, sortable: false, cell: this.actionsCell() },
+  ]);
 
   constructor() {
     this.load();

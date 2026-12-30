@@ -1,8 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { afterEach, describe, expect, it } from 'vitest';
-import { buttonLabels, json, mountWithRights, screenText } from '../../shared/testing/http-test-helpers';
+import { json, mountWithRights, screenText } from '../../shared/testing/http-test-helpers';
 import { StudentLeaveApprovalPage } from './student-leave-approval.page';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const STUDENT = 'student-1';
 
@@ -24,6 +25,8 @@ function render(grants: string[], rows: unknown[] = [request]) {
   });
 }
 
+const rowButtons = (fixture: ComponentFixture<StudentLeaveApprovalPage>) =>
+  [...(fixture.nativeElement as HTMLElement).querySelectorAll('td button')].map((button) => button.textContent?.trim());
 const firstRow = (fixture: ComponentFixture<StudentLeaveApprovalPage>) => fixture.componentInstance['requests']()[0];
 
 afterEach(() => TestBed.inject(HttpTestingController).verify());
@@ -41,14 +44,28 @@ describe('StudentLeaveApprovalPage (integration)', () => {
   it('hides the decision remarks and buttons from a user with View only', async () => {
     const { fixture } = await render(['View']);
 
-    expect(buttonLabels(fixture)).toEqual([]);
+    expect(rowButtons(fixture)).toEqual([]);
     expect(fixture.nativeElement.querySelector('input[matinput]')).toBeNull();
   });
 
   it('shows approve and reject only for a pending request to a user with Approve', async () => {
     const { fixture } = await render(['View', 'Approve'], [request, { ...request, id: 'leave-2', status: 'Approved' }]);
 
-    expect(buttonLabels(fixture)).toEqual(['Approve', 'Reject']);
+    expect(rowButtons(fixture)).toEqual(['Approve', 'Reject']);
+  });
+
+  it('opens on the pending requests and shows the others when Status is changed on the column header', async () => {
+    const { fixture } = await render(['View'], [request, { ...request, id: 'leave-2', reason: 'Dentist', status: 'Approved' }]);
+    expect(screenText(fixture)).toContain('Family wedding');
+    expect(screenText(fixture)).not.toContain('Dentist');
+
+    await filterColumn(fixture, 'Status', 'Approved');
+    expect(screenText(fixture)).toContain('Dentist');
+    expect(screenText(fixture)).not.toContain('Family wedding');
+
+    await filterColumn(fixture, 'Status');
+    expect(screenText(fixture)).toContain('Dentist');
+    expect(screenText(fixture)).toContain('Family wedding');
   });
 
   it('sends an approval with the remarks typed', async () => {
