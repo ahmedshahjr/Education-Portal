@@ -1,0 +1,7 @@
+.route-approval {
+  margin-block: 0.5rem 1rem;
+}
+
+.route-approval__hint {
+  color: var(--mm-on-surface-variant);
+}

@@ -47,12 +47,16 @@ public class AddRouteStopCommandHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
+    private readonly IUser _user;
+    private readonly TimeProvider _clock;
 
-    public AddRouteStopCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    public AddRouteStopCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, IUser user, TimeProvider clock)
     {
         _campusAccess = campusAccess;
         _context = context;
         _tenant = tenant;
+        _user = user;
+        _clock = clock;
     }
 
     public async Task<Guid> Handle(AddRouteStopCommand request, CancellationToken cancellationToken)
@@ -69,7 +73,8 @@ public class AddRouteStopCommandHandler
 
         var stop = RouteStop.Create(schoolId, route.CampusId, route.Id, request.Name, request.PickupTime, request.Sequence, request.MonthlyFee, request.DropOffTime);
         _context.RouteStops.Add(stop);
-        await _context.SaveChangesAsync(cancellationToken);
+        route.RecordChange(TransportRules.RequireUser(_user), _clock.GetUtcNow());
+        await TransportRules.SaveRouteChangeAsync(_context, cancellationToken);
 
         return stop.PublicId;
     }

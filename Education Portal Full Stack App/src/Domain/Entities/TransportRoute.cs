@@ -47,6 +47,57 @@ public class TransportRoute : BaseAuditableEntity, ITenantOwned
     /// <summary>The vehicle that runs the route. Its seat count caps the route's allocations; <c>null</c> until one is assigned.</summary>
     public int? VehicleId { get; private set; }
 
+    /// <summary>The accounts that changed the route since it was last approved; none of them may approve it (EDP-90).</summary>
+    public List<string> PendingChangedBy { get; private set; } = [];
+
+    /// <summary>When the oldest unapproved change was made, or <c>null</c> while nothing waits for approval.</summary>
+    public DateTimeOffset? PendingSince { get; private set; }
+
+    /// <summary>Counts the changes, so an approver approves exactly what they saw.</summary>
+    public int ChangeNumber { get; private set; }
+
+    public string? ApprovedBy { get; private set; }
+
+    public DateTimeOffset? ApprovedAt { get; private set; }
+
+    /// <summary>
+    /// Notes that the route, its stops, its fees or its vehicle changed (EDP-90). The change applies at once; the route then
+    /// waits for a second person's approval.
+    /// </summary>
+    public void RecordChange(string changedBy, DateTimeOffset at)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(changedBy);
+
+        if (!PendingChangedBy.Contains(changedBy))
+        {
+            PendingChangedBy = [.. PendingChangedBy, changedBy];
+        }
+
+        PendingSince ??= at;
+        ChangeNumber++;
+    }
+
+    /// <summary>Approves every waiting change. Nobody approves a change they made themselves (segregation of duties).</summary>
+    public void ApproveChanges(string approvedBy, DateTimeOffset at)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(approvedBy);
+
+        if (PendingSince is null)
+        {
+            throw new InvalidOperationException("Nothing waits for approval.");
+        }
+
+        if (PendingChangedBy.Contains(approvedBy))
+        {
+            throw new InvalidOperationException("Nobody may approve their own change.");
+        }
+
+        PendingChangedBy = [];
+        PendingSince = null;
+        ApprovedBy = approvedBy;
+        ApprovedAt = at;
+    }
+
     /// <summary>Changes the route's name, with the same rules as a new route. The caller checks that the name is free on the campus.</summary>
     public void Rename(string name)
     {

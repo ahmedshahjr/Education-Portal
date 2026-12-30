@@ -825,6 +825,12 @@
   <data name="VoucherAttachmentLimit" xml:space="preserve">
     <value>يمكن أن يحتوي القيد على 5 مرفقات كحد أقصى.</value>
   </data>
+  <data name="TransportRouteChanged" xml:space="preserve">
+    <value>تم تغيير هذا المسار في هذه الأثناء. أعد تحميله وحاول مرة أخرى.</value>
+  </data>
+  <data name="TransportNothingToApprove" xml:space="preserve">
+    <value>لا توجد في هذا المسار تغييرات بانتظار الموافقة.</value>
+  </data>
   <data name="StatementPeriodInvalid" xml:space="preserve">
     <value>يجب أن يكون تاريخ النهاية في أو بعد تاريخ البداية.</value>
   </data>
