@@ -3,7 +3,7 @@ import { RightsService } from '../../core/rights/rights.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { HttpRequest, provideHttpClient } from '@angular/common/http';
-import { Type } from '@angular/core';
+import { Provider, Type } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { expect, vi } from 'vitest';
 
@@ -86,9 +86,9 @@ export function screenText(fixture: ComponentFixture<unknown>): string {
 }
 
 /** Mounts an `:id` page on the given record. Nothing is answered: the test answers the requests itself. */
-export function mountProfile<T>(component: Type<T>, id: string) {
+export function mountProfile<T>(component: Type<T>, id: string, providers: Provider[] = []) {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }, ...providers],
   });
   const fixture = TestBed.createComponent(component);
   fixture.componentRef.setInput('id', id);

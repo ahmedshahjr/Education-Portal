@@ -807,6 +807,26 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'clubs/new',
+        canActivate: [
+          rightsGuard(MODULE_CODES.academicSetup, AccessRight.Create),
+          moduleGuard(MODULE_CODES.academicSetup),
+          moduleGuard(MODULE_CODES.clubs),
+        ],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/clubs/club-form.page').then((m) => m.ClubFormPage),
+      },
+      {
+        path: 'clubs/:id/edit',
+        canActivate: [
+          rightsGuard(MODULE_CODES.academicSetup, AccessRight.Edit),
+          moduleGuard(MODULE_CODES.academicSetup),
+          moduleGuard(MODULE_CODES.clubs),
+        ],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/clubs/club-form.page').then((m) => m.ClubFormPage),
+      },
+      {
         path: 'clubs/:id',
         canActivate: [
           rightsGuard(MODULE_CODES.academicSetup, AccessRight.View),

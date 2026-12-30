@@ -119,15 +119,18 @@ export async function visitRoute(path: string, module: ModuleCode, rights: reado
   return router;
 }
 
-/** The three checks of every form route: it needs its right and its module, and asks before typed changes are lost. */
-export async function expectFormRoute(path: string, module: ModuleCode, right: AccessRight): Promise<void> {
+/**
+ * The three checks of every form route: it needs its right and its module, and asks before typed changes are lost. `alsoOn`
+ * names another module the route needs.
+ */
+export async function expectFormRoute(path: string, module: ModuleCode, right: AccessRight, alsoOn: readonly ModuleCode[] = []): Promise<void> {
   const others = ALL_RIGHTS.filter((other) => other !== right);
-  expect((await visitRoute(path, module, others)).url).toBe('/access-denied');
+  expect((await visitRoute(path, module, others, [module, ...alsoOn])).url).toBe('/access-denied');
   TestBed.resetTestingModule();
   expect((await visitRoute(path, module, ALL_RIGHTS, [])).url).toBe('/access-denied');
   TestBed.resetTestingModule();
 
-  const router = await visitRoute(path, module, [right]);
+  const router = await visitRoute(path, module, [right], [module, ...alsoOn]);
   const opened = `/${path.replace(/:\w+/g, '1')}`;
   expect(router.url).toBe(opened);
   const leaving = router.navigateByUrl('/other');
