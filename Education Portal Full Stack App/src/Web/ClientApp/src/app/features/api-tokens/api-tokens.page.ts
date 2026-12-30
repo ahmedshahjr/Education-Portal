@@ -14,13 +14,10 @@ import { problemMessages } from '../../core/http/problem-details';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { ToastService } from '../../shared/services/toast.service';
-import { MODULE_CODES } from '../../core/modules/modules.service';
+import { AuthService } from '../../core/auth/auth.service';
 import {
-  AccessRight,
   ApiTokenDto,
-  ApiTokensClient,
   ApiTokenState,
   CampusDto,
   CampusesClient,
@@ -28,13 +25,15 @@ import {
   McpScope,
   McpSettingsClient,
   McpStatusDto,
-  ModuleCode,
+  McpTokensClient,
   SetSchoolMcpCommand,
 } from '../../web-api-client';
 
 /** The server's limits (ApiToken and CreateApiTokenCommandValidator). */
 export const TOKEN_NAME_MAX_LENGTH = 100;
 export const TOKEN_MAX_LIFETIME_DAYS = 90;
+export const TOKEN_DEFAULT_LIFETIME_DAYS = 30;
+export const PASSWORD_MAX_LENGTH = 128;
 
 /**
  * The access tokens that let AI tools read the school's data (ADR-029): the school's on/off switch, the list, a form to add a
@@ -55,22 +54,22 @@ export const TOKEN_MAX_LIFETIME_DAYS = 90;
     LocalDatePipe,
     PageHeaderComponent,
     EmptyStateComponent,
-    HasRightDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './api-tokens.page.html',
   styleUrl: './api-tokens.page.css',
 })
 export class ApiTokensPage {
-  private readonly tokensClient = inject(ApiTokensClient);
+  private readonly tokensClient = inject(McpTokensClient);
   private readonly settingsClient = inject(McpSettingsClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
 
-  protected readonly createRight = [MODULE_CODES.usersRoles as ModuleCode, AccessRight.Create] as const;
-  protected readonly editRight = [MODULE_CODES.usersRoles as ModuleCode, AccessRight.Edit] as const;
+  /** Only the school's administrator sees and changes the school's switch; the server checks it again. */
+  protected readonly canSwitch = inject(AuthService).isAdministrator;
   protected readonly limits = { name: TOKEN_NAME_MAX_LENGTH, days: TOKEN_MAX_LIFETIME_DAYS };
+  protected readonly passwordMaxLength = PASSWORD_MAX_LENGTH;
   protected readonly revoked = ApiTokenState.Revoked;
 
   protected readonly tokens = signal<readonly ApiTokenDto[] | null>(null);
@@ -85,8 +84,10 @@ export class ApiTokensPage {
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(TOKEN_NAME_MAX_LENGTH)]],
-    expiresInDays: [30, [Validators.required, Validators.min(1), Validators.max(TOKEN_MAX_LIFETIME_DAYS), Validators.pattern(/^\d+$/)]],
-    allowDraftWrites: [false],
+    expiresInDays: [TOKEN_DEFAULT_LIFETIME_DAYS, [Validators.required, Validators.min(1), Validators.max(TOKEN_MAX_LIFETIME_DAYS), Validators.pattern(/^\d+$/)]],
+    readStudents: [false],
+    readFinance: [false],
+    currentPassword: ['', [Validators.required, Validators.maxLength(PASSWORD_MAX_LENGTH)]],
     campusIds: [[] as string[]],
   });
 
@@ -96,11 +97,13 @@ export class ApiTokensPage {
 
   protected load(): void {
     this.loadError.set(null);
-    this.settingsClient.getMcpStatus().subscribe({
-      next: (status) => this.status.set(status),
-      error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
-    });
-    this.tokensClient.getApiTokens().subscribe({
+    if (this.canSwitch()) {
+      this.settingsClient.getMcpStatus().subscribe({
+        next: (status) => this.status.set(status),
+        error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
+      });
+    }
+    this.tokensClient.getMcpTokens().subscribe({
       next: (tokens) => this.tokens.set(tokens),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
@@ -133,13 +136,18 @@ export class ApiTokensPage {
   }
 
   protected scopeNames(token: ApiTokenDto): string {
-    return token.scopes
-      .map((scope) =>
-        scope === McpScope.DraftWrite
-          ? $localize`:@@apiTokens.scopeDraft:Prepare drafts`
-          : $localize`:@@apiTokens.scopeRead:Read`,
-      )
-      .join(', ');
+    return token.scopes.map((scope) => this.scopeName(scope)).join(', ');
+  }
+
+  private scopeName(scope: McpScope): string {
+    switch (scope) {
+      case McpScope.McpStudentsRead:
+        return $localize`:@@apiTokens.scopeStudents:Read students`;
+      case McpScope.McpFinanceRead:
+        return $localize`:@@apiTokens.scopeFinance:Read finance totals`;
+      default:
+        return $localize`:@@apiTokens.scopeRead:Read`;
+    }
   }
 
   protected stateName(token: ApiTokenDto): string {
@@ -173,11 +181,16 @@ export class ApiTokensPage {
     const value = this.form.getRawValue();
     this.busy.set(true);
     this.tokensClient
-      .createApiToken(
+      .createMcpToken(
         new CreateApiTokenCommand({
           name: value.name.trim(),
           expiresInDays: Number(value.expiresInDays),
-          allowDraftWrites: value.allowDraftWrites,
+          scopes: [
+            McpScope.McpRead,
+            ...(value.readStudents ? [McpScope.McpStudentsRead] : []),
+            ...(value.readFinance ? [McpScope.McpFinanceRead] : []),
+          ],
+          currentPassword: value.currentPassword,
           campusIds: value.campusIds,
         }),
       )
@@ -185,6 +198,7 @@ export class ApiTokensPage {
         next: (created) => {
           this.busy.set(false);
           this.adding.set(false);
+          this.form.reset();
           this.createdToken.set(created.token);
           this.load();
         },
@@ -215,7 +229,7 @@ export class ApiTokensPage {
         if (confirmed !== true) {
           return;
         }
-        this.tokensClient.revokeApiToken(token.id).subscribe({
+        this.tokensClient.revokeMcpToken(token.id).subscribe({
           next: () => {
             this.toast.success($localize`:@@apiTokens.revoked:Token revoked.`);
             this.load();

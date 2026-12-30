@@ -14,11 +14,15 @@ public class GetMcpPlatformQueryHandler(IApplicationDbContext context)
 {
     public async Task<McpPlatformDto> Handle(GetMcpPlatformQuery request, CancellationToken cancellationToken)
     {
-        var global = await context.Schools.AnyAsync(s => s.IsMaster && s.McpEnabled, cancellationToken);
+        var global = await context.McpPlatformSettings.AnyAsync(s => s.IsEnabled, cancellationToken);
         var schools = await context.Schools.AsNoTracking()
             .Where(s => !s.IsMaster)
             .OrderBy(s => s.Name)
-            .Select(s => new McpSchoolAccessDto(s.PublicId, s.Name, s.McpEnabled, s.McpBlocked))
+            .Select(s => new McpSchoolAccessDto(
+                s.PublicId,
+                s.Name,
+                context.McpSchoolSettings.Any(m => m.SchoolId == s.Id && m.IsEnabled),
+                context.McpSchoolSettings.Any(m => m.SchoolId == s.Id && m.IsBlockedByPlatform)))
             .ToListAsync(cancellationToken);
 
         return new McpPlatformDto(global, schools);

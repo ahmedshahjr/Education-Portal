@@ -104,7 +104,6 @@ export const routes: Routes = [
       },
       {
         path: 'settings/api-tokens',
-        canActivate: [moduleGuard(MODULE_CODES.usersRoles), rightsGuard(MODULE_CODES.usersRoles, AccessRight.View)],
         loadComponent: () =>
           import('./features/api-tokens/api-tokens.page').then(
             (m) => m.ApiTokensPage,

@@ -7,9 +7,10 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
-  McpPlatformClient,
+  McpSettingsClient,
   McpPlatformDto,
   McpSchoolAccessDto,
+  SchoolMcpClient,
   SetGlobalMcpCommand,
   SetSchoolMcpBlockCommand,
 } from '../../web-api-client';
@@ -23,7 +24,8 @@ import {
   styleUrl: './mcp-access.page.css',
 })
 export class McpAccessPage {
-  private readonly client = inject(McpPlatformClient);
+  private readonly settingsClient = inject(McpSettingsClient);
+  private readonly schoolClient = inject(SchoolMcpClient);
   private readonly toast = inject(ToastService);
 
   protected readonly platform = signal<McpPlatformDto | null>(null);
@@ -35,18 +37,18 @@ export class McpAccessPage {
 
   private load(): void {
     this.loadError.set(null);
-    this.client.getMcpPlatform().subscribe({
+    this.settingsClient.getMcpPlatform().subscribe({
       next: (platform) => this.platform.set(platform),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
   }
 
   protected setGlobal(enabled: boolean): void {
-    this.client.setGlobalMcp(new SetGlobalMcpCommand({ enabled })).subscribe(this.afterSave());
+    this.settingsClient.setGlobalMcp(new SetGlobalMcpCommand({ enabled })).subscribe(this.afterSave());
   }
 
   protected setBlocked(school: McpSchoolAccessDto, blocked: boolean): void {
-    this.client
+    this.schoolClient
       .setSchoolMcpBlock(school.schoolId, new SetSchoolMcpBlockCommand({ schoolId: school.schoolId, blocked }))
       .subscribe(this.afterSave());
   }

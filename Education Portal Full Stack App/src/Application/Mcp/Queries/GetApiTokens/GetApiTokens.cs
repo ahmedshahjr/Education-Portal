@@ -11,20 +11,21 @@ namespace EducationPortal.Application.Mcp.Queries.GetApiTokens;
 /// The school's access tokens, newest first: a school administrator sees all of them, anyone else their own. Never returns a
 /// secret or its hash.
 /// </summary>
-[Authorize(Module = ModuleCode.UsersRoles, Right = AccessRight.View)]
+[Authorize]
 public record GetApiTokensQuery;
 
-public class GetApiTokensQueryHandler(IApplicationDbContext context, IUser user, IIdentityService identityService, TimeProvider timeProvider)
+public class GetApiTokensQueryHandler(IApplicationDbContext context, IUser user, IApiTokenOwnerRule ownerRule, IIdentityService identityService, TimeProvider timeProvider)
 {
     /// <summary>Old revoked and expired tokens drop off the end of the list.</summary>
     public const int MaxListed = 200;
 
     public async Task<IReadOnlyList<ApiTokenDto>> Handle(GetApiTokensQuery request, CancellationToken cancellationToken)
     {
+        var userId = await ownerRule.EnsureStaffAsync(cancellationToken);
         var tokens = context.ApiTokens.AsNoTracking();
         if (!(user.Roles?.Contains(Roles.Administrator) ?? false))
         {
-            tokens = tokens.Where(t => t.UserId == user.Id);
+            tokens = tokens.Where(t => t.UserId == userId);
         }
 
         var rows = await tokens.OrderByDescending(t => t.Id).Take(MaxListed).ToListAsync(cancellationToken);
@@ -34,9 +35,9 @@ public class GetApiTokensQueryHandler(IApplicationDbContext context, IUser user,
             .ToDictionaryAsync(c => c.Id, c => c.PublicId, cancellationToken);
 
         var owners = new Dictionary<string, string>();
-        foreach (var userId in rows.Select(t => t.UserId).Distinct())
+        foreach (var ownerId in rows.Select(t => t.UserId).Distinct())
         {
-            owners[userId] = await identityService.GetUserNameAsync(userId) ?? string.Empty;
+            owners[ownerId] = await identityService.GetUserNameAsync(ownerId) ?? string.Empty;
         }
 
         var now = timeProvider.GetUtcNow();
@@ -45,7 +46,7 @@ public class GetApiTokensQueryHandler(IApplicationDbContext context, IUser user,
                 t.Name,
                 t.Prefix,
                 owners[t.UserId],
-                t.AllowsDraftWrites ? [McpScope.Read, McpScope.DraftWrite] : [McpScope.Read],
+                t.Scopes,
                 t.CampusIds.Where(campuses.ContainsKey).Select(id => campuses[id]).ToList(),
                 t.Created,
                 t.ExpiresAt,

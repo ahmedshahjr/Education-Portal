@@ -1934,6 +1934,42 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("EnquiryOfficerNotStaff", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A token needs the read scope. Draft writing is not available yet.
+        /// </summary>
+        internal static string ApiTokenScopes {
+            get {
+                return ResourceManager.GetString("ApiTokenScopes", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to AI tool access is off for this school.
+        /// </summary>
+        internal static string ApiTokenMcpOff {
+            get {
+                return ResourceManager.GetString("ApiTokenMcpOff", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The password is not correct.
+        /// </summary>
+        internal static string ApiTokenWrongPassword {
+            get {
+                return ResourceManager.GetString("ApiTokenWrongPassword", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The limit of active tokens is reached. Revoke one first.
+        /// </summary>
+        internal static string ApiTokenLimit {
+            get {
+                return ResourceManager.GetString("ApiTokenLimit", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to The officer must be assigned to the enquiry's campus.

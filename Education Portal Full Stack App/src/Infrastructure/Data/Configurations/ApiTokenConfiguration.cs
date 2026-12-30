@@ -12,7 +12,6 @@ public class ApiTokenConfiguration : IEntityTypeConfiguration<ApiToken>
         builder.Property(t => t.Name).HasMaxLength(ApiToken.NameMaxLength).IsRequired();
         builder.Property(t => t.Prefix).HasMaxLength(ApiToken.PrefixLength).IsRequired();
         builder.Property(t => t.SecretHash).HasMaxLength(ApiToken.HashLength).IsRequired();
-        builder.Property(t => t.SecurityStampHash).HasMaxLength(ApiToken.HashLength).IsRequired();
         builder.Property(t => t.UserId).HasMaxLength(ApiToken.UserIdMaxLength).IsRequired();
         builder.HasOne<School>().WithMany().HasForeignKey(t => t.SchoolId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(t => new { t.SchoolId, t.Prefix }).IsUnique();

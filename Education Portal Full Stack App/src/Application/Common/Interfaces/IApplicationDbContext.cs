@@ -135,6 +135,10 @@ public interface IApplicationDbContext
 
     DbSet<ApiToken> ApiTokens { get; }
 
+    DbSet<McpPlatformSetting> McpPlatformSettings { get; }
+
+    DbSet<McpSchoolSetting> McpSchoolSettings { get; }
+
     DbSet<HomeroomAssignment> HomeroomAssignments { get; }
 
     DbSet<HostelBuilding> HostelBuildings { get; }

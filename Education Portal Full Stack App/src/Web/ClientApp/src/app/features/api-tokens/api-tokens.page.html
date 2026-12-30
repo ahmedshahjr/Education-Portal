@@ -11,7 +11,7 @@
   @if (status(); as current) {
     <mat-card class="mm-card mm-elevated">
       <mat-card-content>
-        <mat-slide-toggle *appHasRight="editRight" [checked]="current.schoolEnabled" (change)="setEnabled($event.checked)">
+        <mat-slide-toggle [checked]="current.schoolEnabled" (change)="setEnabled($event.checked)">
           <span i18n="@@apiTokens.switch">Allow AI tools to access this school</span>
         </mat-slide-toggle>
         @if (current.blocked) {
@@ -42,7 +42,7 @@
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>
       @if (!adding()) {
-        <button *appHasRight="createRight" mat-flat-button type="button" (click)="startAdd()" i18n="@@apiTokens.add">New token</button>
+        <button mat-flat-button type="button" (click)="startAdd()" i18n="@@apiTokens.add">New token</button>
       }
 
       @if (tokens() === null) {
@@ -133,9 +133,21 @@
             </mat-select>
           </mat-form-field>
 
-          <mat-checkbox formControlName="allowDraftWrites">
-            <span i18n="@@apiTokens.allowDrafts">Also let the tool prepare drafts that a person must finish</span>
+          <mat-checkbox formControlName="readStudents">
+            <span i18n="@@apiTokens.allowStudents">Let the tool read student records</span>
           </mat-checkbox>
+
+          <mat-checkbox formControlName="readFinance">
+            <span i18n="@@apiTokens.allowFinance">Let the tool read fee totals</span>
+          </mat-checkbox>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@apiTokens.password">Your password</mat-label>
+            <input matInput type="password" formControlName="currentPassword" [maxlength]="passwordMaxLength" autocomplete="current-password" />
+            @if (form.controls.currentPassword.invalid) {
+              <mat-error i18n="@@apiTokens.passwordRequired">Enter your password.</mat-error>
+            }
+          </mat-form-field>
 
           @for (error of errors(); track error) {
             <p class="mm-api-tokens__error" role="alert">{{ error }}</p>

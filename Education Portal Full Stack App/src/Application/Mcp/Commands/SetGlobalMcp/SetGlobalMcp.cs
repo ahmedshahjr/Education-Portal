@@ -1,5 +1,7 @@
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Mcp.Common;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -7,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.Mcp.Commands.SetGlobalMcp;
 
-/// <summary>The master tenant's switch for AI tool access in every school (ADR-029).</summary>
 [Authorize(Roles = Roles.Administrator, MasterTenant = true)]
 public record SetGlobalMcpCommand(bool Enabled);
 
@@ -15,15 +16,20 @@ public class SetGlobalMcpCommandHandler(IApplicationDbContext context, ISecurity
 {
     public async Task Handle(SetGlobalMcpCommand request, CancellationToken cancellationToken)
     {
-        var master = await context.Schools.SingleAsync(s => s.IsMaster, cancellationToken);
+        var setting = await context.McpPlatformSettings.FirstOrDefaultAsync(cancellationToken);
+        if (setting is null)
+        {
+            setting = new McpPlatformSetting();
+            context.McpPlatformSettings.Add(setting);
+        }
 
-        master.SetMcpEnabled(request.Enabled);
+        setting.SetEnabled(request.Enabled);
         await context.SaveChangesAsync(cancellationToken);
         await audit.WriteAsync(
             SecurityAuditEventType.McpSettingChanged,
             SecurityAuditOutcome.Success,
-            targetType: nameof(School),
-            targetId: master.PublicId.ToString(),
-            details: $$"""{"setting":"global","enabled":{{(request.Enabled ? "true" : "false")}}}""");
+            targetType: nameof(McpPlatformSetting),
+            targetId: setting.PublicId.ToString(),
+            details: $$"""{"setting":"platform","enabled":{{(request.Enabled ? "true" : "false")}}}""");
     }
 }

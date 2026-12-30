@@ -1357,4 +1357,16 @@
   <data name="ClearanceRequirementExists" xml:space="preserve">
     <value>یہ کلیئرنس اس گروپ کے لیے پہلے ہی لازمی ہے۔</value>
   </data>
+  <data name="ApiTokenScopes" xml:space="preserve">
+    <value>ٹوکن کے لیے پڑھنے کی اجازت ضروری ہے۔ مسودہ لکھنا ابھی دستیاب نہیں۔</value>
+  </data>
+  <data name="ApiTokenMcpOff" xml:space="preserve">
+    <value>اس اسکول کے لیے اے آئی ٹولز کی رسائی بند ہے۔</value>
+  </data>
+  <data name="ApiTokenWrongPassword" xml:space="preserve">
+    <value>پاس ورڈ درست نہیں۔</value>
+  </data>
+  <data name="ApiTokenLimit" xml:space="preserve">
+    <value>فعال ٹوکنز کی حد پوری ہو گئی ہے۔ پہلے کوئی ایک منسوخ کریں۔</value>
+  </data>
 </root>

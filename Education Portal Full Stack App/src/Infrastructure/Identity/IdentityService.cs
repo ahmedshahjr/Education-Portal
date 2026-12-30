@@ -134,6 +134,7 @@ public class IdentityService : IIdentityService
             ?? throw new InvalidOperationException("The account of the person is missing.");
 
         // A new security stamp makes every session cookie of this user invalid on its next request (SEC-AUTHN-07).
+        user.ApiTokenVersion++;
         await _userManager.UpdateSecurityStampAsync(user);
     }
 
@@ -145,6 +146,7 @@ public class IdentityService : IIdentityService
 
         foreach (var user in accounts)
         {
+            user.ApiTokenVersion++;
             Ensure(await _userManager.SetLockoutEnabledAsync(user, true));
             Ensure(await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue));
             Ensure(await _userManager.UpdateSecurityStampAsync(user));
@@ -252,15 +254,13 @@ public class IdentityService : IIdentityService
             return changed.ToApplicationResult();
         }
 
-        if (user.MustChangePassword)
-        {
-            user.MustChangePassword = false;
-            var updated = await _userManager.UpdateAsync(user);
+        user.MustChangePassword = false;
+        user.ApiTokenVersion++;
+        var updated = await _userManager.UpdateAsync(user);
 
-            if (!updated.Succeeded)
-            {
-                return updated.ToApplicationResult();
-            }
+        if (!updated.Succeeded)
+        {
+            return updated.ToApplicationResult();
         }
 
         // The stamp changed, so this browser's cookie is renewed too; otherwise the next request would sign it out. A school
@@ -429,6 +429,7 @@ public class IdentityService : IIdentityService
 
         // The person chose this password, so a one-time-password block (if any) ends and the failed attempts start again.
         user.MustChangePassword = false;
+        user.ApiTokenVersion++;
         await _userManager.UpdateAsync(user);
         await _userManager.ResetAccessFailedCountAsync(user);
 

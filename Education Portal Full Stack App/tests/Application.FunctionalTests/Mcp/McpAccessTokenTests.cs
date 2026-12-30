@@ -27,10 +27,10 @@ public class McpAccessTokenTests : TestBase
     [Test]
     public async Task ShouldShowTheTokenOnceAndKeepOnlyItsHash()
     {
-        var school = await McpFixtures.SchoolAsync("Token School", "token.localhost");
+        var school = await McpFixtures.OpenSchoolAsync("Token School", "token.localhost");
 
         var created = await TestApp.SendAsync<CreatedApiTokenDto>(
-            new CreateApiTokenCommand { Name = " Claude ", ExpiresInDays = 30, CampusIds = [school.CampusId] });
+            Token(" Claude ", days: 30, campusIds: [school.CampusId]));
 
         ApiTokenSecret.TryParse(created.Token, out var schoolId, out var prefix, out var secret).ShouldBeTrue();
         schoolId.ShouldBe(school.PublicId);
@@ -55,17 +55,17 @@ public class McpAccessTokenTests : TestBase
     [TestCase("Claude", 91)]
     public async Task ShouldRefuseABadNameOrLifetime(string name, int days)
     {
-        await McpFixtures.SchoolAsync("Token Rules", "token-rules.localhost");
+        await McpFixtures.OpenSchoolAsync("Token Rules", "token-rules.localhost");
 
         await Should.ThrowAsync<ValidationException>(() =>
-            TestApp.SendAsync(new CreateApiTokenCommand { Name = name, ExpiresInDays = days }));
+            TestApp.SendAsync(Token(name, days: days)));
     }
 
     [Test]
     public async Task ShouldRevokeATokenAndKeepItInTheList()
     {
-        await McpFixtures.SchoolAsync("Revoke School", "revoke.localhost");
-        var created = await TestApp.SendAsync<CreatedApiTokenDto>(new CreateApiTokenCommand { Name = "Cursor", ExpiresInDays = 1 });
+        await McpFixtures.OpenSchoolAsync("Revoke School", "revoke.localhost");
+        var created = await TestApp.SendAsync<CreatedApiTokenDto>(Token("Cursor", days: 1));
 
         await TestApp.SendAsync(new RevokeApiTokenCommand(created.Id));
         await TestApp.SendAsync(new RevokeApiTokenCommand(created.Id));
@@ -77,10 +77,10 @@ public class McpAccessTokenTests : TestBase
     [Test]
     public async Task ShouldNotLetAnotherSchoolSeeOrRevokeAToken()
     {
-        await McpFixtures.SchoolAsync("Owner School", "owner-token.localhost");
-        var created = await TestApp.SendAsync<CreatedApiTokenDto>(new CreateApiTokenCommand { Name = "Own", ExpiresInDays = 1 });
+        await McpFixtures.OpenSchoolAsync("Owner School", "owner-token.localhost");
+        var created = await TestApp.SendAsync<CreatedApiTokenDto>(Token("Own", days: 1));
 
-        var other = await McpFixtures.SchoolAsync("Other School", "other-token.localhost");
+        var other = await McpFixtures.OpenSchoolAsync("Other School", "other-token.localhost");
 
         (await TestApp.SendAsync<IReadOnlyList<ApiTokenDto>>(new GetApiTokensQuery())).ShouldBeEmpty();
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new RevokeApiTokenCommand(created.Id)));
@@ -88,32 +88,62 @@ public class McpAccessTokenTests : TestBase
     }
 
     [Test]
-    public async Task ShouldGiveStaffOnlyTheirOwnTokensAndRefuseThemWithoutTheRight()
+    public async Task ShouldGiveStaffOnlyTheirOwnTokens()
     {
-        var school = await McpFixtures.SchoolAsync("Staff School", "staff-token.localhost");
-        var admins = await TestApp.SendAsync<CreatedApiTokenDto>(new CreateApiTokenCommand { Name = "Admin's", ExpiresInDays = 1 });
+        var school = await McpFixtures.OpenSchoolAsync("Staff School", "staff-token.localhost");
+        var admins = await TestApp.SendAsync<CreatedApiTokenDto>(Token("Admin's"));
 
         await McpFixtures.RunAsStaffAsync(school, ModuleCode.UsersRoles, view: true);
-        await Should.ThrowAsync<ForbiddenAccessException>(() =>
-            TestApp.SendAsync(new CreateApiTokenCommand { Name = "No right", ExpiresInDays = 1 }));
         (await TestApp.SendAsync<IReadOnlyList<ApiTokenDto>>(new GetApiTokensQuery())).ShouldBeEmpty();
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new RevokeApiTokenCommand(admins.Id)));
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new SetSchoolMcpCommand(true)));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<McpStatusDto>(new GetMcpStatusQuery()));
 
-        await McpFixtures.RunAsStaffAsync(school, ModuleCode.UsersRoles, view: true, create: true);
-        var own = await TestApp.SendAsync<CreatedApiTokenDto>(new CreateApiTokenCommand { Name = "Own", ExpiresInDays = 1 });
+        var own = await TestApp.SendAsync<CreatedApiTokenDto>(Token("Own", password: TestApp.DefaultUserPassword));
         (await TestApp.SendAsync<IReadOnlyList<ApiTokenDto>>(new GetApiTokensQuery())).ShouldHaveSingleItem().Id.ShouldBe(own.Id);
     }
 
     [Test]
-    public async Task ShouldRefuseACampusTheCreatorIsNotAssignedTo()
+    public async Task ShouldRefuseAWrongPassword()
     {
-        var school = await McpFixtures.SchoolAsync("Campus School", "campus-token.localhost");
-        var second = await McpFixtures.AddCampusAsync(school, "Second");
-        await McpFixtures.RunAsStaffAsync(school, ModuleCode.UsersRoles, view: true, create: true);
+        await McpFixtures.OpenSchoolAsync("Token Password", "token-password.localhost");
 
-        await Should.ThrowAsync<ForbiddenAccessException>(() =>
-            TestApp.SendAsync(new CreateApiTokenCommand { Name = "Wide", ExpiresInDays = 1, CampusIds = [second.PublicId] }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(Token("Guess", password: "Wrong-password-1!")));
+        (await TestApp.SendAsync<IReadOnlyList<ApiTokenDto>>(new GetApiTokensQuery())).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldRefuseATokenWhileAccessIsOff()
+    {
+        await McpFixtures.SchoolAsync("Token Off", "token-off.localhost");
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(Token("Early")));
+    }
+
+    [TestCase(McpScope.StudentsRead)]
+    [TestCase(McpScope.Read, McpScope.WriteDraft)]
+    public async Task ShouldRefuseScopesThatVersionOneDoesNotOffer(params McpScope[] scopes)
+    {
+        await McpFixtures.OpenSchoolAsync("Token Scopes", "token-scopes.localhost");
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(Token("Scopes", scopes: scopes)));
+    }
+
+    [Test]
+    public async Task ShouldHoldNoMoreThanTheLimitOfLiveTokensPerAccount()
+    {
+        await McpFixtures.OpenSchoolAsync("Token Limit", "token-limit.localhost");
+        CreatedApiTokenDto? first = null;
+        for (var i = 0; i < ApiToken.MaxLivePerAccount; i++)
+        {
+            var created = await TestApp.SendAsync<CreatedApiTokenDto>(Token($"Token {i}"));
+            first ??= created;
+        }
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(Token("One too many")));
+
+        await TestApp.SendAsync(new RevokeApiTokenCommand(first!.Id));
+        await TestApp.SendAsync(Token("Fits again"));
     }
 
     [Test]
@@ -122,7 +152,7 @@ public class McpAccessTokenTests : TestBase
         await TestApp.RunAsAdministratorAsync();
 
         await Should.ThrowAsync<ForbiddenAccessException>(() =>
-            TestApp.SendAsync(new CreateApiTokenCommand { Name = "Everything", ExpiresInDays = 1 }));
+            TestApp.SendAsync(Token("Everything", days: 1)));
     }
 
     [Test]
@@ -157,6 +187,16 @@ public class McpAccessTokenTests : TestBase
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new SetSchoolMcpBlockCommand(school.PublicId, false)));
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<McpPlatformDto>(new GetMcpPlatformQuery()));
     }
+
+    private static CreateApiTokenCommand Token(
+        string name, int days = 1, Guid[]? campusIds = null, string? password = null, params McpScope[] scopes) => new()
+        {
+            Name = name,
+            ExpiresInDays = days,
+            CampusIds = campusIds ?? [],
+            Scopes = scopes.Length == 0 ? [McpScope.Read] : scopes,
+            CurrentPassword = password ?? TestApp.AdministratorPassword,
+        };
 
     private static async Task<bool> IsAllowedAsync(int schoolId)
     {

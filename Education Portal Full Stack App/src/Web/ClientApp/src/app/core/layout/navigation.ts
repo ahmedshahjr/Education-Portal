@@ -147,15 +147,15 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
         { id: 'people', label: $localize`:@@nav.people:Users`, icon: 'user-round', route: '/people', access: 'school-user', module: MODULE_CODES.staff, right: AccessRight.View },
         { id: 'roles', label: $localize`:@@nav.roles:Roles`, icon: 'key-round', route: '/roles', access: 'school-user', module: MODULE_CODES.usersRoles, right: AccessRight.View },
       ]),
-      group('integrations', $localize`:@@nav.group.integrations:Integrations`, 'plug', [
-        { id: 'api-tokens', label: $localize`:@@nav.apiTokens:API tokens & MCP`, icon: 'plug-zap', route: '/settings/api-tokens', access: 'school-user', module: MODULE_CODES.usersRoles, right: AccessRight.View },
-      ]),
       group('school-settings', $localize`:@@nav.group.schoolSettings:School settings`, 'settings-2', [
         { id: 'school-details', label: $localize`:@@nav.schoolDetails:School details`, icon: 'building-2', route: '/settings/school-details', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.View },
         { id: 'branding', label: $localize`:@@nav.branding:Branding`, icon: 'palette', route: '/settings/branding', access: 'school-administrator' },
         { id: 'school-page', label: $localize`:@@nav.schoolPage:School page`, icon: 'panel-top', route: '/school-page', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.View },
         { id: 'campuses', label: $localize`:@@nav.campuses:Campuses`, icon: 'map-pinned', route: '/campuses', access: 'school-user', module: MODULE_CODES.campus, right: AccessRight.View },
         { id: 'campus-codes', label: $localize`:@@nav.campusCodes:Campus codes`, icon: 'qr-code', route: '/settings/campus-codes', access: 'school-user', module: MODULE_CODES.campus, right: AccessRight.View },
+      ]),
+      group('integrations', $localize`:@@nav.group.integrations:Integrations`, 'plug', [
+        { id: 'api-tokens', label: $localize`:@@nav.apiTokens:API tokens & MCP`, icon: 'plug-zap', route: '/settings/api-tokens', access: 'school-user', right: AccessRight.View },
       ]),
       group('governance', $localize`:@@nav.group.governance:Governance and system`, 'shield', [
         { id: 'data-locks', label: $localize`:@@nav.dataLocks:Period data locks`, icon: 'lock', route: '/data-locks', access: 'school-user', module: MODULE_CODES.dataLocks, right: AccessRight.View },

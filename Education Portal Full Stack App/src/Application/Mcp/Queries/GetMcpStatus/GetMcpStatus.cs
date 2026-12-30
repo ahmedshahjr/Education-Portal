@@ -1,3 +1,4 @@
+using EducationPortal.Domain.Constants;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Mcp.Common;
@@ -7,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EducationPortal.Application.Mcp.Queries.GetMcpStatus;
 
 /// <summary>Whether AI tool access is on for the host's school, and what keeps it off.</summary>
-[Authorize(Module = ModuleCode.UsersRoles, Right = AccessRight.View)]
+[Authorize(Roles = Roles.Administrator)]
 public record GetMcpStatusQuery;
 
 public class GetMcpStatusQueryHandler(IApplicationDbContext context, ICurrentTenant tenant)
@@ -15,12 +16,12 @@ public class GetMcpStatusQueryHandler(IApplicationDbContext context, ICurrentTen
     public async Task<McpStatusDto> Handle(GetMcpStatusQuery request, CancellationToken cancellationToken)
     {
         var schoolId = tenant.SchoolId;
-        var school = await context.Schools.AsNoTracking()
-            .Where(s => s.Id == schoolId)
-            .Select(s => new { s.McpEnabled, s.McpBlocked })
-            .SingleAsync(cancellationToken);
-        var global = await context.Schools.AnyAsync(s => s.IsMaster && s.McpEnabled, cancellationToken);
+        var setting = await context.McpSchoolSettings.AsNoTracking()
+            .Where(s => s.SchoolId == schoolId)
+            .Select(s => new { s.IsEnabled, s.IsBlockedByPlatform })
+            .FirstOrDefaultAsync(cancellationToken);
+        var global = await context.McpPlatformSettings.AnyAsync(s => s.IsEnabled, cancellationToken);
 
-        return new McpStatusDto(school.McpEnabled, global, school.McpBlocked);
+        return new McpStatusDto(setting?.IsEnabled ?? false, global, setting?.IsBlockedByPlatform ?? false);
     }
 }

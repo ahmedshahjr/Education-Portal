@@ -1357,4 +1357,16 @@
   <data name="ClearanceRequirementExists" xml:space="preserve">
     <value>This clearance is already required for that group.</value>
   </data>
+  <data name="ApiTokenScopes" xml:space="preserve">
+    <value>A token needs the read scope. Draft writing is not available yet.</value>
+  </data>
+  <data name="ApiTokenMcpOff" xml:space="preserve">
+    <value>AI tool access is off for this school.</value>
+  </data>
+  <data name="ApiTokenWrongPassword" xml:space="preserve">
+    <value>The password is not correct.</value>
+  </data>
+  <data name="ApiTokenLimit" xml:space="preserve">
+    <value>The limit of active tokens is reached. Revoke one first.</value>
+  </data>
 </root>

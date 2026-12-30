@@ -1,4 +1,6 @@
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.Mcp.Commands.SetGlobalMcp;
+using EducationPortal.Application.Mcp.Commands.SetSchoolMcp;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
@@ -22,6 +24,17 @@ internal static class McpFixtures
         return new School(
             school.Id, school.PublicId, domain, admin,
             await TestApp.MainCampusIdAsync(school.Id), await TestApp.MainCampusPublicIdAsync(school.Id));
+    }
+
+    /// <summary>A school with AI tool access on for the platform and the school; runs as its administrator.</summary>
+    public static async Task<School> OpenSchoolAsync(string name, string domain)
+    {
+        var school = await SchoolAsync(name, domain);
+        await TestApp.SendAsync(new SetSchoolMcpCommand(true));
+        await TestApp.RunAsAdministratorAsync();
+        await TestApp.SendAsync(new SetGlobalMcpCommand(true));
+        AsAdministrator(school);
+        return school;
     }
 
     public static void AsAdministrator(School school) =>

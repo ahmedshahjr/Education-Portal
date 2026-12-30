@@ -92,7 +92,8 @@ public static class DependencyInjection
 
         AddIdentity(builder.Services);
 
-        builder.Services.AddScoped<IAccountSecurityStamps, AccountSecurityStamps>();
+        builder.Services.AddScoped<IApiTokenVersions, ApiTokenVersions>();
+        builder.Services.AddScoped<IPasswordStepUp, PasswordStepUp>();
         ConfigureSessions(builder.Services);
 
         builder.Services.AddTransient<IIdentityService, IdentityService>();

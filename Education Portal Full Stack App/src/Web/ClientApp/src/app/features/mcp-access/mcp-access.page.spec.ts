@@ -18,7 +18,7 @@ describe('McpAccessPage', () => {
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     http
-      .expectOne('/api/McpPlatform')
+      .expectOne('/api/McpSettings/platform')
       .flush(blob({ globalEnabled: false, schools: [{ schoolId: SCHOOL, name: 'Green School', schoolEnabled: true, blocked: false }] }));
     const element = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => {
@@ -28,7 +28,7 @@ describe('McpAccessPage', () => {
 
     element.querySelector<HTMLButtonElement>('mat-slide-toggle button')!.click();
 
-    const request = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/McpPlatform');
+    const request = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/McpSettings/platform');
     expect(JSON.parse(request.request.body)).toEqual({ enabled: true });
   });
 });

@@ -1,3 +1,5 @@
+using EducationPortal.Domain.Enums;
+
 namespace EducationPortal.Domain.Entities;
 
 /// <summary>
@@ -15,13 +17,20 @@ public class ApiToken : BaseAuditableEntity, ITenantOwned
 
     public const int UserIdMaxLength = 450;
 
+    public const int DefaultLifetimeDays = 30;
+
     public const int MaxLifetimeDays = 90;
+
+    public const int MaxLivePerAccount = 5;
+
+    public const int MaxLivePerSchool = 50;
 
     private ApiToken()
     {
         // For EF Core.
-        Name = Prefix = SecretHash = UserId = SecurityStampHash = string.Empty;
+        Name = Prefix = SecretHash = UserId = string.Empty;
         CampusIds = [];
+        Scopes = [];
     }
 
     public ApiToken(
@@ -30,8 +39,8 @@ public class ApiToken : BaseAuditableEntity, ITenantOwned
         string name,
         string prefix,
         string secretHash,
-        string securityStampHash,
-        bool allowsDraftWrites,
+        int ownerTokenVersion,
+        IEnumerable<McpScope> scopes,
         IEnumerable<int> campusIds,
         DateTimeOffset expiresAt)
     {
@@ -41,15 +50,14 @@ public class ApiToken : BaseAuditableEntity, ITenantOwned
         ArgumentOutOfRangeException.ThrowIfGreaterThan(name.Trim().Length, NameMaxLength, nameof(name));
         ArgumentException.ThrowIfNullOrWhiteSpace(prefix);
         ArgumentException.ThrowIfNullOrWhiteSpace(secretHash);
-        ArgumentException.ThrowIfNullOrWhiteSpace(securityStampHash);
 
         SchoolId = schoolId;
         UserId = userId;
         Name = name.Trim();
         Prefix = prefix;
         SecretHash = secretHash;
-        SecurityStampHash = securityStampHash;
-        AllowsDraftWrites = allowsDraftWrites;
+        OwnerTokenVersion = ownerTokenVersion;
+        Scopes = scopes.Distinct().Order().ToList();
         CampusIds = campusIds.Distinct().Order().ToList();
         ExpiresAt = expiresAt;
     }
@@ -66,12 +74,12 @@ public class ApiToken : BaseAuditableEntity, ITenantOwned
 
     public string SecretHash { get; private set; }
 
-    /// <summary>The hash of the account's security stamp when the token was made: a password change ends the token.</summary>
-    public string SecurityStampHash { get; private set; }
+    /// <summary>The owner's token version when the token was made; a later version ends the token (ADR-029).</summary>
+    public int OwnerTokenVersion { get; private set; }
 
-    public bool AllowsDraftWrites { get; private set; }
+    /// <summary>What the token may read. It never grants a right its owner does not have.</summary>
+    public List<McpScope> Scopes { get; private set; }
 
-    /// <summary>The campuses the token is limited to. Empty means every campus the account may see.</summary>
     public List<int> CampusIds { get; private set; }
 
     public DateTimeOffset ExpiresAt { get; private set; }
