@@ -114,6 +114,11 @@ public class ReverseJournalVoucherCommandHandler
                 },
                 cancellationToken);
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            // The voucher was approved or reversed while this reversal was being saved (EDP-90).
+            throw CalendarRules.Invalid("VoucherId", ValidationMessages.JournalVoucherChanged);
+        }
         catch (DbUpdateException)
         {
             // Two reversals of this voucher raced: the unique reversing link refused this one. Say so, not a database error.

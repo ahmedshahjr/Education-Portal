@@ -804,6 +804,15 @@
   <data name="JournalAlreadyReversed" xml:space="preserve">
     <value>یہ واؤچر پہلے ہی ریورس ہو چکا ہے۔</value>
   </data>
+  <data name="JournalAlreadyApproved" xml:space="preserve">
+    <value>یہ واؤچر پہلے ہی منظور ہو چکا ہے۔</value>
+  </data>
+  <data name="JournalReversedNotApprovable" xml:space="preserve">
+    <value>ریورس شدہ واؤچر منظور نہیں کیا جا سکتا۔</value>
+  </data>
+  <data name="JournalVoucherChanged" xml:space="preserve">
+    <value>یہ واؤچر اسی وقت تبدیل ہوا۔ دوبارہ لوڈ کر کے کوشش کریں۔</value>
+  </data>
   <data name="StatementPeriodInvalid" xml:space="preserve">
     <value>تاریخ اختتام تاریخ آغاز کے برابر یا بعد کا ہونا چاہیے۔</value>
   </data>

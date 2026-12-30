@@ -103,11 +103,38 @@ public class JournalEntry : BaseAuditableEntity, ITenantOwned
 
     public string? ReversalReason { get; private set; }
 
+    /// <summary>The account that approved the voucher, or <c>null</c> while nobody has (EDP-90).</summary>
+    public string? ApprovedBy { get; private set; }
+
+    public DateTimeOffset? ApprovedAt { get; private set; }
+
     public IReadOnlyList<JournalLine> Lines => _lines;
 
     public decimal TotalDebit => _lines.Sum(l => l.Debit);
 
     public decimal TotalCredit => _lines.Sum(l => l.Credit);
+
+    /// <summary>
+    /// Records that a second person checked the voucher (EDP-90). Approval is a sign-off: the voucher was already posted and
+    /// the books do not change. A voucher is approved once, never by the account that posted it, and not after a reversal.
+    /// </summary>
+    public void Approve(string approvedBy, DateTimeOffset at)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(approvedBy);
+
+        if (Status != JournalStatus.Posted || ApprovedAt is not null)
+        {
+            throw new InvalidOperationException("Only a posted voucher that is not yet approved can be approved.");
+        }
+
+        if (approvedBy == CreatedBy)
+        {
+            throw new InvalidOperationException("The person who posted a voucher cannot approve it.");
+        }
+
+        ApprovedBy = approvedBy;
+        ApprovedAt = at;
+    }
 
     /// <summary>Marks the entry as reversed by a later entry. Only a posted entry can be reversed.</summary>
     public void MarkReversed()

@@ -52,7 +52,7 @@ public class GetJournalVouchersQueryHandler
             .Where(e => campusPublicId == null || wantedCampusIds.Contains(e.CampusId))
             .OrderByDescending(e => e.EntryDate)
             .ThenByDescending(e => e.Number)
-            .Select(e => new { e.Id, e.PublicId, e.Number, e.Type, e.EntryDate, e.CampusId, e.Narration, e.Amount, e.Source, e.Status, e.ReversesId })
+            .Select(e => new { e.Id, e.PublicId, e.Number, e.Type, e.EntryDate, e.CampusId, e.Narration, e.Amount, e.Source, e.Status, e.ReversesId, e.ApprovedAt })
             .ToListAsync(cancellationToken);
 
         var publicIdOf = rows.ToDictionary(r => r.Id, r => r.PublicId);
@@ -67,7 +67,8 @@ public class GetJournalVouchersQueryHandler
                 r.Amount,
                 r.Source,
                 r.Status,
-                r.ReversesId is { } reversed ? publicIdOf.GetValueOrDefault(reversed) : null))
+                r.ReversesId is { } reversed ? publicIdOf.GetValueOrDefault(reversed) : null,
+                r.ApprovedAt))
             .ToList();
     }
 }

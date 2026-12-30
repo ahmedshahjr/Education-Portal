@@ -2980,6 +2980,33 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This voucher has already been approved..
+        /// </summary>
+        internal static string JournalAlreadyApproved {
+            get {
+                return ResourceManager.GetString("JournalAlreadyApproved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A reversed voucher cannot be approved..
+        /// </summary>
+        internal static string JournalReversedNotApprovable {
+            get {
+                return ResourceManager.GetString("JournalReversedNotApprovable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This voucher was changed at the same time. Reload it and try again..
+        /// </summary>
+        internal static string JournalVoucherChanged {
+            get {
+                return ResourceManager.GetString("JournalVoucherChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This voucher has already been reversed..
         /// </summary>
         internal static string JournalAlreadyReversed {
