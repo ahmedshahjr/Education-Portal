@@ -1,0 +1,20 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Prepare a payroll run" i18n-heading="@@payrollRuns.prepareHeading" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@payrollRuns.form.campus">Campus</mat-label>
+      <mat-select formControlName="campusId">
+        @for (campus of data.campuses; track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@payrollRuns.form.campusRequired">Choose a campus.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@payrollRuns.form.billingMonth">Billing month</mat-label>
+      <input matInput [matDatepicker]="monthPicker" formControlName="billingMonth" />
+      <mat-datepicker-toggle matIconSuffix [for]="monthPicker" />
+      <mat-datepicker #monthPicker />
+      <mat-error i18n="@@payrollRuns.form.billingMonthRequired">Choose the billing month.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>
