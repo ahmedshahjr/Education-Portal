@@ -33,4 +33,15 @@ export class DashboardKpisApi {
       .get<unknown>(`${this.baseUrl}/api/Dashboard/kpis`, { params })
       .pipe(map((body) => DashboardKpisDto.fromJS(body)));
   }
+
+  /** Writes an export of the cards on screen to the security audit log (SEC-LOG-03). Call it before writing the file. */
+  recordExport(format: 'Csv' | 'Pdf', campusId: string | null, from: Date | null, to: Date | null, view: DashboardViewName): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/api/Dashboard/exports`, {
+      format,
+      campusId,
+      fromDate: from ? dateKey(from) : null,
+      toDate: to ? dateKey(to) : null,
+      view,
+    });
+  }
 }

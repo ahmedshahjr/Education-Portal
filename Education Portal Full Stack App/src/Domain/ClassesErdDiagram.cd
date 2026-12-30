@@ -2108,8 +2108,15 @@
       <FileName>Enums\EmployeeLoanAdjustmentType.cs</FileName>
     </TypeIdentifier>
   </Enum>
-  <Class Name="EducationPortal.Domain.Entities.CountryClearanceRequirement" Collapsed="true">
+  <Enum Name="EducationPortal.Domain.Enums.DashboardExportFormat" Collapsed="true">
     <Position X="0.5" Y="221.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\DashboardExportFormat.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Class Name="EducationPortal.Domain.Entities.CountryClearanceRequirement" Collapsed="true">
+    <Position X="0.5" Y="224.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\CountryClearanceRequirement.cs</FileName>

@@ -301,6 +301,50 @@ describe('DashboardKpisComponent', () => {
     });
     expect(element.querySelector('.mm-kpi-value')).toBeNull();
   });
+
+  /** Renders one card and returns the Export CSV button. */
+  async function renderWithExport() {
+    const fixture = TestBed.createComponent(DashboardKpisComponent);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [studentsCard], moneyCards: [] });
+    answerCampuses();
+    const element = fixture.nativeElement as HTMLElement;
+    const exportButton = () => [...element.querySelectorAll<HTMLButtonElement>('.mm-kpi-toolbar button')].find((b) => b.textContent?.includes('Export CSV'));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(exportButton()).toBeDefined();
+    });
+    return { fixture, element, button: exportButton()! };
+  }
+
+  it('records the export before it writes the file', async () => {
+    const createUrl = vi.fn(() => 'blob:kpis');
+    URL.createObjectURL = createUrl;
+    URL.revokeObjectURL = vi.fn();
+    const { button } = await renderWithExport();
+
+    button.click();
+
+    const record = http.expectOne('/api/Dashboard/exports');
+    expect(record.request.method).toBe('POST');
+    expect(record.request.body).toMatchObject({ format: 'Csv', view: 'All' });
+    expect(createUrl).not.toHaveBeenCalled();
+    record.flush(null);
+    expect(createUrl).toHaveBeenCalledOnce();
+  });
+
+  it('writes no file and says so when the export cannot be recorded', async () => {
+    const createUrl = vi.fn(() => 'blob:kpis');
+    URL.createObjectURL = createUrl;
+    const { fixture, element, button } = await renderWithExport();
+
+    button.click();
+    http.expectOne('/api/Dashboard/exports').flush(null, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(createUrl).not.toHaveBeenCalled();
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('The export could not be made');
+  });
 });
 
 describe('KPI CSV export', () => {

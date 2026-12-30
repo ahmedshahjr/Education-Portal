@@ -13626,6 +13626,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         new
                         {
                             Id = 95,
+                            Name = "DashboardExported"
+                        },
+                        new
+                        {
+                            Id = 96,
                             Name = "ClearanceRequirementChanged"
                         });
                 });
