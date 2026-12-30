@@ -64,6 +64,7 @@
       <app-data-table
         [data]="rows() ?? []"
         [columns]="columns()"
+        [dense]="true"
         [loading]="rows() === null"
         searchPlaceholder="Search invoices..."
         i18n-searchPlaceholder="@@fees.search"
