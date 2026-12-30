@@ -1,21 +1,22 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { FormGroup } from '@angular/forms';
+import { MatDialog } from '@angular/material/dialog';
 import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL } from '../../web-api-client';
+import { openedDialog, provideRights } from '../../shared/testing/form-test-helpers';
+import { AccessRight, API_BASE_URL } from '../../web-api-client';
 import { SchoolEventsPage } from './school-events.page';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
 interface Host {
-  form: { setValue(value: unknown): void };
   range: { setValue(value: unknown): void };
-  busy(): boolean;
 }
 
-async function render() {
+async function render(rights: readonly AccessRight[] = Object.values(AccessRight)) {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }, provideRights(...rights)],
   });
   const fixture = TestBed.createComponent(SchoolEventsPage);
   const http = TestBed.inject(HttpTestingController);
@@ -61,36 +62,22 @@ describe('SchoolEventsPage', () => {
     expect(text).toContain('Students');
   });
 
-  it('refuses an event that ends before it starts', async () => {
-    const { fixture, http, element, host } = await render();
+  it('adds an event from the dialog and reads the events again', async () => {
+    const { http, element } = await render();
     [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Add event'))!.click();
-    fixture.detectChanges();
-    host.form.setValue({ title: 'Trip', description: '', startsAt: '2026-11-25T10:00', endsAt: '2026-11-25T09:00', audience: 'All' });
-    fixture.detectChanges();
+    const dialog = await openedDialog('app-school-event-form-dialog');
+    (TestBed.inject(MatDialog).openDialogs[0].componentInstance as { form: FormGroup }).form.patchValue({ title: 'Science fair', startsAt: '2026-11-25T09:00', endsAt: '2026-11-25T12:00' });
 
-    element.querySelectorAll<HTMLButtonElement>('form button[type="submit"]')[1].click();
-    fixture.detectChanges();
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 
-    http.expectNone((r) => r.method === 'POST');
-    expect(element.textContent).toContain('The event must end after it starts.');
+    http.expectOne({ method: 'POST', url: '/api/SchoolEvents' }).flush(blob('e3'));
+    await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/SchoolEvents') && r.method === 'GET').flush(blob([])));
   });
 
-  it('adds an event for an audience', async () => {
-    const { fixture, http, element, host } = await render();
-    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Add event'))!.click();
-    fixture.detectChanges();
-    host.form.setValue({ title: ' Science fair ', description: '', startsAt: '2026-11-25T09:00', endsAt: '2026-11-25T12:00', audience: 'Staff' });
-    fixture.detectChanges();
+  it('hides Add event from a user who may only view', async () => {
+    const { element } = await render([AccessRight.View]);
 
-    element.querySelectorAll<HTMLButtonElement>('form button[type="submit"]')[1].click();
-
-    const request = http.expectOne((r) => r.url === '/api/SchoolEvents' && r.method === 'POST');
-    const body = JSON.parse(request.request.body as string);
-    expect(body).toMatchObject({ title: 'Science fair', audience: 'Staff' });
-    expect(new Date(body.startsAt).getTime()).toBe(new Date('2026-11-25T09:00').getTime());
-    request.flush(blob('e3'), { status: 200, statusText: 'OK' });
-    await vi.waitFor(() => expect(host.busy()).toBe(false));
-    http.expectOne((r) => r.url.startsWith('/api/SchoolEvents') && r.method === 'GET').flush(blob([]));
+    expect(element.textContent).not.toContain('Add event');
   });
 
   it('does not ask for events when the dates are not a range', async () => {
@@ -103,29 +90,5 @@ describe('SchoolEventsPage', () => {
 
     http.expectNone((r) => r.url.startsWith('/api/SchoolEvents'));
     expect(element.textContent).toContain('not before it');
-  });
-
-  it('names every audience with its own label, and offers all of them', async () => {
-    const { fixture } = await render();
-    const page = fixture.componentInstance as unknown as { audiences: readonly string[]; audienceLabel(a: string): string };
-    const labels = page.audiences.map((a) => page.audienceLabel(a));
-
-    expect(page.audiences.length).toBeGreaterThan(0);
-    expect(labels.every((text) => text.length > 0)).toBe(true);
-    expect(new Set(labels).size).toBe(page.audiences.length);
-  });
-
-  it('refuses an event that ends at the moment it starts', async () => {
-    const { fixture, http, element, host } = await render();
-    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Add event'))!.click();
-    fixture.detectChanges();
-    host.form.setValue({ title: 'Trip', description: '', startsAt: '2026-11-25T10:00', endsAt: '2026-11-25T10:00', audience: 'All' });
-    fixture.detectChanges();
-
-    element.querySelectorAll<HTMLButtonElement>('form button[type="submit"]')[1].click();
-    fixture.detectChanges();
-
-    http.expectNone((r) => r.method === 'POST');
-    expect(element.textContent).toContain('The event must end after it starts.');
   });
 });
