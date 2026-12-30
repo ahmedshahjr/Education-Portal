@@ -1,40 +1,23 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL } from '../../web-api-client';
-import { HostelWardenDialog, HostelWardenData } from './hostel-warden.dialog';
-
-const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+import { afterEach, describe, expect, it } from 'vitest';
+import { expectCancelToAsk, renderFormDialog } from '../../shared/testing/form-test-helpers';
+import { json, until } from '../../shared/testing/http-test-helpers';
+import { pickOption } from '../../shared/testing/render-dialog';
+import { HostelWardenData, HostelWardenDialog } from './hostel-warden.dialog';
 
 const BUILDING = '0190f3a0-0000-7000-8000-000000000010';
 const CAMPUS = '0190f3a0-0000-7000-8000-000000000003';
 const STAFF = '0190f3a0-0000-7000-8000-000000000030';
 const data: HostelWardenData = { buildingId: BUILDING, campusId: CAMPUS };
+const WARDENS = `/api/Hostel/buildings/${BUILDING}/wardens`;
 
 /** Opens the dialog with the staff list answered, the way the page opens it. */
-async function render() {
-  const close = vi.fn();
-  TestBed.configureTestingModule({
-    providers: [
-      provideHttpClient(),
-      provideHttpClientTesting(),
-      { provide: API_BASE_URL, useValue: '' },
-      { provide: MAT_DIALOG_DATA, useValue: data },
-      { provide: MatDialogRef, useValue: { close } },
-    ],
-  });
-  const fixture = TestBed.createComponent(HostelWardenDialog);
-  const http = TestBed.inject(HttpTestingController);
-  fixture.detectChanges();
-  http
+async function open() {
+  const dialog = renderFormDialog(HostelWardenDialog, data);
+  dialog.http
     .expectOne((r) => r.url.startsWith('/api/StaffProfiles') && r.url.includes(`campusId=${CAMPUS}`))
-    .flush(blob([{ id: 'staff-profile-id', personId: STAFF, employeeCode: 'E-1', firstName: 'Omar', lastName: 'Staff' }]));
-  fixture.detectChanges();
-  // The responses are read from a Blob, which takes a moment.
-  await vi.waitFor(() => expect(fixture.componentInstance['loadingStaff']()).toBe(false));
-  return { fixture, http, close };
+    .flush(json([{ id: 'staff-profile-id', personId: STAFF, employeeCode: 'E-1', firstName: 'Omar', lastName: 'Staff' }]));
+  await until(dialog.fixture, () => expect(dialog.fixture.componentInstance['loadingStaff']()).toBe(false));
+  return dialog;
 }
 
 afterEach(() => {
@@ -42,42 +25,38 @@ afterEach(() => {
 });
 
 describe('HostelWardenDialog', () => {
-  it('loads the staff of the campus as the choices', async () => {
-    const { fixture } = await render();
+  it('names the chosen member of staff by the person id the server expects', async () => {
+    const { fixture, http, element, submit, close } = await open();
+    await pickOption(element, 'staffId', 'Omar Staff');
 
-    expect(fixture.componentInstance['staffOptions']()).toHaveLength(1);
-    expect(fixture.componentInstance['loadingStaff']()).toBe(false);
+    submit();
+
+    const post = http.expectOne({ method: 'POST', url: WARDENS });
+    expect(JSON.parse(post.request.body as string)).toEqual({ staffId: STAFF });
+    post.flush(json(STAFF));
+    await until(fixture, () => expect(close).toHaveBeenCalledWith(true));
   });
 
-  it('offers each person by the person id the server expects, not the staff profile id', async () => {
-    const { fixture } = await render();
-    fixture.nativeElement.querySelector('.mat-mdc-select-trigger').click();
-    fixture.detectChanges();
+  it('sends nothing when no member of staff is chosen', async () => {
+    const { http, submit, messages, close } = await open();
 
-    (document.querySelector('.cdk-overlay-container mat-option') as HTMLElement).click();
+    submit();
 
-    expect(fixture.componentInstance['form'].controls.staffId.value).toBe(STAFF);
-  });
-
-  it('does not send a warden when no member of staff is chosen', async () => {
-    const { fixture, http, close } = await render();
-
-    fixture.componentInstance.save();
-
-    http.expectNone((r) => r.method === 'POST');
-    expect(fixture.componentInstance['form'].controls.staffId.hasError('required')).toBe(true);
+    expect(messages()).toEqual(['Choose a member of staff.']);
+    http.expectNone(WARDENS);
     expect(close).not.toHaveBeenCalled();
   });
 
-  it('names the chosen member of staff as warden of the building and closes', async () => {
-    const { fixture, http, close } = await render();
-    fixture.componentInstance['form'].setValue({ staffId: STAFF });
+  it('stays open with the reason when the server refuses the person', async () => {
+    const { fixture, http, form, submit, messages, close } = await open();
+    form.setValue({ staffId: STAFF });
 
-    fixture.componentInstance.save();
+    submit();
+    http.expectOne(WARDENS).flush(json({ title: 'Validation', status: 400, errors: { StaffId: ['No verified police clearance.'] } }), { status: 400, statusText: 'Bad Request' });
 
-    const request = http.expectOne((r) => r.method === 'POST' && r.url === `/api/Hostel/buildings/${BUILDING}/wardens`);
-    expect(JSON.parse(request.request.body as string)).toEqual({ staffId: STAFF });
-    request.flush(blob(STAFF));
-    await vi.waitFor(() => expect(close).toHaveBeenCalledWith(true));
+    await until(fixture, () => expect(messages()).toEqual(['No verified police clearance.']));
+    expect(close).not.toHaveBeenCalled();
   });
+
+  it('asks before the choice is lost', async () => expectCancelToAsk(await open()));
 });

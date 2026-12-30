@@ -5,13 +5,17 @@ import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confir
 import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { MODULE_CODES } from '../../core/modules/modules.service';
+import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { ToastService } from '../../shared/services/toast.service';
 import {
+  AccessRight,
   LibraryBookDetailDto,
   LibraryBorrowerType,
   LibraryCirculationEntryDto,
   LibraryClient,
   LibraryCopyDto,
+  LibraryCopyStatus,
   RemoveLibraryCopyCommand,
 } from '../../web-api-client';
 import { borrowerTypeLabel, calendarDateText, copyStatusLabel, moneyText } from './library.logic';
@@ -22,7 +26,7 @@ const openLoanLabel = $localize`:@@library.openLoan:On loan`;
 /** One title of the catalogue (EDP-67): its copies with their holders, its circulation history, and removing a mistake. */
 @Component({
   selector: 'app-library-title-detail',
-  imports: [MatButtonModule, DataTableComponent, EmptyStateComponent],
+  imports: [MatButtonModule, DataTableComponent, EmptyStateComponent, HasRightDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './library-title-detail.component.html',
   styleUrl: './library.page.css',
@@ -39,6 +43,13 @@ export class LibraryTitleDetailComponent {
   readonly closed = output<void>();
   /** A copy or the title was removed: whoever lists the catalogue must read it again. */
   readonly changed = output<void>();
+  /** The barcode of a copy on the shelf that is lost or damaged. */
+  readonly writeOff = output<string>();
+
+  protected readonly moduleLibrary = MODULE_CODES.library;
+  protected readonly rightDelete = AccessRight.Delete;
+  protected readonly rightApprove = AccessRight.Approve;
+  protected readonly onShelf = LibraryCopyStatus.Available;
 
   protected readonly bookDetail = signal<LibraryBookDetailDto | null>(null);
   protected readonly detailError = signal<string | null>(null);
@@ -52,8 +63,8 @@ export class LibraryTitleDetailComponent {
     });
   }
 
-  /** The "Remove" button of each copy row, from the template. */
-  private readonly removeCopyCell = viewChild<TemplateRef<DataTableCellContext<LibraryCopyDto>>>('removeCopyCell');
+  /** The buttons of each copy row, from the template. */
+  private readonly copyActionsCell = viewChild<TemplateRef<DataTableCellContext<LibraryCopyDto>>>('copyActionsCell');
 
   readonly copyColumns = computed<DataTableColumn<LibraryCopyDto>[]>(() => [
     { key: 'barcode', header: $localize`:@@library.column.barcode:Barcode`, valueFn: (c) => c.barcode },
@@ -61,7 +72,7 @@ export class LibraryTitleDetailComponent {
     { key: 'holder', header: $localize`:@@library.column.holder:Current holder`, valueFn: (c) => (c.holderName ? `${c.holderName} (${borrowerTypeLabel(c.holderType ?? LibraryBorrowerType.Student)})` : null) },
     { key: 'due', header: $localize`:@@library.column.due:Due`, valueFn: (c) => calendarDateText(c.dueDate) },
     { key: 'writeOff', header: $localize`:@@library.column.writeOffReason:Write-off reason`, valueFn: (c) => c.writeOffReason ?? null },
-    { key: 'remove', header: $localize`:@@library.column.action:Action`, sortable: false, cell: this.removeCopyCell() },
+    { key: 'actions', header: $localize`:@@library.column.action:Action`, sortable: false, cell: this.copyActionsCell() },
   ]);
 
   readonly historyColumns: DataTableColumn<LibraryCirculationEntryDto>[] = [

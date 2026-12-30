@@ -1,0 +1,19 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog [heading]="texts.heading" [hint]="data.barcode" [form]="form" [busy]="busy()" [errors]="errors()" [saveLabel]="texts.save">
+    @if (!data.onLoan) {
+      <mat-form-field appearance="outline" class="mm-form-wide">
+        <mat-label i18n="@@library.writeOffStatus">Condition</mat-label>
+        <mat-select formControlName="status">
+          @for (status of statuses; track status) {
+            <mat-option [value]="status">{{ copyStatusLabel(status) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@library.column.writeOffReason">Write-off reason</mat-label>
+      <textarea matInput formControlName="reason" rows="3" [maxlength]="maxReason" required></textarea>
+      <mat-error i18n="@@library.writeOffReasonRequired">Enter the reason for the write-off.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

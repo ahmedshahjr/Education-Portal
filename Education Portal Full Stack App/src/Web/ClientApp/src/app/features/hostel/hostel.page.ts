@@ -11,8 +11,11 @@ import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confir
 import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { HasRightDirective } from '../../shared/directives/has-right.directive';
+import { MODULE_CODES } from '../../core/modules/modules.service';
 import { ToastService } from '../../shared/services/toast.service';
-import { CampusesClient, HostelBedAllocationDto, HostelBedEndReason, HostelBuildingDto, HostelClient, HostelRoomDto, HostelWardenDto, StudentsClient } from '../../web-api-client';
+import { AccessRight, CampusesClient, HostelBedAllocationDto, HostelBedEndReason, HostelBuildingDto, HostelClient, HostelRoomDto, HostelWardenDto, StudentsClient } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { moneyText } from '../../shared/regional/money-text';
 import { HostelBedData, HostelBedDialog, HostelStudentOption } from './hostel-bed.dialog';
@@ -65,7 +68,7 @@ export interface HostelBedRow {
  */
 @Component({
   selector: 'app-hostel-page',
-  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, DataTableComponent, EmptyStateComponent, HostelRollCallComponent],
+  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, DataTableComponent, EmptyStateComponent, HasRightDirective, HostelRollCallComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hostel.page.html',
   styleUrl: './hostel.page.css',
@@ -77,6 +80,11 @@ export class HostelPage implements OnInit {
   private readonly confirmation = inject(ConfirmationService);
   private readonly toast = inject(ToastService);
   private readonly students = inject(StudentsClient);
+
+  protected readonly moduleHostel = MODULE_CODES.hostel;
+  protected readonly rightCreate = AccessRight.Create;
+  protected readonly rightEdit = AccessRight.Edit;
+  protected readonly rightDelete = AccessRight.Delete;
 
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
@@ -174,7 +182,7 @@ export class HostelPage implements OnInit {
       studentId,
     };
     this.dialog
-      .open(HostelBedDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
+      .open(HostelBedDialog, { ...FORM_DIALOG, data })
       .afterClosed()
       .subscribe((saved: boolean | undefined) => {
         if (saved) {
@@ -199,7 +207,7 @@ export class HostelPage implements OnInit {
     }
     const data: HostelWardenData = { buildingId, campusId };
     this.dialog
-      .open(HostelWardenDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
+      .open(HostelWardenDialog, { ...FORM_DIALOG, data })
       .afterClosed()
       .subscribe((saved: boolean | undefined) => {
         if (saved) {
@@ -275,7 +283,7 @@ export class HostelPage implements OnInit {
 
   private openForm(data: HostelFormData): void {
     this.dialog
-      .open(HostelFormDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
+      .open(HostelFormDialog, { ...FORM_DIALOG, data })
       .afterClosed()
       .subscribe((saved: boolean | undefined) => {
         if (saved) {

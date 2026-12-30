@@ -1,7 +1,5 @@
-<h2 mat-dialog-title i18n="@@hostel.outPass.requestTitle">Request an out-pass</h2>
-
-<form [formGroup]="form" (ngSubmit)="save()" class="hostel-out-pass" novalidate>
-  <mat-dialog-content>
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Request an out-pass" i18n-heading="@@hostel.outPass.requestTitle" [form]="form" [busy]="saving()" [errors]="errors()" saveLabel="Request" i18n-saveLabel="@@hostel.outPass.save">
     <mat-form-field appearance="outline">
       <mat-label i18n="@@hostel.outPass.student">Boarder</mat-label>
       <mat-select formControlName="studentId" (selectionChange)="onStudentPicked($event.value)">
@@ -29,7 +27,7 @@
       }
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" class="mm-form-wide">
       <mat-label i18n="@@hostel.outPass.reason">Reason</mat-label>
       <input matInput formControlName="reason" [maxlength]="reasonMaxLength" />
       @if (form.controls.reason.hasError('required') && form.controls.reason.touched) {
@@ -50,14 +48,9 @@
       <input matInput type="datetime-local" formControlName="expectedReturnAt" />
       @if (form.controls.expectedReturnAt.hasError('required') && form.controls.expectedReturnAt.touched) {
         <mat-error i18n="@@hostel.outPass.returnRequired">Choose when the boarder is expected back.</mat-error>
-      } @else if (returnOrderWrong) {
+      } @else if (form.controls.expectedReturnAt.hasError('returnOrder')) {
         <mat-error i18n="@@hostel.outPass.returnOrder">The return must be after the time the boarder leaves.</mat-error>
       }
     </mat-form-field>
-  </mat-dialog-content>
-
-  <mat-dialog-actions align="end">
-    <button mat-button type="button" (click)="dialogRef.close(false)" i18n="@@hostel.form.cancel">Cancel</button>
-    <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@hostel.outPass.save">Request</button>
-  </mat-dialog-actions>
+  </app-form-dialog>
 </form>

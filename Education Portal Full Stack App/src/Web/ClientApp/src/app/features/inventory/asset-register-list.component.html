@@ -4,6 +4,21 @@
 
 <ng-template #openCell let-unit>
   <a mat-stroked-button [routerLink]="['/inventory', unit.id]" i18n="@@inventory.open">Details</a>
+  @switch (unit.status) {
+    @case (status.Available) {
+      <button *appHasRight="[moduleInventory, rightEdit]" mat-button type="button" (click)="handOver.emit(unit)" i18n="@@inventory.issue">Hand over</button>
+    }
+    @case (status.Issued) {
+      <button *appHasRight="[moduleInventory, rightEdit]" mat-button type="button" (click)="takeBack.emit(unit)" i18n="@@inventory.return">Take back</button>
+      <button *appHasRight="[moduleInventory, rightApprove]" mat-button type="button" (click)="retire.emit(unit)" i18n="@@inventory.writeOff">Write off</button>
+    }
+    @case (status.Maintenance) {
+      <button *appHasRight="[moduleInventory, rightEdit]" mat-button type="button" (click)="repaired.emit(unit)" i18n="@@inventory.markRepaired">Mark as repaired</button>
+    }
+  }
+  @if (unit.status === status.Available || unit.status === status.Maintenance) {
+    <button *appHasRight="[moduleInventory, rightApprove]" mat-button type="button" (click)="retire.emit(unit)" i18n="@@inventory.retire">Retire</button>
+  }
 </ng-template>
 
 <app-data-table
@@ -14,6 +29,6 @@
   i18n-searchPlaceholder="@@inventory.search"
   emptyTitle="No assets"
   i18n-emptyTitle="@@inventory.noAssets"
-  emptyDescription="Register the first asset of this campus below."
-  i18n-emptyDescription="@@inventory.noAssetsDescription"
+  emptyDescription="Assets registered on this campus appear here."
+  i18n-emptyDescription="@@inventory.noAssetsYet"
 />

@@ -7,19 +7,17 @@ public class LibraryPage(IPage page) : BasePage(page)
 
     public async Task AddBook(string title, string author, string category, string barcodes)
     {
-        // The add form appears once the school's campus is selected, so this also waits for the page to be ready.
-        // The catalogue filters also have a "Category" field, so the fields are looked up in the add form.
-        var button = Page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true });
-        var form = Page.Locator("form").Filter(new() { Has = button });
-        await form.GetByLabel("Title", new() { Exact = true }).FillAsync(title);
-        await form.GetByLabel("Author", new() { Exact = true }).FillAsync(author);
-        await form.GetByLabel("Category", new() { Exact = true }).FillAsync(category);
-        await form.GetByLabel("Copy barcodes, separated by commas", new() { Exact = true }).FillAsync(barcodes);
-        await button.ClickAsync();
+        await Page.GetByRole(AriaRole.Link, new() { Name = "Add a title", Exact = true }).ClickAsync();
+        await Page.GetByLabel("Title", new() { Exact = true }).FillAsync(title);
+        await Page.GetByLabel("Author", new() { Exact = true }).FillAsync(author);
+        await Page.GetByLabel("Category", new() { Exact = true }).FillAsync(category);
+        await Page.GetByLabel("Copy barcodes, separated by commas", new() { Exact = true }).FillAsync(barcodes);
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
     }
 
     public async Task SaveLoanPeriod(int days)
     {
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Circulation rules", Exact = true }).ClickAsync();
         await Page.GetByLabel("Loan period in days", new() { Exact = true }).FillAsync(days.ToString());
         await Page.GetByRole(AriaRole.Button, new() { Name = "Save rules", Exact = true }).ClickAsync();
     }

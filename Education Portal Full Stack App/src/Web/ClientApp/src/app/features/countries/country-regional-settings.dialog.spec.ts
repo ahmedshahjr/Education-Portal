@@ -94,6 +94,7 @@ describe('CountryRegionalSettingsDialog', () => {
     component.form.patchValue({ weekendDays: [DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday] });
     component.save();
 
+    expect(component.form.controls.weekendDays.valid).toBe(false);
     http.expectNone({ method: 'PUT', url: `/api/Countries/${ID}/regional-settings` });
   });
 

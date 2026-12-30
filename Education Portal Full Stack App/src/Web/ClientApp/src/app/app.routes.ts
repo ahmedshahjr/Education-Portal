@@ -570,9 +570,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/inventory/inventory.page').then((m) => m.InventoryPage),
       },
       {
+        path: 'inventory/new',
+        canActivate: [moduleGuard(MODULE_CODES.inventory), rightsGuard(MODULE_CODES.inventory, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/inventory/asset-form.page').then((m) => m.AssetFormPage),
+      },
+      {
         path: 'inventory/:id',
         canActivate: [moduleGuard(MODULE_CODES.inventory), rightsGuard(MODULE_CODES.inventory, AccessRight.View)],
         loadComponent: () => import('./features/inventory/asset-profile.page').then((m) => m.AssetProfilePage),
+      },
+      {
+        path: 'library/books/new',
+        canActivate: [moduleGuard(MODULE_CODES.library), rightsGuard(MODULE_CODES.library, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/library/library-book-form.page').then((m) => m.LibraryBookFormPage),
       },
       {
         path: 'library',
@@ -793,6 +805,26 @@ export const routes: Routes = [
           import('./features/club-join-requests/club-join-requests.page').then(
             (m) => m.ClubJoinRequestsPage,
           ),
+      },
+      {
+        path: 'clubs/new',
+        canActivate: [
+          rightsGuard(MODULE_CODES.academicSetup, AccessRight.Create),
+          moduleGuard(MODULE_CODES.academicSetup),
+          moduleGuard(MODULE_CODES.clubs),
+        ],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/clubs/club-form.page').then((m) => m.ClubFormPage),
+      },
+      {
+        path: 'clubs/:id/edit',
+        canActivate: [
+          rightsGuard(MODULE_CODES.academicSetup, AccessRight.Edit),
+          moduleGuard(MODULE_CODES.academicSetup),
+          moduleGuard(MODULE_CODES.clubs),
+        ],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/clubs/club-form.page').then((m) => m.ClubFormPage),
       },
       {
         path: 'clubs/:id',

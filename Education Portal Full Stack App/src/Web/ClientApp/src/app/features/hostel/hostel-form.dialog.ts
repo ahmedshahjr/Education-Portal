@@ -1,12 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
-import { ToastService } from '../../shared/services/toast.service';
+import { problemMessages } from '../../core/http/problem-details';
+import { readyToSave } from '../../shared/components/entity-form/form-checks';
+import { FormDialogComponent } from '../../shared/components/entity-form/form-dialog.component';
 import {
   CreateHostelBuildingCommand,
   CreateHostelRoomCommand,
@@ -37,23 +38,23 @@ export interface HostelFormData {
 
 /**
  * Adds or edits a hostel building or room (EDP-72). The limits mirror the server; the server checks every rule again, so a
- * capacity below the beds in use or a duplicate name comes back as a validation error that is shown in the toast.
+ * capacity below the beds in use or a duplicate name comes back and shows in the dialog.
  */
 @Component({
   selector: 'app-hostel-form-dialog',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [ReactiveFormsModule, FormDialogComponent, MatFormFieldModule, MatInputModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hostel-form.dialog.html',
-  styleUrl: './hostel-form.dialog.css',
 })
 export class HostelFormDialog {
   protected readonly data = inject<HostelFormData>(MAT_DIALOG_DATA);
-  protected readonly dialogRef = inject<MatDialogRef<HostelFormDialog, boolean>>(MatDialogRef);
+  private readonly dialogRef = inject<MatDialogRef<HostelFormDialog, boolean>>(MatDialogRef);
   private readonly hostel = inject(HostelClient);
-  private readonly toast = inject(ToastService);
   private readonly formBuilder = inject(FormBuilder);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly saving = signal(false);
+  protected readonly errors = signal<readonly string[]>([]);
   protected readonly policies = GENDER_POLICIES;
   protected readonly nameMax = HOSTEL_BUILDING_NAME_MAX_LENGTH;
   protected readonly roomNumberMax = HOSTEL_ROOM_NUMBER_MAX_LENGTH;
@@ -83,29 +84,33 @@ export class HostelFormDialog {
     }
   }
 
-  get isBuilding(): boolean {
+  protected get heading(): string {
+    if (this.isBuilding) {
+      return this.isEdit ? $localize`:@@hostel.form.editBuilding:Edit hostel building` : $localize`:@@hostel.form.addBuilding:Add hostel building`;
+    }
+    return this.isEdit ? $localize`:@@hostel.form.editRoom:Edit room` : $localize`:@@hostel.form.addRoom:Add room`;
+  }
+
+  protected get isBuilding(): boolean {
     return this.data.kind === 'building';
   }
 
-  get isEdit(): boolean {
+  private get isEdit(): boolean {
     return this.isBuilding ? this.data.building !== null : this.data.room !== null;
   }
 
-  save(): void {
-    if (this.form.invalid || this.saving()) {
-      this.form.markAllAsTouched();
+  protected save(): void {
+    if (this.saving() || !readyToSave(this.form, this.host)) {
       return;
     }
     const value = this.form.getRawValue();
     this.saving.set(true);
+    this.errors.set([]);
     this.submit(value).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.dialogRef.close(true);
-      },
+      next: () => this.dialogRef.close(true),
       error: (error: unknown) => {
         this.saving.set(false);
-        this.toast.error(error);
+        this.errors.set(problemMessages(error));
       },
     });
   }

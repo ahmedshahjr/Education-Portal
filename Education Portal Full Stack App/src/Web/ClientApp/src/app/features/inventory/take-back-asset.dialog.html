@@ -1,0 +1,9 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Take an asset back" i18n-heading="@@inventory.returnHeading" saveLabel="Take back" i18n-saveLabel="@@inventory.return" [hint]="unit.serialNumber + ' · ' + unit.name" [form]="form" [busy]="busy()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@inventory.returnCondition">Condition at return</mat-label>
+      <input matInput formControlName="returnCondition" [maxlength]="maxCondition" autocomplete="off" />
+    </mat-form-field>
+    <mat-checkbox formControlName="needsRepair" class="mm-form-wide" i18n="@@inventory.needsRepair">Needs a repair</mat-checkbox>
+  </app-form-dialog>
+</form>

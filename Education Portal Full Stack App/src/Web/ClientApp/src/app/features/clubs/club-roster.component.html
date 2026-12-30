@@ -1,24 +1,14 @@
+<div class="mm-clubs__actions">
+  <button *appHasRight="[moduleSetup, rightEdit]" mat-flat-button type="button" [disabled]="addable().length === 0" (click)="add()" i18n="@@clubs.addMember">Add to roster</button>
+</div>
+
 <ul class="mm-clubs__list">
   @for (member of members(); track member.studentId) {
     <li>
       <span>{{ member.name }}</span>
-      <button mat-button type="button" (click)="confirmRemove(member)" i18n="@@clubs.remove">Remove</button>
+      <button *appHasRight="[moduleSetup, rightEdit]" mat-button type="button" (click)="confirmRemove(member)" i18n="@@clubs.remove">Remove</button>
     </li>
   } @empty {
     <li i18n="@@clubs.noMembers">No students on the roster yet.</li>
   }
 </ul>
-
-<form class="mm-clubs__roster-form" [formGroup]="memberForm" (ngSubmit)="addMember()" novalidate>
-  <mat-form-field appearance="outline">
-    <mat-label i18n="@@clubs.student">Student</mat-label>
-    <mat-select formControlName="studentId">
-      @for (student of students(); track student.id) {
-        <mat-option [value]="student.id">{{ student.firstName }} {{ student.lastName }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-  <div class="mm-clubs__actions">
-    <button mat-flat-button type="submit" i18n="@@clubs.addMember">Add to roster</button>
-  </div>
-</form>

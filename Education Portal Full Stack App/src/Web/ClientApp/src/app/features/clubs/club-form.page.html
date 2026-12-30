@@ -1,0 +1,54 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-page [heading]="heading" [breadcrumbs]="breadcrumbs" [form]="form" [busy]="busy()" [errors]="errors()" (cancelled)="back()">
+    <app-form-section heading="Club" i18n-heading="@@clubs.profileTitle">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@clubs.colName">Club name</mat-label>
+        <input matInput formControlName="name" [maxlength]="limits.name" required autocomplete="off" />
+        <mat-error i18n="@@clubs.nameRequired">Enter the club's name.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@clubs.colCampus">Campus</mat-label>
+        <mat-select formControlName="campusId" required (selectionChange)="campusChanged($event.value)">
+          @for (campus of campuses(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error i18n="@@clubs.campusRequired">Choose a campus.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@clubs.colCategory">Category</mat-label>
+        <mat-select formControlName="category">
+          @for (category of categories; track category) {
+            <mat-option [value]="category">{{ categoryLabel(category) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="mm-form-wide">
+        <mat-label i18n="@@clubs.description">Description</mat-label>
+        <textarea matInput formControlName="description" rows="3" [maxlength]="limits.description"></textarea>
+      </mat-form-field>
+    </app-form-section>
+
+    <app-form-section heading="Meetings" i18n-heading="@@clubs.meetingsSection">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@clubs.schedule">Schedule</mat-label>
+        <input matInput formControlName="schedule" [maxlength]="limits.schedule" autocomplete="off" />
+        <mat-error i18n="@@clubs.scheduleTooLong">Keep the schedule under 200 characters.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@clubs.colAdvisor">Faculty advisor</mat-label>
+        <mat-select formControlName="facultyAdvisorId">
+          <mat-option value="" i18n="@@clubs.noAdvisor">No advisor</mat-option>
+          @for (advisor of advisors(); track advisor.id) {
+            <mat-option [value]="advisor.id">{{ advisor.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@clubs.seatCapacity">Seats</mat-label>
+        <input matInput type="number" formControlName="seatCapacity" [min]="limits.seatsMin" [max]="limits.seatsMax" required />
+        <mat-error i18n="@@clubs.seatCapacityRange">Enter between 1 and 1000 seats.</mat-error>
+      </mat-form-field>
+    </app-form-section>
+  </app-form-page>
+</form>

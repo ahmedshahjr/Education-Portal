@@ -3,8 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL, SchoolGenderPolicy } from '../../web-api-client';
+import { AccessRight, API_BASE_URL, SchoolGenderPolicy } from '../../web-api-client';
 import { HostelPage } from './hostel.page';
+import { provideRights } from '../../shared/testing/form-test-helpers';
 import { filterColumn } from '../../shared/testing/column-filter';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -18,9 +19,9 @@ const building = { id: BUILDING, campusId: CAMPUS, name: 'Boys House', genderPol
 const room = { id: ROOM, buildingId: BUILDING, roomNumber: 'B-101', bedCapacity: 2 };
 
 /** Renders the page for a school with one campus, so the campus is chosen at once, and answers the building request. */
-async function render(buildings: unknown[] = [building]) {
+async function render(buildings: unknown[] = [building], rights: readonly AccessRight[] = Object.values(AccessRight)) {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }, provideRights(...rights)],
   });
   const fixture = TestBed.createComponent(HostelPage);
   const http = TestBed.inject(HttpTestingController);
@@ -77,6 +78,18 @@ describe('HostelPage', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain('Boys House');
     expect(rows[0].textContent).toContain('Boys only');
+  });
+
+  it.each([
+    [AccessRight.Create, ['Add building']],
+    [AccessRight.Edit, ['Edit']],
+    [AccessRight.Delete, ['Delete']],
+  ])('shows only the building buttons of the right %s', async (right, expected) => {
+    const { element } = await render([building], [AccessRight.View, right]);
+
+    const shown = [...element.querySelectorAll('section[aria-labelledby="hostel-buildings"] button')].map((button) => button.textContent!.trim());
+
+    expect(shown.filter((text) => ['Add building', 'Edit', 'Delete'].includes(text))).toEqual(expected);
   });
 
   it('shows the rooms of a picked building with the beds in use', async () => {

@@ -1,23 +1,26 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
+import { MatDialog } from '@angular/material/dialog';
 import { problemMessages } from '../../core/http/problem-details';
+import { MODULE_CODES } from '../../core/modules/modules.service';
 import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { ToastService } from '../../shared/services/toast.service';
-import { AddClubMemberCommand, ClubMemberDto, ClubsClient, StudentDirectoryItemDto } from '../../web-api-client';
+import { AccessRight, ClubMemberDto, ClubsClient, StudentDirectoryItemDto } from '../../web-api-client';
+import { AddClubMemberData, AddClubMemberDialog } from './add-club-member.dialog';
 
 /** A club's roster: the students on it, adding one and removing one. */
 @Component({
   selector: 'app-club-roster',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatSelectModule],
+  imports: [MatButtonModule, HasRightDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './club-roster.component.html',
-  styleUrl: './club-forms.css',
+  styleUrl: './club-lists.css',
 })
 export class ClubRosterComponent {
   private readonly clubs = inject(ClubsClient);
+  private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
   private readonly confirmation = inject(ConfirmationService);
 
@@ -27,23 +30,25 @@ export class ClubRosterComponent {
   readonly students = input.required<readonly StudentDirectoryItemDto[]>();
   readonly changed = output<void>();
 
-  protected readonly memberForm = inject(FormBuilder).group({
-    studentId: [null as string | null, Validators.required],
+  protected readonly moduleSetup = MODULE_CODES.academicSetup;
+  protected readonly rightEdit = AccessRight.Edit;
+
+  /** The students who are not on the roster yet; empty until the students have arrived. */
+  protected readonly addable = computed(() => {
+    const onRoster = new Set(this.members().map((member) => member.studentId));
+    return this.students().filter((student) => !onRoster.has(student.id));
   });
 
-  protected addMember(): void {
-    if (this.memberForm.invalid) {
-      this.memberForm.markAllAsTouched();
-      return;
-    }
-    const command = new AddClubMemberCommand({ studentId: this.memberForm.controls.studentId.value! });
-    this.clubs.addMember(undefined, this.clubId(), command).subscribe({
-      next: () => {
-        this.memberForm.reset({ studentId: null });
-        this.changed.emit();
-      },
-      error: (error: unknown) => this.toast.error(problemMessages(error)[0]),
-    });
+  protected add(): void {
+    const data: AddClubMemberData = { clubId: this.clubId(), students: this.addable() };
+    this.dialog
+      .open<AddClubMemberDialog, AddClubMemberData, boolean>(AddClubMemberDialog, { ...FORM_DIALOG, data })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.changed.emit();
+        }
+      });
   }
 
   /** Asks first, then takes the student off the roster. */

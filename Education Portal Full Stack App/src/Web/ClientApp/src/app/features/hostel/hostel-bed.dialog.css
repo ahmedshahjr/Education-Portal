@@ -1,5 +1,0 @@
-.hostel-bed {
-  display: flex;
-  flex-direction: column;
-  min-width: min(420px, 90vw);
-}

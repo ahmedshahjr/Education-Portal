@@ -1,0 +1,59 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-page
+    heading="Add a title"
+    i18n-heading="@@library.addHeading"
+    [breadcrumbs]="breadcrumbs"
+    [form]="form"
+    [busy]="busy()"
+    [errors]="errors()"
+    (cancelled)="back()"
+  >
+    <app-form-section heading="Book" i18n-heading="@@library.bookSection">
+      <mat-form-field appearance="outline" class="mm-form-wide">
+        <mat-label i18n="@@library.title">Title</mat-label>
+        <input matInput formControlName="title" [maxlength]="limits.title" required autocomplete="off" />
+        <mat-error i18n="@@library.titleRequired">Enter the title.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@library.author">Author</mat-label>
+        <input matInput formControlName="author" [maxlength]="limits.author" required autocomplete="off" />
+        <mat-error i18n="@@library.authorRequired">Enter the author.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@library.category">Category</mat-label>
+        <input matInput formControlName="category" [maxlength]="limits.category" required autocomplete="off" />
+        <mat-error i18n="@@library.categoryRequired">Enter a category.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@library.column.isbn">ISBN</mat-label>
+        <input matInput formControlName="isbn" [maxlength]="limits.isbn" autocomplete="off" />
+      </mat-form-field>
+    </app-form-section>
+
+    <app-form-section heading="Copies" i18n-heading="@@library.copiesHeading">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@library.campus">Campus</mat-label>
+        <mat-select formControlName="campusId" required>
+          @for (campus of campuses(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error i18n="@@library.chooseCampus">Choose a campus</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@library.shelf">Shelf location</mat-label>
+        <input matInput formControlName="shelfLocation" [maxlength]="limits.shelf" autocomplete="off" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="mm-form-wide">
+        <mat-label i18n="@@library.barcodes">Copy barcodes, separated by commas</mat-label>
+        <textarea matInput formControlName="barcodes" rows="2" required></textarea>
+        <mat-error i18n="@@library.barcodesInvalid">Enter at least one barcode, each up to 50 characters.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@library.replacementCost">Replacement cost</mat-label>
+        <input matInput type="number" min="0" step="0.01" formControlName="replacementCost" required />
+        <mat-error i18n="@@library.replacementCostInvalid">Enter an amount of zero or more.</mat-error>
+      </mat-form-field>
+    </app-form-section>
+  </app-form-page>
+</form>
