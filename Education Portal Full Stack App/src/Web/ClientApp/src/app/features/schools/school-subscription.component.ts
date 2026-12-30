@@ -1,11 +1,8 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import { MatDialog } from '@angular/material/dialog';
 import { MatSlideToggle, MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ToastService } from '../../shared/services/toast.service';
 import { Observable } from 'rxjs';
@@ -14,13 +11,10 @@ import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { BadgeTone, StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import {
-  BillingCycle,
-  ChangeSubscriptionPlanCommand,
-  CreateSubscriptionCommand,
-  ExtendSubscriptionCommand,
   PlanDto,
   PlansClient,
   SchoolsClient,
@@ -28,10 +22,7 @@ import {
   SubscriptionDto,
   SubscriptionStatus,
 } from '../../web-api-client';
-
-/** Limits shared with the server (Subscription.MaxTrialDays, Subscription.MaxExtensionDays); the server checks again. */
-export const MAX_TRIAL_DAYS = 90;
-export const MAX_EXTENSION_DAYS = 366;
+import { SubscriptionFormData, SubscriptionFormDialog } from './subscription-form.dialog';
 
 /**
  * Master portal: one school's plan. Without a subscription the master starts one (plan, billing cycle, trial). With one,
@@ -44,12 +35,8 @@ export const MAX_EXTENSION_DAYS = 366;
   imports: [
     DecimalPipe,
     LocalDatePipe,
-    ReactiveFormsModule,
     MatCardModule,
     MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
     MatSlideToggleModule,
     LoadingStateComponent,
     EmptyStateComponent,
@@ -63,7 +50,7 @@ export class SchoolSubscriptionComponent {
   private readonly schools = inject(SchoolsClient);
   private readonly plansClient = inject(PlansClient);
   private readonly toast = inject(ToastService);
-  private readonly formBuilder = inject(FormBuilder);
+  private readonly dialog = inject(MatDialog);
   private readonly confirmation = inject(ConfirmationService);
 
   readonly school = input.required<SchoolSummaryDto>();
@@ -73,21 +60,6 @@ export class SchoolSubscriptionComponent {
   protected readonly loadError = signal<string | null>(null);
   protected readonly plans = signal<readonly PlanDto[]>([]);
   protected readonly busy = signal(false);
-
-  protected readonly cycles = [BillingCycle.Monthly, BillingCycle.Yearly];
-  protected readonly maxTrialDays = MAX_TRIAL_DAYS;
-  protected readonly maxExtensionDays = MAX_EXTENSION_DAYS;
-  protected readonly statuses = SubscriptionStatus;
-
-  protected readonly startForm = this.formBuilder.nonNullable.group({
-    planCode: [''],
-    billingCycle: [BillingCycle.Monthly, Validators.required],
-    trialDays: [0, [Validators.required, Validators.min(0), Validators.max(MAX_TRIAL_DAYS)]],
-  });
-  protected readonly extendForm = this.formBuilder.nonNullable.group({
-    days: [30, [Validators.required, Validators.min(1), Validators.max(MAX_EXTENSION_DAYS)]],
-  });
-  protected readonly planForm = this.formBuilder.nonNullable.group({ planCode: ['', Validators.required] });
 
   constructor() {
     this.plansClient.getPlans().subscribe({ next: (plans) => this.plans.set(plans.filter((p) => p.isActive)) });
@@ -158,38 +130,16 @@ export class SchoolSubscriptionComponent {
     });
   }
 
-  protected start(): void {
-    if (this.startForm.invalid) {
-      return;
-    }
-    const value = this.startForm.getRawValue();
-    this.run(
-      this.schools.createSubscription(
-        this.school().id,
-        new CreateSubscriptionCommand({ planCode: value.planCode || undefined, modules: [], billingCycle: value.billingCycle, trialDays: value.trialDays })
-      ),
-      $localize`:@@subscription.started:Subscription started.`
-    );
-  }
-
-  protected extend(): void {
-    if (this.extendForm.invalid) {
-      return;
-    }
-    this.run(
-      this.schools.extendSubscription(this.school().id, new ExtendSubscriptionCommand({ days: this.extendForm.getRawValue().days })),
-      $localize`:@@subscription.extended:Period extended.`
-    );
-  }
-
-  protected changePlan(): void {
-    if (this.planForm.invalid) {
-      return;
-    }
-    this.run(
-      this.schools.changeSubscriptionPlan(this.school().id, new ChangeSubscriptionPlanCommand({ planCode: this.planForm.getRawValue().planCode })),
-      $localize`:@@subscription.planChanged:Plan changed.`
-    );
+  protected openForm(kind: SubscriptionFormData['kind']): void {
+    const data: SubscriptionFormData = { kind, schoolId: this.school().id, plans: this.plans() };
+    this.dialog
+      .open<SubscriptionFormDialog, SubscriptionFormData, boolean>(SubscriptionFormDialog, { ...FORM_DIALOG, data })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.load();
+        }
+      });
   }
 
   /** Runs one change, tells the master what happened and reloads, so the screen always shows what the server holds. */

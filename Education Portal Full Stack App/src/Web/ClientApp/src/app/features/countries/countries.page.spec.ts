@@ -1,13 +1,17 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { Router } from '@angular/router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { openedDialog, removeOverlays, saveDialog } from '../../shared/testing/open-dialog';
 import { API_BASE_URL } from '../../web-api-client';
 import { CountriesPage } from './countries.page';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
 describe('CountriesPage', () => {
+  afterEach(removeOverlays);
+
   it('lists each country with its languages, time zone and currency', async () => {
     TestBed.configureTestingModule({
       imports: [CountriesPage],
@@ -18,7 +22,7 @@ describe('CountriesPage', () => {
 
     http.expectOne((r) => r.url.startsWith('/api/Countries?')).flush(
       blob({
-        items: [{ id: '0190f3a0-0000-7000-8000-000000000001', code: 'PK', name: 'Pakistan', languages: ['en', 'ur'], defaultLanguage: 'en', timeZoneId: 'Asia/Karachi', currencyCode: 'PKR' }],
+        items: [{ id: '0190f3a0-0000-7000-8000-000000000001', code: 'PK', name: 'Pakistan', languages: ['en', 'ur'], defaultLanguage: 'en', timeZoneId: 'Asia/Karachi', currencyCode: 'PKR', currencyDecimals: 2, feeTaxRate: 0, weekStartDay: 'Monday', weekendDays: ['Sunday'] }],
         pageNumber: 1,
         totalPages: 1,
         totalCount: 1,
@@ -38,7 +42,21 @@ describe('CountriesPage', () => {
       expect(row?.textContent).toContain('English, Urdu');
       expect(row?.textContent).toContain('Asia/Karachi · PKR');
     });
+
+    // Adding and changing have their own page; the regional settings are a dialog.
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const element = fixture.nativeElement as HTMLElement;
+    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Add country'))!.click();
+    element.querySelector<HTMLButtonElement>('[aria-label="Edit Pakistan"]')!.click();
+    expect(navigate.mock.calls.map(([commands]) => commands)).toEqual([['/countries', 'new'], ['/countries', '0190f3a0-0000-7000-8000-000000000001', 'edit']]);
+    element.querySelector<HTMLButtonElement>('[aria-label="Regional settings of Pakistan"]')!.click();
+    expect((await openedDialog()).querySelector('.mm-form-dialog__hint')?.textContent).toBe('Pakistan');
+    saveDialog();
+    const save = http.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/regional-settings'));
+    save.flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/Countries?')));
   });
+
   it('shows an example in the country\'s currency, and no example for a currency the browser does not know', async () => {
     TestBed.configureTestingModule({
       imports: [CountriesPage],

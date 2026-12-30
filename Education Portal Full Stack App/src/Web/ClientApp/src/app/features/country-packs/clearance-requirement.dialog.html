@@ -1,0 +1,39 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Add a required clearance" i18n-heading="@@countryPackClearances.addTitle" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@countryPackClearances.colType">Clearance</mat-label>
+      <mat-select formControlName="type">
+        @for (type of types; track type) {
+          <mat-option [value]="type">{{ typeLabel(type) }}</mat-option>
+        }
+      </mat-select>
+      @if (form.controls.type.hasError('required')) {
+        <mat-error i18n="@@countryPackClearances.typeRequired">Choose a clearance.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@countryPackClearances.colTrack">Staff track</mat-label>
+      <mat-select formControlName="track">
+        <mat-option value="" i18n="@@countryPackClearances.allStaff">All staff</mat-option>
+        @for (track of tracks; track track) {
+          <mat-option [value]="track">{{ trackLabel(track) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@countryPackClearances.colDepartment">Department</mat-label>
+      <mat-select formControlName="department">
+        <mat-option value="" i18n="@@countryPackClearances.allDepartments">All departments</mat-option>
+        @for (department of departments; track department) {
+          <mat-option [value]="department">{{ departmentLabel(department) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (form.hasError('duplicate')) {
+      <p class="mm-form-alert mm-form-wide" role="alert" i18n="@@countryPackClearances.duplicate">This clearance is already required for these staff.</p>
+    }
+  </app-form-dialog>
+</form>

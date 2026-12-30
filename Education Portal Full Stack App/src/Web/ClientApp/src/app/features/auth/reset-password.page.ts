@@ -6,7 +6,7 @@ import { problemMessages } from '../../core/http/problem-details';
 import { FormInputComponent } from '../../shared/components/form-input/form-input.component';
 import { LanguageMenuComponent } from '../../shared/components/language-menu/language-menu.component';
 import { ResetPasswordCommand, UsersClient } from '../../web-api-client';
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../schools/school-form.component';
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../schools/school-limits';
 import { passwordsMatch } from '../account/change-password.page';
 
 /**

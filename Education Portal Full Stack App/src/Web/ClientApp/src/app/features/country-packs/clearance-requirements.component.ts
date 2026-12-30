@@ -1,27 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, TemplateRef, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
+import { MatDialog } from '@angular/material/dialog';
 import { problemMessages } from '../../core/http/problem-details';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { ToastService } from '../../shared/services/toast.service';
-import {
-  AddClearanceRequirementCommand,
-  ClearanceRequirementDto,
-  ClearanceType,
-  CountryPacksClient,
-  Department,
-  NonTeachingDepartment,
-  StaffTrack,
-  Track,
-} from '../../web-api-client';
+import { ClearanceRequirementDto, CountryPacksClient, NonTeachingDepartment, StaffTrack } from '../../web-api-client';
+import { ClearanceRequirementData, ClearanceRequirementDialog } from './clearance-requirement.dialog';
 import { clearanceTypeLabel, departmentLabel, trackLabel } from '../staff/staff.logic';
 
 /** A requirement as the table shows it. */
@@ -39,11 +29,8 @@ interface RequirementRow {
 @Component({
   selector: 'app-clearance-requirements',
   imports: [
-    ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
-    MatFormFieldModule,
-    MatSelectModule,
     AppIconComponent,
     DataTableComponent,
     EmptyStateComponent,
@@ -54,8 +41,8 @@ interface RequirementRow {
 })
 export class ClearanceRequirementsComponent {
   private readonly client = inject(CountryPacksClient);
-  private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
   private readonly confirmation = inject(ConfirmationService);
 
   /** The country pack's code. */
@@ -64,26 +51,6 @@ export class ClearanceRequirementsComponent {
   protected readonly requirements = signal<readonly ClearanceRequirementDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly busy = signal(false);
-  protected readonly errors = signal<readonly string[]>([]);
-
-  protected readonly types = Object.values(ClearanceType);
-  protected readonly tracks = Object.values(StaffTrack);
-  protected readonly departments = Object.values(NonTeachingDepartment);
-  protected readonly typeLabel = clearanceTypeLabel;
-  protected readonly trackLabel = trackLabel;
-  protected readonly departmentLabel = departmentLabel;
-
-  /** Empty track or department means every staff member (or every department). */
-  readonly form = this.formBuilder.nonNullable.group(
-    {
-      type: this.formBuilder.nonNullable.control<ClearanceType | ''>('', Validators.required),
-      track: this.formBuilder.nonNullable.control<StaffTrack | ''>(''),
-      department: this.formBuilder.nonNullable.control<NonTeachingDepartment | ''>({ value: '', disabled: true }),
-    },
-    { validators: (group) => this.duplicate(group) },
-  );
-
-  private readonly track = toSignal(this.form.controls.track.valueChanges, { initialValue: '' as StaffTrack | '' });
 
   private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<RequirementRow>>>('actionsCell');
 
@@ -105,16 +72,6 @@ export class ClearanceRequirementsComponent {
 
   constructor() {
     effect(() => this.load(this.code()));
-    // A department belongs to non-teaching staff only (the server's ClearanceDepartmentNeedsNonTeaching).
-    effect(() => {
-      const department = this.form.controls.department;
-      if (this.track() === StaffTrack.NonTeaching) {
-        department.enable();
-      } else {
-        department.reset('');
-        department.disable();
-      }
-    });
   }
 
   protected reload(): void {
@@ -122,27 +79,15 @@ export class ClearanceRequirementsComponent {
   }
 
   protected add(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-    const { type, track, department } = this.form.getRawValue();
-    const command = new AddClearanceRequirementCommand({
-      type: type as ClearanceType,
-      track: (track || undefined) as unknown as Track | undefined,
-      department: (department || undefined) as unknown as Department | undefined,
-    });
-    this.busy.set(true);
-    this.errors.set([]);
-    this.client.addClearanceRequirement(this.code(), command).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.form.reset();
-        this.toast.success($localize`:@@countryPackClearances.added:Required clearance added.`);
-        this.reload();
-      },
-      error: (error: unknown) => this.fail(error),
-    });
+    const data: ClearanceRequirementData = { code: this.code(), requirements: this.requirements() ?? [] };
+    this.dialog
+      .open<ClearanceRequirementDialog, ClearanceRequirementData, boolean>(ClearanceRequirementDialog, { ...FORM_DIALOG, data })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.reload();
+        }
+      });
   }
 
   /** Asks first: the staff compliance gates stop checking a removed clearance at once. */
@@ -159,14 +104,16 @@ export class ClearanceRequirementsComponent {
         return;
       }
       this.busy.set(true);
-      this.errors.set([]);
       this.client.removeClearanceRequirement(this.code(), row.id).subscribe({
         next: () => {
           this.busy.set(false);
           this.toast.success($localize`:@@countryPackClearances.removed:Required clearance removed.`);
           this.reload();
         },
-        error: (error: unknown) => this.fail(error),
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.toast.error(error);
+        },
       });
     });
   }
@@ -181,22 +128,5 @@ export class ClearanceRequirementsComponent {
       next: (requirements) => this.requirements.set(requirements),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
-  }
-
-  private fail(error: unknown): void {
-    this.busy.set(false);
-    this.errors.set(problemMessages(error));
-  }
-
-  /** The server refuses the same clearance twice for the same track and department (ClearanceRequirementExists). */
-  private duplicate(group: AbstractControl): ValidationErrors | null {
-    const type = group.get('type')?.value as string;
-    const track = group.get('track')?.value as string;
-    const departmentControl = group.get('department');
-    const department = departmentControl?.enabled ? (departmentControl.value as string) : '';
-    const exists = (this.requirements() ?? []).some(
-      (item) => item.type === type && (item.track ?? '') === track && (item.department ?? '') === department,
-    );
-    return exists ? { duplicate: true } : null;
   }
 }

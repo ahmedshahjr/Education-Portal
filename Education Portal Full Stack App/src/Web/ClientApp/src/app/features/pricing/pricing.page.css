@@ -13,12 +13,12 @@ h3 {
   margin-block: var(--mm-space-4) var(--mm-space-2);
 }
 
-.mm-error,
-[role='alert'] {
-  color: var(--mm-error);
-}
-.mm-pricing__heading {
-  margin-top: var(--mm-space-4);
+.mm-pricing__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mm-space-3);
 }
 
 .mm-pricing__hint {
@@ -53,27 +53,4 @@ h3 {
   display: flex;
   align-items: center;
   gap: var(--mm-space-3);
-}
-
-.mm-pricing__form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--mm-space-3);
-  margin-top: var(--mm-space-3);
-}
-
-.mm-pricing__modules {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mm-space-1);
-  border: 1px solid var(--mm-border-color);
-  border-radius: var(--mm-radius-md);
-  padding: var(--mm-space-2) var(--mm-space-3);
-}
-
-.mm-pricing__check {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mm-space-2);
 }

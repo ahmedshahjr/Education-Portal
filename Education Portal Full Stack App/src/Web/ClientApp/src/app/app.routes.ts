@@ -138,6 +138,16 @@ export const routes: Routes = [
         // Adding a campus has its own page (like roles and people, ADR-024); it comes before any campus id route.
         path: 'campuses/new',
         canActivate: [moduleGuard(MODULE_CODES.campus), rightsGuard(MODULE_CODES.campus, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/campuses/campus-page.component').then(
+            (m) => m.CampusPageComponent,
+          ),
+      },
+      {
+        path: 'campuses/:campusId/edit',
+        canActivate: [moduleGuard(MODULE_CODES.campus), rightsGuard(MODULE_CODES.campus, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/campuses/campus-page.component').then(
             (m) => m.CampusPageComponent,
@@ -156,6 +166,16 @@ export const routes: Routes = [
         canActivate: [masterAdministratorGuard],
         loadComponent: () =>
           import('./features/schools/schools.page').then((m) => m.SchoolsPage),
+      },
+      {
+        // Before the school id route, which would match `new`.
+        path: 'schools/new',
+        canActivate: [masterAdministratorGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/schools/school-form.page').then(
+            (m) => m.SchoolFormPage,
+          ),
       },
       {
         path: 'schools/:schoolId',
@@ -195,6 +215,24 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/countries/countries.page').then(
             (m) => m.CountriesPage,
+          ),
+      },
+      {
+        path: 'countries/new',
+        canActivate: [masterAdministratorGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/countries/country-form.page').then(
+            (m) => m.CountryFormPage,
+          ),
+      },
+      {
+        path: 'countries/:countryId/edit',
+        canActivate: [masterAdministratorGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/countries/country-form.page').then(
+            (m) => m.CountryFormPage,
           ),
       },
       {
@@ -278,18 +316,20 @@ export const routes: Routes = [
           import('./features/roles/roles.page').then((m) => m.RolesPage),
       },
       {
-        // Changing a role has its own page too (its rights grid is too large for a dialog, ADR-024).
-        path: 'roles/:id',
-        canActivate: [moduleGuard(MODULE_CODES.usersRoles), rightsGuard(MODULE_CODES.usersRoles, AccessRight.View)],
+        // Adding a role has its own page, not a dialog (requested). It comes before the role id route, which would match `new`.
+        path: 'roles/new',
+        canActivate: [moduleGuard(MODULE_CODES.usersRoles), rightsGuard(MODULE_CODES.usersRoles, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/roles/role-page.component').then(
             (m) => m.RolePageComponent,
           ),
       },
       {
-        // Adding a role has its own page, not a dialog (requested).
-        path: 'roles/new',
-        canActivate: [moduleGuard(MODULE_CODES.usersRoles), rightsGuard(MODULE_CODES.usersRoles, AccessRight.Create)],
+        // Changing a role has its own page too (its rights grid is too large for a dialog, ADR-024).
+        path: 'roles/:id',
+        canActivate: [moduleGuard(MODULE_CODES.usersRoles), rightsGuard(MODULE_CODES.usersRoles, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/roles/role-page.component').then(
             (m) => m.RolePageComponent,

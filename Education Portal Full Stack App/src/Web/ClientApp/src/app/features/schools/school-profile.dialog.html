@@ -1,0 +1,24 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Edit school" i18n-heading="@@profile.editTitle" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@profile.name">School name</mat-label>
+      <input matInput formControlName="name" maxlength="200" autocomplete="off" />
+      <mat-error i18n="@@profile.nameRequired">Enter the school's name.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-form-wide">
+      <mat-label i18n="@@profile.domain">Domain</mat-label>
+      <input matInput formControlName="domain" maxlength="253" autocomplete="off" dir="ltr" />
+      @if (school.isMaster) {
+        <mat-hint i18n="@@profile.masterDomainLocked">The master tenant's domain cannot be changed.</mat-hint>
+      } @else {
+        <mat-hint i18n="@@profile.domainHint">The address the school is reached on, for example school1.com. No two schools share one.</mat-hint>
+      }
+      @if (form.controls.domain.hasError('required')) {
+        <mat-error i18n="@@profile.domainRequired">Enter the domain.</mat-error>
+      } @else {
+        <mat-error i18n="@@profile.domainFormat">Enter a host name such as school1.com.</mat-error>
+      }
+    </mat-form-field>
+  </app-form-dialog>
+</form>

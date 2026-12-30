@@ -122,30 +122,9 @@
 
           @if (invoice.status === invoiceStatuses.Open) {
             <div class="mm-invoices__actions">
-              <button mat-button type="button" [disabled]="busy()" (click)="startPayment(invoice)" i18n="@@invoices.recordPayment">Record payment</button>
-              <button mat-button type="button" [disabled]="busy()" (click)="voidInvoice(invoice)" i18n="@@invoices.void">Void</button>
+              <button mat-button type="button" [disabled]="busy()" (click)="recordPayment(invoice)" i18n="@@invoices.recordPayment">Record payment</button>
+              <button mat-button type="button" [disabled]="busy()" (click)="confirmVoid(invoice)" i18n="@@invoices.void">Void</button>
             </div>
-          }
-
-          @if (payingInvoice()?.id === invoice.id) {
-            <form class="mm-invoices__payment" [formGroup]="paymentForm" (ngSubmit)="recordPayment()" novalidate>
-              <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                <mat-label i18n="@@invoices.method">Payment method</mat-label>
-                <mat-select formControlName="method">
-                  @for (method of methods; track method) {
-                    <mat-option [value]="method">{{ method }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-              <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                <mat-label i18n="@@invoices.reference">Reference</mat-label>
-                <input matInput formControlName="reference" maxlength="100" autocomplete="off" dir="ltr" />
-              </mat-form-field>
-              <button mat-flat-button type="submit" [disabled]="busy() || paymentForm.invalid" i18n="@@invoices.payTotal">
-                Record payment of {{ invoice.total | number: '1.2-2' }} {{ invoice.currencyCode }}
-              </button>
-              <button mat-button type="button" (click)="cancelPayment()" i18n="@@common.cancel">Cancel</button>
-            </form>
           }
         </li>
       }

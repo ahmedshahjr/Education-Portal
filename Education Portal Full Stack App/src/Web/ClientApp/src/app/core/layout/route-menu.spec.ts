@@ -10,6 +10,8 @@ import { APP_NAV_SECTIONS } from './navigation';
 const REACHED_FROM_ANOTHER_SCREEN: ReadonlyMap<string, string> = new Map([
   ['campuses/new', 'opened by the Add campus button on the campuses list'],
   ['roles/new', 'opened by the Add role button on the roles list'],
+  ['schools/new', 'opened by the Add school button on the schools list'],
+  ['countries/new', 'opened by the Add country button on the countries list'],
   ['people/new', 'opened by the Add user button on the users list'],
   ['admissions/new', 'opened by the Record enquiry button on the admission enquiries list'],
   ['journal-vouchers/new', 'opened by the Post a voucher button on the journal vouchers screen'],

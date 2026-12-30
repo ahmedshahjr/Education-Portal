@@ -1,0 +1,36 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog [heading]="heading" [form]="form" [busy]="saving()" [errors]="errors()">
+    @if (data.kind === 'extend') {
+      <mat-form-field appearance="outline" class="mm-form-wide">
+        <mat-label i18n="@@subscription.extendDays">Extend by (days)</mat-label>
+        <input matInput type="number" formControlName="days" min="1" [max]="maxExtensionDays" dir="ltr" />
+        <mat-error i18n="@@subscription.extendDaysError">Enter 1 to 366 days.</mat-error>
+      </mat-form-field>
+    } @else {
+      <mat-form-field appearance="outline" class="mm-form-wide">
+        <mat-label i18n="@@subscription.plan">Plan</mat-label>
+        <mat-select formControlName="planCode">
+          @for (plan of data.plans; track plan.code) {
+            <mat-option [value]="plan.code">{{ plan.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error i18n="@@subscription.planRequired">Choose a plan.</mat-error>
+      </mat-form-field>
+    }
+    @if (data.kind === 'start') {
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@subscription.cycle">Billing cycle</mat-label>
+        <mat-select formControlName="billingCycle">
+          @for (cycle of cycles; track cycle) {
+            <mat-option [value]="cycle">{{ cycle }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@subscription.trialDays">Trial days</mat-label>
+        <input matInput type="number" formControlName="trialDays" min="0" [max]="maxTrialDays" dir="ltr" />
+        <mat-error i18n="@@subscription.trialDaysError">Enter 0 to 90 days.</mat-error>
+      </mat-form-field>
+    }
+  </app-form-dialog>
+</form>

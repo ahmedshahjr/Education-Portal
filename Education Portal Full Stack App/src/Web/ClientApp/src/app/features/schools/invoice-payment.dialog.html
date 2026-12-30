@@ -1,0 +1,17 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Record payment" i18n-heading="@@invoices.recordPayment" [hint]="hint" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@invoices.method">Payment method</mat-label>
+      <mat-select formControlName="method">
+        @for (method of methods; track method) {
+          <mat-option [value]="method">{{ method }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@invoices.reference">Reference</mat-label>
+      <input matInput formControlName="reference" [maxlength]="referenceMax" autocomplete="off" dir="ltr" />
+      <mat-error i18n="@@invoices.referenceRequired">Enter the payment's reference.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

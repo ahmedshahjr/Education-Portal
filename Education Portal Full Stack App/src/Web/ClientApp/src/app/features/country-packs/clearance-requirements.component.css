@@ -12,13 +12,10 @@
   color: var(--mm-on-surface-variant);
 }
 
-.clearances__form {
+.clearances__head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 16px;
-}
-
-.clearances__error {
-  color: var(--mat-sys-error);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mm-space-3);
 }

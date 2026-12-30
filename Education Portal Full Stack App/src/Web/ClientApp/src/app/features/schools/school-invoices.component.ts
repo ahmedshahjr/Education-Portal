@@ -1,15 +1,14 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import { MatDialog } from '@angular/material/dialog';
 import { ToastService } from '../../shared/services/toast.service';
 import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { BadgeTone, StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import {
@@ -17,10 +16,9 @@ import {
   InvoiceDto,
   InvoicesClient,
   InvoiceStatus,
-  PaymentMethod,
-  RecordPaymentCommand,
   SchoolSummaryDto,
 } from '../../web-api-client';
+import { InvoicePaymentDialog } from './invoice-payment.dialog';
 
 /**
  * Master portal: one school's invoices, on their own tab. Each invoice shows its balance due, dates and, on
@@ -29,7 +27,7 @@ import {
  */
 @Component({
   selector: 'app-school-invoices',
-  imports: [DecimalPipe, LocalDatePipe, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, LoadingStateComponent, EmptyStateComponent, StatusBadgeComponent],
+  imports: [DecimalPipe, LocalDatePipe, MatButtonModule, LoadingStateComponent, EmptyStateComponent, StatusBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './school-invoices.component.html',
   styleUrl: './school-invoices.component.css',
@@ -37,7 +35,8 @@ import {
 export class SchoolInvoicesComponent {
   private readonly invoicesClient = inject(InvoicesClient);
   private readonly toast = inject(ToastService);
-  private readonly formBuilder = inject(FormBuilder);
+  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
 
   readonly school = input.required<SchoolSummaryDto>();
 
@@ -45,15 +44,8 @@ export class SchoolInvoicesComponent {
   protected readonly loadError = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly expandedId = signal<string | null>(null);
-  protected readonly payingInvoice = signal<InvoiceDto | null>(null);
 
-  protected readonly methods = Object.values(PaymentMethod);
   protected readonly invoiceStatuses = InvoiceStatus;
-
-  protected readonly paymentForm = this.formBuilder.nonNullable.group({
-    method: [PaymentMethod.BankTransfer, Validators.required],
-    reference: ['', [Validators.required, Validators.maxLength(100)]],
-  });
 
   constructor() {
     effect(() => {
@@ -65,7 +57,6 @@ export class SchoolInvoicesComponent {
   protected load(): void {
     this.loadError.set(null);
     this.invoices.set(null);
-    this.payingInvoice.set(null);
     this.invoicesClient.getInvoices(this.school().id).subscribe({
       next: (invoices) => this.invoices.set(invoices),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
@@ -100,33 +91,32 @@ export class SchoolInvoicesComponent {
     );
   }
 
-  protected startPayment(invoice: InvoiceDto): void {
-    this.paymentForm.reset({ method: PaymentMethod.BankTransfer, reference: '' });
-    this.payingInvoice.set(invoice);
+  protected recordPayment(invoice: InvoiceDto): void {
+    this.dialog
+      .open<InvoicePaymentDialog, InvoiceDto, boolean>(InvoicePaymentDialog, { ...FORM_DIALOG, data: invoice })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.load();
+        }
+      });
   }
 
-  protected cancelPayment(): void {
-    this.payingInvoice.set(null);
-  }
-
-  /** Records a payment for the invoice's whole total, received now; the server refuses anything else. */
-  protected recordPayment(): void {
-    const invoice = this.payingInvoice();
-    if (invoice === null || this.paymentForm.invalid) {
-      return;
-    }
-    const value = this.paymentForm.getRawValue();
-    this.run(
-      this.invoicesClient.recordPayment(
-        invoice.id,
-        new RecordPaymentCommand({ invoiceId: invoice.id, amount: invoice.total, method: value.method, reference: value.reference.trim(), receivedDate: new Date() })
-      ),
-      $localize`:@@invoices.paymentRecorded:Payment recorded.`
-    );
-  }
-
-  protected voidInvoice(invoice: InvoiceDto): void {
-    this.run(this.invoicesClient.voidInvoice(invoice.id), $localize`:@@invoices.voided:Invoice voided.`);
+  /** Asks first: a void invoice cannot be opened again. */
+  protected confirmVoid(invoice: InvoiceDto): void {
+    this.confirmation
+      .ask({
+        kind: 'warning',
+        title: $localize`:@@invoices.voidTitle:Void this invoice?`,
+        item: invoice.number,
+        message: $localize`:@@invoices.voidMessage:It can no longer be paid or opened again. Its period can be invoiced again.`,
+        confirmLabel: $localize`:@@invoices.voidConfirm:Void invoice`,
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.run(this.invoicesClient.voidInvoice(invoice.id), $localize`:@@invoices.voided:Invoice voided.`);
+        }
+      });
   }
 
   /** Runs one change, tells the master what happened and reloads, so the list always shows what the server holds. */
