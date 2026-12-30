@@ -28,6 +28,11 @@ public class WebApiFactory(string ownerConnectionString) : WebApplicationFactory
             .UseSetting(DatabaseConnections.RuntimePasswordKey, RuntimePassword)
             .UseSetting("RateLimiting:SignInPermitLimit", "1000")
             .UseSetting("RateLimiting:SchoolRequestPermitLimit", "1000")
+            // Every MCP test shares this one host, so the address, school and all-school limits would add up across the run.
+            // The per-token limit stays at its default, so the test of that limit still sees a refusal.
+            .UseSetting("Mcp:Limits:PerAddress", "1000000")
+            .UseSetting("Mcp:Limits:PerSchool", "1000000")
+            .UseSetting("Mcp:Limits:Global", "1000000")
             .DisableScheduledJobs();
 
         builder.ConfigureTestServices(services =>
