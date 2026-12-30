@@ -19,8 +19,11 @@ public class GetCampusesQueryHandler
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
 
-    public GetCampusesQueryHandler(IApplicationDbContext context, ICurrentTenant tenant)
+    private readonly ICampusAccess _campusAccess;
+
+    public GetCampusesQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
     {
+        _campusAccess = campusAccess;
         _context = context;
         _tenant = tenant;
     }
@@ -35,9 +38,12 @@ public class GetCampusesQueryHandler
             .Select(s => new { s.CampusCodePrefixEnabled, s.CampusCodePrefix })
             .SingleAsync(cancellationToken);
 
+        // null means every campus: the school's administrators and the master tenant.
+        var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Campus, AccessRight.View, cancellationToken))?.ToList();
+
         var campuses = await _context.Campuses
             .AsNoTracking()
-            .Where(b => b.SchoolId == schoolId)
+            .Where(b => b.SchoolId == schoolId && (allowed == null || allowed.Contains(b.Id)))
             .OrderBy(b => b.Kind)
             .ThenBy(b => b.Name)
             .Select(b => new

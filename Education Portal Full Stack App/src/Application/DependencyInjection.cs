@@ -55,7 +55,11 @@ public static class DependencyInjection
         builder.Services.AddScoped<EducationPortal.Application.Mcp.Tools.IMcpToolAccess, EducationPortal.Application.Mcp.Tools.McpToolAccess>();
         builder.Services.AddScoped<EducationPortal.Application.Mcp.Tools.IMcpToolRunner, EducationPortal.Application.Mcp.Tools.McpToolRunner>();
         builder.Services.AddScoped<EducationPortal.Application.Mcp.Tools.IMcpToolRecorder, EducationPortal.Application.Mcp.Tools.McpToolRecorder>();
-        builder.Services.AddScoped<EducationPortal.Application.Mcp.Tools.IMcpTool, EducationPortal.Application.Mcp.Tools.ListEnabledModulesTool>();
+        foreach (var tool in Assembly.GetExecutingAssembly().GetTypes()
+            .Where(t => !t.IsAbstract && typeof(EducationPortal.Application.Mcp.Tools.IMcpTool).IsAssignableFrom(t)))
+        {
+            builder.Services.AddScoped(typeof(EducationPortal.Application.Mcp.Tools.IMcpTool), tool);
+        }
 
         // Every use case is a plain service named ...Handler (ADR-025). Each is registered here so a controller can inject it.
         foreach (var type in Assembly.GetExecutingAssembly().GetTypes()
