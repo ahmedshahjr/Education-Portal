@@ -6,6 +6,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Common.Time;
 using EducationPortal.Application.Communication.Common;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Constants;
@@ -91,7 +92,7 @@ public class SaveDailyRegisterCommandHandler
         await RegisterTeachingRules.EnsureCanRegisterAsync(_context, _identityService, _user, sectionId, _campusAccess, _clock, cancellationToken);
         await _campusAccess.EnsureCampusAsync(section.CampusId, ModuleCode.Attendance, AccessRight.Create, cancellationToken);
 
-        if (request.Date > DataLockRules.Today(_clock))
+        if (request.Date > await SchoolDate.TodayAsync(_context, _clock, schoolId, cancellationToken))
         {
             throw CalendarRules.Invalid(nameof(request.Date), ValidationMessages.AttendanceDateInFuture);
         }

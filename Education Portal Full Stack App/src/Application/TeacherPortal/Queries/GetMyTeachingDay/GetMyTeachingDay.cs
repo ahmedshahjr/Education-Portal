@@ -1,8 +1,8 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Common.Time;
 using EducationPortal.Application.TeacherPortal.Common;
-using EducationPortal.Application.Timetable.Common;
 using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.TeacherPortal.Queries.GetMyTeachingDay;
@@ -45,7 +45,7 @@ public class GetMyTeachingDayQueryHandler
             return [];
         }
 
-        var date = request.Date ?? await SubstituteAccess.TodayAsync(_context, _time, _tenant.SchoolId, cancellationToken);
+        var date = request.Date ?? await SchoolDate.TodayAsync(_context, _time, _tenant.SchoolId, cancellationToken);
         var day = ToWeekday(date);
         var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Timetable, AccessRight.View, cancellationToken))?.ToList();
 

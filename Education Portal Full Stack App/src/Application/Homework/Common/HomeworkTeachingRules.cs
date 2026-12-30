@@ -1,6 +1,7 @@
 using EducationPortal.Application.Academics.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Time;
 using EducationPortal.Application.Timetable.Common;
 using Microsoft.EntityFrameworkCore;
 
@@ -46,7 +47,7 @@ public static class HomeworkTeachingRules
             return;
         }
 
-        var today = await SubstituteAccess.TodayAsync(context, clock, course.SchoolId, cancellationToken);
+        var today = await SchoolDate.TodayAsync(context, clock, course.SchoolId, cancellationToken);
         if (!await SubstituteAccess.CoversCourseOnAsync(context, teacherId, courseId, today, cancellationToken))
         {
             throw new ForbiddenAccessException();
@@ -86,7 +87,7 @@ public static class HomeworkTeachingRules
             return;
         }
 
-        var today = await SubstituteAccess.TodayAsync(context, clock, course.SchoolId, cancellationToken);
+        var today = await SchoolDate.TodayAsync(context, clock, course.SchoolId, cancellationToken);
         if (!await SubstituteAccess.CoversCourseOnAsync(context, teacherId, courseId, today, cancellationToken))
         {
             throw new ForbiddenAccessException();
