@@ -91,7 +91,7 @@
           @if (selection.homeworkEnabled()) {
           <mat-tab label="Homework" i18n-label="@@myChildren.tabHomework">
             <ng-template matTabContent>
-              <app-child-homework [records]="records.homework()" [error]="records.homeworkError()" (download)="downloads.homeworkFile(selection.selectedId()!, $event)" />
+              <app-child-homework [records]="records.homework()" [error]="records.homeworkError()" (download)="downloads.homeworkFile(selection.selectedId()!, $event)" (downloadWorksheet)="downloads.worksheet(selection.selectedId()!, $event.item, $event.sheet)" />
             </ng-template>
           </mat-tab>
           }

@@ -18,8 +18,9 @@ public record GetMyRightsQuery;
 
 /// <param name="IsParent">True when the signed-in user's person is a parent: only parents see "My children" (R5.3).</param>
 /// <param name="IsStudent">True when the signed-in user's person is a student: students see their own portal, not the staff screens (EDP-18).</param>
+/// <param name="IsStaff">True when the signed-in user's person is a principal, teacher or other staff: only they have the teacher portal (EDP-63).</param>
 /// <param name="IsPrincipal">True when the account holds the school's Principal role: it may change a verified identity number with a reason (EDP-27).</param>
-public record MyRightsDto(IReadOnlyList<ModuleRightsDto> Modules, bool IsParent = false, bool IsPrincipal = false, bool IsStudent = false);
+public record MyRightsDto(IReadOnlyList<ModuleRightsDto> Modules, bool IsParent = false, bool IsPrincipal = false, bool IsStudent = false, bool IsStaff = false);
 
 public record ModuleRightsDto(ModuleCode Module, IReadOnlyList<RightGrantDto> Rights);
 
@@ -62,6 +63,7 @@ public class GetMyRightsQueryHandler
         var userType = await UserTypeOfAsync(userId, cancellationToken);
         var isParent = userType == UserType.Parent;
         var isStudent = userType == UserType.Student;
+        var isStaff = userType is UserType.Principal or UserType.Teacher or UserType.Staff;
         var isPrincipal = await PrincipalRole.HeldByAsync(_context, schoolId, userId, cancellationToken);
 
         // Administrators (the school's owners) and the master tenant hold every right on every campus (ADR-018).
@@ -69,7 +71,7 @@ public class GetMyRightsQueryHandler
         {
             var everything = AllRights.Select(r => new RightGrantDto(r, AllCampuses: true, [])).ToList();
 
-            return new MyRightsDto(enabled.Select(m => new ModuleRightsDto(m, everything)).ToList(), isParent, isPrincipal, isStudent);
+            return new MyRightsDto(enabled.Select(m => new ModuleRightsDto(m, everything)).ToList(), isParent, isPrincipal, isStudent, isStaff);
         }
 
         var assigned = await _campusAccess.GetAllowedCampusIdsAsync(cancellationToken);
@@ -132,7 +134,7 @@ public class GetMyRightsQueryHandler
             }
         }
 
-        return new MyRightsDto(modules, isParent, isPrincipal, isStudent);
+        return new MyRightsDto(modules, isParent, isPrincipal, isStudent, isStaff);
     }
 
     /// <summary>What kind of person the account belongs to; null for an account with no person.</summary>

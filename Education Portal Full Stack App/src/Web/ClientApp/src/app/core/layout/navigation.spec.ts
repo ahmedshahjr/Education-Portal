@@ -196,6 +196,9 @@ describe('menu icons are distinct (EDP-97)', () => {
 
     const staff = ids(false, false);
     expect(staff).toContain('"students"');
+    // The teacher portal is listed only for a person on the staff (EDP-63).
+    expect(staff).not.toContain('"my-teaching-day"');
+    expect(JSON.stringify(visibleNavSections(APP_NAV_SECTIONS, false, false, modules, () => true, false, false, true))).toContain('"my-teaching-day"');
     expect(staff).not.toContain('"my-timetable"');
   });
 });

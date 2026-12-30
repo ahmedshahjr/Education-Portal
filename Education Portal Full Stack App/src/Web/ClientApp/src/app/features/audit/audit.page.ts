@@ -30,6 +30,7 @@ interface ValueChange {
 export const AUDITED_ENTITY_TYPES = [
   'EmployeeLoan',
   'EmployeeLoanInstallment',
+  'EmployeeLoanAdjustment',
   'StaffAttendance',
   'Campus',
   'UserDetails',

@@ -14,7 +14,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 columns: new[] { "Id", "Name" },
-                values: new object[] { 94, "DashboardExported" });
+                values: new object[] { 95, "DashboardExported" });
         }
 
         /// <inheritdoc />
@@ -24,7 +24,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 keyColumn: "Id",
-                keyValue: 94);
+                keyValue: 95);
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using EducationPortal.Application.StaffProfiles.Dtos;
+using EducationPortal.Application.StaffProfiles.Dtos;
 using EducationPortal.Application.StaffProfiles.Commands.DecideIbanChange;
 using EducationPortal.Application.StaffProfiles.Queries.GetIbanChanges;
 using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
@@ -15,6 +15,7 @@ using EducationPortal.Application.HrPayroll.Commands.PostPayrollPostings;
 using EducationPortal.Application.HrPayroll.Commands.PreparePayrollRun;
 using EducationPortal.Application.HrPayroll.Commands.SetLeaveAllowance;
 using EducationPortal.Application.HrPayroll.Commands.RequestEmployeeLoan;
+using EducationPortal.Application.HrPayroll.Commands.SettleEmployeeLoan;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.HrPayroll.Queries.GetEmployeeLoans;
 using EducationPortal.Application.HrPayroll.Queries.GetPayrollRun;
@@ -690,7 +691,7 @@ public class PayrollRunTests : TestBase
     }
 
     [Test]
-    public async Task ShouldShowNoPayslipsToAnAccountWithNoLinkedPerson()
+    public async Task ShouldRefuseMyPayslipsToAnAccountWithNoLinkedPerson()
     {
         var school = await SetUpSchoolAsync("Payslip Admin", "payslip-admin.localhost");
         var campus = await MainCampusPublicIdAsync(school.Id);
@@ -701,7 +702,7 @@ public class PayrollRunTests : TestBase
 
         AsAdmin(school);
 
-        (await TestApp.SendAsync<IReadOnlyList<MyPayslipDto>>(new GetMyPayslipsQuery())).ShouldBeEmpty();
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<MyPayslipDto>>(new GetMyPayslipsQuery()));
     }
 
     [Test]
@@ -753,12 +754,15 @@ public class PayrollRunTests : TestBase
         AsApprover(two);
         await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = runOfTwo });
 
-        // The school administrator has no linked person, so there is no pay to read.
+        // The school administrator has no linked person, so the portal is refused.
         AsAdmin(two);
-        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetMyPayslipPdfQuery { RunId = runOfTwo }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new GetMyPayslipPdfQuery { RunId = runOfTwo }));
 
-        // Another school never sees this run at all.
-        TestApp.UseTenant(one.Id);
+        // Another school never sees this run at all, not even a staff member of it.
+        var campusOfOne = await MainCampusPublicIdAsync(one.Id);
+        var sana = await PaidStaffAsync(one, campusOfOne, "Sana", 800m);
+        var sanaAccount = await CreateAccountForPersonAsync(one.Id, sana, "sana@payslip-pdf-admin.localhost");
+        TestApp.RunAsExistingUser(one.Id, sanaAccount, [Roles.Administrator]);
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetMyPayslipPdfQuery { RunId = runOfTwo }));
     }
 
@@ -968,6 +972,32 @@ public class PayrollRunTests : TestBase
         settled.RemainingBalance.ShouldBe(0m);
         await RequestLoanAsync(school, campus, hina, principal: 100m, installments: 1);
         (await LoansAsync(campus)).Count.ShouldBe(2);
+    }
+
+    [Test]
+    public async Task ShouldRefuseToSettleALoanADraftRunDeductsAndNeverDeductASettledLoan()
+    {
+        var school = await SetUpSchoolAsync("Payroll Loan Exit", "payroll-loan-exit.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        var loan = await RequestLoanAsync(school, campus, hina, principal: 300m, installments: 3);
+        await ApproveLoanAsync(school, loan);
+        var run = await PrepareAsync(campus, RunMonth);
+        var settle = new SettleEmployeeLoanCommand { LoanId = loan, Type = EmployeeLoanAdjustmentType.EarlySettlement, SettledOn = new DateOnly(2026, 1, 1), Note = "Receipt 7" };
+
+        AsApprover(school);
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(settle));
+
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+        await TestApp.SendAsync(settle);
+
+        AsAdmin(school);
+        var next = await PrepareAsync(campus, RunMonth.AddMonths(1));
+        var draft = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = next });
+        draft.Lines.Single(l => l.StaffName == "Hina Staff").LoanDeductions.ShouldBe(0m);
+        var settled = (await LoansAsync(campus)).ShouldHaveSingleItem();
+        settled.Status.ShouldBe(EmployeeLoanStatus.Settled);
+        settled.Adjustment!.Amount.ShouldBe(200m);
     }
 
     private static async Task<Guid> PaidStaffAsync(PayrollSchool school, Guid campus, string firstName, decimal salary)

@@ -35,6 +35,7 @@ public sealed class ChangeAuditInterceptor : SaveChangesInterceptor
         typeof(StaffClearance),
         typeof(EmployeeLoan),
         typeof(EmployeeLoanInstallment),
+        typeof(EmployeeLoanAdjustment),
         typeof(StaffAttendance),
         typeof(StaffSalaryChange),
         typeof(StaffIbanChange),
@@ -175,6 +176,7 @@ public sealed class ChangeAuditInterceptor : SaveChangesInterceptor
         entry.Entity is UserDetails && PersonalDataProperties.Contains(name)
         // The reason of a staff loan is free text about a person's money troubles (EDP-58).
         || entry.Entity is EmployeeLoan && name == nameof(EmployeeLoan.Reason)
+        || entry.Entity is EmployeeLoanAdjustment && name == nameof(EmployeeLoanAdjustment.Note)
         // Attendance remarks can say why a person was away, for example illness (EDP-56).
         || entry.Entity is StaffAttendance && name == nameof(StaffAttendance.Remarks)
         || entry.Entity is HostelOutPass && name == nameof(HostelOutPass.Reason)

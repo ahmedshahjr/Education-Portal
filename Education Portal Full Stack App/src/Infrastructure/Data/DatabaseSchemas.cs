@@ -88,6 +88,7 @@ public static class DatabaseSchemas
         [typeof(StudentLeaveRequest)] = Schools,
         [typeof(EmployeeLoan)] = Schools,
         [typeof(EmployeeLoanInstallment)] = Schools,
+        [typeof(EmployeeLoanAdjustment)] = Schools,
         [typeof(PayrollRun)] = Schools,
         [typeof(PayrollLine)] = Schools,
         [typeof(PayrollLoanRecovery)] = Schools,

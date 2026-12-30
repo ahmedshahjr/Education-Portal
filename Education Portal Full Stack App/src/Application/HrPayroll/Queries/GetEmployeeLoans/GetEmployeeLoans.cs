@@ -43,6 +43,7 @@ public class GetEmployeeLoansQueryHandler
         var loans = await _context.EmployeeLoans
             .AsNoTracking()
             .Include("_installments")
+            .Include(l => l.Adjustment)
             .Where(l => l.CampusId == campusId && (request.Status == null || l.Status == request.Status))
             .OrderByDescending(l => l.Id)
             .ToListAsync(cancellationToken);

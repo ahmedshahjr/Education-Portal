@@ -1252,6 +1252,21 @@
   <data name="LoanNotPending" xml:space="preserve">
     <value>لا يمكن الموافقة على القرض أو رفضه إلا إذا كان قيد الانتظار.</value>
   </data>
+  <data name="LoanNotActive" xml:space="preserve">
+    <value>يمكن تسوية القرض النشط الذي له رصيد متبقٍ فقط.</value>
+  </data>
+  <data name="LoanSettlementOwnLoan" xml:space="preserve">
+    <value>لا يمكن لمن طلب القرض ولا للمقترض تسويته.</value>
+  </data>
+  <data name="LoanInDraftPayroll" xml:space="preserve">
+    <value>يوجد مسير رواتب مسودة يخصم قسطًا من هذا القرض. اعتمد ذلك المسير أولاً.</value>
+  </data>
+  <data name="LoanSettlementInFuture" xml:space="preserve">
+    <value>لا يمكن أن يكون تاريخ التسوية في المستقبل.</value>
+  </data>
+  <data name="LoanExitDeductionWithoutExit" xml:space="preserve">
+    <value>ابدأ إخلاء طرف الموظف قبل تسجيل خصم نهاية الخدمة.</value>
+  </data>
   <data name="LoanSelfDecision" xml:space="preserve">
     <value>لا يمكن لمن طلب القرض أن يوافق عليه أو يرفضه.</value>
   </data>

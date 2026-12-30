@@ -1,9 +1,9 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { problemMessages } from '../../core/http/problem-details';
 import { saveDownload } from '../../shared/files/save-file';
-import { ChildHomeworkDto, MyTermResultDto, ParentsClient } from '../../web-api-client';
+import { ChildHomeworkDto, HomeworkFileInfoDto, MyTermResultDto, ParentsClient } from '../../web-api-client';
 
-/** Downloads a child's report card or homework file, and says when that failed or there was nothing to save. */
+/** Downloads a child's report card, homework file or worksheet, and says when that failed or there was nothing to save. */
 @Injectable()
 export class ChildDownloads {
   private readonly parents = inject(ParentsClient);
@@ -17,6 +17,17 @@ export class ChildDownloads {
       document,
       this.parents.getMyChildResultPdf(childId, term.examTermId),
       `report-card-${term.examTermName}.pdf`,
+      (error: unknown) => this.error.set(problemMessages(error)[0]),
+    );
+  }
+
+  /** Downloads one of the teacher's worksheets for the selected child's homework (EDP-65). */
+  worksheet(childId: string, item: ChildHomeworkDto, sheet: HomeworkFileInfoDto): void {
+    this.error.set(null);
+    saveDownload(
+      document,
+      this.parents.getMyChildHomeworkWorksheet(childId, item.id, sheet.id),
+      sheet.fileName,
       (error: unknown) => this.error.set(problemMessages(error)[0]),
     );
   }
