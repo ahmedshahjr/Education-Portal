@@ -3213,6 +3213,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The vehicle cannot have fewer seats than its students hold now.
+        /// </summary>
+        internal static string TransportSeatsInUse {
+            get {
+                return ResourceManager.GetString("TransportSeatsInUse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The student already has an open transport allocation.
         /// </summary>
         internal static string TransportStudentAlreadyAllocated {

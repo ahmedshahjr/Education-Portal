@@ -14,6 +14,7 @@ using EducationPortal.Application.Transport.Queries.GetRouteAllocations;
 using EducationPortal.Application.Transport.Queries.GetRouteBoardings;
 using EducationPortal.Application.Transport.Queries.GetRouteRosterPdf;
 using EducationPortal.Application.Transport.Commands.UpdateTransportRoute;
+using EducationPortal.Application.Transport.Commands.UpdateVehicle;
 using EducationPortal.Application.Transport.Common;
 using EducationPortal.Application.Transport.Queries.GetTransportRouteDetail;
 using EducationPortal.Application.Transport.Queries.GetTransportRoutes;
@@ -32,6 +33,7 @@ public class TransportController(
     IRequestRules rules,
     GetVehiclesQueryHandler getVehicles,
     CreateVehicleCommandHandler createVehicle,
+    UpdateVehicleCommandHandler updateVehicle,
     GetTransportRoutesQueryHandler getRoutes,
     GetTransportRouteDetailQueryHandler getRouteDetail,
     CreateTransportRouteCommandHandler createRoute,
@@ -87,12 +89,25 @@ public class TransportController(
     [HttpPost("vehicles")]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
     [EndpointSummary("Add a vehicle")]
-    [EndpointDescription("Adds a vehicle to a campus; plates are unique per campus. Needs the Transport module.")]
+    [EndpointDescription("Adds a vehicle to a campus, with its driver and conductor when they are known; plates are unique per campus. A driver or conductor needs a verified, unexpired driving licence and police clearance. Needs the Transport module.")]
     public async Task<ActionResult<Guid>> CreateVehicle(Guid? schoolId, CreateVehicleCommand command, CancellationToken cancellationToken)
     {
         var request = command with { SchoolId = schoolId };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await createVehicle.Handle(request, cancellationToken));
+    }
+
+    [HttpPut("vehicles/{id:guid}")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Edit a vehicle")]
+    [EndpointDescription("Changes a vehicle's plate, seats, expiry dates, driver and conductor in one save; leaving out the driver or conductor removes them. A new driver or conductor needs a verified, unexpired driving licence and police clearance, and the seats cannot drop below the ones students hold. Needs the Transport module and the Edit right.")]
+    public async Task<IActionResult> UpdateVehicle(Guid? schoolId, Guid id, UpdateVehicleCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, VehicleId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await updateVehicle.Handle(request, cancellationToken);
+        return NoContent();
     }
 
     [HttpGet("routes")]

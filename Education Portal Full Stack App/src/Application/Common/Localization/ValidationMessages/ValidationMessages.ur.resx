@@ -1060,6 +1060,9 @@
   <data name="TransportNoSeatsLeft" xml:space="preserve">
     <value>اس روٹ پر کوئی خالی سیٹ باقی نہیں ہے۔</value>
   </data>
+  <data name="TransportSeatsInUse" xml:space="preserve">
+    <value>گاڑی کی نشستیں ان نشستوں سے کم نہیں ہو سکتیں جو طلبہ کے پاس اس وقت ہیں۔</value>
+  </data>
   <data name="TransportStudentAlreadyAllocated" xml:space="preserve">
     <value>طالب علم کی پہلے سے ایک کھلی ٹرانسپورٹ مختص ہے۔</value>
   </data>

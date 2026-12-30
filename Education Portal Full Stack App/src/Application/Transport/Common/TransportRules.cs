@@ -24,10 +24,11 @@ public static class TransportRules
     public static EducationPortal.Application.Common.Exceptions.ValidationException Invalid(string property, string message) =>
         new([new ValidationFailure(property, message)]);
 
-    public static async Task EnsurePlateFreeAsync(IApplicationDbContext context, int campusId, string plate, CancellationToken cancellationToken)
+    /// <summary>Refuses a plate another vehicle of the campus has. <paramref name="exceptVehicleId"/> is the vehicle being edited.</summary>
+    public static async Task EnsurePlateFreeAsync(IApplicationDbContext context, int campusId, string plate, CancellationToken cancellationToken, int? exceptVehicleId = null)
     {
         var normalized = plate.Trim().ToUpperInvariant();
-        if (await context.Vehicles.AnyAsync(v => v.CampusId == campusId && v.PlateNumber == normalized, cancellationToken))
+        if (await context.Vehicles.AnyAsync(v => v.CampusId == campusId && v.PlateNumber == normalized && v.Id != exceptVehicleId, cancellationToken))
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure("PlateNumber", ValidationMessages.TransportPlateTaken)]);
         }
