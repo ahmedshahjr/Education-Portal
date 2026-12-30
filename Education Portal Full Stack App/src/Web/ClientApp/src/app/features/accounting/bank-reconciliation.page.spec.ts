@@ -1,11 +1,9 @@
-import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-  TestRequest,
-} from '@angular/common/http/testing';
+import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buttonWithText } from '../../shared/testing/http-test-helpers';
+import { AccessRight } from '../../web-api-client';
+import { ALL_RIGHTS, financeProviders, openedDialog } from '../finance-shared/finance-test-helpers';
 import { BankReconciliationPage } from './bank-reconciliation.page';
 
 const json = (body: unknown) =>
@@ -28,20 +26,22 @@ describe('BankReconciliationPage', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<BankReconciliationPage>;
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
-    });
+  beforeEach(() => createPage());
+
+  function createPage(rights: readonly AccessRight[] = ALL_RIGHTS): void {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: financeProviders(rights) });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(BankReconciliationPage);
     fixture.detectChanges();
     http
       .match((r) => r.url.startsWith('/api/Campuses'))
       .forEach((r) => r.flush(json([])));
-  });
+  }
 
   afterEach(() => {
     http.verify();
+    document.querySelectorAll('.cdk-overlay-container').forEach((overlay) => overlay.remove());
   });
 
   it('shows a drift and says it is not reconciled', async () => {
@@ -72,51 +72,20 @@ describe('BankReconciliationPage', () => {
     });
   });
 
-  it('shows the server message when a duplicate reference is refused', async () => {
-    const page = fixture.componentInstance;
-    page['payoutForm'].patchValue({
-      campusId: 'c-1',
-      reference: 'GW-0001',
-      paidOn: new Date(2026, 11, 10),
-      amount: 300,
-    });
-    page['recordPayout']();
+  it('opens the payout dialog on the campus being checked', async () => {
+    fixture.componentInstance['checkForm'].patchValue({ campusId: 'c-1' });
 
-    const pending = await requestsTo(http, '/api/Accounting/payouts');
-    pending.forEach((r) =>
-      r.flush(
-        json({
-          title: 'Validation failed',
-          errors: {
-            Reference: [
-              'A payout with this reference is already recorded for the school.',
-            ],
-          },
-        }),
-        { status: 400, statusText: 'Bad Request' },
-      ),
-    );
+    buttonWithText(fixture.nativeElement, 'Record a payout')!.click();
+    const dialog = await openedDialog(fixture);
 
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      const text = fixture.nativeElement.textContent as string;
-      expect(text).toContain('already recorded');
-    });
+    expect(dialog.form.get('campusId')?.value).toBe('c-1');
   });
 
-  it('refuses to send a payout with an empty reference or a zero amount', () => {
-    const page = fixture.componentInstance;
-    page['payoutForm'].patchValue({
-      campusId: 'c-1',
-      reference: '',
-      paidOn: new Date(2026, 11, 10),
-      amount: 0,
-    });
-    page['recordPayout']();
+  it('offers no payout to a person without the Create right', () => {
+    createPage([AccessRight.View]);
 
-    http.expectNone((r) => r.url.startsWith('/api/Accounting/payouts'));
-    expect(page['payoutForm'].controls.reference.invalid).toBe(true);
-    expect(page['payoutForm'].controls.amount.invalid).toBe(true);
+    expect(buttonWithText(fixture.nativeElement, 'Check reconciliation')).toBeDefined();
+    expect(buttonWithText(fixture.nativeElement, 'Record a payout')).toBeUndefined();
   });
 
   it('asks for the day instead of failing silently', async () => {

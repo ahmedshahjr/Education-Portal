@@ -365,6 +365,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'journal-vouchers/new',
+        canActivate: [moduleGuard(MODULE_CODES.accounting), rightsGuard(MODULE_CODES.accounting, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/accounting/voucher-form.page').then((m) => m.VoucherFormPage),
+      },
+      {
         path: 'bank-reconciliation',
         canActivate: [
           moduleGuard(MODULE_CODES.accounting),
@@ -408,6 +414,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/fees/fee-concessions.page').then((m) => m.FeeConcessionsPage),
       },
       {
+        path: 'fees/concessions/new',
+        canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/fees/fee-concession-form.page').then((m) => m.FeeConcessionFormPage),
+      },
+      {
         path: 'fees/receipts',
         canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.View)],
         loadComponent: () => import('./features/fees/fee-receipts.page').then((m) => m.FeeReceiptsPage),
@@ -431,6 +443,18 @@ export const routes: Routes = [
         path: 'fees/schedules',
         canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.View)],
         loadComponent: () => import('./features/fees/fee-schedules.page').then((m) => m.FeeSchedulesPage),
+      },
+      {
+        path: 'fees/schedules/new',
+        canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/fees/fee-schedule-form.page').then((m) => m.FeeScheduleFormPage),
+      },
+      {
+        path: 'fees/schedules/:scheduleId/edit',
+        canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/fees/fee-schedule-form.page').then((m) => m.FeeScheduleFormPage),
       },
       {
         path: 'fees/invoices',

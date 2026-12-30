@@ -3,7 +3,11 @@
   i18n-title="@@payrollRuns.title"
   subtitle="Monthly payroll of a campus. A person prepares a run, a second person approves it, and then it is final."
   i18n-subtitle="@@payrollRuns.subtitle"
-></app-page-header>
+>
+  @if (canPrepare() && campuses().length > 0) {
+    <button mat-flat-button type="button" (click)="prepare()" i18n="@@payrollRuns.prepareHeading">Prepare a payroll run</button>
+  }
+</app-page-header>
 
 @if (loadError(); as message) {
   <app-empty-state
@@ -13,36 +17,6 @@
     [description]="message"
   />
 } @else {
-  @if (canPrepare() && campuses().length > 0) {
-    <mat-card class="mm-card mm-elevated">
-      <mat-card-content>
-        <h2 class="mm-payroll__heading" i18n="@@payrollRuns.prepareHeading">Prepare a payroll run</h2>
-        <form class="mm-payroll__form" [formGroup]="prepareForm" #prepareDirective="ngForm" (ngSubmit)="prepare(prepareDirective)">
-          <mat-form-field>
-            <mat-label i18n="@@payrollRuns.form.campus">Campus</mat-label>
-            <mat-select formControlName="campusId">
-              @for (campus of campusOptions(); track campus.id) {
-                <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-
-          <mat-form-field>
-            <mat-label i18n="@@payrollRuns.form.billingMonth">Billing month</mat-label>
-            <input matInput [matDatepicker]="monthPicker" formControlName="billingMonth" />
-            <mat-datepicker-toggle matIconSuffix [for]="monthPicker" />
-            <mat-datepicker #monthPicker />
-            @if (prepareForm.controls.billingMonth.hasError('required')) {
-              <mat-error i18n="@@payrollRuns.form.billingMonthRequired">Choose the billing month.</mat-error>
-            }
-          </mat-form-field>
-
-          <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@payrollRuns.form.prepare">Prepare run</button>
-        </form>
-      </mat-card-content>
-    </mat-card>
-  }
-
   <div class="mm-payroll__filters">
     <mat-form-field class="mm-payroll__campus">
       <mat-label i18n="@@payrollRuns.filter.campus">Campus</mat-label>

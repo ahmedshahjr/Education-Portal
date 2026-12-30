@@ -1,0 +1,31 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog [heading]="heading" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@fees.head.code">Code</mat-label>
+      <input matInput formControlName="code" [maxlength]="maxCode" autocomplete="off" />
+      <mat-error i18n="@@fees.head.fieldError">Enter a value up to the length limit.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@fees.head.name">Name</mat-label>
+      <input matInput formControlName="name" [maxlength]="maxName" autocomplete="off" />
+      <mat-error i18n="@@fees.head.fieldError">Enter a value up to the length limit.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@fees.head.tax">Tax</mat-label>
+      <mat-select formControlName="taxClassification">
+        @for (option of taxOptions; track option) {
+          <mat-option [value]="option">{{ taxLabel(option) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@fees.head.ledger">Linked GL account</mat-label>
+      <mat-select formControlName="ledgerAccountId">
+        <mat-option value="" i18n="@@fees.head.ledgerNone">No account yet</mat-option>
+        @for (account of accounts(); track account.id) {
+          <mat-option [value]="account.id">{{ account.code }} {{ account.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

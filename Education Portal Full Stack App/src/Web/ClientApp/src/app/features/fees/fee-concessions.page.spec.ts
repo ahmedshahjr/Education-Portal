@@ -1,9 +1,9 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AccessRight } from '../../web-api-client';
+import { ALL_RIGHTS, financeProviders, openedDialog } from '../finance-shared/finance-test-helpers';
 import { FeeConcessionsPage } from './fee-concessions.page';
-import { CONCESSION_REASON_MAX_LENGTH } from './fee-concessions.logic';
 import { buttonByText } from './fee-test-helpers';
 import { filterColumn } from '../../shared/testing/column-filter';
 
@@ -35,26 +35,26 @@ const concession = {
   feeHeadCodes: [],
 };
 
-const tuition = { id: 'head-1', code: 'TUITION', name: 'Tuition', taxClassification: 'ZeroRated', isActive: true };
-
 describe('FeeConcessionsPage (integration)', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<FeeConcessionsPage>;
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      imports: [FeeConcessionsPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
-    });
+  beforeEach(() => createPage());
+
+  function createPage(rights: readonly AccessRight[] = ALL_RIGHTS): void {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ imports: [FeeConcessionsPage], providers: financeProviders(rights) });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(FeeConcessionsPage);
-  });
+  }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    document.querySelectorAll('.cdk-overlay-container').forEach((overlay) => overlay.remove());
+  });
 
   it('shows the concessions of the only campus with the kind and status in words', async () => {
     fixture.detectChanges();
-    http.expectOne('/api/FeeHeads').flush(json([tuition]));
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
     (await waitFor(http, '/api/Students?campusId=campus-1')).flush(
       json([{ id: 'student-1', firstName: 'Ali', lastName: 'Khan', classApplied: 'Class 3' }]),
@@ -75,49 +75,6 @@ describe('FeeConcessionsPage (integration)', () => {
     });
   });
 
-  it('sends the fee heads a concession names with the proposal, and none when left empty', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/FeeHeads').flush(json([tuition]));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
-    (await waitFor(http, '/api/Students?campusId=campus-1')).flush(json([]));
-    (await waitFor(http, '/api/FeeConcessions?CampusId=campus-1')).flush(json([]));
-
-    const page = fixture.componentInstance;
-    page.form.patchValue({
-      studentId: 'student-1',
-      value: 10,
-      reason: 'Second child',
-      academicYear: '2026-27',
-      validFrom: new Date(2026, 3, 1),
-      validTo: new Date(2027, 2, 31),
-      feeHeadIds: ['head-1'],
-    });
-    page.propose();
-
-    const post = http.expectOne((request) => request.method === 'POST' && request.url === '/api/FeeConcessions');
-    expect(JSON.parse(post.request.body as string)).toEqual(expect.objectContaining({ feeHeadIds: ['head-1'], academicYear: '2026-27' }));
-    post.flush(json('concession-3'));
-
-    // The page reloads the students and the concessions of the campus after a proposal.
-    (await waitFor(http, '/api/Students?campusId=campus-1')).flush(json([]));
-    (await waitFor(http, '/api/FeeConcessions?CampusId=campus-1')).flush(json([]));
-  });
-
-  it('refuses an academic year longer than the server limit before any request is sent', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/FeeHeads').flush(json([]));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
-    (await waitFor(http, '/api/Students?campusId=campus-1')).flush(json([]));
-    (await waitFor(http, '/api/FeeConcessions?CampusId=campus-1')).flush(json([]));
-
-    const page = fixture.componentInstance;
-    page.form.patchValue({ studentId: 'student-1', value: 10, reason: 'Merit', academicYear: '2026-2027X' });
-    expect(page.form.controls.academicYear.invalid).toBe(true);
-    page.propose();
-
-    expect(http.match((request) => request.method === 'POST').length).toBe(0);
-  });
-
   it('filters the concessions by academic year', async () => {
     const element = await loadCampus([concession, { ...concession, id: 'concession-2', academicYear: '2025-26', reason: 'Last year' }]);
     await filterColumn(fixture, 'Academic year', '2025-26');
@@ -125,25 +82,10 @@ describe('FeeConcessionsPage (integration)', () => {
     expect(element.textContent).not.toContain('Second child');
   });
 
-  it('refuses a reason longer than the server limit before any request is sent', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/FeeHeads').flush(json([]));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
-    await flushReload(http);
-
-    const page = fixture.componentInstance;
-    page.form.patchValue({ studentId: 'student-1', value: 10, reason: 'X'.repeat(CONCESSION_REASON_MAX_LENGTH + 1) });
-    page.propose();
-
-    expect(page.form.controls.reason.invalid).toBe(true);
-    http.expectNone((request) => request.method === 'POST');
-  });
-
   /** Loads one campus with the given concessions and waits until the table is drawn. */
   async function loadCampus(concessions: object[]): Promise<HTMLElement> {
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
-    http.expectOne('/api/FeeHeads').flush(json([tuition]));
     (await waitFor(http, '/api/Students?campusId=campus-1')).flush(json([]));
     (await waitFor(http, '/api/FeeConcessions?CampusId=campus-1')).flush(json(concessions));
     const element = fixture.nativeElement as HTMLElement;
@@ -156,8 +98,11 @@ describe('FeeConcessionsPage (integration)', () => {
 
   it('approves a pending concession only with a reason, and then reloads the list', async () => {
     const element = await loadCampus([concession]);
-    fixture.componentInstance.decisionReason.setValue('Verified sibling admission');
     buttonByText(element, 'Approve')!.click();
+    const dialog = await openedDialog(fixture);
+    expect(dialog.element.textContent).toContain('10%');
+    dialog.form.setValue({ reason: 'Verified sibling admission' });
+    dialog.submit();
 
     const decision = http.expectOne('/api/FeeConcessions/concession-1/decision');
     expect(decision.request.method).toBe('POST');
@@ -169,8 +114,10 @@ describe('FeeConcessionsPage (integration)', () => {
   it('does not send an approval when the reason is empty', async () => {
     const element = await loadCampus([concession]);
     buttonByText(element, 'Approve')!.click();
+    const dialog = await openedDialog(fixture);
+    dialog.submit();
 
-    expect(fixture.componentInstance.decisionReason.invalid).toBe(true);
+    expect(dialog.form.invalid).toBe(true);
     http.expectNone((request) => request.method === 'POST');
   });
 
@@ -179,8 +126,10 @@ describe('FeeConcessionsPage (integration)', () => {
     expect(buttonByText(element, 'Approve')).toBeUndefined();
     expect(buttonByText(element, 'Reject')).toBeUndefined();
 
-    fixture.componentInstance.decisionReason.setValue('Family moved away');
     buttonByText(element, 'Revoke')!.click();
+    const dialog = await openedDialog(fixture);
+    dialog.form.setValue({ reason: 'Family moved away' });
+    dialog.submit();
 
     const revoke = http.expectOne('/api/FeeConcessions/concession-1/revoke');
     expect(JSON.parse(revoke.request.body as string)).toEqual(expect.objectContaining({ reason: 'Family moved away' }));
@@ -190,11 +139,39 @@ describe('FeeConcessionsPage (integration)', () => {
 
   it('does not send a revocation for a concession that has not started', async () => {
     const element = await loadCampus([{ ...concession, status: 'Approved', validFrom: '2999-04-01T00:00:00Z', validTo: '2999-12-31T00:00:00Z' }]);
-    fixture.componentInstance.decisionReason.setValue('Family moved away');
     buttonByText(element, 'Revoke')!.click();
 
     http.expectNone((request) => request.method === 'POST');
     await vi.waitFor(() => expect(document.body.textContent).toContain('A concession can be revoked only after its first valid day.'));
+  });
+
+  it('rejects a pending concession with its reason', async () => {
+    const element = await loadCampus([concession]);
+    buttonByText(element, 'Reject')!.click();
+    const dialog = await openedDialog(fixture);
+    dialog.form.setValue({ reason: 'No sibling found' });
+    dialog.submit();
+
+    const decision = http.expectOne('/api/FeeConcessions/concession-1/decision');
+    expect(JSON.parse(decision.request.body as string)).toEqual(expect.objectContaining({ decision: 'Reject', reason: 'No sibling found' }));
+    decision.flush(null);
+    await flushReload(http);
+  });
+
+  it('links to the page that proposes a concession on this campus', async () => {
+    const element = await loadCampus([concession]);
+
+    expect(element.querySelector('a')?.textContent?.trim()).toBe('Propose a concession');
+    expect(element.querySelector('a')?.getAttribute('href')).toBe('/fees/concessions/new?campusId=campus-1');
+  });
+
+  it('offers only the details to a person who may only view', async () => {
+    createPage([AccessRight.View]);
+    const element = await loadCampus([concession, { ...concession, id: 'concession-2', status: 'Approved' }]);
+
+    expect(element.querySelector('a')).toBeNull();
+    expect(['Approve', 'Reject', 'Revoke'].map((label) => buttonByText(element, label))).toEqual([undefined, undefined, undefined]);
+    expect(buttonByText(element, 'Details')).toBeDefined();
   });
 
   it('filters the rows by status without a request', async () => {
@@ -226,7 +203,6 @@ describe('FeeConcessionsPage (integration)', () => {
 
   it('shows the admission number with the name and an approved concession past its last day as Expired', async () => {
     fixture.detectChanges();
-    http.expectOne('/api/FeeHeads').flush(json([tuition]));
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
     (await waitFor(http, '/api/Students?campusId=campus-1')).flush(
       json([{ id: 'student-1', firstName: 'Ali', lastName: 'Khan', classApplied: 'Class 3', admissionNumber: 'ADM-7' }]),

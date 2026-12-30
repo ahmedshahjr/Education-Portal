@@ -2,10 +2,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { buttonWithText, json, moduleRights, settle } from '../../shared/testing/http-test-helpers';
 import { API_BASE_URL, PayrollRunStatus } from '../../web-api-client';
+import { confirmQuestion, openedDialog } from '../finance-shared/finance-test-helpers';
 import { PayrollRunsPage } from './payroll-runs.page';
 
 const CAMPUS = 'campus-1';
@@ -52,6 +53,8 @@ describe('PayrollRunsPage (integration)', () => {
   beforeEach(() => {
     TestBed.resetTestingModule();
   });
+
+  afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((overlay) => overlay.remove()));
 
   it('lists each run with its status and net total', async () => {
     const { element } = await render(['View']);
@@ -211,38 +214,38 @@ describe('PayrollRunsPage (integration)', () => {
     expect(buttonWithText(disbursed.element, 'Download bank file')).toBeDefined();
   });
 
-  it('sends the disbursement of an approved run to the server', async () => {
+  it('asks first, then sends the disbursement of an approved run to the server', async () => {
     const approved = await render(['View', 'Export'], [run({ status: 'Approved', canApprove: false, approvedAt: '2027-02-20T09:00:00Z' })]);
 
     buttonWithText(approved.element, 'Mark as disbursed')!.click();
+    approved.http.expectNone(`/api/PayrollRuns/${RUN}/disburse`);
+    expect(await confirmQuestion(approved.fixture, 'Mark as disbursed')).toContain('February 2027');
 
-    const request = approved.http.expectOne(`/api/PayrollRuns/${RUN}/disburse`);
+    const request = await vi.waitFor(() => approved.http.expectOne(`/api/PayrollRuns/${RUN}/disburse`));
     expect(request.request.method).toBe('POST');
     request.flush(null);
     await settle(approved.fixture);
   });
 
-  it('hides the prepare form from a user without the Create right', async () => {
+  it('hides the prepare button from a user without the Create right', async () => {
     const { element } = await render(['View']);
 
-    expect(element.querySelector('form.mm-payroll__form')).toBeNull();
+    expect(buttonWithText(element, 'Prepare a payroll run')).toBeUndefined();
   });
 
-  it('shows the prepare form to a user with the Create right', async () => {
-    const { element } = await render(['View', 'Create']);
-
-    expect(element.querySelector('form.mm-payroll__form')).not.toBeNull();
-  });
-
-  it('does not show the month as missing after a run is prepared', async () => {
+  it('prepares a run for a user with the Create right, then lists the runs of its campus', async () => {
     const { fixture, element, http } = await render(['View', 'Create']);
-    fixture.componentInstance['prepareForm'].patchValue({ billingMonth: new Date(2027, 1, 1) });
 
-    buttonWithText(element, 'Prepare run')!.click();
+    buttonWithText(element, 'Prepare a payroll run')!.click();
+    const dialog = await openedDialog(fixture);
+    expect(dialog.form.get('campusId')?.value).toBe(CAMPUS);
+    dialog.form.patchValue({ billingMonth: new Date(2027, 1, 1) });
+    dialog.submit();
     http.expectOne((r) => r.method === 'POST' && r.url === '/api/PayrollRuns').flush(json(RUN));
-    await settle(fixture);
 
-    expect(element.textContent).not.toContain('Choose the billing month.');
-    expect(element.querySelector('form.mm-payroll__form .mat-form-field-invalid')).toBeNull();
+    const reload = await vi.waitFor(() => http.expectOne((r) => r.method === 'GET' && r.url.startsWith('/api/PayrollRuns')));
+    expect(reload.request.urlWithParams).toContain(CAMPUS);
+    reload.flush(json([run()]));
+    await settle(fixture);
   });
 });

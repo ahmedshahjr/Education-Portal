@@ -1,0 +1,9 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog [heading]="data.title" [hint]="data.item" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@finance.reason">Reason</mat-label>
+      <input matInput formControlName="reason" [maxlength]="data.maxLength" autocomplete="off" />
+      <mat-error i18n="@@finance.reasonError">Enter a reason of up to {{ data.maxLength }} characters.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

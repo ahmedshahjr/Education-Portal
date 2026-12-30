@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
-import { FormBuilder, FormGroupDirective, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -14,10 +15,10 @@ import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { RightsService } from '../../core/rights/rights.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { ToastService } from '../../shared/services/toast.service';
 import {
   AccessRight,
   CampusesClient,
@@ -26,8 +27,8 @@ import {
   PayrollRunStatus,
   PayrollRunsClient,
   PayrollRunSummaryDto,
-  PreparePayrollRunCommand,
 } from '../../web-api-client';
+import { PayrollPrepareData, PayrollPrepareDialog } from './payroll-prepare.dialog';
 import { PayrollRunActionsComponent } from './payroll-run-actions.component';
 import { billingMonthOf, payrollStatusLabel } from './payroll-runs.logic';
 
@@ -64,7 +65,7 @@ export class PayrollRunsPage {
   private readonly runsClient = inject(PayrollRunsClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly rights = inject(RightsService);
-  private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
   private readonly formBuilder = inject(FormBuilder);
 
   protected readonly noStaffRecord = $localize`:@@payrollRuns.noStaffRecord:Account without a staff record`;
@@ -73,21 +74,9 @@ export class PayrollRunsPage {
   protected readonly selectedCampusId = signal<string | null>(null);
   protected readonly runs = signal<readonly PayrollRunSummaryDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly busy = signal(false);
 
   protected readonly campusOptions = computed(() => this.campuses().map((campus) => ({ id: campus.id, name: campus.name })));
   protected readonly disbursed = PayrollRunStatus.Disbursed;
-
-  /** Ends a request that failed: the controls come back and the problem is shown. */
-  private readonly failed = (error: unknown): void => {
-    this.busy.set(false);
-    this.toast.error(error);
-  };
-
-  protected readonly prepareForm = this.formBuilder.nonNullable.group({
-    campusId: ['', Validators.required],
-    billingMonth: [null as Date | null, Validators.required],
-  });
 
   /** The billing month of the list (any day of it). Every change asks the server again. */
   protected readonly filterForm = this.formBuilder.nonNullable.group({
@@ -122,7 +111,6 @@ export class PayrollRunsPage {
         this.campuses.set(campuses);
         const first = campuses.find((campus) => this.rights.can(ModuleCode.HrPayroll, AccessRight.View, campus.id)) ?? campuses[0];
         this.selectedCampusId.set(first?.id ?? null);
-        this.prepareForm.patchValue({ campusId: first?.id ?? '' });
         this.load();
       },
       error: (error: unknown) => {
@@ -168,25 +156,18 @@ export class PayrollRunsPage {
     });
   }
 
-  protected prepare(form: FormGroupDirective): void {
-    if (this.prepareForm.invalid || this.busy()) {
-      this.prepareForm.markAllAsTouched();
-      return;
-    }
-    const value = this.prepareForm.getRawValue();
-    const month = value.billingMonth ?? new Date();
-    this.busy.set(true);
-    this.runsClient
-      .prepare(new PreparePayrollRunCommand({ campusId: value.campusId, billingMonth: new Date(month.getFullYear(), month.getMonth(), 1) }))
-      .subscribe({
-        next: () => {
-          this.busy.set(false);
-          // resetForm also clears the submitted state, so the empty month is not shown as missing after success
-          form.resetForm({ campusId: value.campusId, billingMonth: null });
-          this.toast.success($localize`:@@payrollRuns.prepared:The payroll run is prepared. A second person must approve it.`);
-          this.selectCampus(value.campusId);
-        },
-        error: this.failed,
+  /** Asks for the campus and the month, then lists the runs of the campus the new one is for. */
+  protected prepare(): void {
+    this.dialog
+      .open<PayrollPrepareDialog, PayrollPrepareData, string>(PayrollPrepareDialog, {
+        ...FORM_DIALOG,
+        data: { campuses: this.campuses(), campusId: this.selectedCampusId() ?? '' },
+      })
+      .afterClosed()
+      .subscribe((campusId) => {
+        if (campusId) {
+          this.selectCampus(campusId);
+        }
       });
   }
 }

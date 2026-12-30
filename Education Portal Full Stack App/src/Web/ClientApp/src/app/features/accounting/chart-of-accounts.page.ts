@@ -5,20 +5,23 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { problemMessages } from '../../core/http/problem-details';
+import { MODULE_CODES } from '../../core/modules/modules.service';
+import { RightsService } from '../../core/rights/rights.service';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
+  AccessRight,
   AccountingClient,
   AccountType,
-  CreateLedgerAccountCommand,
   LedgerAccountDto,
   UpdateLedgerAccountCommand,
 } from '../../web-api-client';
@@ -26,33 +29,28 @@ import {
   accountFilterIsActive,
   AccountFilter,
   accountIndent,
-  ACCOUNT_CODE_PATTERN,
-  ACCOUNT_NAME_MAX_LENGTH,
   hasChildAccounts,
-  isValidAccountName,
   visibleAccounts,
 } from './chart-of-accounts.logic';
-import { AccountRenameForm } from './account-rename-form';
+import { AccountFormData, AccountFormDialog } from './account-form.dialog';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 
 /**
  * The school's chart of accounts (EDP-44): the accounts by number, indented by tier. A user with the Create right adds
- * an account or the standard chart; a user with the Edit right renames an account or switches it off. The server checks
- * every rule again; the form mirrors the number and name limits first.
+ * an account or the standard chart; a user with the Edit right renames an account or switches it off. Adding and renaming
+ * open in a dialog. The server checks every rule again.
  */
 @Component({
   selector: 'app-chart-of-accounts-page',
   imports: [
     AppIconComponent,
     MatTableModule,
-    ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
     RouterLink,
-    AccountRenameForm,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './chart-of-accounts.page.html',
@@ -63,7 +61,12 @@ export class ChartOfAccountsPage {
   protected readonly collapseLabel = $localize`:@@accounting.collapse:Hide child accounts`;
   private readonly client = inject(AccountingClient);
   private readonly toast = inject(ToastService);
-  private readonly fb = inject(FormBuilder);
+  private readonly dialog = inject(MatDialog);
+  private readonly rights = inject(RightsService);
+
+  /** What the user may do with the chart; the server checks it again. */
+  protected readonly canAdd = computed(() => this.rights.can(MODULE_CODES.accounting, AccessRight.Create));
+  protected readonly canEdit = computed(() => this.rights.can(MODULE_CODES.accounting, AccessRight.Edit));
 
   protected readonly accounts = signal<LedgerAccountDto[]>([]);
   protected readonly loading = signal(false);
@@ -71,7 +74,6 @@ export class ChartOfAccountsPage {
   protected readonly errors = signal<string[]>([]);
 
   protected readonly accountTypes = Object.values(AccountType);
-  protected readonly nameMaxLength = ACCOUNT_NAME_MAX_LENGTH;
   protected readonly indent = accountIndent;
 
   /** The filters above the chart and the accounts whose children are folded away (EDP-44). */
@@ -124,34 +126,43 @@ export class ChartOfAccountsPage {
     this.selected.set(account);
   }
 
-  /** Shows the saved name at once and reloads the chart. */
-  protected applyRename(account: LedgerAccountDto, name: string): void {
-    this.selected.set({ ...account, name } as LedgerAccountDto);
-    this.load();
-  }
-
   protected closeDetails(): void {
     this.selected.set(null);
   }
 
-  /** Starts a new account under this one: the add form takes this account as its parent. */
-  protected addChild(account: LedgerAccountDto): void {
-    this.form.patchValue({ parentId: account.id });
+  protected editLabel(account: LedgerAccountDto): string {
+    return $localize`:@@accounting.editLabel:Edit ${account.code}:code: ${account.name}:name:`;
+  }
+
+  /** Adds an account, under this parent when one is named. */
+  protected add(parentId?: string): void {
+    this.openForm({ account: null, accounts: this.accounts(), parentId }).subscribe((name) => {
+      if (name) {
+        this.load();
+      }
+    });
+  }
+
+  /** Renames an account; its open details show the new name at once. */
+  protected edit(account: LedgerAccountDto): void {
+    this.openForm({ account, accounts: this.accounts() }).subscribe((name) => {
+      if (!name) {
+        return;
+      }
+      if (this.selected()?.id === account.id) {
+        this.selected.set({ ...account, name } as LedgerAccountDto);
+      }
+      this.load();
+    });
+  }
+
+  private openForm(data: AccountFormData) {
+    return this.dialog.open<AccountFormDialog, AccountFormData, string>(AccountFormDialog, { ...FORM_DIALOG, data }).afterClosed();
   }
 
   protected formatBalance(value: number): string {
     return value.toFixed(2);
   }
-
-  protected readonly form = this.fb.nonNullable.group({
-    parentId: [''],
-    code: ['', [Validators.required, Validators.pattern(ACCOUNT_CODE_PATTERN)]],
-    name: [
-      '',
-      [Validators.required, Validators.pattern(/\S/), Validators.maxLength(ACCOUNT_NAME_MAX_LENGTH)],
-    ],
-    type: [AccountType.Asset as AccountType, Validators.required],
-  });
 
   constructor() {
     this.load();
@@ -184,49 +195,6 @@ export class ChartOfAccountsPage {
         this.toast.error(error);
       },
     });
-  }
-
-  protected add(): void {
-    const value = this.form.getRawValue();
-    this.errors.set([]);
-    if (this.form.invalid) {
-      // The fields show their own messages; the banner is only for a name the form cannot show by itself.
-      this.form.markAllAsTouched();
-      if (!isValidAccountName(value.name)) {
-        this.errors.set([
-          $localize`:@@accounting.nameRequired:Enter a name of up to 100 characters.`,
-        ]);
-      }
-      return;
-    }
-
-    this.saving.set(true);
-    this.client
-      .createAccount(
-        undefined,
-        new CreateLedgerAccountCommand({
-          parentId: value.parentId || undefined,
-          code: value.code,
-          name: value.name.trim(),
-          type: value.type,
-        }),
-      )
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.form.reset({
-            parentId: '',
-            code: '',
-            name: '',
-            type: AccountType.Asset,
-          });
-          this.load();
-        },
-        error: (error: unknown) => {
-          this.saving.set(false);
-          this.errors.set(problemMessages(error));
-        },
-      });
   }
 
   /** Switches an account on or off. A system control account stays on; the server refuses the change otherwise. */
