@@ -83,6 +83,7 @@ export class StaffClearancesPage {
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
 
+  protected readonly removedStaff = $localize`:@@staffClearances.removedStaff:Removed staff member`;
   protected readonly types = CLEARANCE_TYPES;
   protected readonly standings = STANDINGS;
   protected readonly historyOf = signal<StaffClearanceDto | null>(null);

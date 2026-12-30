@@ -2436,6 +2436,7 @@
     "staffAttendance.view.date": "تاریخ",
     "staffAttendance.view.to": "تک",
     "staffAttendance.range.error": "تاریخ ختم، تاریخ آغاز کے برابر یا اس کے بعد ہو، اور مدت 62 دن سے زیادہ نہ ہو۔",
+    "staffClearances.removedStaff": "حذف شدہ عملہ رکن",
     "staffClearances.col.expiry": "میعاد",
     "staffClearances.col.staff": "ملازم",
     "staffClearances.col.standing": "موجودہ درجہ",

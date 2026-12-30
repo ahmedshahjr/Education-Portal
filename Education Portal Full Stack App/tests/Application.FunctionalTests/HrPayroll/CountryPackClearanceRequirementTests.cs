@@ -71,6 +71,62 @@ public class CountryPackClearanceRequirementTests : TestBase
         await StaffClearanceRules.EnsureRequiredForSchoolAsync(context, TimeProvider.System, school.Id, internalId, CancellationToken.None);
     }
 
+    [Test]
+    public async Task ShouldRequireOnlyTheClearancesOfThePersonsTrackAndDepartment()
+    {
+        var school = await TestApp.AddSchoolAsync("Pack Track", "pack-track.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@pack-track.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var accountant = await AddStaffAsync(school.Id, "Bilal", "Accounts");
+        await AddNonTeachingProfileAsync(school.Id, accountant, NonTeachingDepartment.Accounts);
+
+        // Neither a teaching nor a transport requirement binds an accountant.
+        await RunRequirementsAsync(school.Id, accountant,
+        [
+            new ClearanceRequirement(ClearanceType.PoliceClearance, StaffTrack.Teaching),
+            new ClearanceRequirement(ClearanceType.DrivingLicence, StaffTrack.NonTeaching, NonTeachingDepartment.Transport),
+        ]);
+
+        await Should.ThrowAsync<ClearanceRequiredException>(() => RunRequirementsAsync(school.Id, accountant,
+            [new ClearanceRequirement(ClearanceType.PoliceClearance, StaffTrack.NonTeaching, NonTeachingDepartment.Accounts)]));
+    }
+
+    [Test]
+    public async Task ShouldRequireEveryClearanceOfAPersonWithoutAStaffProfile()
+    {
+        var school = await TestApp.AddSchoolAsync("Pack NoProfile", "pack-noprofile.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@pack-noprofile.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var staff = await AddStaffAsync(school.Id, "Nida", "Unknown");
+
+        await Should.ThrowAsync<ClearanceRequiredException>(() => RunRequirementsAsync(school.Id, staff,
+            [new ClearanceRequirement(ClearanceType.DrivingLicence, StaffTrack.NonTeaching, NonTeachingDepartment.Transport)]));
+    }
+
+    private static async Task RunRequirementsAsync(int schoolId, Guid staff, IReadOnlyList<ClearanceRequirement> requirements)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(schoolId));
+        var context = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var internalId = await context.UserDetails.Where(u => u.PublicId == staff).Select(u => u.Id).SingleAsync();
+        await StaffClearanceRules.EnsureRequirementsAsync(context, TimeProvider.System, internalId, requirements, CancellationToken.None);
+    }
+
+    private static async Task AddNonTeachingProfileAsync(int schoolId, Guid staff, NonTeachingDepartment department)
+    {
+        var campusPublicId = await MainCampusPublicIdAsync(schoolId);
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(schoolId));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userId = await context.UserDetails.Where(u => u.PublicId == staff).Select(u => u.Id).SingleAsync();
+        var campusId = await context.Campuses.Where(c => c.PublicId == campusPublicId).Select(c => c.Id).SingleAsync();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        context.StaffProfiles.Add(StaffProfile.CreateNonTeaching(
+            schoolId, userId, campusId, "EMP-0001-0001", StaffContractType.Permanent, new DateOnly(1990, 1, 1), today, today,
+            department, "Officer", ShiftRoster.Morning));
+        await context.SaveChangesAsync(CancellationToken.None);
+    }
+
     private static async Task RunGateAsync(int schoolId, Guid staff, string packCode)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();

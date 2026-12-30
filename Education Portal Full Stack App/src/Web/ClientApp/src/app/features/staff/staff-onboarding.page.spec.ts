@@ -147,4 +147,18 @@ describe('StaffOnboardingPage', () => {
       salary.flush(json('change-1'));
     });
   });
+
+  it('still sends the salary request when the staff id or bank account is refused', async () => {
+    const { fixture, http } = setup();
+    fillRequired(fixture.componentInstance);
+    fixture.componentInstance.pay.patchValue({ regionalStaffId: 'EMP-77', iban: null, monthlySalary: 90000 });
+
+    fixture.componentInstance.save();
+    http.expectOne((r) => r.method === 'POST' && r.url === '/api/StaffProfiles').flush(json('staff-1'));
+
+    await vi.waitFor(() =>
+      http.expectOne('/api/StaffProfiles/staff-1/secure-details').flush(json({}), { status: 503, statusText: 'Service Unavailable' }),
+    );
+    await vi.waitFor(() => http.expectOne('/api/StaffProfiles/staff-1/salary-changes').flush(json('change-1')));
+  });
 });
