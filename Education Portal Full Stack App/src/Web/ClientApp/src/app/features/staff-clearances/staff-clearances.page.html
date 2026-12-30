@@ -10,25 +10,6 @@
         }
       </mat-select>
     </mat-form-field>
-    <mat-form-field>
-      <mat-label i18n="@@staffClearances.view.type">Clearance</mat-label>
-      <mat-select formControlName="type">
-        <mat-option value="" i18n="@@staffClearances.view.all">All clearances</mat-option>
-        @for (t of types; track t) {
-          <mat-option [value]="t">{{ typeLabel(t) }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label i18n="@@staffClearances.view.standing">Status</mat-label>
-      <mat-select formControlName="standing">
-        <mat-option value="" i18n="@@staffClearances.view.anyStanding">All statuses</mat-option>
-        @for (s of standings; track s) {
-          <mat-option [value]="s">{{ standingLabel(s) }}</mat-option>
-        }
-      </mat-select>
-      <mat-hint i18n="@@staffClearances.view.expiringHint">Expiring soon means within 30 days.</mat-hint>
-    </mat-form-field>
   </form>
 </mat-card>
 
@@ -84,52 +65,11 @@
 }
 
 <mat-card>
-  <div class="mm-table-scroll">
-    <table mat-table [dataSource]="clearances()" class="mm-mat-table staff-clearances__table">
-      <ng-container matColumnDef="code">
-        <th mat-header-cell *matHeaderCellDef i18n="@@staffClearances.col.code">Employee code</th>
-        <td mat-cell *matCellDef="let row">{{ row.employeeCode }}</td>
-      </ng-container>
-      <ng-container matColumnDef="staff">
-        <th mat-header-cell *matHeaderCellDef i18n="@@staffClearances.col.staff">Staff member</th>
-        <td mat-cell *matCellDef="let row">{{ row.staffName || removedStaff }}</td>
-      </ng-container>
-      <ng-container matColumnDef="campus">
-        <th mat-header-cell *matHeaderCellDef i18n="@@staffClearances.col.campus">Campus</th>
-        <td mat-cell *matCellDef="let row">{{ campusName().get(row.campusId) }}</td>
-      </ng-container>
-      <ng-container matColumnDef="track">
-        <th mat-header-cell *matHeaderCellDef i18n="@@staffClearances.col.track">Track / Department</th>
-        <td mat-cell *matCellDef="let row">{{ trackText(row) }}</td>
-      </ng-container>
-      <ng-container matColumnDef="type">
-        <th mat-header-cell *matHeaderCellDef i18n="@@staffClearances.col.type">Clearance</th>
-        <td mat-cell *matCellDef="let row">{{ typeLabel(row.type) }}</td>
-      </ng-container>
-      <ng-container matColumnDef="status">
-        <th mat-header-cell *matHeaderCellDef i18n="@@staffClearances.col.status">Status</th>
-        <td mat-cell *matCellDef="let row"><app-status-badge [tone]="standingTone(row.standing)">{{ standingLabel(row.standing) }}</app-status-badge></td>
-      </ng-container>
-      <ng-container matColumnDef="expiry">
-        <th mat-header-cell *matHeaderCellDef i18n="@@staffClearances.col.expiry">Expiry</th>
-        <td mat-cell *matCellDef="let row">{{ row.expiryDate | calendarDate }}</td>
-      </ng-container>
-      <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef i18n="@@staffClearances.col.actions">Actions</th>
-        <td mat-cell *matCellDef="let row">
-            @if (canEdit()) {
-              <button mat-button type="button" (click)="select(row)" i18n="@@staffClearances.col.update">Update</button>
-            }
-            @if (canVerify()) {
-              <button mat-button type="button" (click)="verify(row)" i18n="@@staffClearances.col.verify">Verify</button>
-            }
-            <button mat-button type="button" (click)="showHistory(row)" i18n="@@staffClearances.col.history">History</button>
-          </td>
-      </ng-container>
-      <tr mat-header-row *matHeaderRowDef="['code', 'staff', 'campus', 'track', 'type', 'status', 'expiry', 'actions']"></tr>
-      <tr mat-row *matRowDef="let row; columns: ['code', 'staff', 'campus', 'track', 'type', 'status', 'expiry', 'actions']"></tr>
-    </table>
-  </div>
+  <p i18n="@@staffClearances.view.expiringHint">Expiring soon means within 30 days.</p>
+  <app-data-table
+    [data]="clearances()"
+    [columns]="columns()"
+  />
 </mat-card>
 
 @if (historyOf(); as row) {
@@ -160,3 +100,19 @@
     </div>
   </mat-card>
 }
+
+<ng-template #staffCell let-row>{{ row.staffName || removedStaff }}</ng-template>
+
+<ng-template #statusCell let-row><app-status-badge [tone]="standingTone(row.standing)">{{ standingLabel(row.standing) }}</app-status-badge></ng-template>
+
+<ng-template #expiryCell let-row>{{ row.expiryDate | calendarDate }}</ng-template>
+
+<ng-template #actionsCell let-row>
+  @if (canEdit()) {
+    <button mat-button type="button" (click)="select(row)" i18n="@@staffClearances.col.update">Update</button>
+  }
+  @if (canVerify()) {
+    <button mat-button type="button" (click)="verify(row)" i18n="@@staffClearances.col.verify">Verify</button>
+  }
+  <button mat-button type="button" (click)="showHistory(row)" i18n="@@staffClearances.col.history">History</button>
+</ng-template>

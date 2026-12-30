@@ -6,6 +6,7 @@ import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { StaffClearancesPage } from './staff-clearances.page';
 import { expectRequestEventually, settle } from '../../shared/testing/http-test-helpers';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const CAMPUS = 'campus-1';
@@ -151,14 +152,19 @@ describe('StaffClearancesPage (integration)', () => {
     http.verify();
   });
 
-  it('asks the server for one standing when the status filter is chosen', async () => {
-    const { fixture, http } = await render(['View']);
+  it('filters the loaded clearances from the headers of the Status and Clearance columns, without another request', async () => {
+    const permit = { ...clearance, id: 'clearance-2', staffName: 'Sara Malik', type: 'TeachingPermit', standing: 'Verified' };
+    const { fixture, http } = await render(['View'], [clearance, permit]);
+    const rows = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')].map((row) => row.textContent ?? '');
 
-    fixture.componentInstance['view'].controls.standing.setValue('ExpiringSoon' as never);
+    await filterColumn(fixture, 'Status', 'Verified');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toContain('Sara Malik');
 
-    const request = await expectRequestEventually(http, (r) => r.url.startsWith('/api/StaffClearances'));
-    expect(request.request.url).toContain('standing=ExpiringSoon');
-    request.flush(json([clearance]));
+    await filterColumn(fixture, 'Status');
+    await filterColumn(fixture, 'Clearance', 'Driving licence');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toContain('Ali Khan');
     http.verify();
   });
 

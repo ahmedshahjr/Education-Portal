@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { MatTableModule } from '@angular/material/table';
 import { problemMessages } from '../../core/http/problem-details';
 import { moduleText, ModuleTextPipe } from '../../core/i18n/module-text.pipe';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
@@ -19,9 +19,9 @@ import { ModuleCode, ModuleDto, ModulesClient, UpdateModuleCommand } from '../..
 @Component({
   selector: 'app-modules-page',
   imports: [
+    DataTableComponent,
     ModuleTextPipe,
     MatCardModule,
-    MatTableModule,
     MatSlideToggleModule,
     PageHeaderComponent,
     LoadingStateComponent,
@@ -36,12 +36,23 @@ export class ModulesPage {
   private readonly client = inject(ModulesClient);
   private readonly toast = inject(ToastService);
 
-  protected readonly columns = ['name', 'kind', 'requires', 'isActive'];
   protected readonly modules = signal<readonly ModuleDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal<string | null>(null);
 
   private readonly byCode = computed(() => new Map((this.modules() ?? []).map((m) => [m.code, m])));
+
+  private readonly nameCell = viewChild.required<TemplateRef<DataTableCellContext<ModuleDto>>>('nameCell');
+  private readonly kindCell = viewChild.required<TemplateRef<DataTableCellContext<ModuleDto>>>('kindCell');
+  private readonly requiresCell = viewChild.required<TemplateRef<DataTableCellContext<ModuleDto>>>('requiresCell');
+  private readonly isActiveCell = viewChild.required<TemplateRef<DataTableCellContext<ModuleDto>>>('isActiveCell');
+
+  protected readonly columns = computed<DataTableColumn<ModuleDto>[]>(() => [
+    { key: 'name', header: $localize`:@@modules.module:Module`, valueFn: (r) => `${moduleText(r)} ${r.code} ${moduleText(r, 'description')}`, cell: this.nameCell() },
+    { key: 'kind', filter: true, header: $localize`:@@modules.kind:Kind`, valueFn: (r) => r.isCore ? $localize`:@@modules.core:Core` : $localize`:@@modules.paid:Paid`, cell: this.kindCell() },
+    { key: 'requires', header: $localize`:@@modules.requires:Requires`, valueFn: (r) => r.requires.map((code) => this.nameOf(code)).join(', '), cell: this.requiresCell() },
+    { key: 'isActive', filter: true, header: $localize`:@@modules.active:Active`, valueFn: (r) => r.isActive ? $localize`:@@modules.stateActive:Active` : $localize`:@@modules.stateInactive:Inactive`, cell: this.isActiveCell() },
+  ]);
 
   constructor() {
     this.load();

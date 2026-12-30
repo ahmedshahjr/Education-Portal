@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,10 +6,10 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
 import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { CampusFilterComponent, CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -41,11 +41,8 @@ interface ClubRow extends IClubDto {
   readonly campusName: string;
 }
 
-/** The status filter of the list: every club, only active clubs, or only inactive clubs. */
-type StatusFilter = 'all' | 'active' | 'inactive';
-
 /**
- * The clubs of the school (Academic setup module, EDP-62): the list with campus, category and status filters, a form to add or
+ * The clubs of the school (Academic setup module, EDP-62): the list, a form to add or
  * edit a club, and activation and deactivation. A club's roster, join requests and achievements are on its own page. The
  * server decides what the user may see and change; the form mirrors the server's limits so a wrong value is shown before anything
  * is sent.
@@ -53,8 +50,8 @@ type StatusFilter = 'all' | 'active' | 'inactive';
 @Component({
   selector: 'app-clubs-page',
   imports: [
+    DataTableComponent,
     RouterLink,
-    MatTableModule,
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
@@ -91,10 +88,8 @@ export class ClubsPage {
   protected readonly staff = signal<readonly StaffProfileListItemDto[]>([]);
   protected readonly loadError = signal<string | null>(null);
 
-  /** The filters of the list: campus (null for all), category (null for all) and status. */
+  /** The campus of the list (null for all). */
   protected readonly selectedCampusId = signal<string | null>(null);
-  protected readonly selectedCategory = signal<ClubCategory | null>(null);
-  protected readonly selectedStatus = signal<StatusFilter>('all');
 
   /** The form is open for a new club (editingId null) or for the club being edited. */
   protected readonly adding = signal(false);
@@ -108,14 +103,7 @@ export class ClubsPage {
 
   protected readonly visibleRows = computed(() => {
     const campusId = this.selectedCampusId();
-    const category = this.selectedCategory();
-    const status = this.selectedStatus();
-    return (this.clubs() ?? []).filter(
-      (club) =>
-        (campusId === null || club.campusId === campusId) &&
-        (category === null || club.category === category) &&
-        (status === 'all' || club.isActive === (status === 'active')),
-    );
+    return (this.clubs() ?? []).filter((club) => campusId === null || club.campusId === campusId);
   });
 
   protected readonly form = inject(FormBuilder).group({
@@ -127,6 +115,21 @@ export class ClubsPage {
     facultyAdvisorId: [null as string | null],
     seatCapacity: [30 as number | null, [Validators.required, Validators.min(CLUB_SEAT_CAPACITY_MIN), Validators.max(CLUB_SEAT_CAPACITY_MAX)]],
   });
+
+  private readonly nameCell = viewChild.required<TemplateRef<DataTableCellContext<ClubRow>>>('nameCell');
+  private readonly membersCapacityCell = viewChild.required<TemplateRef<DataTableCellContext<ClubRow>>>('membersCapacityCell');
+  private readonly statusCell = viewChild.required<TemplateRef<DataTableCellContext<ClubRow>>>('statusCell');
+  private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<ClubRow>>>('actionsCell');
+
+  protected readonly columns = computed<DataTableColumn<ClubRow>[]>(() => [
+    { key: 'name', header: $localize`:@@clubs.colName:Club name`, valueFn: (r) => r.name, cell: this.nameCell() },
+    { key: 'campus', filter: true, header: $localize`:@@clubs.colCampus:Campus`, valueFn: (r) => r.campusName },
+    { key: 'category', filter: true, header: $localize`:@@clubs.colCategory:Category`, valueFn: (r) => clubCategoryLabel(r.category) },
+    { key: 'advisor', filter: true, header: $localize`:@@clubs.colAdvisor:Faculty advisor`, valueFn: (r) => r.facultyAdvisorName ?? '' },
+    { key: 'membersCapacity', header: $localize`:@@clubs.colMembersCapacity:Members / Capacity`, valueFn: (r) => `${r.members} / ${r.seatCapacity}`, cell: this.membersCapacityCell() },
+    { key: 'status', filter: true, header: $localize`:@@clubs.colStatus:Status`, valueFn: (r) => r.isActive ? $localize`:@@clubs.statusActive:Active` : $localize`:@@clubs.statusInactive:Inactive`, cell: this.statusCell() },
+    { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, stickyEnd: true, cell: this.actionsCell() },
+  ]);
 
   constructor() {
     this.load();

@@ -1,7 +1,3 @@
-.history__table {
-  inline-size: 100%;
-}
-
 .history__empty {
   color: var(--mm-text-muted);
 }
@@ -17,12 +13,7 @@
   color: var(--mm-error);
 }
 
-.history__id {
-  font-family: monospace;
-  font-size: 0.85em;
-}
-
 /* The report button keeps its label on one line; the table scrolls if it is too narrow (EDP-32). */
-.history__table a[download] {
+a[download] {
   white-space: nowrap;
 }

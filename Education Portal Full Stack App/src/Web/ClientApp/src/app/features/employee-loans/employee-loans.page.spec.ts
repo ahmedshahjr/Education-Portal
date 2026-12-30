@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { hrRights, json, renderHrPage } from '../../shared/testing/hr-page-test-helpers';
 import { EmployeeLoansPage } from './employee-loans.page';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const CAMPUS = 'campus-1';
 
@@ -40,7 +41,7 @@ describe('EmployeeLoansPage (integration)', () => {
     const { fixture, http } = await renderLoans(['View']);
 
     expect(fixture.nativeElement.querySelectorAll('form').length).toBe(1);
-    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).map((b) => b.textContent?.trim());
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('td button') as NodeListOf<HTMLButtonElement>).map((b) => b.textContent?.trim());
     expect(buttons).toEqual(['Schedule']);
     http.verify();
   });
@@ -48,7 +49,7 @@ describe('EmployeeLoansPage (integration)', () => {
   it('shows approve and reject only for a pending loan to a user with Approve', async () => {
     const { fixture, http } = await renderLoans(['View', 'Approve'], [loan, { ...loan, id: 'loan-2', status: 'Active' }]);
 
-    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).map((b) => b.textContent?.trim());
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('td button') as NodeListOf<HTMLButtonElement>).map((b) => b.textContent?.trim());
     expect(buttons).toEqual(['Schedule', 'Approve', 'Reject', 'Schedule']);
     http.verify();
   });
@@ -68,9 +69,8 @@ describe('EmployeeLoansPage (integration)', () => {
 
   it('lists the staff in the dropdown of the request form', async () => {
     const { fixture, http } = await renderLoans(['View', 'Create']);
-    const selects = fixture.nativeElement.querySelectorAll('.mat-mdc-select-trigger') as NodeListOf<HTMLElement>;
-
-    selects[selects.length - 1].click();
+    
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('mat-select[formcontrolname="staffId"] .mat-mdc-select-trigger')!.click();
     fixture.detectChanges();
 
     const options = Array.from(document.querySelectorAll('mat-option')).map((o) => o.textContent?.trim());
@@ -109,6 +109,39 @@ describe('EmployeeLoansPage (integration)', () => {
     expect(element.querySelector('app-loan-settlement-form')).toBeNull();
     expect(element.textContent).toContain('Early settlement');
     expect(element.textContent).toContain('Receipt 12');
+    http.verify();
+  });
+
+  it('filters the loans by employee and status from the column headers', async () => {
+    const { fixture, http } = await renderLoans(['View'], [loan, { ...loan, id: 'loan-2', staffName: 'Sara Malik', status: 'Active' }]);
+    const rows = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')].map((row) => row.textContent ?? '');
+
+    await filterColumn(fixture, 'Status', 'Active');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toContain('Sara Malik');
+
+    await filterColumn(fixture, 'Employee', 'Ali Khan');
+    expect(rows()).toHaveLength(0);
+    http.verify();
+  });
+
+  it('starts an empty settlement form when another loan is opened', async () => {
+    const active = { ...loan, loanNumber: 'LN-1', status: 'Active' };
+    const { fixture, http } = await renderLoans(['View', 'Approve'], [active, { ...active, id: 'loan-2', loanNumber: 'LN-2' }]);
+    const element = fixture.nativeElement as HTMLElement;
+    const schedules = [...element.querySelectorAll<HTMLButtonElement>('button')].filter((b) => b.textContent?.trim() === 'Schedule');
+    const note = () => element.querySelector<HTMLInputElement>('app-loan-settlement-form [formcontrolname="note"]')!;
+
+    schedules[0].click();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Schedule of loan LN-1');
+    note().value = 'Receipt of the first loan';
+    note().dispatchEvent(new Event('input'));
+
+    schedules[1].click();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Schedule of loan LN-2');
+    expect(note().value).toBe('');
     http.verify();
   });
 });

@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL, JournalSource } from '../../web-api-client';
 import { VouchersPage } from './vouchers.page';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const json = (body: unknown) =>
   new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -152,18 +153,28 @@ describe('VouchersPage', () => {
       expect(fixture.nativeElement.textContent).toContain('JV-2026-0002');
     });
 
-    page['search'].set('fee');
-    fixture.detectChanges();
+    const search = fixture.nativeElement.querySelector('app-search-input input') as HTMLInputElement;
+    const typeSearch = (text: string) => {
+      search.value = text;
+      search.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    typeSearch('fee receipt');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).not.toContain('JV-2026-0001');
+    });
     expect(fixture.nativeElement.textContent).toContain('JV-2026-0002');
-    expect(fixture.nativeElement.textContent).not.toContain('JV-2026-0001');
 
-    page['search'].set('');
-    page['sourceFilter'].set(JournalSource.Manual);
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('JV-2026-0001');
+    typeSearch('');
+    await filterColumn(fixture, 'Source', 'Manual');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('JV-2026-0001');
+    });
     expect(fixture.nativeElement.textContent).not.toContain('JV-2026-0002');
 
-    page['sourceFilter'].set(null);
+    await filterColumn(fixture, 'Source');
     page['fromDate'].set('2026-12-01');
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('JV-2026-0001');
@@ -171,9 +182,7 @@ describe('VouchersPage', () => {
 
     page['fromDate'].set('2027-01-01');
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain(
-      'No vouchers match these filters.',
-    );
+    expect(fixture.nativeElement.textContent).toContain('No matching rows');
   });
 
   it('clears the open voucher when another voucher fails to load', async () => {
