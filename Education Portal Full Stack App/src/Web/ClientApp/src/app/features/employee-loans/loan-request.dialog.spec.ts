@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { describe, expect, it, vi } from 'vitest';
 import { json } from '../../shared/testing/http-test-helpers';
-import { refusal, renderFormDialog } from '../finance-shared/finance-test-helpers';
+import { expectNotSent, expectRefusalShown, renderFormDialog } from '../finance-shared/finance-test-helpers';
 import { LoanRequestDialog } from './loan-request.dialog';
 
 const URL = '/api/EmployeeLoans';
@@ -35,24 +35,10 @@ describe('LoanRequestDialog (integration)', () => {
     ['no reason', { reason: '' }, 'This field is required.'],
     ['a reason longer than the server limit', { reason: 'x'.repeat(501) }, 'This field is required.'],
   ])('refuses %s before any request is sent', async (_, wrong, message) => {
-    const { http, form, submit, shows } = render();
-    form.setValue({ ...typed, ...wrong });
-
-    submit();
-
-    await shows(message);
-    http.expectNone(URL);
+    await expectNotSent(render(), { ...typed, ...wrong }, URL, message);
   });
 
   it('shows why the server refused the loan and keeps what was typed', async () => {
-    const { http, form, submit, shows, close } = render();
-    form.setValue(typed);
-    submit();
-
-    http.expectOne(URL).flush(...refusal('The staff member already has a pending loan.'));
-
-    await shows('The staff member already has a pending loan.');
-    expect(form.value).toEqual(typed);
-    expect(close).not.toHaveBeenCalled();
+    await expectRefusalShown(render(), typed, URL, 'The staff member already has a pending loan.');
   });
 });

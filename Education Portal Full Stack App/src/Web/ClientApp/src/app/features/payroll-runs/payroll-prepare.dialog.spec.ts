@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { json } from '../../shared/testing/http-test-helpers';
-import { refusal, renderFormDialog } from '../finance-shared/finance-test-helpers';
+import { expectNotSent, expectRefusalShown, renderFormDialog } from '../finance-shared/finance-test-helpers';
 import { PayrollPrepareDialog } from './payroll-prepare.dialog';
 
 const URL = '/api/PayrollRuns';
@@ -26,24 +26,10 @@ describe('PayrollPrepareDialog (integration)', () => {
     ['no campus', { campusId: '' }, 'Choose a campus.'],
     ['no month', { billingMonth: null }, 'Choose the billing month.'],
   ])('refuses %s before any request is sent', async (_, wrong, message) => {
-    const { http, form, submit, shows } = render();
-    form.setValue({ ...typed, ...wrong });
-
-    submit();
-
-    await shows(message);
-    http.expectNone(URL);
+    await expectNotSent(render(), { ...typed, ...wrong }, URL, message);
   });
 
   it('shows why the server refused the run and keeps what was typed', async () => {
-    const { http, form, submit, shows, close } = render();
-    form.setValue(typed);
-    submit();
-
-    http.expectOne(URL).flush(...refusal('This month already has a payroll run.'));
-
-    await shows('This month already has a payroll run.');
-    expect(form.value).toEqual(typed);
-    expect(close).not.toHaveBeenCalled();
+    await expectRefusalShown(render(), typed, URL, 'This month already has a payroll run.');
   });
 });
