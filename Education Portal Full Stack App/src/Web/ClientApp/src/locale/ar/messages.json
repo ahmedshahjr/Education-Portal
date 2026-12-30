@@ -2275,6 +2275,7 @@
     "schools.allCountries": "كل الدول",
     "schools.brandingOf": "هوية {$INTERPOLATION}",
     "schools.brandingSaved": "تم حفظ الهوية البصرية لـ {$SCHOOL}",
+    "schools.countryPack": "حزمة الدولة",
     "schools.country": "الدولة",
     "schools.countryFilter": "الدولة",
     "schools.countryOf": "دولة هذه المدرسة",

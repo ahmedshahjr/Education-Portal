@@ -9,7 +9,7 @@ import { SchoolsPage } from './schools.page';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
-const pageOf = (items: { id: string; name: string; countryId?: string }[]) =>
+const pageOf = (items: { id: string; name: string; countryId?: string; countryPackCode?: string; countryPackVersion?: number }[]) =>
   blob({
     items: items.map((s) => ({ ...s, domain: `${s.name.toLowerCase().replace(/ /g, '')}.localhost`, isMaster: false })),
     pageNumber: 1,
@@ -36,7 +36,7 @@ async function render() {
   });
   const fixture = TestBed.createComponent(SchoolsPage);
   const http = TestBed.inject(HttpTestingController);
-  http.expectOne(isSchoolsRequest).flush(pageOf([{ id: '0190f3a0-0000-7000-8000-000000000007', name: 'Alpha Academy', countryId: '0190f3a0-0000-7000-8000-000000000001' }, { id: '0190f3a0-0000-7000-8000-000000000008', name: 'Beta School' }]));
+  http.expectOne(isSchoolsRequest).flush(pageOf([{ id: '0190f3a0-0000-7000-8000-000000000007', name: 'Alpha Academy', countryId: '0190f3a0-0000-7000-8000-000000000001', countryPackCode: 'PK', countryPackVersion: 1 }, { id: '0190f3a0-0000-7000-8000-000000000008', name: 'Beta School' }]));
   http.expectOne((r) => r.url.startsWith('/api/Countries?')).flush(countries);
   const element = fixture.nativeElement as HTMLElement;
   await rowsShouldBe(fixture, ['Alpha Academy', 'Beta School']);
@@ -70,6 +70,14 @@ function type(element: HTMLElement, text: string) {
 
 describe('SchoolsPage', () => {
   afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  it('shows the country pack each school is bound to, and nothing before it is bound', async () => {
+    const { element } = await render();
+
+    const cells = [...element.querySelectorAll('tr.mat-mdc-row td.mat-column-pack')];
+
+    expect(cells.map((c) => c.textContent?.trim())).toEqual(['PK v1', '']);
+  });
 
   it('filters the loaded schools by name on the page, without another request', async () => {
     const { fixture, http, element } = await render();
