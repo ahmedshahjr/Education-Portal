@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { configureSignedIn, json } from '../../../testing/signed-in';
+import { answerYes, closeDialogs } from '../../../shared/testing/confirm-question';
 import { AccessRight, ModuleCode } from '../../../web-api-client';
 import { EnquiryDocumentsComponent } from './enquiry-documents.component';
 
@@ -26,13 +27,17 @@ async function render(rights: AccessRight[]) {
   return { fixture, http, element };
 }
 
+afterEach(closeDialogs);
+
 describe('EnquiryDocumentsComponent', () => {
-  it('marks a missing document received and reloads the checklist', async () => {
+  it('asks first, then marks a missing document received and reloads the checklist', async () => {
     const { http, element } = await render([AccessRight.View, AccessRight.Edit]);
 
     element.querySelector('button')!.click();
 
-    const post = http.expectOne((r) => r.method === 'POST' && r.url === URL);
+    http.expectNone((r) => r.method === 'POST');
+    await answerYes('Birth certificate');
+    const post = await vi.waitFor(() => http.expectOne((r) => r.method === 'POST' && r.url === URL));
     expect(JSON.parse(post.request.body)).toEqual({ enquiryId: 'e-1', documentId: 'd-1' });
     post.flush(json('r-1'));
     await vi.waitFor(() => http.expectOne((r) => r.method === 'GET' && r.url === URL));

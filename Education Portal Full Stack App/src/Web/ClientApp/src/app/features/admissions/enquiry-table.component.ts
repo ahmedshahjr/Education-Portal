@@ -3,11 +3,15 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, Te
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
+import { MODULE_CODES } from '../../core/modules/modules.service';
+import { RightsService } from '../../core/rights/rights.service';
+import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { saveDownload } from '../../shared/files/save-file';
 import { ToastService } from '../../shared/services/toast.service';
-import { AdmissionEnquiryDto, AdmissionsClient, EnquiryStatus } from '../../web-api-client';
+import { AccessRight, AdmissionEnquiryDto, AdmissionsClient, EnquiryStatus } from '../../web-api-client';
 import { enquiryLevelLabel } from './enquiry-level-label';
+import { isFinished } from './enquiry-status';
 
 /** A row of the enquiries table. */
 interface EnquiryRow {
@@ -22,10 +26,10 @@ interface EnquiryRow {
   readonly enquiry: AdmissionEnquiryDto;
 }
 
-/** The enquiries of the campus, with the row actions and the buttons that open a panel. */
+/** The enquiries of the campus, with the row actions and the button to record one. */
 @Component({
   selector: 'app-enquiry-table',
-  imports: [MatButtonModule, DataTableComponent, RouterLink, LocalDatePipe],
+  imports: [AppIconComponent, MatButtonModule, DataTableComponent, RouterLink, LocalDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './enquiry-table.component.html',
   styleUrl: './admissions.css',
@@ -33,16 +37,14 @@ interface EnquiryRow {
 export class EnquiryTableComponent {
   private readonly client = inject(AdmissionsClient);
   private readonly toast = inject(ToastService);
+  private readonly rights = inject(RightsService);
 
   readonly enquiries = input.required<readonly AdmissionEnquiryDto[]>();
-  /** A campus is chosen and no other panel is in the way of recording an enquiry. */
+  /** A campus is chosen and the user may record an enquiry on it. */
   readonly canRecord = input.required<boolean>();
-  /** There is an open enquiry to enrol or close, and no panel is open. */
-  readonly canDecide = input.required<boolean>();
 
-  readonly recordRequested = output<void>();
-  readonly enrolRequested = output<void>();
-  readonly closeRequested = output<void>();
+  /** The user wants to close or reject this enquiry. */
+  readonly closeRequested = output<AdmissionEnquiryDto>();
 
   protected readonly rows = computed<readonly EnquiryRow[]>(() =>
     this.enquiries().map((e) => ({
@@ -80,6 +82,24 @@ export class EnquiryTableComponent {
   /** Only an enrolled child has an offer letter (the server answers not found for any other enquiry). */
   protected isEnrolled(row: EnquiryRow): boolean {
     return row.status === EnquiryStatus.Enrolled;
+  }
+
+  /** Approving needs the Approve right on the enquiry's campus and an enquiry that is still open. The server checks both again. */
+  protected canEnrol(row: EnquiryRow): boolean {
+    return !isFinished(row.enquiry.status) && this.rights.can(MODULE_CODES.admissions, AccessRight.Approve, row.enquiry.campusId);
+  }
+
+  /** Closing or rejecting changes the status, which needs the Edit right. */
+  protected canClose(row: EnquiryRow): boolean {
+    return !isFinished(row.enquiry.status) && this.rights.can(MODULE_CODES.admissions, AccessRight.Edit, row.enquiry.campusId);
+  }
+
+  protected enrolLabel(row: EnquiryRow): string {
+    return $localize`:@@admissions.enrolLabel:Approve and enrol ${row.child}:name:`;
+  }
+
+  protected closeLabel(row: EnquiryRow): string {
+    return $localize`:@@admissions.closeLabel:Close or reject the enquiry of ${row.child}:name:`;
   }
 
   /** Saves the offer letter of an enrolled child as a PDF. A failed request shows its message. */

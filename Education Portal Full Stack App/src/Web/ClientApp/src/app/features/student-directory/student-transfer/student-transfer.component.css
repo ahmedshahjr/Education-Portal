@@ -5,9 +5,3 @@
 .mm-students__hint {
   color: var(--mm-on-surface-variant);
 }
-
-.mm-students__form {
-  display: grid;
-  gap: var(--mm-space-2, 8px);
-  max-width: 560px;
-}

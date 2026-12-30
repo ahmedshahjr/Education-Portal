@@ -1,0 +1,32 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog [heading]="heading" [hint]="subject" [form]="form" [busy]="saving()" [errors]="errors()">
+    @if (!data.mark) {
+      <mat-form-field appearance="outline" class="mm-form-wide">
+        <mat-label i18n="@@staffAttendance.form.staff">Staff member</mat-label>
+        <mat-select formControlName="staffId">
+          @for (p of data.staff; track p.id) {
+            <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
+          }
+        </mat-select>
+        <mat-error i18n="@@staffAttendance.form.staffRequired">Choose a staff member.</mat-error>
+      </mat-form-field>
+    }
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@staffAttendance.form.status">Status</mat-label>
+      <mat-select formControlName="status">
+        @for (s of statuses; track s) {
+          <mat-option [value]="s">{{ statusLabel(s) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@staffAttendance.form.remarks">Remarks</mat-label>
+      <input matInput formControlName="remarks" autocomplete="off" />
+      @if (form.controls.remarks.hasError('reasonNeeded')) {
+        <mat-error i18n="@@staffAttendance.correct.reason">Write in the remarks why the recorded mark is changed.</mat-error>
+      } @else {
+        <mat-error i18n="@@staffAttendance.form.remarksLong">Use at most 200 characters.</mat-error>
+      }
+    </mat-form-field>
+  </app-form-dialog>
+</form>

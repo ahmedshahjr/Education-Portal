@@ -6,11 +6,6 @@
       <p class="mm-staff__error" role="alert">{{ message }}</p>
     }
 
-    <div class="mm-staff__toolbar">
-
-      <button mat-flat-button type="button" (click)="onboard()" i18n="@@staff.onboardAction">Onboard staff</button>
-    </div>
-
     <app-data-table
       [data]="rows()"
       [columns]="columns()"
@@ -21,7 +16,11 @@
       emptyDescription="Staff appear here once they are onboarded."
       i18n-emptyDescription="@@staff.emptyDescription"
       (rowClick)="open($event)"
-    />
+    >
+      @if (canCreate()) {
+        <a table-actions mat-flat-button routerLink="/staff/onboard" i18n="@@staff.onboardAction">Onboard staff</a>
+      }
+    </app-data-table>
   </mat-card-content>
 </mat-card>
 
@@ -51,9 +50,11 @@
 <ng-template #actionsCell let-row>
   <button mat-button type="button" (click)="view($event, row)" i18n="@@staff.actionView">View 360°</button>
   @if (canEdit()) {
-    <button mat-button type="button" (click)="edit($event, row)" i18n="@@staff.actionEdit">Edit</button>
+    <a mat-icon-button [routerLink]="['/staff', row.id, 'edit']" [attr.aria-label]="editLabel(row)" (click)="$event.stopPropagation()">
+      <app-icon name="edit-3" [size]="16" />
+    </a>
   }
-  @if (canStartExit() && !row.exited) {
+  @if (canCreate() && !row.exited) {
     <button mat-button type="button" (click)="startExit($event, row)" i18n="@@staff.actionExit">Initiate exit</button>
   }
 </ng-template>

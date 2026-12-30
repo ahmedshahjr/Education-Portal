@@ -4,6 +4,7 @@ import { problemMessages } from '../../../core/http/problem-details';
 import { LocalDatePipe } from '../../../core/i18n/local-date.pipe';
 import { MODULE_CODES } from '../../../core/modules/modules.service';
 import { RightsService } from '../../../core/rights/rights.service';
+import { ConfirmationService } from '../../../shared/components/confirm-dialog/confirmation.service';
 import { ToastService } from '../../../shared/services/toast.service';
 import { AccessRight, EnquiryDocumentsClient, EnquiryDocumentStatusDto, RecordEnquiryDocumentCommand } from '../../../web-api-client';
 
@@ -22,6 +23,7 @@ export class EnquiryDocumentsComponent implements OnInit {
 
   private readonly client = inject(EnquiryDocumentsClient);
   private readonly toast = inject(ToastService);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly rights = inject(RightsService);
 
   protected readonly documents = signal<readonly EnquiryDocumentStatusDto[] | null>(null);
@@ -34,7 +36,24 @@ export class EnquiryDocumentsComponent implements OnInit {
     this.load();
   }
 
+  /** Asks first: the server has no way to mark a document missing again. */
   protected markReceived(document: EnquiryDocumentStatusDto): void {
+    this.confirmation
+      .ask({
+        kind: 'question',
+        title: $localize`:@@enquiryDocuments.askTitle:Mark this document as received?`,
+        item: document.name,
+        message: $localize`:@@enquiryDocuments.askMessage:It cannot be marked as missing again.`,
+        confirmLabel: $localize`:@@enquiryDocuments.markReceived:Mark received`,
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.record(document);
+        }
+      });
+  }
+
+  private record(document: EnquiryDocumentStatusDto): void {
     const enquiryId = this.enquiryId();
     this.busy.set(true);
     this.errors.set([]);

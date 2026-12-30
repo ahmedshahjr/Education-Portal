@@ -89,7 +89,12 @@
               <p i18n="@@staff.currentSalaryNone">No monthly salary is set.</p>
             }
 
-            <h2 class="mm-staff__section" i18n="@@staff.salaryHeading">Salary changes</h2>
+            <div class="mm-staff__heading">
+              <h2 class="mm-staff__section" i18n="@@staff.salaryHeading">Salary changes</h2>
+              @if (canEditSecure()) {
+                <button mat-stroked-button type="button" (click)="openAmount('salary', p)" i18n="@@staff.salaryRequest">Request change</button>
+              }
+            </div>
 
             @if (salaryError(); as message) {
               <p class="mm-staff__error" role="alert">{{ message }}</p>
@@ -105,50 +110,20 @@
                     <span>{{ salaryStatusLabel(change.status) }}</span>
                     <span>{{ change.requestedAt | calendarDate }}</span>
                     @if (change.status === salaryPending && canDecideSalary()) {
-                      <button mat-button type="button" (click)="decideSalary(change, true)" i18n="@@staff.salaryApprove">Approve</button>
-                      <button mat-button type="button" (click)="decideSalary(change, false)" i18n="@@staff.salaryReject">Reject</button>
+                      <button mat-button type="button" (click)="confirmSalaryDecision(change, true)" i18n="@@staff.salaryApprove">Approve</button>
+                      <button mat-button type="button" (click)="confirmSalaryDecision(change, false)" i18n="@@staff.salaryReject">Reject</button>
                     }
                   </li>
                 }
               </ul>
             }
 
-            @if (canRequestSalary()) {
-              <form class="mm-staff__form" (submit)="$event.preventDefault(); requestSalary()">
-                <mat-form-field>
-                  <mat-label i18n="@@staff.salaryAmount">New monthly salary</mat-label>
-                  <input matInput type="number" min="0.01" [max]="maxSalary" [formControl]="salaryForm" />
-                  @if (salaryForm.hasError('required') && salaryForm.touched) {
-                    <mat-error i18n="@@staff.salaryRequired">Enter the new salary.</mat-error>
-                  } @else if (salaryForm.invalid && salaryForm.touched) {
-                    <mat-error i18n="@@staff.salaryRange">Enter an amount above 0 and at most 10,000,000.</mat-error>
-                  }
-                </mat-form-field>
-                <button mat-flat-button type="submit" i18n="@@staff.salaryRequest">Request change</button>
-              </form>
-            }
-
             @if (canEditSecure()) {
-              <h2 class="mm-staff__section" i18n="@@staff.allowanceHeading">Monthly allowance</h2>
+              <div class="mm-staff__heading">
+                <h2 class="mm-staff__section" i18n="@@staff.allowanceHeading">Monthly allowance</h2>
+                <button mat-stroked-button type="button" (click)="openAmount('allowance', p)" i18n="@@staff.allowanceChange">Set allowance</button>
+              </div>
               <p i18n="@@staff.allowanceCurrent">Current allowance: {{ profile()?.monthlyAllowance | number: '1.2-2' }}</p>
-
-              @if (allowanceError(); as message) {
-                <p class="mm-staff__error" role="alert">{{ message }}</p>
-              }
-
-              <form class="mm-staff__form" (submit)="$event.preventDefault(); saveAllowance()">
-                <mat-form-field>
-                  <mat-label i18n="@@staff.allowanceAmount">Monthly allowance amount</mat-label>
-                  <input matInput type="number" min="0" step="0.01" [max]="allowanceMax" [formControl]="allowanceControl" />
-                  @if (allowanceControl.hasError('required') && allowanceControl.touched) {
-                    <mat-error i18n="@@staff.allowanceRequired">Enter the allowance. Enter 0 to remove it.</mat-error>
-                  } @else if (allowanceControl.invalid && allowanceControl.touched) {
-                    <mat-error i18n="@@staff.allowanceRange">Enter an amount from 0 to 10,000,000 with at most two decimals.</mat-error>
-                  }
-                </mat-form-field>
-                <button mat-flat-button type="submit" i18n="@@staff.allowanceSave">Save allowance</button>
-              </form>
-
             }
 
             <app-staff-bank-account [profile]="p" (changed)="loadProfile()" />

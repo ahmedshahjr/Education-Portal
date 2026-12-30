@@ -1,0 +1,21 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Add a follow-up" i18n-heading="@@enquiryDetail.followUpTitle" [hint]="data.childName" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@enquiryDetail.kind">Kind</mat-label>
+      <mat-select formControlName="kind">
+        @for (kind of kinds; track kind) {
+          <mat-option [value]="kind">{{ kind }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@enquiryDetail.nextContact">Next follow-up (optional)</mat-label>
+      <input matInput type="datetime-local" formControlName="scheduledFor" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@enquiryDetail.note">Note</mat-label>
+      <textarea matInput formControlName="note" [maxlength]="noteMax" rows="3"></textarea>
+      <mat-error i18n="@@enquiryDetail.noteRequired">Write a note.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

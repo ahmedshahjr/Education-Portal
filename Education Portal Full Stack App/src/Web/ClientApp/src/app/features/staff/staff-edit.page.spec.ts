@@ -85,4 +85,33 @@ describe('StaffEditPage', () => {
 
     http.expectNone((r) => r.method === 'PUT');
   });
+
+  it('shows why the server refused the save, keeps the input and stays on the page', async () => {
+    const { fixture, http, element } = await render();
+    const designation = element.querySelector<HTMLInputElement>('input[formcontrolname="designation"]')!;
+    designation.value = 'Senior clerk';
+    designation.dispatchEvent(new Event('input'));
+    fixture.componentInstance.save();
+    http.expectOne((r) => r.method === 'PUT' && r.url === '/api/StaffProfiles/staff-1')
+      .flush(json({ errors: { BiometricPin: ['This PIN is already used.'] } }), { status: 400, statusText: 'Bad Request' });
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('[role="alert"]')?.textContent).toContain('This PIN is already used.');
+    });
+    expect(designation.value).toBe('Senior clerk');
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
+    expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
+  });
+
+  it('says what is wrong next to the field and counts it in the Save bar', async () => {
+    const { fixture, element } = await render();
+    fixture.componentInstance.employment.controls.designation.setValue('');
+
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('mat-error')!.textContent).toContain('Enter the designation.');
+    expect(element.querySelector('[role="status"]')!.textContent).toBe('Fields that need attention: 1');
+  });
 });

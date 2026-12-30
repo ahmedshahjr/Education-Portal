@@ -1,0 +1,18 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Close or reject an enquiry" i18n-heading="@@admissions.rejectHeading" [hint]="enquiry.childName" [form]="form" [busy]="saving()" [errors]="errors()">
+    <p class="mm-form-wide" i18n="@@admissions.closeFinal">An enquiry that is closed or rejected cannot be opened again.</p>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@admissions.outcome">Outcome</mat-label>
+      <mat-select formControlName="outcome">
+        <mat-option [value]="outcomes.closed" i18n="@@admissions.outcomeClosed">Closed: the family withdrew</mat-option>
+        <mat-option [value]="outcomes.rejected" i18n="@@admissions.outcomeRejected">Rejected: the school declines</mat-option>
+      </mat-select>
+      <mat-error i18n="@@admissions.outcomeRequired">Choose an outcome.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@admissions.rejectReason">Reason</mat-label>
+      <textarea matInput formControlName="reason" [maxlength]="reasonMax" rows="3"></textarea>
+      <mat-error i18n="@@admissions.rejectReasonRequired">Give a reason.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

@@ -1,8 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
+import { answerYes, closeDialogs } from '../../shared/testing/confirm-question';
+import { openedDialog } from '../../shared/testing/render-dialog';
 import { AccessRight, API_BASE_URL, StaffProfileDto } from '../../web-api-client';
 import { StaffBankAccountComponent } from './staff-bank-account.component';
 
@@ -37,35 +39,25 @@ const setup = async (allowed: (right: AccessRight) => boolean, changes: unknown[
 const button = (element: HTMLElement, label: string) =>
   [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
 
-const type = (element: HTMLElement, index: number, value: string) => {
-  const input = element.querySelectorAll('input')[index]!;
-  input.value = value;
-  input.dispatchEvent(new Event('input'));
-  input.dispatchEvent(new Event('blur'));
-};
-
-const submit = (element: HTMLElement) => element.querySelector('form')!.dispatchEvent(new Event('submit'));
+afterEach(closeDialogs);
 
 describe('StaffBankAccountComponent', () => {
-  it('refuses an invalid IBAN before any request is sent, and sends a valid one for approval', async () => {
+  it('sends a new bank account from the dialog, then reads the changes again', async () => {
     const { fixture, http, element } = await setup(() => true);
+    const changed = vi.fn();
+    fixture.componentInstance.changed.subscribe(changed);
+    expect(element.querySelector('form')).toBeNull();
 
-    type(element, 1, 'DE00 1234');
-    submit(element);
-    fixture.detectChanges();
-    expect(element.textContent).toContain('Enter a valid IBAN');
-    http.expectNone((r) => r.url === '/api/StaffProfiles/staff-3/secure-details');
+    button(element, 'Change ID or bank account')!.click();
+    const dialog = await openedDialog('app-staff-secure-details-dialog');
+    const iban = dialog.querySelector<HTMLInputElement>('input[formcontrolname="iban"]')!;
+    iban.value = 'GB82 WEST 1234 5698 7654 32';
+    iban.dispatchEvent(new Event('input'));
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 
-    type(element, 0, 'EMP-77');
-    type(element, 1, 'GB82 WEST 1234 5698 7654 32');
-    submit(element);
-    const request = http.expectOne('/api/StaffProfiles/staff-3/secure-details');
-    expect(JSON.parse(request.request.body as string)).toEqual({
-      id: 'staff-3',
-      regionalStaffId: 'EMP-77',
-      iban: 'GB82 WEST 1234 5698 7654 32',
-    });
-    request.flush(null);
+    http.expectOne('/api/StaffProfiles/staff-3/secure-details').flush(null);
+    await vi.waitFor(() => http.expectOne(changesUrl).flush(json([])));
+    expect(changed).toHaveBeenCalledOnce();
   });
 
   it('approves a pending change and reloads the list', async () => {
@@ -76,7 +68,9 @@ describe('StaffBankAccountComponent', () => {
     expect(element.textContent).toContain('Waiting for approval');
 
     button(element, 'Approve')!.click();
-    const request = http.expectOne('/api/StaffProfiles/iban-changes/chg-1/decision');
+    http.expectNone('/api/StaffProfiles/iban-changes/chg-1/decision');
+    await answerYes('•••• 5432');
+    const request = await vi.waitFor(() => http.expectOne('/api/StaffProfiles/iban-changes/chg-1/decision'));
     expect(JSON.parse(request.request.body as string)).toEqual({ changeId: 'chg-1', approve: true });
     request.flush(null);
 
@@ -91,8 +85,8 @@ describe('StaffBankAccountComponent', () => {
     );
 
     button(element, 'Reject')!.click();
-    http
-      .expectOne('/api/StaffProfiles/iban-changes/chg-1/decision')
+    await answerYes('•••• 5432');
+    (await vi.waitFor(() => http.expectOne('/api/StaffProfiles/iban-changes/chg-1/decision')))
       .flush(json({ errors: { changeId: ['Another person must decide your own request.'] } }), { status: 400, statusText: 'Bad Request' });
 
     await vi.waitFor(() => {

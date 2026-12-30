@@ -1,0 +1,18 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Record an assessment result" i18n-heading="@@enquiryDetail.resultTitle" [hint]="data.childName" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@enquiryDetail.score">Score</mat-label>
+      <input matInput type="number" formControlName="score" min="0" [max]="data.assessment.maxMarks" step="any" />
+      <mat-hint i18n="@@enquiryDetail.scoreOutOf">Out of {{ data.assessment.maxMarks }}</mat-hint>
+      @if (form.controls.score.hasError('max')) {
+        <mat-error i18n="@@enquiryDetail.scoreAboveMax">The score cannot be more than the maximum marks.</mat-error>
+      } @else {
+        <mat-error i18n="@@enquiryDetail.scoreRequired">Enter a score of 0 or more.</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@enquiryDetail.remarks">Interviewer remarks</mat-label>
+      <textarea matInput formControlName="remarks" [maxlength]="remarksMax" rows="3"></textarea>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

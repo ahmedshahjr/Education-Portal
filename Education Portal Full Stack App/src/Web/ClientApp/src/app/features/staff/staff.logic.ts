@@ -1,6 +1,7 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import {
   ClearanceStanding,
+  ClearanceStatus,
   ClearanceType,
   Department,
   NonTeachingDepartment,
@@ -31,6 +32,18 @@ export function clearanceTypeLabel(type: ClearanceType): string {
       return $localize`:@@staffClearances.type.medicalFitness:Medical fitness certificate`;
     case ClearanceType.WorkPermit:
       return $localize`:@@staffClearances.type.workPermit:Work permit`;
+  }
+}
+
+/** The label of the status a user sets on a clearance, in the user's language. */
+export function clearanceStatusLabel(status: ClearanceStatus): string {
+  switch (status) {
+    case ClearanceStatus.Pending:
+      return $localize`:@@staffClearances.status.pending:Pending`;
+    case ClearanceStatus.Verified:
+      return $localize`:@@staffClearances.status.verified:Verified`;
+    case ClearanceStatus.Failed:
+      return $localize`:@@staffClearances.status.failed:Failed`;
   }
 }
 

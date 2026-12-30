@@ -161,4 +161,32 @@ describe('StaffOnboardingPage', () => {
     );
     await vi.waitFor(() => http.expectOne('/api/StaffProfiles/staff-1/salary-changes').flush(json('change-1')));
   });
+
+  it('shows why the server refused the save, keeps the input and stays on the page', async () => {
+    const { fixture, http, element } = setup();
+    fillRequired(fixture.componentInstance);
+    fixture.componentInstance.employment.markAsDirty();
+    fixture.componentInstance.save();
+    http.expectOne((r) => r.method === 'POST' && r.url === '/api/StaffProfiles')
+      .flush(json({ errors: { BiometricPin: ['This PIN is already used.'] } }), { status: 400, statusText: 'Bad Request' });
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('[role="alert"]')?.textContent).toContain('This PIN is already used.');
+    });
+    expect(fixture.componentInstance.employment.getRawValue().highestQualification).toBe('MSc');
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
+    expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
+  });
+
+  it('counts the fields of every section that still need an answer', () => {
+    const { fixture, http, element } = setup();
+
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    fixture.detectChanges();
+
+    // Person, campus, date of birth, qualification and weekly periods.
+    expect(element.querySelector('[role="status"]')!.textContent).toBe('Fields that need attention: 5');
+    http.expectNone((r) => r.url === '/api/StaffProfiles');
+  });
 });

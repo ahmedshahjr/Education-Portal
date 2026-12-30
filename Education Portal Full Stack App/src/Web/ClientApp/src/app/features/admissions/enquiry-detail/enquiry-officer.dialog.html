@@ -1,0 +1,13 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Assign an officer" i18n-heading="@@enquiryDetail.officerTitle" [hint]="data.enquiry.childName" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@enquiryDetail.officerLabel">Assigned officer</mat-label>
+      <mat-select formControlName="officerId">
+        @for (officer of data.officers; track officer.id) {
+          <mat-option [value]="officer.id">{{ officer.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@enquiryDetail.officerRequired">Choose a staff member.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>
