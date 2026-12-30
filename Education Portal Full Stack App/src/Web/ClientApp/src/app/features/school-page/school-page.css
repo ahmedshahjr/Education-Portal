@@ -109,3 +109,35 @@
   gap: var(--mm-space-2);
   font-size: var(--mm-text-sm);
 }
+
+.mm-sp__facts {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) 1fr;
+  gap: var(--mm-space-2) var(--mm-space-4);
+  margin: 0;
+}
+
+.mm-sp__facts dt {
+  color: var(--mm-text-muted);
+}
+
+.mm-sp__facts dd {
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.mm-sp__text {
+  white-space: pre-line;
+}
+
+.mm-sp__file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mm-space-3);
+}
+
+.mm-sp__file .mm-sp__error {
+  margin: 0;
+}

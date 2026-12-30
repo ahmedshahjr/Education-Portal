@@ -3,7 +3,9 @@
   i18n-title="@@apiTokens.title"
   subtitle="Let AI tools read your school's data. Data they read is processed by the AI provider you connect."
   i18n-subtitle="@@apiTokens.subtitle"
-></app-page-header>
+>
+  <a mat-flat-button routerLink="/settings/api-tokens/new" i18n="@@apiTokens.add">New token</a>
+</app-page-header>
 
 @if (loadError(); as message) {
   <app-empty-state icon="alert-triangle" title="Access tokens could not be loaded" i18n-title="@@apiTokens.loadError" [description]="message" />
@@ -25,26 +27,8 @@
     </mat-card>
   }
 
-  @if (createdToken(); as token) {
-    <mat-card class="mm-card mm-elevated">
-      <mat-card-content>
-        <h2 class="mm-api-tokens__heading" i18n="@@apiTokens.createdHeading">Copy your new token now</h2>
-        <p i18n="@@apiTokens.createdHint">It is shown only this once. Keep it secret.</p>
-        <code class="mm-api-tokens__secret" dir="ltr">{{ token }}</code>
-        <div class="mm-api-tokens__actions">
-          <button mat-button type="button" (click)="createdToken.set(null)" i18n="@@apiTokens.done">Done</button>
-          <button mat-flat-button type="button" (click)="copy(token)" i18n="@@apiTokens.copy">Copy token</button>
-        </div>
-      </mat-card-content>
-    </mat-card>
-  }
-
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>
-      @if (!adding()) {
-        <button mat-flat-button type="button" (click)="startAdd()" i18n="@@apiTokens.add">New token</button>
-      }
-
       @if (tokens() === null) {
         <p i18n="@@apiTokens.loading">Loading tokens...</p>
       } @else if (tokens()!.length === 0) {
@@ -57,69 +41,6 @@
       }
     </mat-card-content>
   </mat-card>
-
-  @if (adding()) {
-    <mat-card class="mm-card mm-elevated">
-      <mat-card-content>
-        <h2 class="mm-api-tokens__heading" i18n="@@apiTokens.addHeading">New access token</h2>
-        <form class="mm-api-tokens__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-          <mat-form-field appearance="outline">
-            <mat-label i18n="@@apiTokens.colName">Name</mat-label>
-            <input matInput formControlName="name" [maxlength]="limits.name" autocomplete="off" />
-            @if (form.controls.name.invalid) {
-              <mat-error i18n="@@apiTokens.nameRequired">Enter a name of up to 100 characters.</mat-error>
-            }
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label i18n="@@apiTokens.days">Days until it expires</mat-label>
-            <input matInput type="number" formControlName="expiresInDays" min="1" [max]="limits.days" />
-            @if (form.controls.expiresInDays.invalid) {
-              <mat-error i18n="@@apiTokens.daysRange">Enter a whole number from 1 to 90.</mat-error>
-            }
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label i18n="@@apiTokens.campuses">Limit to campuses (none selected: all)</mat-label>
-            <mat-select formControlName="campusIds" multiple>
-              @for (campus of campuses(); track campus.id) {
-                <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-
-          <mat-checkbox formControlName="readStudents">
-            <span i18n="@@apiTokens.allowStudents">Let the tool read student records</span>
-          </mat-checkbox>
-
-          <mat-checkbox formControlName="readFinance">
-            <span i18n="@@apiTokens.allowFinance">Let the tool read fee totals</span>
-          </mat-checkbox>
-
-          <mat-checkbox formControlName="writeDrafts">
-            <span i18n="@@apiTokens.allowWrite">Let the tool create admission enquiries</span>
-          </mat-checkbox>
-
-          <mat-form-field appearance="outline">
-            <mat-label i18n="@@apiTokens.password">Your password</mat-label>
-            <input matInput type="password" formControlName="currentPassword" [maxlength]="passwordMaxLength" autocomplete="current-password" />
-            @if (form.controls.currentPassword.invalid) {
-              <mat-error i18n="@@apiTokens.passwordRequired">Enter your password.</mat-error>
-            }
-          </mat-form-field>
-
-          @for (error of errors(); track error) {
-            <p class="mm-api-tokens__error" role="alert">{{ error }}</p>
-          }
-
-          <div class="mm-api-tokens__actions">
-            <button mat-button type="button" (click)="cancelAdd()" i18n="@@common.cancel">Cancel</button>
-            <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@apiTokens.create">Create token</button>
-          </div>
-        </form>
-      </mat-card-content>
-    </mat-card>
-  }
 }
 
 <ng-template #nameCell let-token>{{ token.name }}<br /><small dir="ltr">{{ token.prefix }}</small></ng-template>

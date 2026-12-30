@@ -1,11 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { describe, expect, it, vi } from 'vitest';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
-import { API_BASE_URL } from '../../web-api-client';
+import { closeDialogs } from '../../shared/testing/confirm-question';
+import { provideRights } from '../../shared/testing/form-test-helpers';
+import { buttonWithText, until } from '../../shared/testing/http-test-helpers';
+import { openedDialog, typeInto } from '../../shared/testing/render-dialog';
+import { AccessRight, API_BASE_URL } from '../../web-api-client';
 import { HouseholdsPage } from './households.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -101,6 +105,27 @@ describe('HouseholdsPage', () => {
       fixture.detectChanges();
       expect(element.textContent).toContain('Main campus, North campus');
     });
+  });
+
+  it('opens the create form for someone with the Create right, then the new household', async () => {
+    TestBed.configureTestingModule({ providers: [provideRights(AccessRight.View, AccessRight.Create)] });
+    const { fixture, http, element } = setupWithEmptyList();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    buttonWithText(element, 'Create household')!.click();
+    const dialog = await openedDialog('app-new-household-dialog');
+    typeInto(dialog, 'code', 'HH-B');
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    http.expectOne({ method: 'POST', url: '/api/Households' }).flush(json('hh-2'));
+
+    await until(fixture, () => expect(navigate).toHaveBeenCalledWith(['/households', 'hh-2']));
+    closeDialogs();
+  });
+
+  it('offers no create button without the Create right', () => {
+    TestBed.configureTestingModule({ providers: [provideRights(AccessRight.View)] });
+
+    expect(buttonWithText(setupWithEmptyList().element, 'Create household')).toBeFalsy();
   });
 
   it('shows the problem message when the list cannot load', async () => {

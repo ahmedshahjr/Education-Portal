@@ -1,0 +1,17 @@
+.mm-api-tokens__heading {
+  margin: 0 0 0.75rem;
+}
+
+.mm-api-tokens__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.mm-api-tokens__secret {
+  display: block;
+  overflow-wrap: anywhere;
+  user-select: all;
+  margin-block: 0.75rem;
+}

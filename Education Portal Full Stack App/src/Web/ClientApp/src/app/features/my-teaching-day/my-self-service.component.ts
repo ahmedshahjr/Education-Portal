@@ -1,25 +1,20 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { provideNativeDateAdapter } from '@angular/material/core';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import { MatDialog } from '@angular/material/dialog';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { problemMessages } from '../../core/http/problem-details';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
-import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { LeaveRequestData, LeaveRequestDialog } from '../../shared/components/leave-request/leave-request.dialog';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
+import { ToastService } from '../../shared/services/toast.service';
 import { LeaveApplicationDto, LeaveClient, LeaveStatus, LeaveType, MyStaffAttendanceDayDto, StaffAttendanceClient, StaffAttendanceStatus, SubmitMyLeaveCommand } from '../../web-api-client';
 import { leaveStatusLabel, leaveTypeLabel, staffAttendanceLabel } from '../../shared/labels/hr-labels';
 
 /** Days of attendance the teacher sees on the Self-Service card. */
 const ATTENDANCE_DAYS = 30;
-
-/** The longest reason the server accepts for a leave request (LeaveApplication.ReasonMaxLength). */
-const REASON_MAX_LENGTH = 500;
 
 /** The leave types a teacher can ask for, in the order the HR office lists them. */
 const REQUEST_TYPES: readonly LeaveType[] = [LeaveType.Annual, LeaveType.Sick, LeaveType.Casual, LeaveType.Parental, LeaveType.Unpaid];
@@ -30,8 +25,7 @@ const REQUEST_TYPES: readonly LeaveType[] = [LeaveType.Annual, LeaveType.Sick, L
  */
 @Component({
   selector: 'app-my-self-service',
-  imports: [MatTableModule, CalendarDatePipe, LoadingStateComponent, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, RouterLink],
-  providers: [provideNativeDateAdapter()],
+  imports: [MatTableModule, CalendarDatePipe, LoadingStateComponent, MatButtonModule, MatCardModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-self-service.component.html',
   styleUrl: './my-self-service.component.css',
@@ -39,22 +33,13 @@ const REQUEST_TYPES: readonly LeaveType[] = [LeaveType.Annual, LeaveType.Sick, L
 export class MySelfServiceComponent implements OnInit {
   private readonly attendanceClient = inject(StaffAttendanceClient);
   private readonly leaveClient = inject(LeaveClient);
+  private readonly dialog = inject(MatDialog);
+  private readonly toast = inject(ToastService);
 
   protected readonly attendance = signal<readonly MyStaffAttendanceDayDto[] | null>(null);
   protected readonly attendanceError = signal<string | null>(null);
   protected readonly leave = signal<readonly LeaveApplicationDto[] | null>(null);
   protected readonly leaveError = signal<string | null>(null);
-
-  protected readonly requestTypes = REQUEST_TYPES;
-  protected readonly toPickerDate = toPickerDate;
-  protected readonly fromPickerDate = fromPickerDate;
-  protected readonly requestType = signal<LeaveType>(LeaveType.Annual);
-  protected readonly requestStart = signal('');
-  protected readonly requestEnd = signal('');
-  protected readonly requestReason = signal('');
-  protected readonly requestError = signal<string | null>(null);
-  protected readonly requestBusy = signal(false);
-  protected readonly requestSent = signal(false);
 
   ngOnInit(): void {
     this.loadAttendance();
@@ -84,55 +69,25 @@ export class MySelfServiceComponent implements OnInit {
     });
   }
 
-  /** Sends the teacher's own leave request. The checks mirror the server's rules, so a bad value is shown before any request. */
-  protected submitRequest(): void {
-    const error = this.requestValidationError();
-    this.requestError.set(error);
-    this.requestSent.set(false);
-    if (error) {
-      return;
-    }
-
-    this.requestBusy.set(true);
-    // UTC midnight of the chosen calendar day, so the server reads the same date the teacher picked.
-    const command = new SubmitMyLeaveCommand({
-      type: this.requestType(),
-      startDate: new Date(`${this.requestStart()}T00:00:00Z`),
-      endDate: new Date(`${this.requestEnd()}T00:00:00Z`),
-      reason: this.requestReason().trim(),
-    });
-    this.leaveClient.submitMyLeave(command).subscribe({
-      next: () => {
-        this.requestBusy.set(false);
-        this.requestSent.set(true);
-        this.requestStart.set('');
-        this.requestEnd.set('');
-        this.requestReason.set('');
-        this.loadLeave();
-      },
-      error: (failure: unknown) => {
-        this.requestBusy.set(false);
-        this.requestError.set(problemMessages(failure)[0]);
-      },
-    });
-  }
-
-  /** The first problem with the request form, or null when it can be sent. */
-  protected requestValidationError(): string | null {
-    const reason = this.requestReason().trim();
-    if (!this.requestStart() || !this.requestEnd() || reason.length === 0) {
-      return $localize`:@@mySelfService.request.errorRequired:Choose the first and last day of leave and give a reason.`;
-    }
-
-    if (this.requestEnd() < this.requestStart()) {
-      return $localize`:@@mySelfService.request.errorOrder:The last day cannot be before the first day.`;
-    }
-
-    if (reason.length > REASON_MAX_LENGTH) {
-      return $localize`:@@mySelfService.request.errorReason:The reason is at most 500 characters.`;
-    }
-
-    return null;
+  /** Asks for the teacher's own leave, then lists it with the others. */
+  protected requestLeave(): void {
+    const data: LeaveRequestData = {
+      types: REQUEST_TYPES,
+      // UTC midnight of the chosen calendar day, so the server reads the same date the teacher picked.
+      send: ({ type, startDate, endDate, reason }) =>
+        this.leaveClient.submitMyLeave(
+          new SubmitMyLeaveCommand({ type: type!, startDate: new Date(`${startDate}T00:00:00Z`), endDate: new Date(`${endDate}T00:00:00Z`), reason }),
+        ),
+    };
+    this.dialog
+      .open<LeaveRequestDialog, LeaveRequestData, boolean>(LeaveRequestDialog, { ...FORM_DIALOG, data })
+      .afterClosed()
+      .subscribe((sent) => {
+        if (sent) {
+          this.toast.success($localize`:@@mySelfService.request.sent:Your leave request was sent to the HR office.`);
+          this.loadLeave();
+        }
+      });
   }
 
   /** The attendance state of one day, with the labels the staff attendance register uses. */

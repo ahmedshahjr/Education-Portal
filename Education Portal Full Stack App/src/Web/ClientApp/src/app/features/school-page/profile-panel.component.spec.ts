@@ -1,85 +1,66 @@
-import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL } from '../../web-api-client';
+import { provideRouter } from '@angular/router';
+import { describe, expect, it } from 'vitest';
+import { provideRights } from '../../shared/testing/form-test-helpers';
+import { buttonWithText, json, until } from '../../shared/testing/http-test-helpers';
+import { AccessRight, API_BASE_URL } from '../../web-api-client';
 import { ProfilePanelComponent } from './profile-panel.component';
 
-const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
-const emptyProfile = { tagline: '', about: '', genderPolicy: 'CoEducation', isPublished: false, showFeeOnPublicPage: true };
+const empty = { tagline: '', about: '', genderPolicy: 'CoEducation', isPublished: false, showFeeOnPublicPage: true };
+const written = { ...empty, tagline: 'Learning together', about: 'A school for everyone.', establishedYear: 1998, showFeeOnPublicPage: false };
 
-async function render(profile: unknown = emptyProfile) {
+async function render(profile: unknown, ...rights: AccessRight[]) {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }, provideRights(...rights)],
   });
   const fixture = TestBed.createComponent(ProfilePanelComponent);
   const http = TestBed.inject(HttpTestingController);
   fixture.detectChanges();
-  http.expectOne((r) => r.url.startsWith('/api/SchoolProfile') && r.method === 'GET').flush(blob(profile));
+  http.expectOne({ method: 'GET', url: '/api/SchoolProfile' }).flush(json(profile));
   const element = fixture.nativeElement as HTMLElement;
-  await vi.waitFor(async () => {
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(element.querySelector('form')).not.toBeNull();
-  });
+  await until(fixture, () => expect(element.querySelector('dl, .mm-sp__muted')).not.toBeNull());
   return { fixture, http, element };
 }
 
-function fill(element: HTMLElement, selector: string, value: string) {
-  const input = element.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)!;
-  input.value = value;
-  input.dispatchEvent(new Event('input'));
-}
-
 describe('ProfilePanelComponent', () => {
-  it('starts as a draft that cannot be published before it is saved', async () => {
-    const { element } = await render();
+  it('says that the page is not written yet, and does not offer to publish it', async () => {
+    const { element } = await render(empty, AccessRight.Edit);
 
     expect(element.textContent).toContain('Draft');
-    const publish = [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Publish'))!;
-    expect(publish.disabled).toBe(true);
+    expect(element.textContent).toContain('has not been written yet');
+    expect(buttonWithText(element, 'Publish')!.disabled).toBe(true);
+    expect(element.querySelector('a')!.getAttribute('href')).toBe('/school-page/edit');
   });
 
-  it('sends nothing until the tagline and the text are filled in', async () => {
-    const { fixture, http, element } = await render();
+  it('shows the written page and publishes it', async () => {
+    const { fixture, http, element } = await render(written, AccessRight.Edit);
+    for (const text of ['Learning together', 'A school for everyone.', '1998', 'Not shown on the public page']) {
+      expect(element.textContent).toContain(text);
+    }
 
-    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
-    fixture.detectChanges();
+    buttonWithText(element, 'Publish')!.click();
+    http.expectOne((r) => r.method === 'POST' && r.url.startsWith('/api/SchoolProfile')).flush(null);
 
-    http.expectNone((r) => r.method === 'PUT');
-  });
-
-  it('saves the page', async () => {
-    const { fixture, http, element } = await render();
-    fill(element, 'input[formcontrolname="tagline"]', 'Learning together');
-    fill(element, 'textarea[formcontrolname="about"]', 'A school for everyone.');
-    fixture.detectChanges();
-
-    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
-    const request = http.expectOne((r) => r.url.startsWith('/api/SchoolProfile') && r.method === 'PUT');
-
-    expect(JSON.parse(request.request.body as string)).toMatchObject({ tagline: 'Learning together', about: 'A school for everyone.' });
-    request.flush(null, { status: 204, statusText: 'No Content' });
-  });
-
-  it('sends the fee switch as the school set it', async () => {
-    const { fixture, http, element } = await render({ ...emptyProfile, tagline: 'Hello', about: 'About', showFeeOnPublicPage: false });
-    const checkbox = element.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
-    expect(checkbox.checked).toBe(false);
-
-    checkbox.click();
-    fixture.detectChanges();
-    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
-    const request = http.expectOne((r) => r.url.startsWith('/api/SchoolProfile') && r.method === 'PUT');
-
-    expect(JSON.parse(request.request.body as string)).toMatchObject({ showFeeOnPublicPage: true });
-    request.flush(null, { status: 204, statusText: 'No Content' });
-  });
-
-  it('shows a published page and offers to take it down', async () => {
-    const { element } = await render({ ...emptyProfile, tagline: 'Hello', about: 'About', isPublished: true });
-
+    await until(fixture, () => expect(buttonWithText(element, 'Take down')).toBeDefined());
     expect(element.textContent).toContain('Published');
-    expect([...element.querySelectorAll('button')].some((b) => b.textContent?.includes('Take down'))).toBe(true);
+  });
+
+  it('keeps a published page published when taking it down is refused, and says why', async () => {
+    const { fixture, http, element } = await render({ ...written, isPublished: true }, AccessRight.Edit);
+
+    buttonWithText(element, 'Take down')!.click();
+    http.expectOne((r) => r.method === 'POST').flush(json({ title: 'Conflict', status: 409, detail: 'Not now.' }), { status: 409, statusText: 'Conflict' });
+
+    await until(fixture, () => expect(element.querySelector('[role="alert"]')).not.toBeNull());
+    expect(buttonWithText(element, 'Take down')).toBeDefined();
+  });
+
+  it('only shows the page to someone without the Edit right', async () => {
+    const { element } = await render(written, AccessRight.View);
+
+    expect(element.textContent).toContain('Learning together');
+    expect(element.querySelectorAll('a, button')).toHaveLength(0);
   });
 });

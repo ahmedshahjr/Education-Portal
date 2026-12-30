@@ -18,3 +18,11 @@
 .mm-households__subheading {
   margin: var(--mm-space-4, 16px) 0 var(--mm-space-2, 8px);
 }
+
+.mm-households__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mm-space-3, 12px);
+}

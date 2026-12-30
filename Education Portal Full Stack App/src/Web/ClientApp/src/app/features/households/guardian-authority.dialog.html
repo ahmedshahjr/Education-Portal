@@ -1,0 +1,8 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Change what a guardian may do" i18n-heading="@@households.authorityHeading" [hint]="subject" [form]="form" [busy]="busy()" [errors]="errors()">
+    <mat-checkbox formControlName="hasLegalCustody" i18n="@@households.gColCustody">Legal custody</mat-checkbox>
+    <mat-checkbox formControlName="canCollectStudent" i18n="@@households.gColPickup">Can collect</mat-checkbox>
+    <mat-checkbox formControlName="receivesAcademicNotices" i18n="@@households.gColAcademic">Academic notices</mat-checkbox>
+    <mat-checkbox formControlName="receivesFinancialNotices" i18n="@@households.gColFinancial">Financial notices</mat-checkbox>
+  </app-form-dialog>
+</form>

@@ -31,3 +31,19 @@
   font-size: var(--mm-text-sm);
   color: var(--mm-text-muted);
 }
+
+.mm-form-page__bar > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@container form-page (max-width: 480px) {
+  .mm-form-page__bar {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .mm-form-page__note {
+    flex-basis: 100%;
+  }
+}

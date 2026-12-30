@@ -17,7 +17,6 @@ import { ChildFeesState } from './child-fees-state';
 import { ChildFeesComponent } from './child-fees.component';
 import { ChildHomeworkComponent } from './child-homework.component';
 import { ChildHostelComponent } from './child-hostel.component';
-import { ChildLeaveState } from './child-leave-state';
 import { ChildLeaveComponent } from './child-leave.component';
 import { ChildRecords } from './child-records';
 import { ChildResultsComponent } from './child-results.component';
@@ -51,7 +50,7 @@ import { ParentNoticesComponent } from './parent-notices.component';
     ChildLeaveComponent,
     ParentNoticesComponent,
   ],
-  providers: [ChildSelection, ChildRecords, ChildFeesState, ChildLeaveState, ChildDownloads],
+  providers: [ChildSelection, ChildRecords, ChildFeesState, ChildDownloads],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-children.page.html',
   styleUrl: './my-children.page.css',
@@ -59,7 +58,6 @@ import { ParentNoticesComponent } from './parent-notices.component';
 export class MyChildrenPage {
   private readonly parents = inject(ParentsClient);
   private readonly fees = inject(ChildFeesState);
-  private readonly leave = inject(ChildLeaveState);
   protected readonly selection = inject(ChildSelection);
   protected readonly records = inject(ChildRecords);
   protected readonly downloads = inject(ChildDownloads);
@@ -102,7 +100,6 @@ export class MyChildrenPage {
   protected select(childId: string): void {
     this.selection.selectedId.set(childId);
     this.fees.reset();
-    this.leave.reset();
     this.records.load(childId);
   }
 

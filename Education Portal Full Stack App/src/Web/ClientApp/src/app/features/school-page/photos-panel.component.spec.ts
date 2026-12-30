@@ -1,84 +1,53 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL } from '../../web-api-client';
-import { PHOTO_MAX_BYTES } from './photos.logic';
+import { describe, expect, it } from 'vitest';
+import { answerQuestion, openedDialog, provideRights } from '../../shared/testing/form-test-helpers';
+import { buttonWithText, json, until } from '../../shared/testing/http-test-helpers';
+import { AccessRight, API_BASE_URL } from '../../web-api-client';
 import { PhotosPanelComponent } from './photos-panel.component';
 import { PHOTO_KINDS, photoKindLabel } from './school-page.labels';
 
-const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+const library = { id: 'p1', kind: 'Campus', caption: 'The library', version: 'v1' };
 
-async function render() {
+async function render(...rights: AccessRight[]) {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }, provideRights(...rights)],
   });
   const fixture = TestBed.createComponent(PhotosPanelComponent);
   const http = TestBed.inject(HttpTestingController);
   fixture.detectChanges();
-  http.match((r) => r.url.startsWith('/api/SchoolPhotos') && r.method === 'GET').forEach((r) => r.flush(blob([])));
+  http.expectOne({ method: 'GET', url: '/api/SchoolPhotos' }).flush(json([library]));
   const element = fixture.nativeElement as HTMLElement;
-  await vi.waitFor(() => {
-    fixture.detectChanges();
-    expect(element.querySelector('input[type="file"]')).not.toBeNull();
-  });
+  await until(fixture, () => expect(element.querySelector('img')).not.toBeNull());
   return { fixture, http, element };
 }
 
-/** After a photo is saved the panel reloads the gallery; answer that request so nothing is left running when the test ends. */
-async function reloadGallery(http: HttpTestingController) {
-  await vi.waitFor(() => expect(http.match((r) => r.url.startsWith('/api/SchoolPhotos') && r.method === 'GET').length).toBeGreaterThan(0));
-  http.match((r) => r.url.startsWith('/api/SchoolPhotos') && r.method === 'GET').forEach((r) => r.flush(blob([])));
-}
-
-/** Picks a file the way the hidden file input does, then answers nothing: the tests look at what was sent. */
-function pick(fixture: { componentInstance: unknown }, file: File) {
-  const input = { files: { item: () => file }, value: 'picked' } as unknown as HTMLInputElement;
-  (fixture.componentInstance as unknown as { upload(input: HTMLInputElement): void }).upload(input);
-}
-
 describe('PhotosPanelComponent', () => {
-  it.each(['image/png', 'image/jpeg', 'image/webp'])('sends a %s photo to the school', async (type) => {
-    const { fixture, http } = await render();
-    pick(fixture, new File([new Uint8Array(1000)], 'campus', { type }));
-
-    const upload = http.expectOne((r) => r.url.startsWith('/api/SchoolPhotos') && r.method === 'POST');
-    expect(upload.request.body).toBeTruthy();
-    upload.flush(blob('00000000-0000-0000-0000-000000000001'));
-    await reloadGallery(http);
+  it('opens the form for a new photo', async () => {
+    const { element } = await render(AccessRight.Create);
+    buttonWithText(element, 'Add photo')!.click();
+    expect((await openedDialog('app-photo-form-dialog')).textContent).toContain('Choose photo');
   });
 
-  it('refuses a GIF, a PDF, an empty file and a file with no type, and says why', async () => {
-    const { fixture, http, element } = await render();
+  it('names the photo before it deletes it, then reads the gallery again', async () => {
+    const { fixture, http, element } = await render(AccessRight.Delete);
 
-    for (const [type, size] of [
-      ['image/gif', 1000],
-      ['application/pdf', 1000],
-      ['', 1000],
-      ['image/png', 0],
-    ] as const) {
-      pick(fixture, new File([new Uint8Array(size)], 'x', { type }));
-      fixture.detectChanges();
-      http.expectNone((r) => r.method === 'POST');
-    }
-    expect(element.textContent).toContain('PNG, JPEG or WebP');
+    element.querySelector<HTMLButtonElement>('.mm-delete-btn')!.click();
+    await answerQuestion('The library', 'Delete');
+
+    http.expectOne({ method: 'DELETE', url: '/api/SchoolPhotos/p1' }).flush(null);
+    await until(fixture, () => http.expectOne({ method: 'GET', url: '/api/SchoolPhotos' }).flush(json([])));
+    await until(fixture, () => expect(element.textContent).toContain('No photos yet.'));
   });
 
-  it('accepts a photo of exactly 2 MB and refuses one byte more', async () => {
-    const { fixture, http } = await render();
-
-    pick(fixture, new File([new Uint8Array(PHOTO_MAX_BYTES + 1)], 'big', { type: 'image/png' }));
-    http.expectNone((r) => r.method === 'POST');
-
-    pick(fixture, new File([new Uint8Array(PHOTO_MAX_BYTES)], 'exact', { type: 'image/png' }));
-    http.expectOne((r) => r.url.startsWith('/api/SchoolPhotos') && r.method === 'POST').flush(blob('00000000-0000-0000-0000-000000000002'));
-    await reloadGallery(http);
+  it('only shows the photos to someone who may not change them', async () => {
+    const { element } = await render(AccessRight.View);
+    expect(element.querySelectorAll('button')).toHaveLength(0);
   });
-  it('offers each photo kind with its own label', async () => {
-    const { fixture } = await render();
+
+  it('offers each photo kind with its own label', () => {
     const labels = PHOTO_KINDS.map((kind) => photoKindLabel(kind));
-
-    expect((fixture.componentInstance as unknown as { kinds: readonly string[] }).kinds).toEqual(PHOTO_KINDS);
     expect(labels.every((text) => text.length > 0)).toBe(true);
     expect(new Set(labels).size).toBe(PHOTO_KINDS.length);
   });

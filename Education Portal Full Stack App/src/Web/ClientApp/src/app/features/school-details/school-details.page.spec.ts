@@ -1,17 +1,20 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectFormRoute, provideRights } from '../../shared/testing/form-test-helpers';
+import { AccessRight, ModuleCode } from '../../web-api-client';
 import { SchoolDetailsPage } from './school-details.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const STATE = '0190f3a0-0000-7000-8000-00000000000a';
 const CITY = '0190f3a0-0000-7000-8000-00000000000b';
 
-async function render() {
+async function render(...rights: AccessRight[]) {
   TestBed.configureTestingModule({
     imports: [SchoolDetailsPage],
-    providers: [provideHttpClient(), provideHttpClientTesting()],
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideRights(...(rights.length > 0 ? rights : [AccessRight.Edit]))],
   });
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(SchoolDetailsPage);
@@ -120,5 +123,22 @@ describe('SchoolDetailsPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Enter a full web address that starts with http:// or https://.');
     page.save();
     http.expectNone({ method: 'PUT', url: '/api/SchoolDetails' });
+  });
+
+  it('shows the details without a Save bar to someone without the Edit right', async () => {
+    const { fixture, http } = await render(AccessRight.View);
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.textContent).toContain('Registration number');
+    expect(element.querySelector('button[type="submit"]')).toBeNull();
+
+    fixture.componentInstance.save();
+    http.expectNone({ method: 'PUT', url: '/api/SchoolDetails' });
+  });
+});
+
+describe('the school details route', () => {
+  it('needs the School module and the View right, and asks before typed changes are lost', async () => {
+    await expectFormRoute('settings/school-details', ModuleCode.School, AccessRight.View);
   });
 });

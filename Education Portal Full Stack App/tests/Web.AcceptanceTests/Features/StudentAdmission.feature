@@ -11,7 +11,7 @@ Scenario: A CNIC in the wrong format is refused before the form is sent
     When the school administrator opens the student admission form
     And the school administrator chooses the identity document "CNIC (Pakistan)" with the number "12345"
     Then the identity number shows the format error
-    And the admit student button is disabled
+    And the student cannot be admitted while the number is wrong
 
 Scenario: A school in the UAE is offered the Emirates ID and not the Pakistani CNIC
     Given a school in "United Arab Emirates" registered by its administrator

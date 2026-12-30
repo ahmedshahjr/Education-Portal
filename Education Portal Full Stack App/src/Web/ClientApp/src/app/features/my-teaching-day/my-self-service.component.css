@@ -28,18 +28,10 @@ td {
   text-align: start;
 }
 
-.my-self__request {
+.my-self__head {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 16px;
   align-items: center;
-}
-
-.my-self__field--wide {
-  flex: 1 1 100%;
-}
-
-.my-self__sent {
-  color: var(--mat-sys-primary);
-  flex: 1 1 100%;
+  justify-content: space-between;
+  gap: 8px;
 }

@@ -29,6 +29,8 @@ export class FormDialogComponent {
   readonly hint = input($localize`:@@form.requiredHint:Fields marked * are required.`);
   readonly form = input.required<AbstractControl>();
   readonly busy = input(false);
+  /** The words on the button that sends the form, for a form that does more than save. */
+  readonly saveLabel = input($localize`:@@form.save:Save`);
   /** The server's messages, already translated. */
   readonly errors = input<readonly string[]>([]);
 

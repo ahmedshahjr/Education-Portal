@@ -4,8 +4,8 @@ import { FormGroup } from '@angular/forms';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { describe, expect, it, vi } from 'vitest';
-import { openedDialog, provideRights } from '../../shared/testing/form-test-helpers';
-import { AccessRight, API_BASE_URL } from '../../web-api-client';
+import { expectFormRoute, openedDialog, provideRights } from '../../shared/testing/form-test-helpers';
+import { AccessRight, API_BASE_URL, ModuleCode } from '../../web-api-client';
 import { CoursesPanelComponent } from './courses-panel.component';
 import { EnrolmentsPanelComponent } from './enrolments-panel.component';
 import { StudentAdmissionPage } from './student-admission.page';
@@ -206,6 +206,11 @@ describe('StudentAdmissionPage', () => {
     fixture.detectChanges();
 
     http.expectNone((r) => r.method === 'POST');
+    expect(element.textContent).toContain('This field is required.');
+  });
+
+  it('needs the Students module and the Create right, and asks before typed changes are lost', async () => {
+    await expectFormRoute('student-admissions', ModuleCode.Students, AccessRight.Create);
   });
 
   it('admits the student with date-only dates', async () => {
@@ -238,6 +243,10 @@ describe('StudentAdmissionPage', () => {
     });
     request.flush(blob('s1'), { status: 200, statusText: 'OK' });
     await settled(fixture);
+    // The form is ready for the next student: empty, and with no errors shown.
+    fixture.detectChanges();
+    expect((fixture.componentInstance as unknown as FormHost).form.getRawValue().firstName).toBeNull();
+    expect(element.querySelectorAll('mat-error')).toHaveLength(0);
   });
 
   it('refuses a birth date in the future, and an admission date before the birth date', () => {

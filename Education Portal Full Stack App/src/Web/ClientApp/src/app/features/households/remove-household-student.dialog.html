@@ -1,0 +1,10 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Remove a student from this household" i18n-heading="@@households.removeStudent" [hint]="data.studentName" [form]="form" [busy]="busy()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@households.unlinkReason">Reason</mat-label>
+      <input matInput formControlName="reason" [maxlength]="reasonMax" autocomplete="off" />
+      <mat-hint i18n="@@households.unlinkHint">The student's record stays. The reason is kept in the audit trail.</mat-hint>
+      <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

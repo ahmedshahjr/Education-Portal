@@ -31,7 +31,10 @@
       <app-loading-state />
     }
 
-    <h2 class="my-self__heading" i18n="@@mySelfService.leave.heading">My leave history</h2>
+    <div class="my-self__head">
+      <h2 class="my-self__heading" i18n="@@mySelfService.leave.heading">My leave history</h2>
+      <button mat-flat-button type="button" (click)="requestLeave()" i18n="@@leaveRequest.heading">Request leave</button>
+    </div>
     @if (leaveError(); as message) {
       <p class="my-self__error" role="alert">{{ message }}</p>
     } @else if (leave(); as rows) {
@@ -69,41 +72,6 @@
     } @else {
       <app-loading-state />
     }
-
-    <h2 class="my-self__heading" i18n="@@mySelfService.request.heading">Request leave</h2>
-    <form class="my-self__request" aria-labelledby="my-request-heading" (submit)="$event.preventDefault(); submitRequest()">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label i18n="@@mySelfService.request.type">Leave type</mat-label>
-        <mat-select [value]="requestType()" (selectionChange)="requestType.set($event.value)">
-          @for (type of requestTypes; track type) {
-            <mat-option [value]="type">{{ typeLabel(type) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label i18n="@@mySelfService.request.start">From</mat-label>
-        <input matInput [matDatepicker]="startPicker" id="my-request-start" [value]="toPickerDate(requestStart())" (dateChange)="requestStart.set(fromPickerDate($event.value))" />
-        <mat-datepicker-toggle matIconSuffix [for]="startPicker" />
-        <mat-datepicker #startPicker />
-      </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label i18n="@@mySelfService.request.end">To</mat-label>
-        <input matInput [matDatepicker]="endPicker" id="my-request-end" [value]="toPickerDate(requestEnd())" (dateChange)="requestEnd.set(fromPickerDate($event.value))" />
-        <mat-datepicker-toggle matIconSuffix [for]="endPicker" />
-        <mat-datepicker #endPicker />
-      </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="my-self__field--wide">
-        <mat-label i18n="@@mySelfService.request.reason">Reason</mat-label>
-        <textarea matInput id="my-request-reason" rows="2" maxlength="500" [value]="requestReason()" (input)="requestReason.set($any($event.target).value)"></textarea>
-      </mat-form-field>
-      @if (requestError(); as message) {
-        <p class="my-self__error" role="alert">{{ message }}</p>
-      }
-      @if (requestSent()) {
-        <p class="my-self__sent" role="status" i18n="@@mySelfService.request.sent">Your leave request was sent to the HR office.</p>
-      }
-      <button mat-flat-button type="submit" [disabled]="requestBusy()" i18n="@@mySelfService.request.submit">Send request</button>
-    </form>
 
     <p class="my-self__payslips">
       <a mat-stroked-button routerLink="/my-payslips" i18n="@@mySelfService.payslips">View my payslips</a>

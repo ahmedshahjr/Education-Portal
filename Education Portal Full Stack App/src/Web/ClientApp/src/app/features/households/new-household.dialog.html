@@ -1,0 +1,9 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Create a household" i18n-heading="@@households.createHeading" [form]="form" [busy]="busy()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@households.newCode">New household code</mat-label>
+      <input matInput formControlName="code" maxlength="20" autocomplete="off" dir="ltr" />
+      <mat-error i18n="@@households.codeRule">Use 3 to 20 letters, digits or hyphens.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>
