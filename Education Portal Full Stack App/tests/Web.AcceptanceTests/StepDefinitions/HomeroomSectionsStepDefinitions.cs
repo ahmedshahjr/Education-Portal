@@ -66,9 +66,9 @@ public sealed class HomeroomSectionsStepDefinitions(IObjectContainer container)
         // The school has one campus, one class and one teacher, so the first option of each list is the one to choose.
         await PickFirstOptionAsync("Campus");
         await PickFirstOptionAsync("Class");
-        await Page.GetByLabel("Section").FillAsync(section);
+        await Page.GetByRole(AriaRole.Textbox, new() { Name = "Section" }).FillAsync(section);
         await PickFirstOptionAsync("Homeroom teacher");
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Assign homeroom teacher" }).ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
     }
 
     [Then("the message {string} is visible")]

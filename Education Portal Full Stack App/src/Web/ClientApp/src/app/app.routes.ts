@@ -703,6 +703,7 @@ export const routes: Routes = [
           rightsGuard(MODULE_CODES.academicSetup, AccessRight.Edit),
           moduleGuard(MODULE_CODES.academicSetup),
         ],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/homerooms/homerooms.page').then((m) => m.HomeroomsPage),
       },
@@ -832,6 +833,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/homework/homework-assignments.page').then((m) => m.HomeworkAssignmentsPage),
       },
       {
+        path: 'homework/new',
+        canActivate: [moduleGuard(MODULE_CODES.lms), rightsGuard(MODULE_CODES.lms, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/homework/homework-publish.page').then((m) => m.HomeworkPublishPage),
+      },
+      {
         path: 'timetable',
         canActivate: [
           rightsGuard(MODULE_CODES.timetable, AccessRight.View),
@@ -841,6 +848,18 @@ export const routes: Routes = [
           import('./features/timetable/timetable.page').then(
             (m) => m.TimetablePage,
           ),
+      },
+      {
+        path: 'timetable/lessons/new',
+        canActivate: [moduleGuard(MODULE_CODES.timetable), rightsGuard(MODULE_CODES.timetable, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/timetable/lesson-form.page').then((m) => m.LessonFormPage),
+      },
+      {
+        path: 'timetable/lessons/:slotId/edit',
+        canActivate: [moduleGuard(MODULE_CODES.timetable), rightsGuard(MODULE_CODES.timetable, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/timetable/lesson-form.page').then((m) => m.LessonFormPage),
       },
       {
         path: 'timetable/substitutes',
