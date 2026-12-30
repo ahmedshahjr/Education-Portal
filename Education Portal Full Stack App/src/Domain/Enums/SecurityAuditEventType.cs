@@ -273,6 +273,9 @@ public enum SecurityAuditEventType
     /// <summary>A student's profile was edited; the details name the changed fields, never their values.</summary>
     StudentProfileUpdated = 93,
 
+    /// <summary>A loan balance was settled early or deducted at exit (EDP-58). Records the loan's id, never the amount or the note.</summary>
+    EmployeeLoanSettled = 94,
+
     /// <summary>The master tenant added or removed a clearance a country pack requires (EDP-53). Records the row's id.</summary>
-    ClearanceRequirementChanged = 94,
+    ClearanceRequirementChanged = 95,
 }

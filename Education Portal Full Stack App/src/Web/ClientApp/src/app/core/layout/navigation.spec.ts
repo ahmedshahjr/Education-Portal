@@ -53,6 +53,15 @@ describe('navigation visibility', () => {
     expect(routesOf(viewOnly)).not.toContain('/events');
   });
 
+  it('shows the school calendar only with the Academic setup View right, as the calendar API asks', () => {
+    const modules = new Set([MODULE_CODES.school, MODULE_CODES.academicSetup]);
+    const allowed = visibleNavSections(APP_NAV_SECTIONS, false, false, modules, () => true);
+    const noRight = visibleNavSections(APP_NAV_SECTIONS, false, false, modules, (module: unknown) => module !== MODULE_CODES.academicSetup);
+
+    expect(routesOf(allowed)).toContain('/calendar');
+    expect(routesOf(noRight)).not.toContain('/calendar');
+  });
+
   it('shows the school page to a school user with the School View right, not only an administrator', () => {
     const allowed = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.school]), () => true);
     const noRight = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.school]), () => false);
@@ -187,6 +196,9 @@ describe('menu icons are distinct (EDP-97)', () => {
 
     const staff = ids(false, false);
     expect(staff).toContain('"students"');
+    // The teacher portal is listed only for a person on the staff (EDP-63).
+    expect(staff).not.toContain('"my-teaching-day"');
+    expect(JSON.stringify(visibleNavSections(APP_NAV_SECTIONS, false, false, modules, () => true, false, false, true))).toContain('"my-teaching-day"');
     expect(staff).not.toContain('"my-timetable"');
   });
 });

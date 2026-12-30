@@ -18,10 +18,10 @@
 /* The reveal button sits inside the outlined field, in Material's icon-suffix slot, centred on the input row.
    Material sizes a button's svg at 24px; the lucide icon is 20px, so the button is shrunk to match. */
 .mm-field__reveal {
-  --mat-icon-button-state-layer-size: 36px;
+  --mat-icon-button-state-layer-size: 40px;
   --mat-icon-button-icon-size: 20px;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   margin-inline-end: 4px;
   display: inline-flex;

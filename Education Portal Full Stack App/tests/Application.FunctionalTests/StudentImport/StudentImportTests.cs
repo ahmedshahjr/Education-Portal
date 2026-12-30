@@ -95,6 +95,33 @@ public class StudentImportTests : TestBase
     }
 
     [Test]
+    public async Task ShouldReportAWrongIdentityNumberTogetherWithTheRowsOtherErrors()
+    {
+        var school = await SetUpSchoolAsync("Import Identity", "import-identity.localhost");
+        await BindCountryPackAsync(school.Id, "PK");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        var badRow = TestWorkbook.ValidRow("Omar", "Farooq");
+        badRow[StudentImportColumns.DateOfBirth] = "15/09/2015";
+        badRow[StudentImportColumns.IdentityDocument] = nameof(IdentityDocumentType.Cnic);
+        badRow[StudentImportColumns.IdentityNumber] = "12345";
+
+        var preview = await TestApp.SendAsync<StudentImportPreviewDto>(new PreviewStudentImportCommand { CampusId = campus, Content = TestWorkbook.Create(badRow) });
+
+        preview.Errors.Select(e => e.Column).ShouldBe([StudentImportColumns.DateOfBirth, StudentImportColumns.IdentityNumber], ignoreOrder: true);
+    }
+
+    private static async Task BindCountryPackAsync(int schoolId, string code)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        (await context.Schools.SingleAsync(s => s.Id == schoolId)).BindCountryPack(code, 1);
+        await context.SaveChangesAsync();
+    }
+
+    [Test]
     public async Task ShouldRefuseTheImportWhenTheStudentJoiningPeriodIsLocked()
     {
         var school = await SetUpSchoolAsync("Import Locked", "import-locked.localhost");

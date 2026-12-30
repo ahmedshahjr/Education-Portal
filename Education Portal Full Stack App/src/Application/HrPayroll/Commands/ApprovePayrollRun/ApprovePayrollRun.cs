@@ -89,7 +89,9 @@ public class ApprovePayrollRunCommandHandler
                 .ToListAsync(cancellationToken);
 
             var due = loans.SelectMany(l => l.Installments).Where(i => instalmentIds.Contains(i.Id)).ToList();
-            if (due.Count != instalmentIds.Count || due.Any(i => i.IsRecovered))
+            // A loan settled after the draft was prepared must not be deducted a second time (EDP-58).
+            var settled = loans.Any(l => l.Status != EmployeeLoanStatus.Active && l.Installments.Any(i => instalmentIds.Contains(i.Id)));
+            if (settled || due.Count != instalmentIds.Count || due.Any(i => i.IsRecovered))
             {
                 throw CalendarRules.Invalid(nameof(request.RunId), ValidationMessages.PayrollInstalmentNotOpen);
             }

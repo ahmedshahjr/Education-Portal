@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261230060546_AddCountryClearanceRequirements")]
-    partial class AddCountryClearanceRequirements
+    [Migration("20261230055911_EmployeeLoanAdjustments")]
+    partial class EmployeeLoanAdjustments
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -2124,55 +2124,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("EducationPortal.Domain.Entities.CountryClearanceRequirement", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTimeOffset>("Created")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("CreatedBy")
-                        .HasColumnType("text");
-
-                    b.Property<int?>("Department")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset>("LastModified")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("LastModifiedBy")
-                        .HasColumnType("text");
-
-                    b.Property<string>("PackCode")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<Guid>("PublicId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int?>("Track")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Type")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasAlternateKey("PublicId");
-
-                    b.HasIndex("PackCode", "Type", "Track", "Department")
-                        .IsUnique();
-
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("PackCode", "Type", "Track", "Department"), false);
-
-                    b.ToTable("CountryClearanceRequirements", "schools");
-                });
-
             modelBuilder.Entity("EducationPortal.Domain.Entities.CountryPack", b =>
                 {
                     b.Property<int>("Id")
@@ -2493,6 +2444,72 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                             t.HasCheckConstraint("CK_EmployeeLoans_InstallmentCount", "\"InstallmentCount\" BETWEEN 1 AND 120");
 
                             t.HasCheckConstraint("CK_EmployeeLoans_PrincipalPositive", "\"Principal\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("EducationPortal.Domain.Entities.EmployeeLoanAdjustment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("text");
+
+                    b.Property<int>("LoanId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SchoolId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("SettledOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PublicId");
+
+                    b.HasIndex("LoanId")
+                        .IsUnique();
+
+                    b.HasIndex("SchoolId");
+
+                    b.HasIndex("Type");
+
+                    b.HasIndex("TenantId", "SchoolId");
+
+                    b.ToTable("EmployeeLoanAdjustment", "schools", t =>
+                        {
+                            t.HasCheckConstraint("CK_EmployeeLoanAdjustments_AmountPositive", "\"Amount\" > 0");
                         });
                 });
 
@@ -10963,16 +10980,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 4,
                             Name = "TeachingPermit"
-                        },
-                        new
-                        {
-                            Id = 5,
-                            Name = "MedicalFitness"
-                        },
-                        new
-                        {
-                            Id = 6,
-                            Name = "WorkPermit"
                         });
                 });
 
@@ -11258,6 +11265,33 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 3,
                             Name = "NorthAmerica"
+                        });
+                });
+
+            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.EmployeeLoanAdjustmentType>", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("EmployeeLoanAdjustmentTypes", "lookups");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "EarlySettlement"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "FinalExitDeduction"
                         });
                 });
 
@@ -13531,7 +13565,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         new
                         {
                             Id = 94,
-                            Name = "ClearanceRequirementChanged"
+                            Name = "EmployeeLoanSettled"
                         });
                 });
 
@@ -15417,6 +15451,33 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
                         .WithMany()
                         .HasForeignKey("UserDetailsId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("EducationPortal.Domain.Entities.EmployeeLoanAdjustment", b =>
+                {
+                    b.HasOne("EducationPortal.Domain.Entities.EmployeeLoan", null)
+                        .WithOne("Adjustment")
+                        .HasForeignKey("EducationPortal.Domain.Entities.EmployeeLoanAdjustment", "LoanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.School", null)
+                        .WithMany()
+                        .HasForeignKey("SchoolId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.EmployeeLoanAdjustmentType>", null)
+                        .WithMany()
+                        .HasForeignKey("Type")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -18341,6 +18402,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.EmployeeLoan", b =>
                 {
+                    b.Navigation("Adjustment");
+
                     b.Navigation("_installments");
                 });
 

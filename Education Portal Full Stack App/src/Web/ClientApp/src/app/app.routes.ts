@@ -69,6 +69,8 @@ export const routes: Routes = [
   },
   {
     path: '',
+    // A screen without its own title shows this one, never the title of the screen left behind.
+    title: $localize`:@@app.pageTitle:Education Portal`,
     loadComponent: () =>
       import('./shared/components/app-layout/app-layout.component').then(
         (m) => m.AppLayoutComponent,
@@ -853,9 +855,12 @@ export const routes: Routes = [
           import('./features/audit/audit.page').then((m) => m.AuditPage),
       },
       {
-        // The full-screen month calendar (R5.1): the school's holidays, events and school events for any signed-in user.
+        // The full-screen month calendar (R5.1): the school's holidays, events and school events for users with the Academic setup View right, as the server asks.
         path: 'calendar',
-        canActivate: [moduleGuard(MODULE_CODES.school)],
+        canActivate: [
+          rightsGuard(MODULE_CODES.academicSetup, AccessRight.View),
+          moduleGuard(MODULE_CODES.academicSetup),
+        ],
         loadComponent: () =>
           import('./features/calendar/calendar-month.page').then(
             (m) => m.CalendarMonthPage,

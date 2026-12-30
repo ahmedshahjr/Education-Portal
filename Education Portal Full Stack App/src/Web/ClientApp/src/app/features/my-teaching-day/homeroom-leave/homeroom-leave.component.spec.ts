@@ -50,11 +50,12 @@ describe('HomeroomLeaveComponent', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('button')).not.toBeNull();
     });
+    fixture.nativeElement.querySelector('input').value = ' Get well ';
     fixture.nativeElement.querySelector('button').click();
 
     await vi.waitFor(() => {
       const req = http.expectOne((r) => r.method === 'POST' && r.url === '/api/StudentLeaveRequests/leave-1/homeroom-decision');
-      expect(JSON.parse(req.request.body as string)).toEqual(expect.objectContaining({ approve: true }));
+      expect(JSON.parse(req.request.body as string)).toEqual(expect.objectContaining({ approve: true, remarks: 'Get well' }));
       req.flush(null, { status: 204, statusText: 'No Content' });
     });
     await vi.waitFor(() => http.expectOne('/api/StudentLeaveRequests/homeroom').flush(json([])));

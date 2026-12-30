@@ -2,6 +2,7 @@
 // Angular Material 22 Theme Integration & MaterialM MDC Token Overrides
 // ============================================================================
 @use '@angular/material' as mat;
+@use './breakpoints';
 
 html {
   @include mat.theme((
@@ -288,6 +289,20 @@ html.card-bordered .mat-mdc-card.mm-elevated {
   inline-size: 32px;
   block-size: 32px;
   padding: 4px;
+}
+
+// On a phone or tablet the toggle is a 40px touch target (EDP-126); the outlined field is 40px high, so it still fits.
+@include breakpoints.below(lg) {
+  .mat-mdc-form-field .mat-datepicker-toggle {
+    block-size: 40px;
+  }
+
+  .mat-mdc-form-field .mat-datepicker-toggle .mat-mdc-icon-button {
+    --mat-icon-button-state-layer-size: 40px;
+    inline-size: 40px;
+    block-size: 40px;
+    padding: 8px;
+  }
 }
 
 // School calendar marks (academic calendar page): a dot under each day with a holiday (error colour) or an event (primary).

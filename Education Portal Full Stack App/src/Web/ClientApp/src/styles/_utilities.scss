@@ -651,10 +651,25 @@ fieldset {
   padding: var(--mm-card-pad);
 }
 
-// On a phone, the fields of a form or filter bar take the whole row.
+// On a phone, the fields of a form or filter bar take the whole row. `app-campus-filter` wraps its field in a host
+// element, so both the host and the field inside it are widened (EDP-126).
 @include below(md) {
   form > .mat-mdc-form-field,
-  [class*='__filters'] > .mat-mdc-form-field {
+  .mat-mdc-card-content > .mat-mdc-form-field,
+  [class*='__filters'] > .mat-mdc-form-field,
+  [class*='__toolbar'] > .mat-mdc-form-field,
+  .mm-kpi-toolbar > .mat-mdc-form-field,
+  app-campus-filter > .mat-mdc-form-field {
+    inline-size: 100%;
+  }
+
+  // A page may cap one of its fields for wide screens; on a phone the cap goes. The doubled class outweighs the page's rule.
+  .mat-mdc-card-content > .mat-mdc-form-field.mat-mdc-form-field {
+    max-inline-size: none;
+  }
+
+  app-campus-filter {
+    display: block;
     inline-size: 100%;
   }
 }

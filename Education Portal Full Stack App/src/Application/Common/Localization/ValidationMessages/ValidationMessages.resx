@@ -1252,6 +1252,21 @@
   <data name="LoanNotPending" xml:space="preserve">
     <value>Only a pending loan can be approved or rejected.</value>
   </data>
+  <data name="LoanNotActive" xml:space="preserve">
+    <value>Only an active loan with a balance can be settled.</value>
+  </data>
+  <data name="LoanSettlementOwnLoan" xml:space="preserve">
+    <value>Neither the person who requested a loan nor the borrower can settle it.</value>
+  </data>
+  <data name="LoanInDraftPayroll" xml:space="preserve">
+    <value>A draft payroll run already deducts an instalment of this loan. Approve that run first.</value>
+  </data>
+  <data name="LoanSettlementInFuture" xml:space="preserve">
+    <value>The settlement date cannot be in the future.</value>
+  </data>
+  <data name="LoanExitDeductionWithoutExit" xml:space="preserve">
+    <value>Start the staff member's exit clearance before recording a final-exit deduction.</value>
+  </data>
   <data name="LoanSelfDecision" xml:space="preserve">
     <value>The person who requested a loan cannot approve or reject it.</value>
   </data>

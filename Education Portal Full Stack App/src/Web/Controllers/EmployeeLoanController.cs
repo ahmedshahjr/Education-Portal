@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.HrPayroll.Commands.DecideEmployeeLoan;
 using EducationPortal.Application.HrPayroll.Commands.RequestEmployeeLoan;
+using EducationPortal.Application.HrPayroll.Commands.SettleEmployeeLoan;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.HrPayroll.Queries.GetEmployeeLoans;
 using EducationPortal.Application.HrPayroll.Queries.GetMyEmployeeLoans;
@@ -16,7 +17,8 @@ public class EmployeeLoanController(
     GetEmployeeLoansQueryHandler getLoans,
     RequestEmployeeLoanCommandHandler requestLoan,
     DecideEmployeeLoanCommandHandler decideLoan,
-    GetMyEmployeeLoansQueryHandler getMyLoans) : ApiControllerBase
+    GetMyEmployeeLoansQueryHandler getMyLoans,
+    SettleEmployeeLoanCommandHandler settleLoan) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the employee loans of a campus")]
@@ -58,6 +60,18 @@ public class EmployeeLoanController(
         var request = command with { LoanId = id, SchoolId = schoolId };
         await rules.CheckAsync(request, cancellationToken);
         await decideLoan.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/settlement")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Settle an employee loan early or at exit")]
+    [EndpointDescription("Records the whole balance of an active loan as repaid outside its schedule. Neither the requester nor the borrower can record it. Needs the Approve right on HR and payroll.")]
+    public async Task<IActionResult> Settle(Guid id, Guid? schoolId, SettleEmployeeLoanCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { LoanId = id, SchoolId = schoolId };
+        await rules.CheckAsync(request, cancellationToken);
+        await settleLoan.Handle(request, cancellationToken);
         return NoContent();
     }
 }

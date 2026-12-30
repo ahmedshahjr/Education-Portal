@@ -44,8 +44,8 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
   section('home', $localize`:@@nav.home:Home`, [{ id: 'dashboard', label: $localize`:@@nav.dashboard:Dashboard`, icon: 'home', route: '/', access: 'everyone' }]),
   section('my-space', $localize`:@@nav.area.mySpace:My space`, [
       group('my-space', $localize`:@@nav.group.mySpace:My space`, 'sparkles', [
-        { id: 'my-teaching-day', label: $localize`:@@nav.myTeachingDay:My teaching day`, icon: 'presentation', route: '/my-teaching-day', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
-        { id: 'my-payslips', label: $localize`:@@nav.myPayslips:My payslips`, icon: 'file-text', route: '/my-payslips', access: 'school-user', module: MODULE_CODES.hrPayroll },
+        { id: 'my-teaching-day', label: $localize`:@@nav.myTeachingDay:My teaching day`, icon: 'presentation', route: '/my-teaching-day', access: 'staff-member', module: MODULE_CODES.timetable, right: AccessRight.View },
+        { id: 'my-payslips', label: $localize`:@@nav.myPayslips:My payslips`, icon: 'file-text', route: '/my-payslips', access: 'staff-member', module: MODULE_CODES.hrPayroll },
         { id: 'my-loans', label: $localize`:@@nav.myLoans:My loans`, icon: 'piggy-bank', route: '/my-loans', access: 'school-user', module: MODULE_CODES.hrPayroll },
         { id: 'my-student-day', label: $localize`:@@nav.myStudentDay:My day`, icon: 'sunrise', route: '/my-student-day', access: 'student', module: MODULE_CODES.timetable, right: AccessRight.View },
         { id: 'my-timetable', label: $localize`:@@nav.myTimetable:My timetable`, icon: 'calendar-clock', route: '/my-timetable', access: 'student', module: MODULE_CODES.timetable, right: AccessRight.View },
@@ -131,7 +131,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       ]),
   ]),
   section('campus', $localize`:@@nav.area.campusCommunication:Campus & Communication`, [
-      { id: 'calendar', label: $localize`:@@nav.calendar:School calendar`, icon: 'calendar', route: '/calendar', access: 'school-member', module: MODULE_CODES.school },
+      { id: 'calendar', label: $localize`:@@nav.calendar:School calendar`, icon: 'calendar', route: '/calendar', access: 'school-member', module: MODULE_CODES.academicSetup, right: AccessRight.View },
       { id: 'events', label: $localize`:@@nav.events:Events`, icon: 'star', route: '/events', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.Create },
       { id: 'communication', label: $localize`:@@nav.communication:Communication`, icon: 'message-square', route: '/communication', access: 'school-user', module: MODULE_CODES.parentCommunication, right: AccessRight.View },
       { id: 'library', label: $localize`:@@nav.library:Library`, icon: 'library-big', route: '/library', access: 'school-user', module: MODULE_CODES.library, right: AccessRight.View },
@@ -210,9 +210,10 @@ export function visibleNavSections(
   enabledModules: ReadonlySet<string>,
   can?: RightCheck,
   isParent = false,
-  isStudent = false
+  isStudent = false,
+  isStaff = false
 ): readonly AppNavSection[] {
-  const audience = { isAdministrator, isMaster, isParent, isStudent };
+  const audience = { isAdministrator, isMaster, isParent, isStudent, isStaff };
 
   const allowed = (item: AppNavItem): boolean =>
     (item.module === undefined || enabledModules.has(item.module)) &&

@@ -31,7 +31,7 @@ const settle = async () => {
   }
 };
 
-async function signIn(user: { roles?: string[]; isMaster?: boolean; isParent?: boolean; isStudent?: boolean }): Promise<Router> {
+async function signIn(user: { roles?: string[]; isMaster?: boolean; isParent?: boolean; isStudent?: boolean; isStaff?: boolean }): Promise<Router> {
   TestBed.configureTestingModule({
     providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
   });
@@ -44,7 +44,7 @@ async function signIn(user: { roles?: string[]; isMaster?: boolean; isParent?: b
   await settle();
   http.expectOne((r) => r.url.startsWith('/api/Modules/enabled')).flush(json([]));
   await settle();
-  http.expectOne('/api/Users/me/rights').flush(json({ modules: [], isParent: user.isParent ?? false, isStudent: user.isStudent ?? false }));
+  http.expectOne('/api/Users/me/rights').flush(json({ modules: [], isParent: user.isParent ?? false, isStudent: user.isStudent ?? false, isStaff: user.isStaff ?? false }));
   await settle();
   return TestBed.inject(Router);
 }
@@ -99,6 +99,17 @@ describe('audience guard over the real signed-in routes (integration)', () => {
 
     expect(await visit(router, '/my-children')).toBe('/my-children');
   });
+
+  for (const url of ['/my-teaching-day', '/my-payslips']) {
+    it(`opens the teacher portal screen ${url} to staff only, not to the school's owner`, async () => {
+      const router = await signIn({ roles: ['Administrator'] });
+      expect(await visit(router, url)).toBe('/access-denied');
+
+      TestBed.resetTestingModule();
+      const staffRouter = await signIn({ isStaff: true });
+      expect(await visit(staffRouter, url)).toBe(url);
+    });
+  }
 
   it('leaves staff screens to a staff member, whose module and right the route itself checks', async () => {
     const router = await signIn({ roles: [] });

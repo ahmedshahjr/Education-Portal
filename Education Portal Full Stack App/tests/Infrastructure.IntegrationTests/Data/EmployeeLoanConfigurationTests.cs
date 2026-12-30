@@ -14,6 +14,18 @@ namespace EducationPortal.Infrastructure.IntegrationTests.Data;
 public class EmployeeLoanConfigurationTests
 {
     [Test]
+    public void ShouldAllowOneSettlementPerLoanWithAPositiveAmount()
+    {
+        var builder = new ModelBuilder();
+        new EmployeeLoanAdjustmentConfiguration().Configure(builder.Entity<EmployeeLoanAdjustment>());
+        var entity = builder.Model.FindEntityType(typeof(EmployeeLoanAdjustment))!;
+
+        entity.GetIndexes().Single(i => i.Properties.Select(p => p.Name).SequenceEqual(new[] { nameof(EmployeeLoanAdjustment.LoanId) })).IsUnique.ShouldBeTrue();
+        entity.GetCheckConstraints().ShouldContain(c => c.Name == "CK_EmployeeLoanAdjustments_AmountPositive");
+        entity.FindProperty(nameof(EmployeeLoanAdjustment.Note))!.GetMaxLength().ShouldBe(EmployeeLoanAdjustment.NoteMaxLength);
+    }
+
+    [Test]
     public void ShouldKeepThePrincipalToTheCurrencyPrecisionTheDomainUses()
     {
         var entity = MapLoan();

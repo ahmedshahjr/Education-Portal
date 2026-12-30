@@ -3501,6 +3501,51 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Only an active loan with a balance can be settled.
+        /// </summary>
+        internal static string LoanNotActive {
+            get {
+                return ResourceManager.GetString("LoanNotActive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Neither the person who requested a loan nor the borrower can settle it.
+        /// </summary>
+        internal static string LoanSettlementOwnLoan {
+            get {
+                return ResourceManager.GetString("LoanSettlementOwnLoan", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A draft payroll run already deducts an instalment of this loan. Approve that run first.
+        /// </summary>
+        internal static string LoanInDraftPayroll {
+            get {
+                return ResourceManager.GetString("LoanInDraftPayroll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The settlement date cannot be in the future.
+        /// </summary>
+        internal static string LoanSettlementInFuture {
+            get {
+                return ResourceManager.GetString("LoanSettlementInFuture", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Start the staff member's exit clearance before recording a final-exit deduction.
+        /// </summary>
+        internal static string LoanExitDeductionWithoutExit {
+            get {
+                return ResourceManager.GetString("LoanExitDeductionWithoutExit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The person who requested a loan cannot approve or reject it.
         /// </summary>
         internal static string LoanSelfDecision {

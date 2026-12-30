@@ -51,7 +51,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 columns: new[] { "Id", "Name" },
-                values: new object[] { 94, "ClearanceRequirementChanged" });
+                values: new object[] { 95, "ClearanceRequirementChanged" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_CountryClearanceRequirements_PackCode_Type_Track_Department",
@@ -85,7 +85,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 keyColumn: "Id",
-                keyValue: 94);
+                keyValue: 95);
         }
     }
 }

@@ -37,6 +37,7 @@ export const audienceGuard: CanActivateChildFn = (route) => {
     isMaster: inject(BrandingService).isMaster(),
     isParent: rights.isParent(),
     isStudent: rights.isStudent(),
+    isStaff: rights.isStaff(),
   };
   return isRouteForAudience(route.routeConfig?.path ?? '', audience) ? true : inject(Router).createUrlTree(['/access-denied']);
 };
