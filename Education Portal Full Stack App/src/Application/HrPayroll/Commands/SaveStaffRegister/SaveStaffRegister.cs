@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Common.Time;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -69,7 +70,7 @@ public class SaveStaffRegisterCommandHandler
         var campusId = await _context.Campuses.Where(c => c.SchoolId == schoolId).ResolveIdAsync(request.CampusId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.HrPayroll, AccessRight.Create, cancellationToken);
         await DataLockRules.EnsureOpenAsync(_context, _clock, campusId, DataLockSection.HrStaffAttendanceAndLeaves, request.Date, cancellationToken);
-        var today = DateOnly.FromDateTime(_clock.GetUtcNow().UtcDateTime);
+        var today = await SchoolDate.TodayAsync(_context, _clock, schoolId, cancellationToken);
         if (request.Date > today)
         {
             throw CalendarRules.Invalid(nameof(request.Date), ValidationMessages.AttendanceFutureDate);

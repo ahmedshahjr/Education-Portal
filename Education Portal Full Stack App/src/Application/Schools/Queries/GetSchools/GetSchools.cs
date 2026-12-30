@@ -28,6 +28,8 @@ public record GetSchoolsQuery
 }
 
 /// <param name="CountryId">The school's country, or <c>null</c> for the platform defaults.</param>
+/// <param name="CountryPackCode">The country pack the school is bound to (EDP-26), or <c>null</c> before it is bound.</param>
+/// <param name="CountryPackVersion">The version of that pack.</param>
 /// <param name="SubscriptionStatus">The status of the school's subscription that is not cancelled, or <c>null</c> when it has none
 /// (the master tenant). <see cref="Domain.Enums.SubscriptionStatus.Trial"/> is a school on its free trial, <see cref="Domain.Enums.SubscriptionStatus.Active"/> a paid school.</param>
 /// <param name="TrialEndDate">When the free trial ends, or <c>null</c> when the school has no trial.</param>
@@ -37,6 +39,8 @@ public sealed record SchoolSummaryDto(
     string? Domain,
     bool IsMaster,
     Guid? CountryId,
+    string? CountryPackCode,
+    int? CountryPackVersion,
     SubscriptionStatus? SubscriptionStatus,
     DateTimeOffset? TrialEndDate);
 
@@ -50,6 +54,8 @@ internal static class SchoolSummaryProjection
             s.Domain,
             s.IsMaster,
             context.Countries.Where(c => c.Id == s.CountryId).Select(c => (Guid?)c.PublicId).FirstOrDefault(),
+            s.CountryPackCode,
+            s.CountryPackVersion,
             context.Subscriptions
                 .Where(x => x.SchoolId == s.Id && x.Status != SubscriptionStatus.Cancelled)
                 .Select(x => (SubscriptionStatus?)x.Status)

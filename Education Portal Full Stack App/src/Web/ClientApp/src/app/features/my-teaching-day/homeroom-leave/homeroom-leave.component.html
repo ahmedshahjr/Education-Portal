@@ -18,8 +18,12 @@
         </div>
         <span class="mm-homeroom-leave__status">{{ statusLabel(row.status) }}</span>
         @if (row.status === pending) {
-          <button mat-stroked-button type="button" [disabled]="busyId() === row.id" (click)="decide(row, true)" i18n="@@homeroomLeave.approve">Approve</button>
-          <button mat-stroked-button type="button" [disabled]="busyId() === row.id" (click)="decide(row, false)" i18n="@@homeroomLeave.reject">Reject</button>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label i18n="@@homeroomLeave.remarks">Decision remarks</mat-label>
+            <input matInput #remarks maxlength="500" />
+          </mat-form-field>
+          <button mat-stroked-button type="button" [disabled]="busyId() === row.id" (click)="decide(row, true, remarks.value)" i18n="@@homeroomLeave.approve">Approve</button>
+          <button mat-stroked-button type="button" [disabled]="busyId() === row.id" (click)="decide(row, false, remarks.value)" i18n="@@homeroomLeave.reject">Reject</button>
         }
       </div>
     }

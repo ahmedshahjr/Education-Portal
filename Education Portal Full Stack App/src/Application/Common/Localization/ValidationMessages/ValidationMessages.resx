@@ -804,6 +804,33 @@
   <data name="JournalAlreadyReversed" xml:space="preserve">
     <value>This voucher has already been reversed.</value>
   </data>
+  <data name="JournalAlreadyApproved" xml:space="preserve">
+    <value>This voucher has already been approved.</value>
+  </data>
+  <data name="JournalReversedNotApprovable" xml:space="preserve">
+    <value>A reversed voucher cannot be approved.</value>
+  </data>
+  <data name="JournalVoucherChanged" xml:space="preserve">
+    <value>This voucher was changed at the same time. Reload it and try again.</value>
+  </data>
+  <data name="VoucherAttachmentType" xml:space="preserve">
+    <value>An attachment must be a PDF, PNG, JPEG or WebP file.</value>
+  </data>
+  <data name="VoucherAttachmentTooLarge" xml:space="preserve">
+    <value>An attachment can be at most 10 MB.</value>
+  </data>
+  <data name="VoucherAttachmentInfected" xml:space="preserve">
+    <value>The file did not pass the virus scan.</value>
+  </data>
+  <data name="VoucherAttachmentLimit" xml:space="preserve">
+    <value>A voucher can have at most 5 attachments.</value>
+  </data>
+  <data name="TransportRouteChanged" xml:space="preserve">
+    <value>This route was changed in the meantime. Reload it and try again.</value>
+  </data>
+  <data name="TransportNothingToApprove" xml:space="preserve">
+    <value>This route has no changes waiting for approval.</value>
+  </data>
   <data name="StatementPeriodInvalid" xml:space="preserve">
     <value>The end date must be on or after the start date.</value>
   </data>
@@ -1252,6 +1279,21 @@
   <data name="LoanNotPending" xml:space="preserve">
     <value>Only a pending loan can be approved or rejected.</value>
   </data>
+  <data name="LoanNotActive" xml:space="preserve">
+    <value>Only an active loan with a balance can be settled.</value>
+  </data>
+  <data name="LoanSettlementOwnLoan" xml:space="preserve">
+    <value>Neither the person who requested a loan nor the borrower can settle it.</value>
+  </data>
+  <data name="LoanInDraftPayroll" xml:space="preserve">
+    <value>A draft payroll run already deducts an instalment of this loan. Approve that run first.</value>
+  </data>
+  <data name="LoanSettlementInFuture" xml:space="preserve">
+    <value>The settlement date cannot be in the future.</value>
+  </data>
+  <data name="LoanExitDeductionWithoutExit" xml:space="preserve">
+    <value>Start the staff member's exit clearance before recording a final-exit deduction.</value>
+  </data>
   <data name="LoanSelfDecision" xml:space="preserve">
     <value>The person who requested a loan cannot approve or reject it.</value>
   </data>
@@ -1335,5 +1377,23 @@
   </data>
   <data name="StudentImportArrearsNotAllowed" xml:space="preserve">
     <value>Opening arrears need the Fees module and the right to create fees on this campus.</value>
+  </data>
+  <data name="ClearanceDepartmentNeedsNonTeaching" xml:space="preserve">
+    <value>A department applies to non-teaching staff only.</value>
+  </data>
+  <data name="ClearanceRequirementExists" xml:space="preserve">
+    <value>This clearance is already required for that group.</value>
+  </data>
+  <data name="ApiTokenScopes" xml:space="preserve">
+    <value>A token needs the read scope. Draft writing is not available yet.</value>
+  </data>
+  <data name="ApiTokenMcpOff" xml:space="preserve">
+    <value>AI tool access is off for this school.</value>
+  </data>
+  <data name="ApiTokenWrongPassword" xml:space="preserve">
+    <value>The password is not correct.</value>
+  </data>
+  <data name="ApiTokenLimit" xml:space="preserve">
+    <value>The limit of active tokens is reached. Revoke one first.</value>
   </data>
 </root>

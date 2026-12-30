@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using EducationPortal.Application.FunctionalTests.CountryPacks;
+using System.Net;
 using System.Net.Http.Json;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Localization.Queries.GetLocalization;
@@ -67,6 +68,7 @@ public class CreateSchoolTests : TestBase
 
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         var schoolId = await response.Content.ReadFromJsonAsync<Guid>();
+        await CountryPackBindingAssertions.ShouldBeBoundAndRecordedAsync(schoolId, "PK");
         var id = await TestApp.FindIdAsync<School>(schoolId);
         var school = (await TestApp.FindAsync<School>(id))!;
         school.Name.ShouldBe("New School");

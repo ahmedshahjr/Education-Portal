@@ -217,6 +217,8 @@ public class ApproveAndEnrolEnquiryCommandHandler
                 }
 
                 _context.Enrolments.Add(enrolment);
+                // The child belongs to the campus, as an imported student does, so campus filters include them.
+                _context.UserCampuses.Add(UserCampus.Create(schoolId, student.Id, enquiry.CampusId));
                 // The first line of the child's status history (EDP-29, SEC-LOG-03).
                 _context.StudentStatusChanges.Add(StudentStatusChange.Create(
                     schoolId, student.Id, StudentStatus.Active, StudentStatus.Active, $"Admitted from enquiry {enquiry.Code}", today));

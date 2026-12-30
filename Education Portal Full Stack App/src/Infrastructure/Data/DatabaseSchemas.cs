@@ -34,7 +34,9 @@ public static class DatabaseSchemas
     public const string Sync = "sync";
 
     /// <summary>Every feature schema, for tools that reset or inspect the database (Respawn in the functional tests).</summary>
-    public static readonly string[] All = [Identity, Access, Schools, Modules, Billing, Audit, Lookups, Admissions, Academics, Communication, Accounting, Fees, Attendance, Exams, Lms, Sync, Transport, Hostel];
+    public const string Integrations = "integrations";
+
+    public static readonly string[] All = [Identity, Access, Schools, Modules, Billing, Audit, Lookups, Admissions, Academics, Communication, Accounting, Fees, Attendance, Exams, Lms, Sync, Transport, Hostel, Integrations];
 
     private static readonly Dictionary<Type, string> BySchool = new()
     {
@@ -42,6 +44,9 @@ public static class DatabaseSchemas
         [typeof(RolePermission)] = Access,
         [typeof(AccountRole)] = Access,
         [typeof(UserCampus)] = Access,
+        [typeof(ApiToken)] = Integrations,
+        [typeof(McpPlatformSetting)] = Integrations,
+        [typeof(McpSchoolSetting)] = Integrations,
 
         [typeof(School)] = Schools,
         [typeof(Tenant)] = Schools,
@@ -88,6 +93,7 @@ public static class DatabaseSchemas
         [typeof(StudentLeaveRequest)] = Schools,
         [typeof(EmployeeLoan)] = Schools,
         [typeof(EmployeeLoanInstallment)] = Schools,
+        [typeof(EmployeeLoanAdjustment)] = Schools,
         [typeof(PayrollRun)] = Schools,
         [typeof(PayrollLine)] = Schools,
         [typeof(PayrollLoanRecovery)] = Schools,
@@ -113,6 +119,7 @@ public static class DatabaseSchemas
         [typeof(JournalEntry)] = Accounting,
         [typeof(BankPayout)] = Accounting,
         [typeof(JournalLine)] = Accounting,
+        [typeof(JournalEntryAttachment)] = Accounting,
 
         [typeof(FeeHead)] = Fees,
         [typeof(FeeSchedule)] = Fees,
@@ -143,6 +150,7 @@ public static class DatabaseSchemas
         [typeof(Country)] = Schools,
         [typeof(CountryPack)] = Schools,
         [typeof(CountryPackStatutoryRate)] = Schools,
+        [typeof(CountryClearanceRequirement)] = Schools,
         [typeof(State)] = Schools,
         [typeof(City)] = Schools,
 

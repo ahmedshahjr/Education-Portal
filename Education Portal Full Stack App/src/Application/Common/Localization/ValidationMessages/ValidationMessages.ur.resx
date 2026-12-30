@@ -804,6 +804,33 @@
   <data name="JournalAlreadyReversed" xml:space="preserve">
     <value>یہ واؤچر پہلے ہی ریورس ہو چکا ہے۔</value>
   </data>
+  <data name="JournalAlreadyApproved" xml:space="preserve">
+    <value>یہ واؤچر پہلے ہی منظور ہو چکا ہے۔</value>
+  </data>
+  <data name="JournalReversedNotApprovable" xml:space="preserve">
+    <value>ریورس شدہ واؤچر منظور نہیں کیا جا سکتا۔</value>
+  </data>
+  <data name="JournalVoucherChanged" xml:space="preserve">
+    <value>یہ واؤچر اسی وقت تبدیل ہوا۔ دوبارہ لوڈ کر کے کوشش کریں۔</value>
+  </data>
+  <data name="VoucherAttachmentType" xml:space="preserve">
+    <value>منسلکہ PDF، PNG، JPEG یا WebP فائل ہونی چاہیے۔</value>
+  </data>
+  <data name="VoucherAttachmentTooLarge" xml:space="preserve">
+    <value>منسلکہ زیادہ سے زیادہ 10 ایم بی ہو سکتا ہے۔</value>
+  </data>
+  <data name="VoucherAttachmentInfected" xml:space="preserve">
+    <value>فائل وائرس اسکین میں کامیاب نہیں ہوئی۔</value>
+  </data>
+  <data name="VoucherAttachmentLimit" xml:space="preserve">
+    <value>ایک واؤچر پر زیادہ سے زیادہ 5 منسلکات ہو سکتے ہیں۔</value>
+  </data>
+  <data name="TransportRouteChanged" xml:space="preserve">
+    <value>یہ روٹ اس دوران تبدیل ہو گیا۔ دوبارہ لوڈ کر کے کوشش کریں۔</value>
+  </data>
+  <data name="TransportNothingToApprove" xml:space="preserve">
+    <value>اس روٹ کی کوئی تبدیلی منظوری کی منتظر نہیں۔</value>
+  </data>
   <data name="StatementPeriodInvalid" xml:space="preserve">
     <value>تاریخ اختتام تاریخ آغاز کے برابر یا بعد کا ہونا چاہیے۔</value>
   </data>
@@ -1252,6 +1279,21 @@
   <data name="LoanNotPending" xml:space="preserve">
     <value>صرف زیرِ التوا قرض منظور یا مسترد کیا جا سکتا ہے۔</value>
   </data>
+  <data name="LoanNotActive" xml:space="preserve">
+    <value>صرف فعال قرض جس میں بقایا رقم ہو، طے کیا جا سکتا ہے۔</value>
+  </data>
+  <data name="LoanSettlementOwnLoan" xml:space="preserve">
+    <value>قرض کی درخواست دینے والا اور قرض لینے والا اسے طے نہیں کر سکتے۔</value>
+  </data>
+  <data name="LoanInDraftPayroll" xml:space="preserve">
+    <value>تنخواہ کا ایک مسودہ پہلے ہی اس قرض کی قسط کاٹ رہا ہے۔ پہلے اسے منظور کریں۔</value>
+  </data>
+  <data name="LoanSettlementInFuture" xml:space="preserve">
+    <value>تصفیے کی تاریخ مستقبل کی نہیں ہو سکتی۔</value>
+  </data>
+  <data name="LoanExitDeductionWithoutExit" xml:space="preserve">
+    <value>آخری کٹوتی درج کرنے سے پہلے عملے کے رکن کی ایگزٹ کلیئرنس شروع کریں۔</value>
+  </data>
   <data name="LoanSelfDecision" xml:space="preserve">
     <value>قرض کی درخواست دینے والا شخص اسے خود منظور یا مسترد نہیں کر سکتا۔</value>
   </data>
@@ -1335,5 +1377,23 @@
   </data>
   <data name="StudentImportArrearsNotAllowed" xml:space="preserve">
     <value>ابتدائی بقایاجات کے لیے فیس ماڈیول اور اس کیمپس پر فیس بنانے کا حق ضروری ہے۔</value>
+  </data>
+  <data name="ClearanceDepartmentNeedsNonTeaching" xml:space="preserve">
+    <value>شعبہ صرف غیر تدریسی عملے پر لاگو ہوتا ہے۔</value>
+  </data>
+  <data name="ClearanceRequirementExists" xml:space="preserve">
+    <value>یہ کلیئرنس اس گروپ کے لیے پہلے ہی لازمی ہے۔</value>
+  </data>
+  <data name="ApiTokenScopes" xml:space="preserve">
+    <value>ٹوکن کے لیے پڑھنے کی اجازت ضروری ہے۔ مسودہ لکھنا ابھی دستیاب نہیں۔</value>
+  </data>
+  <data name="ApiTokenMcpOff" xml:space="preserve">
+    <value>اس اسکول کے لیے اے آئی ٹولز کی رسائی بند ہے۔</value>
+  </data>
+  <data name="ApiTokenWrongPassword" xml:space="preserve">
+    <value>پاس ورڈ درست نہیں۔</value>
+  </data>
+  <data name="ApiTokenLimit" xml:space="preserve">
+    <value>فعال ٹوکنز کی حد پوری ہو گئی ہے۔ پہلے کوئی ایک منسوخ کریں۔</value>
   </data>
 </root>

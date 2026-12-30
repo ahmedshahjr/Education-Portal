@@ -23,6 +23,9 @@
             @if (item.isLate) {
               <span class="mm-my-children__meta" i18n="@@myChildren.homeworkLate">Handed in late</span>
             }
+            @for (sheet of item.worksheets; track sheet.id) {
+              <button mat-stroked-button type="button" (click)="downloadWorksheet.emit({ item, sheet })" i18n="@@myChildren.downloadWorksheet">Worksheet: {{ sheet.fileName }}</button>
+            }
             @if (item.submissionMode === 'DigitalUpload') {
               <button mat-stroked-button type="button" (click)="download.emit(item)" i18n="@@myChildren.downloadHomeworkFile">Download homework file</button>
             }

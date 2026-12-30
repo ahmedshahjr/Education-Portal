@@ -172,6 +172,27 @@ describe('PayrollRunsPage (integration)', () => {
     request.flush(new Blob(['zip'], { type: 'application/zip' }));
   });
 
+  it('offers Recalculate for a draft run only, with the Create right', async () => {
+    const draft = await render(['View', 'Create']);
+    expect(buttonWithText(draft.element, 'Recalculate')).toBeDefined();
+
+    TestBed.resetTestingModule();
+    const approved = await render(['View', 'Create'], [run({ status: 'Approved', canApprove: false, approvedAt: '2027-02-20T09:00:00Z' })]);
+    expect(buttonWithText(approved.element, 'Recalculate')).toBeUndefined();
+
+    TestBed.resetTestingModule();
+    const viewer = await render(['View']);
+    expect(buttonWithText(viewer.element, 'Recalculate')).toBeUndefined();
+  });
+
+  it('asks the server to recalculate a draft run', async () => {
+    const draft = await render(['View', 'Create']);
+
+    buttonWithText(draft.element, 'Recalculate')!.click();
+    const request = draft.http.expectOne(`/api/PayrollRuns/${RUN}/recalculate`);
+    expect(request.request.method).toBe('POST');
+  });
+
   it('offers Mark as disbursed for an approved run only, with the Export right', async () => {
     const approved = await render(['View', 'Export'], [run({ status: 'Approved', canApprove: false, approvedAt: '2027-02-20T09:00:00Z' })]);
     expect(buttonWithText(approved.element, 'Mark as disbursed')).toBeDefined();

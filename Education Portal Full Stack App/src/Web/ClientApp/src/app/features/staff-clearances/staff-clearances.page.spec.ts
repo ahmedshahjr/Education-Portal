@@ -63,6 +63,13 @@ describe('StaffClearancesPage (integration)', () => {
     http.verify();
   });
 
+  it('names a removed staff member instead of leaving the cell empty', async () => {
+    const { fixture, http } = await render(['View'], [{ ...clearance, staffName: '' }]);
+
+    expect(fixture.nativeElement.textContent).toContain('Removed staff member');
+    http.verify();
+  });
+
   it('hides the record and update forms from a user with View only', async () => {
     const { fixture, http } = await render(['View']);
 

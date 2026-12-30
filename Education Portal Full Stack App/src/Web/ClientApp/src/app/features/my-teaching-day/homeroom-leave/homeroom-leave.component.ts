@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { problemMessages } from '../../../core/http/problem-details';
 import { CalendarDatePipe } from '../../../core/i18n/calendar-date.pipe';
 import { ToastService } from '../../../shared/services/toast.service';
@@ -13,7 +15,7 @@ import { DecideHomeroomLeaveCommand, LeaveStatus, StudentLeaveRequestDto, Studen
  */
 @Component({
   selector: 'app-homeroom-leave',
-  imports: [MatButtonModule, MatCardModule, CalendarDatePipe],
+  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, CalendarDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './homeroom-leave.component.html',
   styleUrl: './homeroom-leave.component.css',
@@ -57,9 +59,9 @@ export class HomeroomLeaveComponent {
     });
   }
 
-  protected decide(row: StudentLeaveRequestDto, approve: boolean): void {
+  protected decide(row: StudentLeaveRequestDto, approve: boolean, remarks: string): void {
     this.busyId.set(row.id);
-    this.client.decideHomeroomLeaveRequest(row.id, new DecideHomeroomLeaveCommand({ leaveId: row.id, approve })).subscribe({
+    this.client.decideHomeroomLeaveRequest(row.id, new DecideHomeroomLeaveCommand({ leaveId: row.id, approve, remarks: remarks.trim() || undefined })).subscribe({
       next: () => {
         this.busyId.set(null);
         this.toast.success(

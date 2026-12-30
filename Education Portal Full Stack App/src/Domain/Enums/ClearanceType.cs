@@ -17,4 +17,10 @@ public enum ClearanceType
 
     /// <summary>A teaching permit, where the country requires one.</summary>
     TeachingPermit = 4,
+
+    /// <summary>A medical fitness certificate.</summary>
+    MedicalFitness = 5,
+
+    /// <summary>A work permit, for staff who need one to work in the country.</summary>
+    WorkPermit = 6,
 }

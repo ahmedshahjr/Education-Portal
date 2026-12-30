@@ -22,12 +22,14 @@ public class GetJournalVoucherQueryHandler
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
     private readonly ICurrentTenant _tenant;
+    private readonly IUser _user;
 
-    public GetJournalVoucherQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, ICurrentTenant tenant)
+    public GetJournalVoucherQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, ICurrentTenant tenant, IUser user)
     {
         _context = context;
         _campusAccess = campusAccess;
         _tenant = tenant;
+        _user = user;
     }
 
     public async Task<JournalVoucherDetailDto> Handle(GetJournalVoucherQuery request, CancellationToken cancellationToken)
@@ -58,7 +60,8 @@ public class GetJournalVoucherQueryHandler
             entry.ReversalReason,
             reversal?.PublicId,
             reversal?.Number,
-            reversal?.Created);
+            reversal?.Created,
+            entry.CreatedBy is not null && entry.CreatedBy == _user.Id);
 
         var accountIds = entry.Lines.Select(l => l.LedgerAccountId).ToList();
         var accounts = await _context.LedgerAccounts
@@ -76,7 +79,8 @@ public class GetJournalVoucherQueryHandler
             entry.Amount,
             entry.Source,
             entry.Status,
-            reversesPublicId);
+            reversesPublicId,
+            entry.ApprovedAt);
 
         var lines = entry.Lines
             .OrderBy(l => l.Position)

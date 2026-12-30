@@ -1,4 +1,4 @@
-﻿using EducationPortal.Application.Academics.Queries.GetSections;
+using EducationPortal.Application.Academics.Queries.GetSections;
 using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Academics.Commands.SetEnrolmentRollNumber;
 using EducationPortal.Application.Academics.Commands.SetSectionRoster;
@@ -288,6 +288,19 @@ public class AttendanceRegisterTests : TestBase
         var setUp = await SetUpClassAsync("Register Future", "register-future.localhost");
 
         await Should.ThrowAsync<ValidationException>(() => SaveAllPresentAsync(setUp, Today.AddDays(1)));
+    }
+
+    [Test]
+    public async Task ShouldTakeTheSchoolsOwnDayAsTodayNotTheUtcDay()
+    {
+        // UTC+14: for most of the day this school is already on tomorrow's UTC date.
+        var country = await TestApp.AddCountryAsync("ZY", "Far East Register", ["en"], "en", "Pacific/Kiritimati", "USD");
+        var setUp = await SetUpClassAsync("Register Zone", "register-zone.localhost", countryId: country.Id);
+        var schoolToday = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "Pacific/Kiritimati"));
+
+        await SaveAllPresentAsync(setUp, schoolToday);
+
+        await Should.ThrowAsync<ValidationException>(() => SaveAllPresentAsync(setUp, schoolToday.AddDays(1)));
     }
 
     [Test]
@@ -685,9 +698,11 @@ public class AttendanceRegisterTests : TestBase
         ],
     });
 
-    internal static async Task<Class> SetUpClassAsync(string name, string domain, ModuleCode[]? modules = null, bool withDataLocks = false)
+    internal static async Task<Class> SetUpClassAsync(string name, string domain, ModuleCode[]? modules = null, bool withDataLocks = false, int? countryId = null)
     {
-        var school = await TestApp.AddSchoolAsync(name, domain);
+        var school = countryId is { } country
+            ? await TestApp.AddSchoolAsync(name, domain, country)
+            : await TestApp.AddSchoolAsync(name, domain);
         var granted = modules ?? [ModuleCode.Attendance, ModuleCode.Students, ModuleCode.AcademicSetup];
         if (withDataLocks)
         {

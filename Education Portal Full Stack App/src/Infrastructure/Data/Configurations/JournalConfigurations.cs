@@ -21,6 +21,11 @@ public class JournalEntryConfiguration : IEntityTypeConfiguration<JournalEntry>
         builder.Property(e => e.ReversalReason).HasMaxLength(JournalEntry.ReasonMaxLength);
         builder.Property(e => e.Amount).HasPrecision(18, 2);
 
+        // Two approvals, or an approval and a reversal, at the same moment: the second save is refused (EDP-90).
+        builder.Property(e => e.ApprovedBy).HasMaxLength(450);
+        builder.Property(e => e.ApprovedAt).IsConcurrencyToken();
+        builder.Property(e => e.Status).IsConcurrencyToken();
+
         builder.HasMany(e => e.Lines).WithOne().HasForeignKey(l => l.JournalEntryId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(e => e.Lines).UsePropertyAccessMode(PropertyAccessMode.Field);
 
@@ -53,5 +58,23 @@ public class JournalLineConfiguration : IEntityTypeConfiguration<JournalLine>
                 "CK_JournalLines_OneSide",
                 "(\"Debit\" > 0 AND \"Credit\" = 0) OR (\"Credit\" > 0 AND \"Debit\" = 0)");
         });
+    }
+}
+
+public class JournalEntryAttachmentConfiguration : IEntityTypeConfiguration<JournalEntryAttachment>
+{
+    public void Configure(EntityTypeBuilder<JournalEntryAttachment> builder)
+    {
+        builder.HasOne<School>().WithMany().HasForeignKey(a => a.SchoolId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Campus>().WithMany().HasForeignKey(a => a.CampusId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<JournalEntry>().WithMany().HasForeignKey(a => a.JournalEntryId).OnDelete(DeleteBehavior.Cascade);
+
+        builder.Property(a => a.FileName).HasMaxLength(HomeworkFileRules.FileNameMaxLength);
+        builder.Property(a => a.ContentType).HasMaxLength(100);
+        builder.Property(a => a.Sha256).HasMaxLength(64);
+
+        builder.HasIndex(a => new { a.SchoolId, a.JournalEntryId });
+        builder.HasIndex(a => a.CampusId);
+        builder.HasIndex(a => a.JournalEntryId);
     }
 }

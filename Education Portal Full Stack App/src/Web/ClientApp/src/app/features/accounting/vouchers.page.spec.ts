@@ -7,7 +7,8 @@ import {
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { JournalSource } from '../../web-api-client';
+import { RightsService } from '../../core/rights/rights.service';
+import { API_BASE_URL, JournalSource } from '../../web-api-client';
 import { VouchersPage } from './vouchers.page';
 
 const json = (body: unknown) =>
@@ -28,14 +29,14 @@ const VOUCHERS = [
   },
 ];
 
-/** Waits until the page has sent a request to a URL that starts with the given text. */
+/** Waits until the page has sent a request to exactly this path. */
 async function requestsTo(
   http: HttpTestingController,
   prefix: string,
 ): Promise<TestRequest[]> {
   let found: TestRequest[] = [];
   await vi.waitFor(() => {
-    found = http.match((r) => r.url.startsWith(prefix));
+    found = http.match((r) => r.url.split('?')[0] === prefix);
     expect(found.length).toBeGreaterThan(0);
   });
   return found;
@@ -61,7 +62,7 @@ describe('VouchersPage', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(VouchersPage);
@@ -69,6 +70,7 @@ describe('VouchersPage', () => {
   });
 
   afterEach(() => {
+    http.match((r) => r.url.endsWith('/attachments'));
     http.verify();
   });
 
@@ -220,7 +222,7 @@ describe('VouchersPage', () => {
 
     // After the reversal the page reloads the open voucher, so the reversal shows at once.
     await vi.waitFor(() => {
-      const reloads = http.match((r) => r.method === 'GET' && r.url.startsWith('/api/JournalVouchers/v-1'));
+      const reloads = http.match((r) => r.method === 'GET' && r.url === '/api/JournalVouchers/v-1');
       expect(reloads.length).toBe(1);
       reloads.forEach((r) =>
         r.flush(json({ voucher: VOUCHERS[0], lines: [], audit: { postedAt: '2026-12-10T08:00:00Z', reversalReason: 'Wrong account', reversedByVoucherId: 'v-9' } })),
@@ -273,6 +275,65 @@ describe('VouchersPage', () => {
       for (const label of ['Posted', 'Reversed by', 'JV-2026-0009']) {
         expect(text).toContain(label);
       }
+    });
+  });
+
+  describe('approval (EDP-90)', () => {
+    const detail = (audit: object, voucher: object = {}) => ({
+      voucher: { ...VOUCHERS[0], approvedAt: null, ...voucher },
+      lines: [],
+      audit: { postedAt: '2026-12-03T10:00:00Z', postedByMe: false, ...audit },
+    });
+
+    async function openVoucher(body: unknown, mayApprove: boolean): Promise<void> {
+      vi.spyOn(TestBed.inject(RightsService), 'can').mockReturnValue(mayApprove);
+      await answerInitialLoad(http, VOUCHERS);
+      fixture.componentInstance['openById']('v-1');
+      (await requestsTo(http, '/api/JournalVouchers/v-1')).forEach((r) => r.flush(json(body)));
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(fixture.nativeElement.textContent).toContain('Approval');
+        expect(fixture.nativeElement.querySelector('.vouchers-page__details')).not.toBeNull();
+      });
+    }
+
+    const approveButton = () => fixture.nativeElement.querySelector('.vouchers-page__approve') as HTMLButtonElement | null;
+
+    it('approves a voucher another person posted and reloads it', async () => {
+      await openVoucher(detail({}), true);
+      approveButton()!.click();
+
+      const [post] = await requestsTo(http, '/api/JournalVouchers/v-1/approve');
+      expect(post.request.method).toBe('POST');
+      post.flush(new Blob([]), { status: 204, statusText: 'No Content' });
+
+      // The page reloads the list and the open voucher. The list URL is a prefix of the voucher's, so each is matched exactly.
+      (await requestsTo(http, '/api/Accounting/accounts')).forEach((r) => r.flush(json([])));
+      (await requestsTo(http, '/api/Campuses')).forEach((r) => r.flush(json([])));
+      let list: TestRequest[] = [];
+      let opened: TestRequest[] = [];
+      await vi.waitFor(() => {
+        list = list.concat(http.match((r) => r.url === '/api/JournalVouchers'));
+        opened = opened.concat(http.match((r) => r.url === '/api/JournalVouchers/v-1'));
+        expect(list.length + opened.length).toBe(2);
+      });
+      list.forEach((r) => r.flush(json(VOUCHERS)));
+      opened.forEach((r) => r.flush(json(detail({}, { approvedAt: '2026-12-04T10:00:00Z' }))));
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(fixture.nativeElement.textContent).toContain('Approved on');
+        expect(approveButton()).toBeNull();
+      });
+    });
+
+    it('offers no approve button to the poster', async () => {
+      await openVoucher(detail({ postedByMe: true }), true);
+      expect(approveButton()).toBeNull();
+    });
+
+    it('offers no approve button without the right', async () => {
+      await openVoucher(detail({}), false);
+      expect(approveButton()).toBeNull();
     });
   });
 });

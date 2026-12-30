@@ -1,3 +1,4 @@
+using EducationPortal.Application.FunctionalTests.CountryPacks;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -39,6 +40,7 @@ public class RegisterSchoolTests : TestBase
         using var register = await anonymous.PostAsync("/api/SchoolRegistrations", Registration(offered.Single(c => c.Name == "Pakistan").Id));
         register.StatusCode.ShouldBe(HttpStatusCode.Created);
         var schoolId = await register.Content.ReadFromJsonAsync<Guid>();
+        await CountryPackBindingAssertions.ShouldBeBoundAndRecordedAsync(schoolId, "PK");
 
         // The trial is 90 days and starts now.
         using var subscription = await master.GetAsync($"/api/Schools/{schoolId}/subscription");

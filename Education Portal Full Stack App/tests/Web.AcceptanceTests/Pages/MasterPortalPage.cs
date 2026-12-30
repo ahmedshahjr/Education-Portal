@@ -15,5 +15,5 @@ public class MasterPortalPage(IPage page) : BasePage(page)
         => Assertions.Expect(Page).ToHaveURLAsync($"{BaseUrl}{path}");
 
     public Task AssertSignInFormVisible()
-        => Assertions.Expect(Page.Locator("#email")).ToBeVisibleAsync();
+        => Assertions.Expect(Page.Locator("#identifier")).ToBeVisibleAsync();
 }

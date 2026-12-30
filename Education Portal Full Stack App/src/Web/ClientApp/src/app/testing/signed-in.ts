@@ -23,6 +23,8 @@ export async function answer(http: HttpTestingController, match: (url: string) =
 export interface SignedInOptions {
   readonly administrator: boolean;
   readonly master: boolean;
+  /** True when the account belongs to a person on the staff. */
+  readonly staff?: boolean;
   readonly modules: string[];
   readonly rights?: { module: string; rights: { right: string; campusIds?: string[] }[] }[];
   /** Extra providers for the component under test, such as a faked dialog reference. */
@@ -44,6 +46,6 @@ export async function configureSignedIn(options: SignedInOptions): Promise<HttpT
   auth.initialize().subscribe();
   await answer(http, (u) => u === '/api/Users/me', { userName: 'user@demo.localhost', roles: options.administrator ? ['Administrator'] : [], mustChangePassword: false });
   await answer(http, (u) => u.startsWith('/api/Modules/enabled'), options.modules);
-  await answer(http, (u) => u === '/api/Users/me/rights', { modules: options.rights ?? [], isParent: false });
+  await answer(http, (u) => u === '/api/Users/me/rights', { modules: options.rights ?? [], isParent: false, isStaff: options.staff ?? false });
   return http;
 }

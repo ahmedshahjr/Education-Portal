@@ -38,7 +38,7 @@
 
       <app-staff-employment-fields class="mm-staff__fields" [form]="employment" [track]="employment.controls.track.value" />
 
-      <div class="mm-staff__fields" [formGroup]="pay">
+      <div class="mm-staff__form mm-staff__pay" [formGroup]="pay">
         <mat-form-field>
           <mat-label i18n="@@staff.regionalStaffId">Regional staff ID</mat-label>
           <input matInput formControlName="regionalStaffId" maxlength="30" autocomplete="off" />

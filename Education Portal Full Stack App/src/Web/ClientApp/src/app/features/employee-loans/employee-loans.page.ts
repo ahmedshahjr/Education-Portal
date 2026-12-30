@@ -8,14 +8,16 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
+import { LoanSettlementFormComponent } from './loan-settlement-form.component';
 import { loadCampusesInto, loadStaffInto } from '../hr-shared/hr-lookups';
-import { employeeLoanStatusLabel } from '../../shared/labels/loan-labels';
+import { employeeLoanAdjustmentLabel, employeeLoanStatusLabel } from '../../shared/labels/loan-labels';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AccessRight,
   CampusDto,
   CampusesClient,
   DecideEmployeeLoanCommand,
+  EmployeeLoanAdjustmentType,
   EmployeeLoanClient,
   EmployeeLoanDto,
   EmployeeLoanStatus,
@@ -37,7 +39,7 @@ const REASON_MAX_LENGTH = 500;
  */
 @Component({
   selector: 'app-employee-loans-page',
-  imports: [MatTableModule, CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [MatTableModule, CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, LoanSettlementFormComponent],
   templateUrl: './employee-loans.page.html',
   styleUrl: './employee-loans.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -110,6 +112,10 @@ export class EmployeeLoansPage {
 
   protected statusLabel(status: EmployeeLoanStatus): string {
     return employeeLoanStatusLabel(status);
+  }
+
+  protected adjustmentLabel(type: EmployeeLoanAdjustmentType): string {
+    return employeeLoanAdjustmentLabel(type);
   }
 
   protected recoveredCount(row: EmployeeLoanDto): number {

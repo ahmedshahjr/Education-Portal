@@ -202,6 +202,24 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A department applies to non-teaching staff only..
+        /// </summary>
+        internal static string ClearanceDepartmentNeedsNonTeaching {
+            get {
+                return ResourceManager.GetString("ClearanceDepartmentNeedsNonTeaching", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This clearance is already required for that group..
+        /// </summary>
+        internal static string ClearanceRequirementExists {
+            get {
+                return ResourceManager.GetString("ClearanceRequirementExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A country with this code already exists..
         /// </summary>
         internal static string CountryCodeTaken {
@@ -1916,6 +1934,42 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("EnquiryOfficerNotStaff", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A token needs the read scope. Draft writing is not available yet.
+        /// </summary>
+        internal static string ApiTokenScopes {
+            get {
+                return ResourceManager.GetString("ApiTokenScopes", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to AI tool access is off for this school.
+        /// </summary>
+        internal static string ApiTokenMcpOff {
+            get {
+                return ResourceManager.GetString("ApiTokenMcpOff", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The password is not correct.
+        /// </summary>
+        internal static string ApiTokenWrongPassword {
+            get {
+                return ResourceManager.GetString("ApiTokenWrongPassword", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The limit of active tokens is reached. Revoke one first.
+        /// </summary>
+        internal static string ApiTokenLimit {
+            get {
+                return ResourceManager.GetString("ApiTokenLimit", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to The officer must be assigned to the enquiry's campus.
@@ -2926,6 +2980,87 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This voucher has already been approved..
+        /// </summary>
+        internal static string JournalAlreadyApproved {
+            get {
+                return ResourceManager.GetString("JournalAlreadyApproved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A reversed voucher cannot be approved..
+        /// </summary>
+        internal static string JournalReversedNotApprovable {
+            get {
+                return ResourceManager.GetString("JournalReversedNotApprovable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This voucher was changed at the same time. Reload it and try again..
+        /// </summary>
+        internal static string JournalVoucherChanged {
+            get {
+                return ResourceManager.GetString("JournalVoucherChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An attachment must be a PDF, PNG, JPEG or WebP file..
+        /// </summary>
+        internal static string VoucherAttachmentType {
+            get {
+                return ResourceManager.GetString("VoucherAttachmentType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An attachment can be at most 10 MB..
+        /// </summary>
+        internal static string VoucherAttachmentTooLarge {
+            get {
+                return ResourceManager.GetString("VoucherAttachmentTooLarge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file did not pass the virus scan..
+        /// </summary>
+        internal static string VoucherAttachmentInfected {
+            get {
+                return ResourceManager.GetString("VoucherAttachmentInfected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A voucher can have at most 5 attachments..
+        /// </summary>
+        internal static string VoucherAttachmentLimit {
+            get {
+                return ResourceManager.GetString("VoucherAttachmentLimit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This route was changed in the meantime. Reload it and try again..
+        /// </summary>
+        internal static string TransportRouteChanged {
+            get {
+                return ResourceManager.GetString("TransportRouteChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This route has no changes waiting for approval..
+        /// </summary>
+        internal static string TransportNothingToApprove {
+            get {
+                return ResourceManager.GetString("TransportNothingToApprove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This voucher has already been reversed..
         /// </summary>
         internal static string JournalAlreadyReversed {
@@ -3479,6 +3614,51 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string LoanNotPending {
             get {
                 return ResourceManager.GetString("LoanNotPending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only an active loan with a balance can be settled.
+        /// </summary>
+        internal static string LoanNotActive {
+            get {
+                return ResourceManager.GetString("LoanNotActive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Neither the person who requested a loan nor the borrower can settle it.
+        /// </summary>
+        internal static string LoanSettlementOwnLoan {
+            get {
+                return ResourceManager.GetString("LoanSettlementOwnLoan", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A draft payroll run already deducts an instalment of this loan. Approve that run first.
+        /// </summary>
+        internal static string LoanInDraftPayroll {
+            get {
+                return ResourceManager.GetString("LoanInDraftPayroll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The settlement date cannot be in the future.
+        /// </summary>
+        internal static string LoanSettlementInFuture {
+            get {
+                return ResourceManager.GetString("LoanSettlementInFuture", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Start the staff member's exit clearance before recording a final-exit deduction.
+        /// </summary>
+        internal static string LoanExitDeductionWithoutExit {
+            get {
+                return ResourceManager.GetString("LoanExitDeductionWithoutExit", resourceCulture);
             }
         }
         

@@ -1,4 +1,4 @@
-﻿using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -62,7 +62,7 @@ public class GetMyChildHomeworkQueryHandler
             })
             .ToListAsync(cancellationToken);
 
-        // The child's own verdict and submission time only: never the mark, the feedback or the files (EDP-65).
+        // The child's own verdict and submission time only: never the mark, the feedback or their files (EDP-65).
         var assignmentIds = rows.Select(r => r.Id).ToList();
         var submissions = await _context.AssignmentSubmissions.AsNoTracking()
             .Where(s => s.StudentUserDetailsId == studentId && assignmentIds.Contains(s.AssignmentId))
@@ -70,12 +70,19 @@ public class GetMyChildHomeworkQueryHandler
             .ToListAsync(cancellationToken);
         var submissionByAssignment = submissions.ToDictionary(s => s.AssignmentId);
 
+        var worksheets = (await _context.AssignmentWorksheets.AsNoTracking()
+            .Where(w => assignmentIds.Contains(w.AssignmentId))
+            .OrderBy(w => w.Created)
+            .Select(w => new { w.AssignmentId, File = new HomeworkFileInfoDto(w.PublicId, w.FileName, w.ContentType, w.SizeBytes) })
+            .ToListAsync(cancellationToken))
+            .ToLookup(w => w.AssignmentId, w => w.File);
+
         return rows
             .Select(r =>
             {
                 submissionByAssignment.TryGetValue(r.Id, out var submission);
                 var isLate = submission?.SubmittedAt is { } submittedAt && submittedAt > r.DueAt;
-                return new ChildHomeworkDto(r.PublicId, r.CourseId, r.Name, r.CampusId, r.Title, r.Instructions, r.PublishedAt, r.DueAt, r.SubmissionMode, submission?.Completion, isLate);
+                return new ChildHomeworkDto(r.PublicId, r.CourseId, r.Name, r.CampusId, r.Title, r.Instructions, r.PublishedAt, r.DueAt, r.SubmissionMode, submission?.Completion, isLate, [.. worksheets[r.Id]]);
             })
             .ToList();
     }

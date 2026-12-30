@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Domain.Entities;
 using FluentValidation.Results;
+using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.Transport.Common;
 
@@ -38,6 +39,22 @@ public static class TransportRules
         if (await context.TransportRoutes.AnyAsync(r => r.CampusId == campusId && r.Name == trimmed, cancellationToken))
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure("Name", ValidationMessages.TransportRouteNameTaken)]);
+        }
+    }
+
+    /// <summary>The signed-in account, which a route change is recorded against (EDP-90).</summary>
+    public static string RequireUser(IUser user) => user.Id ?? throw new ForbiddenAccessException();
+
+    /// <summary>Saves a change to a route. A change that collides with another change or an approval is refused, not lost.</summary>
+    public static async Task SaveRouteChangeAsync(IApplicationDbContext context, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw Invalid("RouteId", ValidationMessages.TransportRouteChanged);
         }
     }
 }

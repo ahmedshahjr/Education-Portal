@@ -69,7 +69,7 @@ describe('QuickSearchDialogComponent with the real menu (integration)', () => {
     press('ArrowDown');
     press('Enter');
     expect(close).toHaveBeenCalled();
-    expect(navigate).toHaveBeenCalledWith(routeOf('calendar'));
+    expect(navigate).toHaveBeenCalledWith(routeOf('branding'));
   });
 
   it('opens nothing on Enter when the list is empty', async () => {

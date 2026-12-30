@@ -3,17 +3,22 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.Homework.Queries.GetAssignments;
 
 /// <summary>
-/// The assignments published to a course, newest first (EDP-61). A user sees only the assignments of the campuses they are assigned
-/// to. Needs the LMS module and the View right.
+/// The published assignments, newest first (EDP-61): those of one course, or without a course those of every course the user
+/// teaches or covers today (every course for an administrator). A user sees only the campuses they are assigned to. Needs the
+/// LMS module and the View right.
 /// </summary>
 [Authorize(Module = ModuleCode.Lms, Right = AccessRight.View)]
 public record GetAssignmentsQuery
 {
-    public Guid CourseId { get; init; }
+    /// <summary>The most rows the list without a course returns.</summary>
+    public const int AllCoursesLimit = 200;
+
+    public Guid? CourseId { get; init; }
 }
 
 public class GetAssignmentsQueryHandler
@@ -22,87 +27,48 @@ public class GetAssignmentsQueryHandler
     private readonly IApplicationDbContext _context;
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
+    private readonly ICurrentTenant _tenant;
     private readonly TimeProvider _clock;
 
-    public GetAssignmentsQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identityService, IUser user, TimeProvider clock)
+    public GetAssignmentsQueryHandler(
+        IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identityService, IUser user, ICurrentTenant tenant, TimeProvider clock)
     {
         _campusAccess = campusAccess;
         _context = context;
         _identityService = identityService;
         _user = user;
+        _tenant = tenant;
         _clock = clock;
     }
 
     public async Task<IReadOnlyList<AssignmentDto>> Handle(GetAssignmentsQuery request, CancellationToken cancellationToken)
     {
-        var courseId = await _context.Courses.ResolveIdAsync(request.CourseId, cancellationToken);
         // A teacher lists the assignments of their own courses only (AGENTS.md section 2). Students read them through their own
         // portal (EDP-64), not through this query.
-        await HomeworkTeachingRules.EnsureCanGradeCourseAsync(_context, _identityService, _user, courseId, _clock, cancellationToken);
+        var courseIds = request.CourseId is { } courseId
+            ? await OneCourseAsync(courseId, cancellationToken)
+            : await HomeworkTeachingRules.GradableCourseIdsAsync(_context, _identityService, _user, _tenant.SchoolId, _clock, cancellationToken);
         var allowedCampuses = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Lms, AccessRight.View, cancellationToken);
         var allowedIds = allowedCampuses?.ToList();
 
-        var assignments = await _context.Assignments.AsNoTracking()
-            .Where(a => a.CourseId == courseId && a.ArchivedAt == null && (allowedIds == null || allowedIds.Contains(a.CampusId)))
+        var query = _context.Assignments.AsNoTracking()
+            .Where(a => a.ArchivedAt == null
+                && (courseIds == null || courseIds.Contains(a.CourseId))
+                && (allowedIds == null || allowedIds.Contains(a.CampusId)))
             .OrderByDescending(a => a.PublishedAt)
-            .ToListAsync(cancellationToken);
+            .AsQueryable();
+        if (request.CourseId is null)
+        {
+            query = query.Take(GetAssignmentsQuery.AllCoursesLimit);
+        }
 
-        // Every row is one course, so its public id is the request's. Campus public ids are read in one more query.
-        var campusIds = assignments.Select(a => a.CampusId).Distinct().ToList();
-        var campuses = await _context.Campuses.AsNoTracking()
-            .Where(p => campusIds.Contains(p.Id))
-            .Select(p => new { p.Id, p.PublicId, p.Name })
-            .ToDictionaryAsync(p => p.Id, cancellationToken);
+        return await AssignmentRows.ReadAsync(_context, await query.ToListAsync(cancellationToken), cancellationToken);
+    }
 
-        // The columns that tell the teacher which course a row is: the course, its class and sections, the teacher and the campus.
-        // The list is per course, so these repeat on every row (EDP-61 listing screen).
-        var courseInfo = await _context.Courses.AsNoTracking()
-            .Where(c => c.Id == courseId)
-            .Select(c => new { c.Name, c.ClassOfferingId, c.TeacherUserDetailsId })
-            .SingleAsync(cancellationToken);
-        var level = await _context.ClassOfferings.AsNoTracking()
-            .Where(o => o.Id == courseInfo.ClassOfferingId)
-            .Select(o => o.Level)
-            .SingleAsync(cancellationToken);
-        var sectionNames = await _context.Sections.AsNoTracking()
-            .Where(s => s.ClassOfferingId == courseInfo.ClassOfferingId)
-            .OrderBy(s => s.Name)
-            .Select(s => s.Name)
-            .ToListAsync(cancellationToken);
-        var teacher = await _context.UserDetails.AsNoTracking()
-            .Where(u => u.Id == courseInfo.TeacherUserDetailsId)
-            .Select(u => new { u.FirstName, u.LastName })
-            .SingleAsync(cancellationToken);
-
-        // Submitted / total for the list: students of the class who handed in, out of everyone enrolled in the class.
-        var classOfferingId = await _context.Courses.Where(c => c.Id == courseId).Select(c => c.ClassOfferingId).SingleAsync(cancellationToken);
-        var rosterCount = await _context.Enrolments.AsNoTracking().CountAsync(e => e.ClassOfferingId == classOfferingId, cancellationToken);
-        var assignmentIds = assignments.Select(a => a.Id).ToList();
-        var submittedCounts = await _context.AssignmentSubmissions.AsNoTracking()
-            .Where(s => assignmentIds.Contains(s.AssignmentId) && s.SubmittedAt != null)
-            .GroupBy(s => s.AssignmentId)
-            .Select(g => new { AssignmentId = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(g => g.AssignmentId, g => g.Count, cancellationToken);
-
-        return assignments
-            .Select(a => new AssignmentDto(
-                a.PublicId,
-                request.CourseId,
-                campuses[a.CampusId].PublicId,
-                a.Title,
-                a.Instructions,
-                a.PublishedAt,
-                a.DueAt,
-                a.SubmissionMode,
-                a.MaxMarks,
-                submittedCounts.GetValueOrDefault(a.Id),
-                rosterCount,
-                a.IsClosed,
-                courseInfo.Name,
-                level.ToString(),
-                string.Join(", ", sectionNames),
-                campuses[a.CampusId].Name,
-                $"{teacher.FirstName} {teacher.LastName}".Trim()))
-            .ToList();
+    private async Task<IReadOnlyList<int>> OneCourseAsync(Guid publicId, CancellationToken cancellationToken)
+    {
+        var courseId = await _context.Courses.ResolveIdAsync(publicId, cancellationToken);
+        await HomeworkTeachingRules.EnsureCanGradeCourseAsync(_context, _identityService, _user, courseId, _clock, cancellationToken);
+        return [courseId];
     }
 }

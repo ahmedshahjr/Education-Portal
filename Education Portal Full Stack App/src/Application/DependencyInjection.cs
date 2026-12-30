@@ -15,7 +15,8 @@ public static class DependencyInjection
         builder.Services.AddScoped<EducationPortal.Application.Exams.Common.IMarkSheetReaders, EducationPortal.Application.Exams.Common.MarkSheetReaders>();
         builder.Services.AddScoped<EducationPortal.Application.Exams.Common.AccountNameReader>();
         builder.Services.AddScoped<EducationPortal.Application.Common.Security.IRequestRules, EducationPortal.Application.Common.Security.RequestRules>();
-        builder.Services.AddScoped<EducationPortal.Application.Common.Interfaces.ICampusAccess, EducationPortal.Application.Campuses.Common.CampusAccess>();
+        builder.Services.AddScoped<EducationPortal.Application.Campuses.Common.CampusAccess>();
+        builder.Services.AddScoped<EducationPortal.Application.Common.Interfaces.ICampusAccess, EducationPortal.Application.Mcp.Common.TokenCampusAccess>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IPaymentProvider, EducationPortal.Application.Invoices.Common.ManualPaymentProvider>();
 
         // The daily subscription lifecycle (ADR-015). Bad settings stop the app at start-up rather than at 01:00.
@@ -46,6 +47,19 @@ public static class DependencyInjection
         builder.Services.AddScoped<EducationPortal.Application.Dashboard.Cards.PayoutDriftCard>();
 
         builder.Services.AddScoped<EducationPortal.Application.Academics.Commands.PromoteStudents.PromotionSectionPlacement>();
+
+        builder.Services.AddScoped<EducationPortal.Application.Mcp.Common.IMcpSwitches, EducationPortal.Application.Mcp.Common.McpSwitches>();
+        builder.Services.AddScoped<EducationPortal.Application.Mcp.Common.IApiTokenOwnerRule, EducationPortal.Application.Mcp.Common.ApiTokenOwnerRule>();
+        builder.Services.AddScoped<EducationPortal.Application.Mcp.Common.IMcpCaller, EducationPortal.Application.Mcp.Common.McpCaller>();
+        builder.Services.AddScoped<EducationPortal.Application.Mcp.Common.IApiTokenVerifier, EducationPortal.Application.Mcp.Common.ApiTokenVerifier>();
+        builder.Services.AddScoped<EducationPortal.Application.Mcp.Tools.IMcpToolAccess, EducationPortal.Application.Mcp.Tools.McpToolAccess>();
+        builder.Services.AddScoped<EducationPortal.Application.Mcp.Tools.IMcpToolRunner, EducationPortal.Application.Mcp.Tools.McpToolRunner>();
+        builder.Services.AddScoped<EducationPortal.Application.Mcp.Tools.IMcpToolRecorder, EducationPortal.Application.Mcp.Tools.McpToolRecorder>();
+        foreach (var tool in Assembly.GetExecutingAssembly().GetTypes()
+            .Where(t => !t.IsAbstract && typeof(EducationPortal.Application.Mcp.Tools.IMcpTool).IsAssignableFrom(t)))
+        {
+            builder.Services.AddScoped(typeof(EducationPortal.Application.Mcp.Tools.IMcpTool), tool);
+        }
 
         // Every use case is a plain service named ...Handler (ADR-025). Each is registered here so a controller can inject it.
         foreach (var type in Assembly.GetExecutingAssembly().GetTypes()

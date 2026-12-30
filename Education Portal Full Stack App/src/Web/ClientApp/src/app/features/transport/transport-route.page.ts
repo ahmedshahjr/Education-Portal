@@ -22,6 +22,7 @@ import {
   VehicleDto,
 } from '../../web-api-client';
 import { TransportSeatData, TransportSeatDialog } from './transport-seat.dialog';
+import { RouteApprovalComponent } from './route-approval.component';
 import { calendarDateText, conductorStatusText, driverStatusText } from './transport.logic';
 
 /** One stop time as `HH:mm`, from the server's `HH:mm:ss`. */
@@ -35,7 +36,7 @@ export function pickupTimeText(value: string): string {
  */
 @Component({
   selector: 'app-transport-route-page',
-  imports: [MatButtonModule, MatCardModule, RouterLink, DataTableComponent, EmptyStateComponent, LocalDatePipe],
+  imports: [MatButtonModule, MatCardModule, RouterLink, DataTableComponent, EmptyStateComponent, LocalDatePipe, RouteApprovalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './transport-route.page.html',
   styleUrl: './transport-route.page.css',
@@ -93,7 +94,7 @@ export class TransportRoutePage implements OnInit {
     this.load();
   }
 
-  private load(): void {
+  protected load(): void {
     this.loading.set(true);
     this.loadError.set(null);
     this.transport.getRoute(undefined, this.routeId()).subscribe({

@@ -218,6 +218,16 @@
           <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.status">Status</th>
           <td mat-cell *matCellDef="let voucher">{{ voucher.status }}</td>
         </ng-container>
+        <ng-container matColumnDef="approval">
+          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.approval">Approval</th>
+          <td mat-cell *matCellDef="let voucher">
+            @if (voucher.approvedAt) {
+            <span i18n="@@vouchers.approval.approved">Approved</span>
+            } @else {
+            <span i18n="@@vouchers.approval.none">Not approved</span>
+            }
+          </td>
+        </ng-container>
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef>
             <span class="visually-hidden" i18n="@@vouchers.col.actions">Actions</span>
@@ -247,8 +257,8 @@
             </div>
           </td>
         </ng-container>
-        <tr mat-header-row *matHeaderRowDef="['number', 'date', 'type', 'source', 'campus', 'narration', 'amount', 'status', 'actions']"></tr>
-        <tr mat-row *matRowDef="let voucher; columns: ['number', 'date', 'type', 'source', 'campus', 'narration', 'amount', 'status', 'actions']"></tr>
+        <tr mat-header-row *matHeaderRowDef="['number', 'date', 'type', 'source', 'campus', 'narration', 'amount', 'status', 'approval', 'actions']"></tr>
+        <tr mat-row *matRowDef="let voucher; columns: ['number', 'date', 'type', 'source', 'campus', 'narration', 'amount', 'status', 'approval', 'actions']"></tr>
       </table>
     </div>
     }
@@ -276,6 +286,14 @@
         }
         <dt i18n="@@vouchers.postedAt">Posted</dt>
         <dd>{{ d.audit.postedAt | localDate }}</dd>
+        <dt i18n="@@vouchers.col.approval">Approval</dt>
+        <dd>
+          @if (d.voucher.approvedAt; as approvedAt) {
+          <span i18n="@@vouchers.approvedOn">Approved on {{ approvedAt | localDate }}</span>
+          } @else {
+          <span i18n="@@vouchers.approval.none">Not approved</span>
+          }
+        </dd>
         @if (d.audit.reversalReason; as reason) {
         <dt i18n="@@vouchers.reversalReason">Reversal reason</dt>
         <dd>{{ reason }}</dd>
@@ -285,6 +303,9 @@
         <dd>{{ reversedBy }}</dd>
         }
       </dl>
+      @if (canApprove(d)) {
+      <button mat-flat-button type="button" class="vouchers-page__approve" [disabled]="saving()" (click)="approve(d.voucher.id)" i18n="@@vouchers.approve">Approve voucher</button>
+      }
       <div class="mm-table-scroll">
         <table mat-table [dataSource]="d.lines" class="mm-mat-table vouchers-page__table">
           <ng-container matColumnDef="account">
@@ -307,7 +328,7 @@
           <tr mat-footer-row *matFooterRowDef="['account', 'debit', 'credit']"></tr>
         </table>
       </div>
-      <p class="vouchers-page__hint" i18n="@@vouchers.attachmentNote">Attachments are not stored with vouchers yet.</p>
+      <app-voucher-attachments [voucherId]="d.voucher.id" [campusId]="d.voucher.campusId" />
     </section>
     }
   </mat-card>

@@ -1,4 +1,4 @@
-﻿using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Fees.Common;
 using EducationPortal.Web.Filters;
 using EducationPortal.Application.Homework.Common;
@@ -20,6 +20,7 @@ using EducationPortal.Application.Parents.Queries.GetMyChildFees;
 using EducationPortal.Application.Parents.Queries.GetMyChildHomework;
 using EducationPortal.Application.Parents.Queries.GetMyChildHomeworkFile;
 using EducationPortal.Application.Parents.Queries.GetMyChildHomeworkFiles;
+using EducationPortal.Application.Parents.Queries.GetMyChildHomeworkWorksheet;
 using EducationPortal.Application.Parents.Queries.GetMyChildren;
 using EducationPortal.Application.Parents.Queries.GetMyChildSummaries;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
@@ -42,6 +43,7 @@ public class ParentsController(
     GetMyChildHomeworkQueryHandler getMyChildHomework,
     GetMyChildHomeworkFilesQueryHandler getMyChildHomeworkFiles,
     GetMyChildHomeworkFileQueryHandler getMyChildHomeworkFile,
+    GetMyChildHomeworkWorksheetQueryHandler getMyChildHomeworkWorksheet,
     GetMyChildFeesQueryHandler getMyChildFees,
     GetMyChildFeeInvoicePdfQueryHandler getMyChildFeeInvoicePdf,
     GetMyChildFeeInvoiceQueryHandler getMyChildFeeInvoice,
@@ -117,6 +119,20 @@ public class ParentsController(
         await rules.CheckAsync(query, cancellationToken);
         var file = await getMyChildHomeworkFile.Handle(query, cancellationToken);
         // Always an attachment, never inline, with nosniff: a browser must not render a student's file as a page (SEC-WEB).
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers.CacheControl = "no-store";
+        return File(file.Content, file.ContentType, file.FileName);
+    }
+
+    [HttpGet("me/children/{studentId:guid}/homework/{assignmentId:guid}/worksheets/{worksheetId:guid}")]
+    [Produces("application/octet-stream")]
+    [EndpointSummary("Download a worksheet of my child's homework")]
+    [EndpointDescription("Returns one worksheet a teacher attached to a linked child's homework, as an attachment. Refused with 403 unless the parent is linked to the child with academic notices on and the child is in the class. Read only. Needs the LMS module and the View right.")]
+    public async Task<IActionResult> GetMyChildHomeworkWorksheet(Guid studentId, Guid assignmentId, Guid worksheetId, CancellationToken cancellationToken)
+    {
+        var query = new GetMyChildHomeworkWorksheetQuery { StudentId = studentId, AssignmentId = assignmentId, WorksheetId = worksheetId };
+        await rules.CheckAsync(query, cancellationToken);
+        var file = await getMyChildHomeworkWorksheet.Handle(query, cancellationToken);
         Response.Headers["X-Content-Type-Options"] = "nosniff";
         Response.Headers.CacheControl = "no-store";
         return File(file.Content, file.ContentType, file.FileName);

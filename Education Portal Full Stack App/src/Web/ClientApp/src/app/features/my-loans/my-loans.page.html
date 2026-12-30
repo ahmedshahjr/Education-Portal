@@ -6,8 +6,8 @@
       <mat-card appearance="outlined" class="my-loans__card">
         <h2 class="my-loans__heading"><bdi>{{ loan.loanNumber }}</bdi> · {{ statusLabel(loan.status) }}</h2>
         <p class="my-loans__figures">
-          <span i18n="@@myLoans.principal">Principal: {{ loan.principal | number: '1.2-3' }}</span>
-          <span i18n="@@myLoans.balance">Remaining balance: {{ loan.remainingBalance | number: '1.2-3' }}</span>
+          <span i18n="@@myLoans.principal">Principal: {{ loan.principal | number: amountFormat(loan) }}</span>
+          <span i18n="@@myLoans.balance">Remaining balance: {{ loan.remainingBalance | number: amountFormat(loan) }}</span>
         </p>
         @if (loan.installments.length > 0) {
           <div class="mm-table-scroll">
@@ -22,7 +22,7 @@
               </ng-container>
               <ng-container matColumnDef="amount">
                 <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.schedule.amount">Amount</th>
-                <td mat-cell *matCellDef="let i">{{ i.amount | number: '1.2-3' }}</td>
+                <td mat-cell *matCellDef="let i">{{ i.amount | number: amountFormat(loan) }}</td>
               </ng-container>
               <ng-container matColumnDef="state">
                 <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.schedule.state">State</th>
@@ -34,10 +34,20 @@
                   }
                 </td>
               </ng-container>
-              <tr mat-header-row *matHeaderRowDef="['number', 'month', 'amount', 'state']"></tr>
-              <tr mat-row *matRowDef="let i; columns: ['number', 'month', 'amount', 'state']"></tr>
+              <ng-container matColumnDef="payroll">
+                <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.schedule.payroll">Payroll month</th>
+                <td mat-cell *matCellDef="let i">{{ i.payrollMonth ? (i.payrollMonth | calendarDate: 'monthYear') : '' }}</td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="['number', 'month', 'amount', 'state', 'payroll']"></tr>
+              <tr mat-row *matRowDef="let i; columns: ['number', 'month', 'amount', 'state', 'payroll']"></tr>
             </table>
           </div>
+        }
+        @if (loan.adjustment; as adjustment) {
+          <p>
+            {{ adjustmentLabel(adjustment.type) }}: <bdi>{{ adjustment.amount | number: amountFormat(loan) }}</bdi> ·
+            {{ adjustment.settledOn | calendarDate }}
+          </p>
         }
       </mat-card>
     } @empty {

@@ -40,6 +40,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<CountryPackStatutoryRate> CountryPackStatutoryRates => Set<CountryPackStatutoryRate>();
 
+    public DbSet<CountryClearanceRequirement> CountryClearanceRequirements => Set<CountryClearanceRequirement>();
+
     public DbSet<State> States => Set<State>();
 
     public DbSet<City> Cities => Set<City>();
@@ -213,6 +215,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<ClubJoinRequest> ClubJoinRequests => Set<ClubJoinRequest>();
 
+    public DbSet<ApiToken> ApiTokens => Set<ApiToken>();
+
+    public DbSet<McpPlatformSetting> McpPlatformSettings => Set<McpPlatformSetting>();
+
+    public DbSet<McpSchoolSetting> McpSchoolSettings => Set<McpSchoolSetting>();
+
     public DbSet<HomeroomAssignment> HomeroomAssignments => Set<HomeroomAssignment>();
 
     public DbSet<HostelBuilding> HostelBuildings => Set<HostelBuilding>();
@@ -235,6 +243,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<BankPayout> BankPayouts => Set<BankPayout>();
 
     public DbSet<JournalLine> JournalLines => Set<JournalLine>();
+    public DbSet<JournalEntryAttachment> JournalEntryAttachments => Set<JournalEntryAttachment>();
 
     public DbSet<Holiday> Holidays => Set<Holiday>();
 

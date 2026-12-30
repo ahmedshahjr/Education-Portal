@@ -26,7 +26,10 @@ import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
 import { ToastService } from '../../shared/services/toast.service';
+import { RightsService } from '../../core/rights/rights.service';
+import { MODULE_CODES } from '../../core/modules/modules.service';
 import {
+  AccessRight,
   AccountingClient,
   CampusDto,
   CampusesClient,
@@ -49,6 +52,7 @@ import {
   voucherMatches,
   voucherDateKey,
 } from './vouchers.logic';
+import { VoucherAttachmentsComponent } from './voucher-attachments.component';
 
 /**
  * Manual journal vouchers (EDP-45): the school's vouchers, a form to post a balanced one on a campus, and a reversal with
@@ -67,6 +71,7 @@ import {
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    VoucherAttachmentsComponent,
   ],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,6 +83,7 @@ export class VouchersPage {
   private readonly vouchersClient = inject(JournalVouchersClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly toast = inject(ToastService);
+  private readonly rights = inject(RightsService);
   private readonly fb = inject(FormBuilder);
 
   protected readonly vouchers = signal<JournalVoucherDto[]>([]);
@@ -117,7 +123,7 @@ export class VouchersPage {
   protected readonly statuses = Object.values(JournalStatus);
 
   protected campusName(campusId: string): string {
-    return this.campuses().find((c) => c.id === campusId)?.name ?? campusId;
+    return this.campuses().find((c) => c.id === campusId)?.name ?? '—';
   }
 
   protected dateText(value: Date | string): string {
@@ -167,6 +173,35 @@ export class VouchersPage {
     window.print();
   }
   protected readonly posted = JournalStatus.Posted;
+
+  /**
+   * Only a second person with the Approve right on the voucher's campus may approve it (EDP-90). The server checks again.
+   */
+  protected canApprove(detail: JournalVoucherDetailDto): boolean {
+    return (
+      detail.voucher.status === JournalStatus.Posted &&
+      !detail.voucher.approvedAt &&
+      !detail.audit.postedByMe &&
+      this.rights.can(MODULE_CODES.accounting, AccessRight.Approve, detail.voucher.campusId)
+    );
+  }
+
+  protected approve(voucherId: string): void {
+    this.errors.set([]);
+    this.saving.set(true);
+    this.vouchersClient.approveVoucher(undefined, voucherId).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.toast.success($localize`:@@vouchers.approved:The voucher has been approved.`);
+        this.load();
+        this.openById(voucherId);
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
 
   protected readonly form = this.fb.nonNullable.group({
     type: [VoucherType.Journal as VoucherType, Validators.required],

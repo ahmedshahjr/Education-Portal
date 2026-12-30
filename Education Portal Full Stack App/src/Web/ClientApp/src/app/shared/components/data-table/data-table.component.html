@@ -23,7 +23,7 @@
     <div class="mm-table-scroll">
       <table mat-table [dataSource]="dataSource" matSort class="mm-data-table" [class.mm-data-table--dense]="dense()">
         @for (col of columns(); track col.key) {
-          <ng-container [matColumnDef]="col.key">
+          <ng-container [matColumnDef]="col.key" [stickyEnd]="col.stickyEnd === true">
             <th
               mat-header-cell
               *matHeaderCellDef

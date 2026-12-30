@@ -23,6 +23,9 @@ public interface IApplicationDbContext
     /// <summary>Statutory payroll deduction rates per country pack. Platform reference data that only the master tenant sets.</summary>
     DbSet<CountryPackStatutoryRate> CountryPackStatutoryRates { get; }
 
+    /// <summary>The clearances each country pack requires of staff. Platform reference data that only the master tenant sets.</summary>
+    DbSet<CountryClearanceRequirement> CountryClearanceRequirements { get; }
+
     /// <summary>States and provinces of each country, for address dropdowns. Platform reference data, not owned by a school.</summary>
     DbSet<State> States { get; }
 
@@ -129,6 +132,12 @@ public interface IApplicationDbContext
     DbSet<ClubMembership> ClubMemberships { get; }
 
     DbSet<ClubJoinRequest> ClubJoinRequests { get; }
+
+    DbSet<ApiToken> ApiTokens { get; }
+
+    DbSet<McpPlatformSetting> McpPlatformSettings { get; }
+
+    DbSet<McpSchoolSetting> McpSchoolSettings { get; }
 
     DbSet<HomeroomAssignment> HomeroomAssignments { get; }
 
@@ -266,6 +275,7 @@ public interface IApplicationDbContext
     DbSet<BankPayout> BankPayouts { get; }
 
     DbSet<JournalLine> JournalLines { get; }
+    DbSet<JournalEntryAttachment> JournalEntryAttachments { get; }
 
     /// <summary>Holidays on each school's calendar.</summary>
     DbSet<Holiday> Holidays { get; }

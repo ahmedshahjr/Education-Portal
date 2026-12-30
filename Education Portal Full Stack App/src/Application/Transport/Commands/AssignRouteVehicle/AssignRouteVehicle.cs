@@ -34,12 +34,16 @@ public class AssignRouteVehicleCommandHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
+    private readonly IUser _user;
+    private readonly TimeProvider _clock;
 
-    public AssignRouteVehicleCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    public AssignRouteVehicleCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, IUser user, TimeProvider clock)
     {
         _campusAccess = campusAccess;
         _context = context;
         _tenant = tenant;
+        _user = user;
+        _clock = clock;
     }
 
     public async Task Handle(AssignRouteVehicleCommand request, CancellationToken cancellationToken)
@@ -56,7 +60,12 @@ public class AssignRouteVehicleCommandHandler
             throw TransportRules.Invalid("VehicleId", ValidationMessages.TransportVehicleNotOnCampus);
         }
 
-        route.AssignVehicle(vehicle.Id);
-        await _context.SaveChangesAsync(cancellationToken);
+        if (route.VehicleId != vehicle.Id)
+        {
+            route.AssignVehicle(vehicle.Id);
+            route.RecordChange(TransportRules.RequireUser(_user), _clock.GetUtcNow());
+        }
+
+        await TransportRules.SaveRouteChangeAsync(_context, cancellationToken);
     }
 }

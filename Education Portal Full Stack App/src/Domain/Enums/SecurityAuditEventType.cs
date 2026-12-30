@@ -272,4 +272,31 @@ public enum SecurityAuditEventType
 
     /// <summary>A student's profile was edited; the details name the changed fields, never their values.</summary>
     StudentProfileUpdated = 93,
+
+    /// <summary>A loan balance was settled early or deducted at exit (EDP-58). Records the loan's id, never the amount or the note.</summary>
+    EmployeeLoanSettled = 94,
+
+    /// <summary>The dashboard figures were exported (EDP-50). Records the format and the number of cards, never the figures.</summary>
+    DashboardExported = 95,
+
+    /// <summary>The master tenant added or removed a clearance a country pack requires (EDP-53). Records the row's id.</summary>
+    ClearanceRequirementChanged = 96,
+
+    /// <summary>An MCP access token was created (ADR-029). Records the token's id, never the token.</summary>
+    McpTokenCreated = 97,
+
+    /// <summary>An MCP access token was revoked (ADR-029). Records the token's id.</summary>
+    McpTokenRevoked = 98,
+
+    /// <summary>A switch for AI tool access was changed (ADR-029): the global one, a school's own, or a school's block.</summary>
+    McpSettingChanged = 99,
+
+    /// <summary>A known access token was refused: expired, revoked or its account can no longer use it.</summary>
+    McpTokenRejected = 100,
+
+    /// <summary>A valid token was refused because AI tool access is off for the school.</summary>
+    McpAccessRefused = 101,
+
+    /// <summary>An AI tool was called.</summary>
+    McpToolCalled = 102,
 }

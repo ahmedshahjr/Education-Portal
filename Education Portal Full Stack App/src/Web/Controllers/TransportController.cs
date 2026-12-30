@@ -1,5 +1,6 @@
 ﻿using EducationPortal.Application.Transport.Commands.AddRouteStop;
 using EducationPortal.Application.Transport.Commands.AllocateStudentToStop;
+using EducationPortal.Application.Transport.Commands.ApproveRouteChanges;
 using EducationPortal.Application.Transport.Commands.AssignRouteVehicle;
 using EducationPortal.Application.Transport.Commands.AssignVehicleConductor;
 using EducationPortal.Application.Transport.Commands.AssignVehicleDriver;
@@ -47,8 +48,21 @@ public class TransportController(
     GetRouteRosterPdfQueryHandler getRouteRosterPdf,
     RecordBoardingCommandHandler recordBoarding,
     GetRouteBoardingsQueryHandler getRouteBoardings,
-    ReportRouteDelayCommandHandler reportDelay) : ApiControllerBase
+    ReportRouteDelayCommandHandler reportDelay,
+    ApproveRouteChangesCommandHandler approveRouteChanges) : ApiControllerBase
 {
+    [HttpPost("routes/{routeId:guid}/approve")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Approve a route's changes")]
+    [EndpointDescription("Approves the waiting changes of a route, its stops, fees and vehicle. Whoever made one of them is refused. Needs the Transport module and the Approve right on the route's campus.")]
+    public async Task<IActionResult> ApproveRouteChanges(Guid? schoolId, Guid routeId, ApproveRouteChangesCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, RouteId = routeId };
+        await rules.CheckAsync(request, cancellationToken);
+        await approveRouteChanges.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
     [HttpGet("allocations")]
     [EndpointSummary("List student seats")]
     [EndpointDescription("Returns the student seats of the school's campuses, filtered by campus, route, vehicle and state (all, active or ended). Needs the Transport module.")]

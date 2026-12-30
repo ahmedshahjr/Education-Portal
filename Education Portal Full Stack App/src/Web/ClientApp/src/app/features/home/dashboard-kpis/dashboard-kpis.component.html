@@ -41,6 +41,10 @@
   <p class="mm-kpi-error" role="alert" i18n="@@dashboard.kpi.periodInvalid">The period ends before it starts. Choose an end date on or after the start date.</p>
 }
 
+@if (exportFailed()) {
+  <p class="mm-kpi-error" role="alert" i18n="@@dashboard.kpi.exportFailed">The export could not be made. Try again later.</p>
+}
+
 @if (failed()) {
   <p class="mm-kpi-error" role="alert" i18n="@@dashboard.kpi.loadFailed">The dashboard could not be loaded. Try again later.</p>
 } @else if (cards() === null) {

@@ -1,6 +1,7 @@
 using EducationPortal.Application.Academics.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Time;
 using EducationPortal.Application.Timetable.Common;
 using Microsoft.EntityFrameworkCore;
 
@@ -46,7 +47,7 @@ public static class HomeworkTeachingRules
             return;
         }
 
-        var today = await SubstituteAccess.TodayAsync(context, clock, course.SchoolId, cancellationToken);
+        var today = await SchoolDate.TodayAsync(context, clock, course.SchoolId, cancellationToken);
         if (!await SubstituteAccess.CoversCourseOnAsync(context, teacherId, courseId, today, cancellationToken))
         {
             throw new ForbiddenAccessException();
@@ -86,10 +87,42 @@ public static class HomeworkTeachingRules
             return;
         }
 
-        var today = await SubstituteAccess.TodayAsync(context, clock, course.SchoolId, cancellationToken);
+        var today = await SchoolDate.TodayAsync(context, clock, course.SchoolId, cancellationToken);
         if (!await SubstituteAccess.CoversCourseOnAsync(context, teacherId, courseId, today, cancellationToken))
         {
             throw new ForbiddenAccessException();
         }
+    }
+
+    /// <summary>
+    /// The courses whose homework the user may read and manage, the list form of <see cref="EnsureCanGradeCourseAsync"/>: the
+    /// courses they teach and those they cover as a substitute today. Null means every course (an administrator).
+    /// </summary>
+    public static async Task<IReadOnlyList<int>?> GradableCourseIdsAsync(
+        IApplicationDbContext context,
+        IIdentityService identityService,
+        IUser user,
+        int schoolId,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        if (CourseOwnership.IsAdministrator(user))
+        {
+            return null;
+        }
+
+        var personId = await identityService.FindPersonIdOfAccountAsync(user.Id ?? string.Empty);
+        if (personId is not { } teacherId)
+        {
+            throw new ForbiddenAccessException();
+        }
+
+        var today = await SchoolDate.TodayAsync(context, clock, schoolId, cancellationToken);
+        var taught = await context.Courses.AsNoTracking()
+            .Where(c => c.TeacherUserDetailsId == teacherId)
+            .Select(c => c.Id)
+            .ToListAsync(cancellationToken);
+        var covered = await SubstituteAccess.CoveredCourses(context, teacherId, today).ToListAsync(cancellationToken);
+        return taught.Union(covered).ToList();
     }
 }

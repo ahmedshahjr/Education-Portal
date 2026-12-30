@@ -269,6 +269,83 @@ jobs:
         working-directory: ${{ env.SOLUTION_DIR }}/src/Web/ClientApp
         run: ./node_modules/.bin/ng test --watch=false
 
+  acceptance-tests:
+    # The country-pack browser scenarios (EDP-5, EDP-26, EDP-27) and the layout checks (EDP-116) against the whole app,
+    # started by the Aspire AppHost.
+    # The other features are not run here yet. Each filter starts its own app, because the sign-in rate limit counts
+    # every sign-in from one address.
+    name: Acceptance tests (country packs and layout)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NODE_VERSION: 24.15.0
+      # A build worker that stays alive keeps the output of Aspire's project build open, so the app never becomes
+      # ready and the setup times out after 10 minutes. No build process may outlive its build.
+      MSBUILDDISABLENODEREUSE: 1
+      DOTNET_CLI_USE_MSBUILD_SERVER: 0
+      UseSharedCompilation: false
+    steps:
+      - name: Fetch repository
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch -q --no-tags origin "+$GITHUB_REF:refs/remotes/target"
+          if [ -n "${GITHUB_BASE_REF:-}" ]; then
+            git -c http.extraheader="$auth" fetch -q --no-tags origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/origin/$GITHUB_BASE_REF"
+          fi
+          git checkout -q --detach refs/remotes/target
+
+      - name: Install .NET SDK from global.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL --proto '=https' --tlsv1.2 https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+          bash dotnet-install.sh --jsonfile "$SOLUTION_DIR/global.json" --install-dir "$HOME/.dotnet"
+          echo "$HOME/.dotnet" >> "$GITHUB_PATH"
+          echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
+
+      - name: Install Node.js (pinned, checksum verified)
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://nodejs.org/dist/v$NODE_VERSION"
+          archive="node-v$NODE_VERSION-linux-x64.tar.xz"
+          curl -sSfL --proto '=https' --tlsv1.2 "$base/$archive" -o "$archive"
+          curl -sSfL --proto '=https' --tlsv1.2 "$base/SHASUMS256.txt" -o SHASUMS256.txt
+          grep " $archive\$" SHASUMS256.txt | sha256sum -c -
+          mkdir -p "$HOME/node"
+          tar -xJf "$archive" -C "$HOME/node" --strip-components=1
+          echo "$HOME/node/bin" >> "$GITHUB_PATH"
+
+      - name: Build the acceptance tests (builds the whole app)
+        working-directory: ${{ env.SOLUTION_DIR }}
+        run: dotnet build tests/Web.AcceptanceTests
+
+      - name: Install the Angular packages and the Chromium browser
+        working-directory: ${{ env.SOLUTION_DIR }}
+        run: |
+          set -euo pipefail
+          (cd src/Web/ClientApp && npm ci --ignore-scripts)
+          pwsh artifacts/bin/Web.AcceptanceTests/debug/playwright.ps1 install --with-deps chromium
+          dotnet dev-certs https
+
+      - name: Admission and people scenarios
+        working-directory: ${{ env.SOLUTION_DIR }}
+        run: dotnet test tests/Web.AcceptanceTests --no-build --filter "TestCategory=StudentAdmission|TestCategory=PeopleIdentity" -- --trace off
+
+      - name: Master portal scenarios
+        working-directory: ${{ env.SOLUTION_DIR }}
+        run: dotnet test tests/Web.AcceptanceTests --no-build --filter "TestCategory=MasterPortal" -- --trace off
+
+      - name: Layout smoke checks (overflow, plain clicks, shortcuts menu)
+        working-directory: ${{ env.SOLUTION_DIR }}
+        run: dotnet test tests/Web.AcceptanceTests --no-build --filter "TestCategory=LayoutSmoke" -- --trace off
+
   functional-tests:
     # The functional suite shares one database and runs its tests one after another, so it is split into shards that
     # run side by side, each with its own PostgreSQL. The shards are balanced by measured test time (about 5 minutes

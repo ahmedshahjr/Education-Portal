@@ -7,14 +7,14 @@ public class PersonPage(IPage page) : BasePage(page)
 
     public async Task AssertDocumentChoiceOffered(string documentName)
     {
-        await Page.GetByLabel("Identity document").ClickAsync();
+        await Page.GetByRole(AriaRole.Combobox, new() { Name = "Identity document" }).ClickAsync();
         await Assertions.Expect(Page.GetByRole(AriaRole.Option, new() { Name = documentName, Exact = true })).ToBeVisibleAsync();
         await Page.Keyboard.PressAsync("Escape");
     }
 
     public async Task EnterDocumentAndNumber(string documentName, string number)
     {
-        await Page.GetByLabel("Identity document").ClickAsync();
+        await Page.GetByRole(AriaRole.Combobox, new() { Name = "Identity document" }).ClickAsync();
         await Page.GetByRole(AriaRole.Option, new() { Name = documentName, Exact = true }).ClickAsync();
         await Page.GetByLabel("Identity number").FillAsync(number);
         await Page.GetByLabel("Identity number").BlurAsync();

@@ -1,3 +1,6 @@
+@if (canRecalculate()) {
+  <button mat-stroked-button type="button" [disabled]="busy()" (click)="recalculate()" i18n="@@payrollRuns.recalculate">Recalculate</button>
+}
 @if (canApprove()) {
   <button mat-flat-button type="button" [disabled]="busy()" (click)="approve()" i18n="@@payrollRuns.approve">Approve run</button>
 }

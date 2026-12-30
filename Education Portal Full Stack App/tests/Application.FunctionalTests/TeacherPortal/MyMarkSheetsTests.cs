@@ -104,16 +104,14 @@ public class MyMarkSheetsTests : TestBase
     }
 
     [Test]
-    public async Task ShouldListNothingForAnAccountWithNoLinkedPerson()
+    public async Task ShouldRefuseAnAccountWithNoLinkedPerson()
     {
         var school = await TestApp.AddSchoolAsync("No Person Sheets School", "no-person-sheets.localhost");
         await TestApp.SubscribeAsync(school.Id, [ModuleCode.Exams]);
         var accountId = await TestApp.RunAsUserAsync(school.Id, "admin@no-person-sheets.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
         TestApp.RunAsExistingUser(school.Id, accountId, [Roles.Administrator]);
 
-        var sheets = await TestApp.SendAsync<IReadOnlyList<MarkSheetSummaryDto>>(new GetMyMarkSheetsQuery());
-
-        sheets.ShouldBeEmpty();
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<MarkSheetSummaryDto>>(new GetMyMarkSheetsQuery()));
     }
 
     [Test]
