@@ -1,14 +1,6 @@
-.mm-roles__form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mm-space-3);
-  min-width: min(640px, 85vw);
-}
-
 .mm-roles__matrix {
   border-collapse: collapse;
   width: 100%;
-  max-width: 640px;
 }
 
 .mm-roles__matrix th,
@@ -42,10 +34,4 @@
   align-items: center;
   gap: var(--mm-space-2);
   font-weight: 600;
-}
-
-.mm-roles__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--mm-space-2);
 }

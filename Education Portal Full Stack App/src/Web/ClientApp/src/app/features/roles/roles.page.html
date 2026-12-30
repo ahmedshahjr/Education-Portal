@@ -16,9 +16,11 @@
     (action)="load()"
   />
 } @else {
-  <div class="mm-roles__toolbar">
-    <button mat-flat-button type="button" [disabled]="busy() || roles() === null" (click)="addRole()" i18n="@@roles.add">Add role</button>
-  </div>
+  @if (canChange()) {
+    <div class="mm-roles__toolbar">
+      <button mat-flat-button type="button" [disabled]="busy() || roles() === null" (click)="addRole()" i18n="@@roles.add">Add role</button>
+    </div>
+  }
 
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>
@@ -33,9 +35,6 @@
         emptyDescription="Add a role: choose what it may do in each module."
         i18n-emptyDescription="@@roles.noneDescription"
       />
-      @for (message of errors(); track message) {
-        <p class="mm-roles__error" role="alert">{{ message }}</p>
-      }
     </mat-card-content>
   </mat-card>
 }
@@ -53,14 +52,16 @@
 </ng-template>
 
 <ng-template #actionsCell let-role>
-  <span class="mm-crud-actions">
-    <button mat-icon-button type="button" [disabled]="busy()" [attr.aria-label]="editRoleAria(role.name)" (click)="$event.stopPropagation(); editRole(role)">
-      <app-icon name="edit-3" [size]="16" />
-    </button>
-    @if (!role.isSystem) {
-      <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy()" [attr.aria-label]="deleteRoleAria(role.name)" (click)="$event.stopPropagation(); confirmDelete(role)">
-        <app-icon name="trash-2" [size]="16" />
+  @if (canChange()) {
+    <span class="mm-crud-actions">
+      <button mat-icon-button type="button" [disabled]="busy()" [attr.aria-label]="editRoleAria(role.name)" (click)="$event.stopPropagation(); editRole(role)">
+        <app-icon name="edit-3" [size]="16" />
       </button>
-    }
-  </span>
+      @if (!role.isSystem) {
+        <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy()" [attr.aria-label]="deleteRoleAria(role.name)" (click)="$event.stopPropagation(); confirmDelete(role)">
+          <app-icon name="trash-2" [size]="16" />
+        </button>
+      }
+    </span>
+  }
 </ng-template>

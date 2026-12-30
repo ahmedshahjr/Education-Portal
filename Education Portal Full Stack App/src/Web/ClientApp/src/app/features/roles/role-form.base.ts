@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { FormBuilder, FormControl, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, FormRecord, Validators } from '@angular/forms';
 import { CampusDto, ModuleCode, RolePermissionDto, SchoolRoleDto } from '../../web-api-client';
 import { RIGHT_KEYS, Right, rolePermissions } from './role-rights';
 
@@ -19,10 +19,11 @@ function buildRoleForm(formBuilder: FormBuilder) {
   return formBuilder.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
     description: ['', [Validators.maxLength(500)]],
+    grants: formBuilder.nonNullable.record<boolean>({}) as FormRecord<FormControl<boolean>>,
   });
 }
 
-/** The type of the role form's group (name and description). */
+/** The type of the role form's group: the name, the description and the rights grid's boxes. */
 export type RoleForm = ReturnType<typeof buildRoleForm>;
 
 /**
@@ -40,9 +41,6 @@ export abstract class RoleFormBase {
   protected campuses: readonly CampusDto[] = [];
 
   protected readonly rights: readonly { key: Right; label: string }[];
-
-  /** One checkbox per (module, right), and one per (module, campus) plus one "all campuses" box per module. */
-  private readonly controls = new Map<string, FormControl<boolean>>();
 
   protected readonly form: RoleForm = buildRoleForm(this.formBuilder);
 
@@ -97,6 +95,7 @@ export abstract class RoleFormBase {
         this.grant(module.code, right).setValue(on);
       }
     }
+    this.form.markAsDirty();
   }
 
   protected grant(module: string, right: Right): FormControl<boolean> {
@@ -113,13 +112,13 @@ export abstract class RoleFormBase {
     return this.control(`${module}:campus:${campusId}`);
   }
 
+  /** One checkbox per (module, right), and one per (module, campus) plus one "all campuses" box per module. */
   private control(key: string): FormControl<boolean> {
-    let control = this.controls.get(key);
-    if (!control) {
-      control = this.formBuilder.nonNullable.control(false);
-      this.controls.set(key, control);
+    const grants = this.form.controls.grants;
+    if (!grants.contains(key)) {
+      grants.addControl(key, this.formBuilder.nonNullable.control(false));
     }
-    return control;
+    return grants.controls[key];
   }
 
   /** The campus choice a module's rights are sent with: all campuses, or the campuses ticked (ADR-022). */
@@ -129,13 +128,8 @@ export abstract class RoleFormBase {
     return { allCampuses, campusIds };
   }
 
-  /** Builds the result from the form, or marks the form as touched and returns null when it is not valid. */
-  protected buildResult(): RoleFormResult | null {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return null;
-    }
-
+  /** What a valid form saves. */
+  protected buildResult(): RoleFormResult {
     const value = this.form.getRawValue();
     const permissions = rolePermissions(
       this.modules.map((m) => m.code),

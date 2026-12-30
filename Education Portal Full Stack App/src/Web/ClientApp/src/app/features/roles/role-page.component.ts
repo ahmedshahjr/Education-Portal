@@ -1,15 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, Observable, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { problemMessages } from '../../core/http/problem-details';
 import { ModuleTextPipe } from '../../core/i18n/module-text.pipe';
-import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { readyToSave } from '../../shared/components/entity-form/form-checks';
+import { FormPageComponent } from '../../shared/components/entity-form/form-page.component';
+import { FormSectionComponent } from '../../shared/components/entity-form/form-section.component';
+import { HasUnsavedChanges } from '../../shared/components/entity-form/unsaved-changes.guard';
+import { BreadcrumbItem } from '../../shared/models/navigation.models';
 import { ToastService } from '../../shared/services/toast.service';
 import { CampusesClient, CreateRoleCommand, ModuleCode, ModulesClient, SchoolRoleDto, SchoolRolesClient, UpdateRoleCommand } from '../../web-api-client';
 import { RoleFormBase } from './role-form.base';
@@ -20,12 +23,12 @@ import { RoleFormBase } from './role-form.base';
  */
 @Component({
   selector: 'app-role-page',
-  imports: [MatTableModule, ReactiveFormsModule, RouterLink, ModuleTextPipe, MatButtonModule, MatFormFieldModule, MatInputModule, PageHeaderComponent],
+  imports: [MatTableModule, ReactiveFormsModule, ModuleTextPipe, MatFormFieldModule, MatInputModule, FormPageComponent, FormSectionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './role-page.component.html',
-  styleUrl: './role-dialog.component.css',
+  styleUrl: './role-page.component.css',
 })
-export class RolePageComponent extends RoleFormBase {
+export class RolePageComponent extends RoleFormBase implements HasUnsavedChanges {
   private readonly rolesClient = inject(SchoolRolesClient);
   private readonly modulesClient = inject(ModulesClient);
   private readonly campusesClient = inject(CampusesClient);
@@ -36,10 +39,17 @@ export class RolePageComponent extends RoleFormBase {
   protected readonly busy = signal(false);
   protected readonly loading = signal(true);
   protected readonly errors = signal<readonly string[]>([]);
-  protected readonly loadError = signal<string | null>(null);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  /** The role id from the URL, or null when adding. */
+  /** The role id from the URL, or null when adding (`/roles/new` has no id). */
   private readonly roleId = this.route.snapshot.paramMap.get('id');
+  private readonly roleName = signal('');
+  protected readonly heading = this.roleId ? $localize`:@@roles.editHeading:Edit role` : $localize`:@@roles.addHeading:Add a role`;
+  protected readonly subtitle = computed(() => this.roleName() || $localize`:@@form.requiredHint:Fields marked * are required.`);
+  protected readonly breadcrumbs: readonly BreadcrumbItem[] = [
+    { label: $localize`:@@roles.title:Roles`, route: '/roles' },
+    { label: this.heading },
+  ];
 
   /** The columns of the rights grid: the module, one per right, and the campus limits when the school has several campuses. */
   protected get matrixColumns(): string[] {
@@ -58,17 +68,16 @@ export class RolePageComponent extends RoleFormBase {
     });
 
     const roleId = this.roleId;
-    const editing = roleId !== null && roleId !== 'new';
 
     forkJoin({
       codes: this.modulesClient.getEnabledModules(),
       campuses: this.campusesClient.getCampuses(),
-      role: editing
+      role: roleId
         ? this.rolesClient.getRoles().pipe(map((roles) => roles.find((r) => r.id === roleId) ?? null))
         : of<SchoolRoleDto | null>(null),
     })
       .pipe(catchError((error: unknown) => {
-        this.loadError.set(problemMessages(error)[0]);
+        this.errors.set(problemMessages(error));
         this.loading.set(false);
         return of(null);
       }))
@@ -76,25 +85,29 @@ export class RolePageComponent extends RoleFormBase {
         if (!loaded) {
           return;
         }
-        if (editing && loaded.role === null) {
-          this.loadError.set($localize`:@@roles.notFound:This role was not found.`);
+        if (roleId && loaded.role === null) {
+          this.errors.set([$localize`:@@roles.notFound:This role was not found.`]);
         }
+        this.roleName.set(loaded.role?.name ?? '');
         this.applyRole(loaded.role, loaded.codes.map((code: ModuleCode) => ({ code })), loaded.campuses);
         this.loading.set(false);
       });
   }
 
-  /** True when a role is being changed, not added. */
-  protected get editing(): boolean {
-    return this.role !== null;
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
+  }
+
+  protected back(): void {
+    void this.router.navigate(['/roles']);
   }
 
   protected save(): void {
-    const result = this.buildResult();
-    if (!result) {
+    if (this.busy() || this.loading() || (this.roleId !== null && this.role === null) || !readyToSave(this.form, this.host)) {
       return;
     }
 
+    const result = this.buildResult();
     this.busy.set(true);
     this.errors.set([]);
     const fields = { name: result.name, description: result.description, permissions: result.permissions };
@@ -104,13 +117,14 @@ export class RolePageComponent extends RoleFormBase {
 
     request.subscribe({
       next: () => {
-        this.busy.set(false);
+        this.form.markAsPristine();
         this.toast.success(this.role ? $localize`:@@roles.saved:Role saved.` : $localize`:@@roles.added:Role added.`);
-        this.router.navigate(['/roles']);
+        this.back();
       },
       error: (error: unknown) => {
         this.busy.set(false);
         this.errors.set(problemMessages(error));
+        this.host.scrollIntoView?.({ block: 'start' });
       },
     });
   }
