@@ -10,6 +10,7 @@
     <PackageVersion Include="Bogus" Version="35.6.5" />
     <!-- Reads and writes the .xlsx files of the bulk student import (EDP-32, MIT licence). Used only in Infrastructure. -->
     <PackageVersion Include="ClosedXML" Version="0.105.1" />
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.5.0" />
     <PackageVersion Include="PdfSharpCore" Version="1.3.67" />
     <!-- Draws the report card PDFs with Arabic and Urdu text (EDP-10): SkiaSharp writes the PDF, HarfBuzzSharp shapes the text (both MIT). -->
     <PackageVersion Include="SkiaSharp" Version="4.159.0" />

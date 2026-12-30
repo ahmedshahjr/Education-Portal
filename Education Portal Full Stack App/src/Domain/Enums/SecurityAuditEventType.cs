@@ -290,4 +290,13 @@ public enum SecurityAuditEventType
 
     /// <summary>A switch for AI tool access was changed (ADR-029): the global one, a school's own, or a school's block.</summary>
     McpSettingChanged = 99,
+
+    /// <summary>A known access token was refused: expired, revoked or its account can no longer use it.</summary>
+    McpTokenRejected = 100,
+
+    /// <summary>A valid token was refused because AI tool access is off for the school.</summary>
+    McpAccessRefused = 101,
+
+    /// <summary>An AI tool was called.</summary>
+    McpToolCalled = 102,
 }
