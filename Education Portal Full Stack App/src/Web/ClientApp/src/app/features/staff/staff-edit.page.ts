@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { problemMessages } from '../../core/http/problem-details';
-import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { readyToSave } from '../../shared/components/entity-form/form-checks';
+import { FormPageComponent } from '../../shared/components/entity-form/form-page.component';
+import { HasUnsavedChanges } from '../../shared/components/entity-form/unsaved-changes.guard';
+import { BreadcrumbItem } from '../../shared/models/navigation.models';
 import { ToastService } from '../../shared/services/toast.service';
 import { NonTeachingDepartment, ShiftRoster, StaffProfileDto, StaffProfilesClient, UpdateStaffProfileCommand } from '../../web-api-client';
 import { fromApiDate } from '../academic-calendar/academic-calendar.logic';
@@ -17,19 +18,27 @@ import { createEmploymentForm, employmentRequest } from './staff-employment-form
  */
 @Component({
   selector: 'app-staff-edit-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, PageHeaderComponent, StaffEmploymentFieldsComponent],
+  imports: [ReactiveFormsModule, FormPageComponent, StaffEmploymentFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './staff-edit.page.html',
-  styleUrl: './staff.css',
 })
-export class StaffEditPage implements OnInit {
+export class StaffEditPage implements OnInit, HasUnsavedChanges {
   private readonly staff = inject(StaffProfilesClient);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
 
   readonly employment = createEmploymentForm(inject(FormBuilder), inject(DestroyRef), new Date());
   protected readonly profile = signal<StaffProfileDto | null>(null);
+  protected readonly subtitle = computed(() => {
+    const p = this.profile();
+    return p ? `${p.firstName} ${p.lastName} · ${p.employeeCode} · ${p.campusName}` : '';
+  });
+  protected readonly breadcrumbs: readonly BreadcrumbItem[] = [
+    { label: $localize`:@@staff.directoryTitle:Staff`, route: '/staff' },
+    { label: $localize`:@@staff.editTitle:Edit staff profile` },
+  ];
   protected readonly busy = signal(false);
   protected readonly errors = signal<readonly string[]>([]);
 
@@ -38,6 +47,14 @@ export class StaffEditPage implements OnInit {
       next: (profile) => this.fill(profile),
       error: (error: unknown) => this.errors.set(problemMessages(error)),
     });
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.employment.dirty;
+  }
+
+  protected back(): void {
+    void this.router.navigate(['/staff', this.id]);
   }
 
   private fill(p: StaffProfileDto): void {
@@ -63,8 +80,7 @@ export class StaffEditPage implements OnInit {
   }
 
   save(): void {
-    if (this.employment.invalid || !this.profile()) {
-      this.employment.markAllAsTouched();
+    if (this.busy() || !this.profile() || !readyToSave(this.employment, this.host)) {
       return;
     }
 
@@ -72,13 +88,14 @@ export class StaffEditPage implements OnInit {
     this.errors.set([]);
     this.staff.updateStaffProfile(this.id, new UpdateStaffProfileCommand({ id: this.id, ...employmentRequest(this.employment) })).subscribe({
       next: () => {
-        this.busy.set(false);
+        this.employment.markAsPristine();
         this.toast.success($localize`:@@staff.updated:Staff profile saved.`);
-        void this.router.navigate(['/staff', this.id]);
+        this.back();
       },
       error: (error: unknown) => {
         this.busy.set(false);
         this.errors.set(problemMessages(error));
+        this.host.scrollIntoView?.({ block: 'start' });
       },
     });
   }

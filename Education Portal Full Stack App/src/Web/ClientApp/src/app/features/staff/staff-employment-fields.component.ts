@@ -7,6 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { classLevelLabel } from '../school-page/school-page.labels';
+import { FormSectionComponent } from '../../shared/components/entity-form/form-section.component';
 import { ClassLevel, NonTeachingDepartment, ShiftRoster, StaffContractType, StaffTrack, TeachingSubject } from '../../web-api-client';
 import { EmploymentForm } from './staff-employment-form';
 import {
@@ -23,11 +24,10 @@ import {
 /** The fields of a staff member's employment: contract, dates and the fields of the chosen track (EDP-52). */
 @Component({
   selector: 'app-staff-employment-fields',
-  imports: [ReactiveFormsModule, MatCheckboxModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [ReactiveFormsModule, MatCheckboxModule, MatDatepickerModule, FormSectionComponent, MatFormFieldModule, MatInputModule, MatSelectModule],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './staff-employment-fields.component.html',
-  styleUrl: './staff.css',
 })
 export class StaffEmploymentFieldsComponent {
   readonly form = input.required<EmploymentForm>();

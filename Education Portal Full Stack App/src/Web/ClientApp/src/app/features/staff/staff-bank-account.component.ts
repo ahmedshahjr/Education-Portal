@@ -1,33 +1,32 @@
 import { ChangeDetectionStrategy, Component, inject, input, linkedSignal, OnInit, output, signal } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { MatDialog } from '@angular/material/dialog';
 import { problemMessages } from '../../core/http/problem-details';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
-import { ToastService } from '../../shared/services/toast.service';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import {
   AccessRight,
   DecideIbanChangeCommand,
   IbanChangeDto,
   IbanChangeStatus,
   ModuleCode,
-  SetStaffSecureDetailsCommand,
   StaffProfileDto,
   StaffProfilesClient,
   StaffSecureField,
   UnmaskStaffSecureFieldCommand,
 } from '../../web-api-client';
-import { ibanStatusLabel, ibanValidator, regionalStaffIdValidator } from './staff.logic';
+import { StaffSecureDetailsData, StaffSecureDetailsDialog } from './staff-secure-details.dialog';
+import { ibanStatusLabel } from './staff.logic';
 
 /**
- * A staff member's regional staff id and bank account (EDP-52): masked values with an audited reveal, the form that changes
+ * A staff member's regional staff id and bank account (EDP-52): masked values with an audited reveal, the dialog that changes
  * them, and the bank account changes that wait for a second person. The server checks every right again.
  */
 @Component({
   selector: 'app-staff-bank-account',
-  imports: [CalendarDatePipe, MatButtonModule, MatFormFieldModule, MatInputModule, ReactiveFormsModule],
+  imports: [CalendarDatePipe, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './staff-bank-account.component.html',
   styleUrl: './staff.css',
@@ -38,11 +37,10 @@ export class StaffBankAccountComponent implements OnInit {
   readonly changed = output<void>();
 
   private readonly client = inject(StaffProfilesClient);
-  private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly rights = inject(RightsService);
 
-  protected readonly regionalStaffIdControl = new FormControl<string>('', { nonNullable: true, validators: [regionalStaffIdValidator()] });
-  protected readonly ibanControl = new FormControl<string>('', { nonNullable: true, validators: [ibanValidator()] });
   protected readonly error = signal<string | null>(null);
   protected readonly changes = signal<IbanChangeDto[]>([]);
   /** The revealed values are dropped as soon as the profile is loaded again. */
@@ -60,47 +58,41 @@ export class StaffBankAccountComponent implements OnInit {
     this.loadChanges();
   }
 
-  /** Saves the regional staff id and/or asks for a new IBAN. An empty field leaves the saved value unchanged. */
-  protected save(): void {
-    const regionalStaffId = this.regionalStaffIdControl.value.trim();
-    const iban = this.ibanControl.value.trim();
-    if (this.regionalStaffIdControl.invalid || this.ibanControl.invalid) {
-      this.regionalStaffIdControl.markAsTouched();
-      this.ibanControl.markAsTouched();
-      return;
-    }
-    if (regionalStaffId === '' && iban === '') {
-      return;
-    }
-    const id = this.profile().id ?? '';
-    this.client
-      .setSecureDetails(
-        id,
-        new SetStaffSecureDetailsCommand({
-          id,
-          regionalStaffId: regionalStaffId === '' ? undefined : regionalStaffId,
-          iban: iban === '' ? undefined : iban,
-        }),
-      )
-      .subscribe({
-        next: () => {
-          this.regionalStaffIdControl.reset('');
-          this.ibanControl.reset('');
-          this.error.set(null);
-          this.toast.success(
-            iban === ''
-              ? $localize`:@@staff.staffIdSaved:Staff ID saved.`
-              : $localize`:@@staff.ibanRequested:Bank account change sent for approval.`,
-          );
+  /** Opens the form that saves the staff id and asks for a new bank account. */
+  protected change(): void {
+    const data: StaffSecureDetailsData = { staffId: this.profile().id ?? '' };
+    this.dialog
+      .open(StaffSecureDetailsDialog, { ...FORM_DIALOG, data })
+      .afterClosed()
+      .subscribe((saved: boolean | undefined) => {
+        if (saved) {
           this.loadChanges();
           this.changed.emit();
-        },
-        error: (err: unknown) => this.fail(err),
+        }
+      });
+  }
+
+  /** Asks first: a decision can't be taken back, and an approved account is the one the salary is paid to. */
+  protected confirmDecision(change: IbanChangeDto, approve: boolean): void {
+    this.confirmation
+      .ask({
+        kind: approve ? 'question' : 'warning',
+        title: approve ? $localize`:@@staff.ibanApproveTitle:Approve this bank account?` : $localize`:@@staff.ibanRejectTitle:Reject this bank account?`,
+        item: `•••• ${change.ibanLast4}`,
+        message: approve
+          ? $localize`:@@staff.ibanApproveMessage:The salary is paid to this account from now on.`
+          : $localize`:@@staff.ibanRejectMessage:The present account stays. A new change has to be sent to replace it.`,
+        confirmLabel: approve ? $localize`:@@staff.ibanApprove:Approve` : $localize`:@@staff.ibanReject:Reject`,
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.decide(change, approve);
+        }
       });
   }
 
   /** Approves or rejects a pending change; the server refuses the requester's own change. */
-  protected decide(change: IbanChangeDto, approve: boolean): void {
+  private decide(change: IbanChangeDto, approve: boolean): void {
     if (!change.id) {
       return;
     }

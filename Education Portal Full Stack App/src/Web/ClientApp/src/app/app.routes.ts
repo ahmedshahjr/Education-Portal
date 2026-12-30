@@ -598,11 +598,13 @@ export const routes: Routes = [
       {
         path: 'staff/onboard',
         canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./features/staff/staff-onboarding.page').then((m) => m.StaffOnboardingPage),
       },
       {
         path: 'staff/:id/edit',
         canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./features/staff/staff-edit.page').then((m) => m.StaffEditPage),
       },
       {

@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { problemMessages } from '../../core/http/problem-details';
 import { RightsService } from '../../core/rights/rights.service';
+import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { BadgeTone, StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -65,7 +66,7 @@ const STATUS_TONES: Record<StaffEmploymentStatus, BadgeTone> = {
  */
 @Component({
   selector: 'app-staff-directory-page',
-  imports: [MatButtonModule, MatCardModule, DataTableComponent, StatusBadgeComponent, PageHeaderComponent],
+  imports: [MatButtonModule, MatCardModule, RouterLink, AppIconComponent, DataTableComponent, StatusBadgeComponent, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './staff-directory.page.html',
   styleUrl: './staff.css',
@@ -128,7 +129,8 @@ export class StaffDirectoryPage implements OnInit {
     return this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit);
   }
 
-  protected canStartExit(): boolean {
+  /** Onboarding and starting an exit both need Create. */
+  protected canCreate(): boolean {
     return this.rights.can(ModuleCode.HrPayroll, AccessRight.Create);
   }
 
@@ -167,18 +169,13 @@ export class StaffDirectoryPage implements OnInit {
     void this.router.navigate(['/staff', row.id]);
   }
 
-  protected onboard(): void {
-    void this.router.navigate(['/staff/onboard']);
-  }
-
   protected view(event: Event, row: StaffRow): void {
     event.stopPropagation();
     this.open(row);
   }
 
-  protected edit(event: Event, row: StaffRow): void {
-    event.stopPropagation();
-    void this.router.navigate(['/staff', row.id, 'edit']);
+  protected editLabel(row: StaffRow): string {
+    return $localize`:@@staff.editLabel:Edit ${row.name}:name:`;
   }
 
   protected startExit(event: Event, row: StaffRow): void {
