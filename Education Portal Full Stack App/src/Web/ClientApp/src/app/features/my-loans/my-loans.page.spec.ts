@@ -34,6 +34,8 @@ describe('MyLoansPage (integration)', () => {
           principal: 1000,
           remainingBalance: 0,
           status: 'Settled',
+          currencyDecimals: 2,
+          adjustment: { type: 'EarlySettlement', amount: 400, settledOn: '2026-11-15' },
           installments: [{ number: 1, dueMonth: '2026-11-01', amount: 1000, isRecovered: true }],
         },
       ],
@@ -43,6 +45,7 @@ describe('MyLoansPage (integration)', () => {
     expect(text).toContain('Settled');
     expect(text).toContain('Remaining balance: 0.00');
     expect(text).toContain('Recovered');
+    expect(text).toContain('Early settlement: 400.00');
   });
 
   it('says so when I have no loans', async () => {

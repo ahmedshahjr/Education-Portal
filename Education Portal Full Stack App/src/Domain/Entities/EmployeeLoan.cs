@@ -130,6 +130,38 @@ public class EmployeeLoan : BaseAuditableEntity, ITenantOwned
 
     public IReadOnlyList<EmployeeLoanInstallment> Installments => _installments.AsReadOnly();
 
+    /// <summary>The early settlement or final-exit deduction that closed the loan, if one did.</summary>
+    public EmployeeLoanAdjustment? Adjustment { get; private set; }
+
+    /// <summary>What is still to repay. A loan waiting for a decision has no schedule yet, so all of it is.</summary>
+    public decimal OutstandingBalance => Status switch
+    {
+        EmployeeLoanStatus.Pending => Principal,
+        EmployeeLoanStatus.Settled => 0,
+        _ => _installments.Where(i => !i.IsRecovered).Sum(i => i.Amount),
+    };
+
+    /// <summary>
+    /// Settles an active loan outside its schedule: the whole balance is recorded as one adjustment and the instalments stay
+    /// as they are. The person who requested the loan can never record it.
+    /// </summary>
+    public void Settle(EmployeeLoanAdjustmentType type, DateOnly settledOn, string note, string recorderUserId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(recorderUserId);
+        if (Status != EmployeeLoanStatus.Active || OutstandingBalance <= 0)
+        {
+            throw new InvalidOperationException("Only an active loan with a balance can be settled.");
+        }
+
+        if (string.Equals(recorderUserId, CreatedBy, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("The person who requested a loan cannot settle it.");
+        }
+
+        Adjustment = EmployeeLoanAdjustment.Create(SchoolId, type, OutstandingBalance, settledOn, note);
+        Status = EmployeeLoanStatus.Settled;
+    }
+
     /// <summary>Approves a pending loan and creates its instalments. The requester can never approve it.</summary>
     public void Approve(string deciderUserId, DateTimeOffset decidedAt)
     {

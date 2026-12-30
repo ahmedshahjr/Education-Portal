@@ -151,6 +151,15 @@
                         <tr mat-row *matRowDef="let i; columns: ['number', 'month', 'amount', 'state', 'payroll']"></tr>
                       </table>
                     </div>
+            @if (row.adjustment; as adjustment) {
+              <p>
+                {{ adjustmentLabel(adjustment.type) }}: <bdi>{{ adjustment.amount }}</bdi> ·
+                {{ adjustment.settledOn | calendarDate }} · <bdi>{{ adjustment.note }}</bdi>
+              </p>
+            }
+            @if (canDecide() && row.status === 'Active') {
+              <app-loan-settlement-form [loanId]="row.id" (settled)="load()" />
+            }
           }
         </td>
       </ng-container>

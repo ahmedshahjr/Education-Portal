@@ -15,6 +15,7 @@ using EducationPortal.Application.HrPayroll.Commands.PostPayrollPostings;
 using EducationPortal.Application.HrPayroll.Commands.PreparePayrollRun;
 using EducationPortal.Application.HrPayroll.Commands.SetLeaveAllowance;
 using EducationPortal.Application.HrPayroll.Commands.RequestEmployeeLoan;
+using EducationPortal.Application.HrPayroll.Commands.SettleEmployeeLoan;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.HrPayroll.Queries.GetEmployeeLoans;
 using EducationPortal.Application.HrPayroll.Queries.GetPayrollRun;
@@ -971,6 +972,32 @@ public class PayrollRunTests : TestBase
         settled.RemainingBalance.ShouldBe(0m);
         await RequestLoanAsync(school, campus, hina, principal: 100m, installments: 1);
         (await LoansAsync(campus)).Count.ShouldBe(2);
+    }
+
+    [Test]
+    public async Task ShouldRefuseToSettleALoanADraftRunDeductsAndNeverDeductASettledLoan()
+    {
+        var school = await SetUpSchoolAsync("Payroll Loan Exit", "payroll-loan-exit.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        var loan = await RequestLoanAsync(school, campus, hina, principal: 300m, installments: 3);
+        await ApproveLoanAsync(school, loan);
+        var run = await PrepareAsync(campus, RunMonth);
+        var settle = new SettleEmployeeLoanCommand { LoanId = loan, Type = EmployeeLoanAdjustmentType.EarlySettlement, SettledOn = new DateOnly(2026, 1, 1), Note = "Receipt 7" };
+
+        AsApprover(school);
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(settle));
+
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+        await TestApp.SendAsync(settle);
+
+        AsAdmin(school);
+        var next = await PrepareAsync(campus, RunMonth.AddMonths(1));
+        var draft = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = next });
+        draft.Lines.Single(l => l.StaffName == "Hina Staff").LoanDeductions.ShouldBe(0m);
+        var settled = (await LoansAsync(campus)).ShouldHaveSingleItem();
+        settled.Status.ShouldBe(EmployeeLoanStatus.Settled);
+        settled.Adjustment!.Amount.ShouldBe(200m);
     }
 
     private static async Task<Guid> PaidStaffAsync(PayrollSchool school, Guid campus, string firstName, decimal salary)

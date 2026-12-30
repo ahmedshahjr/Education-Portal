@@ -1252,6 +1252,21 @@
   <data name="LoanNotPending" xml:space="preserve">
     <value>صرف زیرِ التوا قرض منظور یا مسترد کیا جا سکتا ہے۔</value>
   </data>
+  <data name="LoanNotActive" xml:space="preserve">
+    <value>صرف فعال قرض جس میں بقایا رقم ہو، طے کیا جا سکتا ہے۔</value>
+  </data>
+  <data name="LoanSettlementOwnLoan" xml:space="preserve">
+    <value>قرض کی درخواست دینے والا اور قرض لینے والا اسے طے نہیں کر سکتے۔</value>
+  </data>
+  <data name="LoanInDraftPayroll" xml:space="preserve">
+    <value>تنخواہ کا ایک مسودہ پہلے ہی اس قرض کی قسط کاٹ رہا ہے۔ پہلے اسے منظور کریں۔</value>
+  </data>
+  <data name="LoanSettlementInFuture" xml:space="preserve">
+    <value>تصفیے کی تاریخ مستقبل کی نہیں ہو سکتی۔</value>
+  </data>
+  <data name="LoanExitDeductionWithoutExit" xml:space="preserve">
+    <value>آخری کٹوتی درج کرنے سے پہلے عملے کے رکن کی ایگزٹ کلیئرنس شروع کریں۔</value>
+  </data>
   <data name="LoanSelfDecision" xml:space="preserve">
     <value>قرض کی درخواست دینے والا شخص اسے خود منظور یا مسترد نہیں کر سکتا۔</value>
   </data>

@@ -37,10 +37,14 @@ public class GetMyEmployeeLoansQueryHandler
         var loans = await _context.EmployeeLoans
             .AsNoTracking()
             .Include("_installments")
+            .Include(l => l.Adjustment)
             .Where(l => l.UserDetailsId == personId.Value)
             .OrderByDescending(l => l.Id)
             .ToListAsync(cancellationToken);
 
-        return await EmployeeLoanRows.BuildAsync(_context, loans, cancellationToken);
+        var rows = await EmployeeLoanRows.BuildAsync(_context, loans, cancellationToken);
+
+        // The note is HR's own record of the settlement, not part of the borrower's view.
+        return rows.Select(r => r.Adjustment is null ? r : r with { Adjustment = r.Adjustment with { Note = null } }).ToList();
     }
 }

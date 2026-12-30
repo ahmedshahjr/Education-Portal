@@ -17,7 +17,9 @@ public class EmployeeLoanConfiguration : IEntityTypeConfiguration<EmployeeLoan>
         builder.Property(l => l.DecidedBy).HasMaxLength(450);
         builder.Property(l => l.LoanNumber).HasMaxLength(EmployeeLoan.LoanNumberMaxLength).IsRequired();
 
+        builder.Ignore(l => l.OutstandingBalance);
         builder.Ignore(l => l.Installments);
+        builder.HasOne(l => l.Adjustment).WithOne().HasForeignKey<EmployeeLoanAdjustment>(a => a.LoanId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany<EmployeeLoanInstallment>("_installments").WithOne().HasForeignKey(i => i.LoanId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation("_installments").UsePropertyAccessMode(PropertyAccessMode.Field);
 
