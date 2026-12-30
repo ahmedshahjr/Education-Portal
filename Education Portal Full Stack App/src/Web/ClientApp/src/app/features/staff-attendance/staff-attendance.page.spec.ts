@@ -1,11 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormGroupDirective } from '@angular/forms';
-import { By } from '@angular/platform-browser';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
+import { closeDialogs } from '../../shared/testing/confirm-question';
+import { buttonWithText } from '../../shared/testing/http-test-helpers';
+import { openedDialog, pickOption, typeInto } from '../../shared/testing/render-dialog';
 import { StaffAttendancePage } from './staff-attendance.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -69,12 +70,17 @@ async function render(grants: string[], marks: unknown[] = [mark], people: unkno
   return { fixture, http };
 }
 
-function recordForm(fixture: ComponentFixture<StaffAttendancePage>): FormGroupDirective {
-  return fixture.debugElement
-    .queryAll(By.directive(FormGroupDirective))
-    .map((element) => element.injector.get(FormGroupDirective))
-    .find((directive) => directive.form === fixture.componentInstance['form'])!;
+/** Presses Save in the open dialog. */
+const save = (dialog: HTMLElement) => dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+/** Answers what the page reads again after a dialog has saved. */
+async function answerReload(http: HttpTestingController): Promise<void> {
+  (await expectRequest(http, (r) => r.url.split('?')[0] === '/api/StaffAttendance')).flush(json([mark]));
+  http.match((r) => r.url.split('?')[0] === '/api/StaffAttendance/shift-hours').forEach((request) => request.flush(json([])));
+  flushRoster(http);
 }
+
+afterEach(closeDialogs);
 
 describe('StaffAttendancePage (integration)', () => {
   it('shows the register of the chosen campus and day with each mark', async () => {
@@ -103,32 +109,30 @@ describe('StaffAttendancePage (integration)', () => {
     http.verify();
   });
 
-  it('hides the record form from a user without the Create right', async () => {
+  it('offers no recording, times or shift hours to a user with View only', async () => {
     const { fixture, http } = await render(['View']);
 
     expect(fixture.nativeElement.querySelectorAll('form').length).toBe(1);
+    for (const label of ['Record attendance', 'Record times', 'Set shift hours']) {
+      expect(buttonWithText(fixture.nativeElement, label)).toBeUndefined();
+    }
     http.verify();
   });
 
   it('lets a user with only the Edit right correct a recorded mark, without offering a new mark', async () => {
     const { fixture, http } = await render(['View', 'Edit']);
-    const text = (): string => fixture.nativeElement.textContent;
-    expect(text()).not.toContain('Record attendance');
+    expect(buttonWithText(fixture.nativeElement, 'Record attendance')).toBeUndefined();
 
-    const correct = [...fixture.nativeElement.querySelectorAll('button')].find((b) => (b as HTMLButtonElement).textContent?.trim() === 'Correct') as HTMLButtonElement;
-    correct.click();
-    fixture.detectChanges();
-    expect(text()).toContain('Correct a recorded mark');
-    expect(text()).not.toContain('Record attendance');
-
-    fixture.componentInstance['correctForm'].setValue({ status: 'Late' as never, remarks: 'Checked by HR.' });
-    fixture.componentInstance['saveCorrection']();
+    fixture.nativeElement.querySelector('button[aria-label^="Correct the mark of Ali Khan"]').click();
+    const dialog = await openedDialog('app-staff-mark-dialog');
+    expect(dialog.textContent).toContain('Correct a recorded mark');
+    typeInto(dialog, 'remarks', 'Checked by HR.');
+    save(dialog);
 
     const post = http.expectOne({ method: 'POST', url: '/api/StaffAttendance' });
-    expect(JSON.parse(post.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, status: 'Late', remarks: 'Checked by HR.' });
+    expect(JSON.parse(post.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, date: '2026-12-21', status: 'Late', remarks: 'Checked by HR.' });
     post.flush(json(mark.id));
-    (await expectRequest(http, (r) => r.url.split('?')[0] === '/api/StaffAttendance')).flush(json([mark]));
-    http.match((r) => r.url.split('?')[0] === '/api/StaffAttendance/shift-hours').forEach((request) => request.flush(json([])));
+    await answerReload(http);
     await settle(fixture, 'Ali Khan');
     http.verify();
   });
@@ -140,20 +144,6 @@ describe('StaffAttendancePage (integration)', () => {
     const row = Array.from<HTMLTableRowElement>(fixture.nativeElement.querySelectorAll('tbody tr')).find((r) => r.textContent?.includes('Staff record removed'));
     expect(row).toBeDefined();
     expect(row!.querySelectorAll('button').length).toBe(0);
-  });
-
-  it('asks for remarks before changing a recorded status', async () => {
-    const { fixture, http } = await render(['View', 'Edit']);
-    const button = (label: string) =>
-      [...fixture.nativeElement.querySelectorAll('button')].find((b) => (b as HTMLButtonElement).textContent?.trim() === label) as HTMLButtonElement;
-    button('Correct').click();
-    fixture.componentInstance['correctForm'].setValue({ status: 'Present' as never, remarks: ' ' });
-    fixture.detectChanges();
-    button('Save correction').click();
-
-    await settle(fixture, 'Write in the remarks why the recorded mark is changed.');
-    http.expectNone({ method: 'POST', url: '/api/StaffAttendance' });
-    http.verify();
   });
 
   it('lists the staff not marked yet and saves the whole register in one request', async () => {
@@ -178,29 +168,54 @@ describe('StaffAttendancePage (integration)', () => {
     flushRoster(http);
   });
 
-  it('does not send a record while no staff member is chosen', async () => {
+  it('records a mark on the campus and day shown and reloads the register', async () => {
     const { fixture, http } = await render(['View', 'Create']);
+    fixture.componentInstance['view'].patchValue({ date: '2026-12-21', to: '2026-12-21' });
+    http.match(() => true).forEach((request) => request.flush(json([])));
 
-    fixture.componentInstance['record'](recordForm(fixture));
+    buttonWithText(fixture.nativeElement, 'Record attendance')!.click();
+    const dialog = await openedDialog('app-staff-mark-dialog');
+    await pickOption(dialog, 'staffId', 'Ali Khan');
+    save(dialog);
 
-    http.expectNone({ method: 'POST', url: '/api/StaffAttendance' });
+    const create = http.expectOne({ method: 'POST', url: '/api/StaffAttendance' });
+    expect(JSON.parse(create.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, date: '2026-12-21', status: 'Present' });
+    create.flush(json('mark-2'));
+    await answerReload(http);
+    await settle(fixture, 'Ali Khan');
     http.verify();
   });
 
-  it('sends the mark to the server and reloads the register', async () => {
-    const { fixture, http } = await render(['View', 'Create']);
-    fixture.componentInstance['form'].setValue({ staffId: STAFF, status: 'Present' as never, remarks: '' });
+  it('opens the times and shift hours dialogs and reads the page again after each is saved', async () => {
+    const { fixture, http } = await render(['View', 'Create', 'Edit']);
 
-    fixture.componentInstance['record'](recordForm(fixture));
+    buttonWithText(fixture.nativeElement, 'Record times')!.click();
+    const times = await openedDialog('app-staff-times-dialog');
+    await pickOption(times, 'staffId', 'Ali Khan');
+    typeInto(times, 'checkIn', '08:05');
+    save(times);
+    http.expectOne({ method: 'POST', url: '/api/StaffAttendance/times' }).flush(null);
+    await answerReload(http);
 
-    const create = http.expectOne({ method: 'POST', url: '/api/StaffAttendance' });
-    expect(JSON.parse(create.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, status: 'Present' });
-    create.flush(json('mark-2'));
-    (await expectRequest(http, (r) => r.url.split('?')[0] === '/api/StaffAttendance')).flush(json([mark]));
-    flushRoster(http);
-    http.match((r) => r.url.split('?')[0] === '/api/StaffAttendance/shift-hours').forEach((request) => request.flush(json([])));
+    buttonWithText(fixture.nativeElement, 'Set shift hours')!.click();
+    const hours = await openedDialog('app-staff-shift-hours-dialog');
+    save(hours);
+    http.expectOne({ method: 'PUT', url: '/api/StaffAttendance/shift-hours' }).flush(null);
+    (await expectRequest(http, (r) => r.url.split('?')[0] === '/api/StaffAttendance/shift-hours'))
+      .flush(json([{ shift: 'Morning', startTime: '08:00:00', endTime: '13:00:00' }]));
+    await settle(fixture, 'Morning: 08:00 to 13:00');
+  });
+
+  it('offers recording and shift hours only while one campus is chosen', async () => {
+    const { fixture, http } = await render(['View', 'Create', 'Edit']);
+
+    fixture.componentInstance['view'].patchValue({ campusId: '' });
+    http.match(() => true).forEach((request) => request.flush(json([mark])));
     await settle(fixture, 'Ali Khan');
-    http.verify();
+
+    for (const label of ['Record attendance', 'Record times', 'Set shift hours']) {
+      expect(buttonWithText(fixture.nativeElement, label)).toBeUndefined();
+    }
   });
 
   it('filters the register by status and shows one staff member\'s month with its totals', async () => {
@@ -265,27 +280,6 @@ describe('StaffAttendancePage (integration)', () => {
     expect(cells[20].textContent).toContain('21');
     expect(cells[20].textContent).toContain('Late');
     expect(cells[0].textContent).not.toContain('Late');
-  });
-
-  it('refuses a shift that starts and ends at the same time, and a check-out before the check-in, before sending them', async () => {
-    const { fixture, http } = await render(['View', 'Create', 'Edit']);
-    const page = fixture.componentInstance as unknown as {
-      shiftForm: { setValue(v: { shift: string; start: string; end: string }): void };
-      timesForm: { patchValue(v: { staffId: string; checkIn: string; checkOut: string }): void };
-      setShiftHours(): void;
-      recordTimes(): void;
-    };
-
-    page.shiftForm.setValue({ shift: 'Morning', start: '08:00', end: '08:00' });
-    page.setShiftHours();
-    expect(fixture.componentInstance['shiftForm'].controls.end.hasError('sameTime')).toBe(true);
-    http.expectNone({ method: 'PUT', url: '/api/StaffAttendance/shift-hours' });
-
-    page.timesForm.patchValue({ staffId: STAFF, checkIn: '09:00', checkOut: '08:00' });
-    page.recordTimes();
-    expect(fixture.componentInstance['timesForm'].controls.checkOut.hasError('beforeCheckIn')).toBe(true);
-    http.expectNone({ method: 'POST', url: '/api/StaffAttendance/times' });
-    http.match((r) => r.url.split('?')[0] === '/api/StaffAttendance/shift-hours').forEach((request) => request.flush(json([])));
   });
 
   it('shows the register of every campus when All campuses is chosen', async () => {
