@@ -1,16 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
-import { provideNativeDateAdapter } from '@angular/material/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
-import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { RightsService } from '../../core/rights/rights.service';
 import { ToastService } from '../../shared/services/toast.service';
 import {
@@ -22,50 +21,27 @@ import {
   ClearanceType,
   ModuleCode,
   NonTeachingDepartment,
-  RecordStaffClearanceCommand,
   StaffClearanceDto,
   StaffClearanceHistoryDto,
   StaffClearancesClient,
   StaffTrack,
-  UpdateStaffClearanceStatusCommand,
   UserDetailsClient,
   UserDetailsDto,
 } from '../../web-api-client';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { BadgeTone, StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
-import { clearanceStandingLabel, clearanceTypeLabel, departmentLabel, trackLabel } from '../staff/staff.logic';
-
-export const CLEARANCE_TYPES: readonly ClearanceType[] = [
-  ClearanceType.DrivingLicence,
-  ClearanceType.PoliceClearance,
-  ClearanceType.GoodConductCertificate,
-  ClearanceType.TeachingPermit,
-  ClearanceType.MedicalFitness,
-  ClearanceType.WorkPermit,
-];
-
-/** Statuses a user can set. Verifying also needs the Approve right, so the list is built per user. */
-const STATUS_CHOICES: readonly ClearanceStatus[] = [ClearanceStatus.Pending, ClearanceStatus.Verified, ClearanceStatus.Failed];
-
-/** The day a date-only value falls on, as yyyy-mm-dd, in UTC (the same day the server compares with). */
-const dayKey = (date: Date): string => date.toISOString().slice(0, 10);
-
-/** A verified clearance needs an expiry date after today: the same rule the server applies (the picker shows this error). */
-const expiryRequiredValidator: ValidatorFn = (control: AbstractControl) => {
-  const status = control.parent?.get('status')?.value;
-  const expiry = control.value as string;
-  return status === ClearanceStatus.Verified && (!expiry || expiry <= dayKey(new Date())) ? { expiryRequired: true } : null;
-};
+import { clearanceStandingLabel, clearanceStatusLabel, clearanceTypeLabel, departmentLabel, trackLabel } from '../staff/staff.logic';
+import { StaffClearanceRecordData, StaffClearanceRecordDialog } from './staff-clearance-record.dialog';
+import { StaffClearanceStatusData, StaffClearanceStatusDialog } from './staff-clearance-status.dialog';
 
 /**
- * The staff clearances of one campus (HR & Payroll, EDP-53): each licence or certificate with its standing today, a form to
- * record a clearance, and an update of a clearance's status. The server decides what the user may change; the page only
+ * The staff clearances of one campus (HR & Payroll, EDP-53): each licence or certificate with its standing today. Recording
+ * a clearance and updating its status open in a dialog. The server decides what the user may change; the page only
  * follows the user's rights so that it does not offer what the server would refuse.
  */
 @Component({
   selector: 'app-staff-clearances-page',
-  imports: [DataTableComponent, MatTableModule, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, CalendarDatePipe, LocalDatePipe, StatusBadgeComponent],
-  providers: [provideNativeDateAdapter()],
+  imports: [DataTableComponent, MatTableModule, ReactiveFormsModule, MatButtonModule, AppIconComponent, MatCardModule, MatFormFieldModule, MatSelectModule, CalendarDatePipe, LocalDatePipe, StatusBadgeComponent],
   templateUrl: './staff-clearances.page.html',
   styleUrl: './staff-clearances.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,42 +53,21 @@ export class StaffClearancesPage {
   private readonly rights = inject(RightsService);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
+  private readonly dialog = inject(MatDialog);
 
   protected readonly removedStaff = $localize`:@@staffClearances.removedStaff:Removed staff member`;
-  protected readonly types = CLEARANCE_TYPES;
   protected readonly historyOf = signal<StaffClearanceDto | null>(null);
   protected readonly history = signal<readonly StaffClearanceHistoryDto[]>([]);
   protected readonly campusName = computed(() => new Map(this.campusList().map((c) => [c.id, c.name])));
   protected readonly campusList = signal<readonly CampusDto[]>([]);
   protected readonly staffList = signal<readonly UserDetailsDto[]>([]);
   protected readonly clearances = signal<readonly StaffClearanceDto[]>([]);
-  protected readonly selected = signal<StaffClearanceDto | null>(null);
-  protected readonly busy = signal(false);
   protected readonly canRecord = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Create));
   protected readonly canEdit = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit));
   protected readonly canVerify = computed(() => this.canEdit() && this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve));
-  protected readonly statusChoices = computed(() =>
-    this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve)
-      ? STATUS_CHOICES
-      : STATUS_CHOICES.filter((status) => status !== ClearanceStatus.Verified),
-  );
 
-  protected readonly toPickerDate = toPickerDate;
-  protected readonly fromPickerDate = fromPickerDate;
-  protected readonly pickerErrorState = pickerErrorState;
-  protected readonly pickerControl = pickerControl;
   protected readonly view = this.fb.nonNullable.group({
     campusId: ['', [Validators.required]],
-  });
-
-  protected readonly form = this.fb.nonNullable.group({
-    staffId: ['', [Validators.required]],
-    type: [ClearanceType.DrivingLicence as ClearanceType, [Validators.required]],
-  });
-
-  protected readonly update = this.fb.nonNullable.group({
-    status: [ClearanceStatus.Pending as ClearanceStatus, [Validators.required]],
-    expiry: ['', [expiryRequiredValidator]],
   });
 
   private readonly staffCell = viewChild.required<TemplateRef<DataTableCellContext<StaffClearanceDto>>>('staffCell');
@@ -149,14 +104,7 @@ export class StaffClearancesPage {
       this.historyOf.set(null);
       this.load();
     });
-    this.update.controls.status.valueChanges.subscribe(() => this.update.controls.expiry.updateValueAndValidity());
     this.load();
-  }
-
-  /** True when a verified clearance has no expiry date after today: the same rule the server applies. */
-  protected get expiryMissing(): boolean {
-    const { status, expiry } = this.update.getRawValue();
-    return status === ClearanceStatus.Verified && (!expiry || expiry <= dayKey(new Date()));
   }
 
   protected load(): void {
@@ -171,17 +119,25 @@ export class StaffClearancesPage {
     });
   }
 
-  protected select(row: StaffClearanceDto): void {
-    this.selected.set(row);
-    this.update.setValue({
-      status: row.status,
-      expiry: row.expiryDate ? dayKey(row.expiryDate) : '',
-    });
+  protected record(): void {
+    const data: StaffClearanceRecordData = { campusId: this.view.controls.campusId.value, staff: this.staffList() };
+    this.loadAfter(this.dialog.open<StaffClearanceRecordDialog, StaffClearanceRecordData, boolean>(StaffClearanceRecordDialog, { ...FORM_DIALOG, data }));
+  }
+
+  /** Opens the status dialog of a clearance. `status` is where it starts: Verify starts with Verified. */
+  protected update(clearance: StaffClearanceDto, status: ClearanceStatus = clearance.status): void {
+    const data: StaffClearanceStatusData = { clearance, staffName: clearance.staffName || this.removedStaff, status, canVerify: this.canVerify() };
+    this.loadAfter(this.dialog.open<StaffClearanceStatusDialog, StaffClearanceStatusData, boolean>(StaffClearanceStatusDialog, { ...FORM_DIALOG, data }));
   }
 
   protected verify(row: StaffClearanceDto): void {
-    this.select(row);
-    this.update.controls.status.setValue(ClearanceStatus.Verified);
+    this.update(row, ClearanceStatus.Verified);
+  }
+
+  protected updateLabel(row: StaffClearanceDto): string {
+    const name = row.staffName || this.removedStaff;
+    const clearance = clearanceTypeLabel(row.type);
+    return $localize`:@@staffClearances.updateLabel:Update ${clearance}:clearance: of ${name}:name:`;
   }
 
   protected showHistory(row: StaffClearanceDto): void {
@@ -222,68 +178,18 @@ export class StaffClearancesPage {
   }
 
   protected statusLabel(status: ClearanceStatus): string {
-    switch (status) {
-      case ClearanceStatus.Pending:
-        return $localize`:@@staffClearances.status.pending:Pending`;
-      case ClearanceStatus.Verified:
-        return $localize`:@@staffClearances.status.verified:Verified`;
-      case ClearanceStatus.Failed:
-        return $localize`:@@staffClearances.status.failed:Failed`;
-    }
+    return clearanceStatusLabel(status);
   }
 
   protected standingLabel(standing: ClearanceStanding): string {
     return clearanceStandingLabel(standing);
   }
 
-  protected record(): void {
-    if (this.form.invalid || this.view.invalid || this.busy()) {
-      this.form.markAllAsTouched();
-      return;
-    }
-    const { campusId } = this.view.getRawValue();
-    const value = this.form.getRawValue();
-    this.busy.set(true);
-    this.clearanceApi
-      .recordClearance(undefined, new RecordStaffClearanceCommand({ staffId: value.staffId, campusId, type: value.type }))
-      .subscribe({
-        next: () => {
-          this.busy.set(false);
-          this.form.reset({ staffId: '', type: ClearanceType.DrivingLicence });
-          this.toast.success($localize`:@@staffClearances.recorded:Clearance recorded.`);
-          this.load();
-        },
-        error: (error: unknown) => {
-          this.busy.set(false);
-          this.toast.error(error);
-        },
-      });
-  }
-
-  protected save(): void {
-    const row = this.selected();
-    if (!row || this.update.invalid || this.expiryMissing || this.busy()) {
-      this.update.markAllAsTouched();
-      return;
-    }
-    const { status, expiry } = this.update.getRawValue();
-    this.busy.set(true);
-    this.clearanceApi
-      .updateStatus(row.id, undefined, new UpdateStaffClearanceStatusCommand({
-        status,
-        expiryDate: expiry ? new Date(expiry) : undefined,
-      }))
-      .subscribe({
-        next: () => {
-          this.busy.set(false);
-          this.selected.set(null);
-          this.toast.success($localize`:@@staffClearances.updated:Clearance updated.`);
-          this.load();
-        },
-        error: (error: unknown) => {
-          this.busy.set(false);
-          this.toast.error(error);
-        },
-      });
+  private loadAfter(dialog: MatDialogRef<unknown, boolean>): void {
+    dialog.afterClosed().subscribe((saved) => {
+      if (saved) {
+        this.load();
+      }
+    });
   }
 }

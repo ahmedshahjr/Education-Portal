@@ -1,0 +1,10 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Add a document" i18n-heading="@@documentChecklist.addTitle" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@documentChecklist.name">Document name</mat-label>
+      <input matInput formControlName="name" [maxlength]="nameMax" />
+      <mat-error i18n="@@documentChecklist.nameRequired">Enter the name of the document.</mat-error>
+    </mat-form-field>
+    <mat-checkbox class="mm-form-wide" formControlName="isCritical" i18n="@@documentChecklist.critical">Needed before enrolment</mat-checkbox>
+  </app-form-dialog>
+</form>

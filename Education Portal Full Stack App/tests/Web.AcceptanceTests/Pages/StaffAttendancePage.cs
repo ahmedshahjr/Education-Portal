@@ -7,12 +7,14 @@ public class StaffAttendancePage(IPage page) : BasePage(page)
 
     public async Task RecordMark(string person, string status, string remarks)
     {
-        await Page.GetByRole(AriaRole.Combobox, new() { Name = "Staff member", Exact = true }).ClickAsync();
-        await Page.GetByRole(AriaRole.Option, new() { Name = person, Exact = true }).ClickAsync();
-        await Page.GetByRole(AriaRole.Combobox, new() { Name = "Status", Exact = true }).ClickAsync();
-        await Page.GetByRole(AriaRole.Option, new() { Name = status, Exact = true }).ClickAsync();
-        await Page.GetByRole(AriaRole.Textbox, new() { Name = "Remarks", Exact = true }).FillAsync(remarks);
         await Page.GetByRole(AriaRole.Button, new() { Name = "Record attendance", Exact = true }).ClickAsync();
+        var dialog = Page.GetByRole(AriaRole.Dialog);
+        await dialog.GetByRole(AriaRole.Combobox, new() { Name = "Staff member" }).ClickAsync();
+        await Page.GetByRole(AriaRole.Option, new() { Name = person, Exact = true }).ClickAsync();
+        await dialog.GetByRole(AriaRole.Combobox, new() { Name = "Status" }).ClickAsync();
+        await Page.GetByRole(AriaRole.Option, new() { Name = status, Exact = true }).ClickAsync();
+        await dialog.GetByRole(AriaRole.Textbox, new() { Name = "Remarks" }).FillAsync(remarks);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
     }
 
     public async Task AssertRegisterRow(string person, string status, string remarks)

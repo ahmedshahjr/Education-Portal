@@ -1,11 +1,16 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { Router } from '@angular/router';
+import { CampusScopeService } from '../../core/campus/campus-scope.service';
 import { problemMessages } from '../../core/http/problem-details';
+import { readyToSave } from '../../shared/components/entity-form/form-checks';
+import { FormPageComponent } from '../../shared/components/entity-form/form-page.component';
+import { FormSectionComponent } from '../../shared/components/entity-form/form-section.component';
+import { HasUnsavedChanges } from '../../shared/components/entity-form/unsaved-changes.guard';
+import { BreadcrumbItem } from '../../shared/models/navigation.models';
 import { ToastService } from '../../shared/services/toast.service';
 import { phoneValidator, PHONE_MAX_LENGTH } from '../../shared/validation/contact-validators';
 import { AdmissionsClient, ClassLevel, CreateAdmissionEnquiryCommand, EnquiryChannel } from '../../web-api-client';
@@ -16,19 +21,23 @@ import { ENQUIRY_MESSAGE_MAX_LENGTH, ENQUIRY_NAME_MAX_LENGTH } from './enquiry-l
 
 /** Records an enquiry taken by phone or in person on the chosen campus (T-006.1). */
 @Component({
-  selector: 'app-record-enquiry',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  selector: 'app-record-enquiry-page',
+  imports: [ReactiveFormsModule, FormPageComponent, FormSectionComponent, MatFormFieldModule, MatInputModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './record-enquiry.component.html',
-  styleUrl: './admissions.css',
+  templateUrl: './record-enquiry.page.html',
 })
-export class RecordEnquiryComponent {
+export class RecordEnquiryPage implements HasUnsavedChanges {
   private readonly client = inject(AdmissionsClient);
   private readonly toast = inject(ToastService);
 
-  readonly campusId = input.required<string | null>();
-  readonly saved = output<void>();
-  readonly cancelled = output<void>();
+  private readonly campusScope = inject(CampusScopeService);
+  private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  protected readonly breadcrumbs: readonly BreadcrumbItem[] = [
+    { label: $localize`:@@admissions.title:Admission enquiries`, route: '/admissions' },
+    { label: $localize`:@@admissions.addHeading:Record an enquiry` },
+  ];
 
   protected readonly childMax = ENQUIRY_NAME_MAX_LENGTH;
   protected readonly phoneMax = PHONE_MAX_LENGTH;
@@ -49,14 +58,22 @@ export class RecordEnquiryComponent {
     message: ['', [Validators.maxLength(ENQUIRY_MESSAGE_MAX_LENGTH)]],
   });
 
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
+  }
+
+  protected back(): void {
+    void this.router.navigate(['/admissions']);
+  }
+
   protected save(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+    if (this.busy() || !readyToSave(this.form, this.host)) {
       return;
     }
 
-    const campusId = this.campusId();
+    const campusId = this.campusScope.selectedId();
     if (!campusId) {
+      this.errors.set([$localize`:@@admissions.campusRequired:Choose a campus in the top bar, then save the enquiry.`]);
       return;
     }
 
@@ -78,13 +95,14 @@ export class RecordEnquiryComponent {
       )
       .subscribe({
         next: () => {
-          this.busy.set(false);
+          this.form.markAsPristine();
           this.toast.success($localize`:@@admissions.saved:Enquiry recorded.`);
-          this.saved.emit();
+          this.back();
         },
-        error: (err) => {
+        error: (error: unknown) => {
           this.busy.set(false);
-          this.errors.set(problemMessages(err));
+          this.errors.set(problemMessages(error));
+          this.host.scrollIntoView?.({ block: 'start' });
         },
       });
   }

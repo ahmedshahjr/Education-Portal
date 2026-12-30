@@ -1,21 +1,27 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { Router } from '@angular/router';
 import { problemMessages } from '../../../core/http/problem-details';
 import { MODULE_CODES } from '../../../core/modules/modules.service';
 import { RightsService } from '../../../core/rights/rights.service';
+import { readyToSave } from '../../../shared/components/entity-form/form-checks';
+import { FormPageComponent } from '../../../shared/components/entity-form/form-page.component';
+import { FormSectionComponent } from '../../../shared/components/entity-form/form-section.component';
+import { HasUnsavedChanges } from '../../../shared/components/entity-form/unsaved-changes.guard';
+import { BreadcrumbItem } from '../../../shared/models/navigation.models';
 import { ToastService } from '../../../shared/services/toast.service';
 import { phoneValidator } from '../../../shared/validation/contact-validators';
 import { AccessRight, Gender, StudentProfileDto, StudentsClient, UpdateStudentProfileCommand } from '../../../web-api-client';
 import { fromApiDate } from '../../academic-calendar/academic-calendar.logic';
+import { fullName } from '../../student-profile/student-labels';
 
 /** The longest values the server accepts (UserDetails and StudentProfile), repeated here for the form. */
-export const PROFILE_MAX = { name: 100, fatherName: 100, nationality: 60, address: 300, city: 100, previousSchool: 200 } as const;
+const PROFILE_MAX = { name: 100, fatherName: 100, nationality: 60, address: 300, city: 100, previousSchool: 200 } as const;
 
 /** Text the server requires: something other than spaces. */
 const requiredText = (max: number) => [Validators.required, Validators.pattern(/\S/), Validators.maxLength(max)];
@@ -25,23 +31,30 @@ const requiredText = (max: number) => [Validators.required, Validators.pattern(/
  * the Approve right for a new date of birth, and the data lock.
  */
 @Component({
-  selector: 'app-student-profile-edit',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  selector: 'app-student-profile-edit-page',
+  imports: [ReactiveFormsModule, FormPageComponent, FormSectionComponent, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './student-profile-edit.component.html',
-  styleUrl: './student-profile-edit.component.css',
+  templateUrl: './student-profile-edit.page.html',
 })
-export class StudentProfileEditComponent {
+export class StudentProfileEditPage implements OnInit, HasUnsavedChanges {
   private readonly client = inject(StudentsClient);
   private readonly toast = inject(ToastService);
-  private readonly rights = inject(RightsService);
+  private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  readonly profile = input.required<StudentProfileDto>();
-  /** Emitted after the profile is saved, so the parent reloads it. */
-  readonly saved = output<void>();
+  /** The student's public id, from the route. */
+  readonly id = input.required<string>();
 
-  protected readonly editing = signal(false);
+  protected readonly profile = signal<StudentProfileDto | null>(null);
+  protected readonly subtitle = computed(() => {
+    const p = this.profile();
+    return p ? fullName(p.firstName, p.middleName, p.lastName) : '';
+  });
+  protected readonly breadcrumbs: readonly BreadcrumbItem[] = [
+    { label: $localize`:@@students.title:Students`, route: '/students' },
+    { label: $localize`:@@students.editTitle:Edit student details` },
+  ];
   protected readonly busy = signal(false);
   protected readonly errors = signal<readonly string[]>([]);
   protected readonly max = PROFILE_MAX;
@@ -52,9 +65,8 @@ export class StudentProfileEditComponent {
   ];
   protected readonly today = new Date();
 
-  protected readonly canEdit = computed(() => this.rights.can(MODULE_CODES.students, AccessRight.Edit));
   /** The date of birth is restricted: only a user with the Students Approve right may change it. */
-  protected readonly canChangeBirthDate = computed(() => this.rights.can(MODULE_CODES.students, AccessRight.Approve));
+  protected readonly canChangeBirthDate = inject(RightsService).can(MODULE_CODES.students, AccessRight.Approve);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     firstName: ['', requiredText(PROFILE_MAX.name)],
@@ -71,9 +83,25 @@ export class StudentProfileEditComponent {
     guardianPhone: ['', [Validators.required, phoneValidator]],
   });
 
-  protected start(): void {
-    const p = this.profile();
-    this.errors.set([]);
+  ngOnInit(): void {
+    if (!this.canChangeBirthDate) {
+      this.form.controls.dateOfBirth.disable();
+    }
+    this.client.getProfile(this.id()).subscribe({
+      next: (profile) => this.fill(profile),
+      error: (error: unknown) => this.errors.set(problemMessages(error)),
+    });
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
+  }
+
+  protected back(): void {
+    void this.router.navigate(['/students', this.id()]);
+  }
+
+  private fill(p: StudentProfileDto): void {
     this.form.reset({
       firstName: p.firstName,
       middleName: p.middleName ?? '',
@@ -88,25 +116,15 @@ export class StudentProfileEditComponent {
       previousSchool: p.previousSchool ?? '',
       guardianPhone: p.guardianPhone,
     });
-    if (this.canChangeBirthDate()) {
-      this.form.controls.dateOfBirth.enable();
-    } else {
-      this.form.controls.dateOfBirth.disable();
-    }
-    this.editing.set(true);
-  }
-
-  protected cancel(): void {
-    this.editing.set(false);
+    this.profile.set(p);
   }
 
   protected save(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+    if (this.busy() || !this.profile() || !readyToSave(this.form, this.host)) {
       return;
     }
     const value = this.form.getRawValue();
-    const id = this.profile().id;
+    const id = this.id();
     this.busy.set(true);
     this.errors.set([]);
     this.client
@@ -130,14 +148,14 @@ export class StudentProfileEditComponent {
       )
       .subscribe({
         next: () => {
-          this.busy.set(false);
-          this.editing.set(false);
+          this.form.markAsPristine();
           this.toast.success($localize`:@@students.profileSaved:The profile has been saved.`);
-          this.saved.emit();
+          this.back();
         },
-        error: (err) => {
+        error: (error: unknown) => {
           this.busy.set(false);
-          this.errors.set(problemMessages(err));
+          this.errors.set(problemMessages(error));
+          this.host.scrollIntoView?.({ block: 'start' });
         },
       });
   }

@@ -8,22 +8,20 @@ public class AdmissionsPage(IPage page) : BasePage(page)
     public async Task RecordPhoneEnquiry(string childName, string parentName, string phone)
     {
         // The button appears once the school's campus is selected, so this also waits for the page to be ready.
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Record enquiry", Exact = true }).ClickAsync();
+        await Page.GetByRole(AriaRole.Link, new() { Name = "Record enquiry", Exact = true }).ClickAsync();
         await Page.GetByLabel("Child's name").FillAsync(childName);
         await Page.GetByLabel("Parent's name").FillAsync(parentName);
         await Page.GetByLabel("Phone", new() { Exact = true }).FillAsync(phone);
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Record", Exact = true }).ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
     }
 
-    /// <summary>Opens the approve-and-enrol panel, picks the child's enquiry and the first class with a free seat, and enrols.</summary>
+    /// <summary>Opens the child's approve-and-enrol page from the list, picks the first class with a free seat, and enrols.</summary>
     public async Task ApproveAndEnrolInTheFirstClass(string childName)
     {
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Approve and enrol", Exact = true }).ClickAsync();
-        await Page.GetByLabel("Enquiry", new() { Exact = true }).ClickAsync();
-        await Page.GetByRole(AriaRole.Option, new() { Name = childName }).ClickAsync();
+        await Page.GetByRole(AriaRole.Link, new() { Name = $"Approve and enrol {childName}", Exact = true }).ClickAsync();
         await Page.GetByLabel("Class", new() { Exact = true }).ClickAsync();
         await Page.GetByRole(AriaRole.Option).First.ClickAsync();
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Enrol student", Exact = true }).ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
     }
 
     public Task AssertEnquiryStatusShown(string status)

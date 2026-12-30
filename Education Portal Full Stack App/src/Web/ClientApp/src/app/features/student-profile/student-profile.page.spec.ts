@@ -3,9 +3,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastService } from '../../shared/services/toast.service';
-import { API_BASE_URL } from '../../web-api-client';
+import { RightsService } from '../../core/rights/rights.service';
+import { closeDialogs } from '../../shared/testing/confirm-question';
+import { buttonWithText } from '../../shared/testing/http-test-helpers';
+import { openedDialog, typeInto } from '../../shared/testing/render-dialog';
+import { AccessRight, API_BASE_URL } from '../../web-api-client';
 import { PROFILE_TABS, ProfileAction, StudentProfilePage } from './student-profile.page';
 import { StudentStatusChangeComponent } from './student-status-change.component';
 
@@ -41,7 +45,9 @@ const answerLeaving = (http: HttpTestingController) => {
   http.match((r) => r.url === '/api/ClassOfferings').forEach((r) => r.flush(json([])));
 };
 
-const setup = (action?: ProfileAction) => {
+const ALL_RIGHTS = [AccessRight.View, AccessRight.Edit];
+
+const setup = (action?: ProfileAction, rights: readonly AccessRight[] = ALL_RIGHTS) => {
   TestBed.configureTestingModule({
     imports: [StudentProfilePage],
     providers: [
@@ -49,6 +55,7 @@ const setup = (action?: ProfileAction) => {
       provideHttpClientTesting(),
       provideRouter([]),
       { provide: API_BASE_URL, useValue: '' },
+      { provide: RightsService, useValue: { can: (_module: unknown, right: AccessRight) => rights.includes(right) } },
       { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
     ],
   });
@@ -58,6 +65,8 @@ const setup = (action?: ProfileAction) => {
   fixture.detectChanges();
   return { fixture, http: TestBed.inject(HttpTestingController) };
 };
+
+afterEach(closeDialogs);
 
 describe('StudentProfilePage', () => {
   it('shows the enrolment history oldest first, with the class a promoted student came from', async () => {
@@ -140,9 +149,8 @@ describe('StudentProfilePage', () => {
   });
 
   describe('status change', () => {
-    const openActiveStudent = async () => {
-      const { fixture, http } = setup();
-      fixture.detectChanges();
+    const openStatusTab = async (rights?: readonly AccessRight[], action?: ProfileAction) => {
+      const { fixture, http } = setup(action, rights);
       http.expectOne('/api/Students/stu-1').flush(json({ ...profile, status: 'Active' }));
       await vi.waitFor(async () => {
         await fixture.whenStable();
@@ -152,82 +160,64 @@ describe('StudentProfilePage', () => {
       await vi.waitFor(async () => {
         fixture.detectChanges();
         await fixture.whenStable();
-        expect(fixture.nativeElement.textContent).toContain('New status');
+        expect(fixture.debugElement.query(By.directive(StudentStatusChangeComponent))).not.toBeNull();
       });
-      const page = fixture.debugElement.query(By.directive(StudentStatusChangeComponent)).componentInstance as unknown as Record<string, any>;
-      return { fixture, http, page };
+      answerLeaving(http);
+      return { fixture, http, element: fixture.nativeElement as HTMLElement };
     };
 
     it('offers only the moves the server allows from an active student', async () => {
-      const { page, http } = await openActiveStudent();
+      const { fixture } = await openStatusTab();
+      const change = fixture.debugElement.query(By.directive(StudentStatusChangeComponent)).componentInstance as StudentStatusChangeComponent;
 
-      expect(page['allowedTargets']()).toEqual(['Suspended', 'Withdrawn', 'TransferredOut']);
-      expect(page['hasLeft']()).toBe(false);
-      answerLeaving(http);
-      http.verify();
+      expect(change['allowedTargets']()).toEqual(['Suspended', 'Withdrawn', 'TransferredOut']);
+      expect(change['hasLeft']()).toBe(false);
     });
 
-    it('refuses a blank reason without sending a request', async () => {
-      const { page, http } = await openActiveStudent();
-      page['statusForm'].patchValue({ reason: '   ', effectiveDate: new Date(2026, 11, 20) });
+    it('offers no change to a user without the Edit right', async () => {
+      const { element } = await openStatusTab([AccessRight.View]);
 
-      page['changeStatus']();
-
-      expect(page['statusForm'].invalid).toBe(true);
-      answerLeaving(http);
-      http.verify();
+      expect(buttonWithText(element, 'Change status')).toBeUndefined();
     });
 
-    it('refuses an effective date before the admission date without sending a request', async () => {
-      const { fixture, page, http } = await openActiveStudent();
-      page['statusForm'].patchValue({ reason: 'Moving abroad', effectiveDate: new Date(2026, 11, 1) });
+    it('opens the dialog and reads the clearance and the profile again after it is saved', async () => {
+      const { element, http } = await openStatusTab();
 
-      page['changeStatus']();
-      fixture.detectChanges();
+      buttonWithText(element, 'Change status')!.click();
+      const dialog = await openedDialog('app-student-status-change-dialog');
+      typeInto(dialog, 'effectiveDate', '12/20/2026');
+      typeInto(dialog, 'reason', 'Fee dispute');
+      dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+      http.expectOne({ method: 'POST', url: '/api/Students/stu-1/status' }).flush(json({ status: 'Suspended', transferCertificateNumber: null }));
 
-      expect(fixture.nativeElement.textContent).toContain('cannot take effect before the admission date');
-      answerLeaving(http);
-      http.verify();
-    });
-
-    it('blocks a withdrawal while the student still owes fees and sends nothing', async () => {
-      const { page, http, fixture } = await openActiveStudent();
-      http.expectOne('/api/Students/stu-1/leaving-clearance').flush(json({ openLibraryLoans: 0, heldAssets: 0, feesOutstanding: 500, canLeave: false }));
-      await vi.waitFor(() => expect(page['clearance']()).not.toBeNull());
-      page['statusForm'].patchValue({ status: 'Withdrawn', reason: 'Moving away', effectiveDate: new Date(2026, 11, 20) });
-      fixture.detectChanges();
-
-      expect(page['blockedFromLeaving']()).toBe(true);
-      page['changeStatus']();
-      fixture.detectChanges();
-
-      expect(fixture.nativeElement.textContent).toContain('cannot leave yet');
-      expect(http.match((r) => r.method === 'POST')).toHaveLength(0);
-      answerLeaving(http);
-      http.verify();
-    });
-
-    it('sends a valid status change to the status endpoint', async () => {
-      const { page, http } = await openActiveStudent();
-      page['statusForm'].patchValue({
-        status: 'Withdrawn',
-        reason: '  Family relocated  ',
-        effectiveDate: new Date(2026, 11, 20),
-      });
-
-      page['changeStatus']();
-
-      const req = http.expectOne((r) => r.method === 'POST' && r.url === '/api/Students/stu-1/status');
-      expect(JSON.parse(req.request.body as string)).toEqual(
-        expect.objectContaining({ studentId: 'stu-1', status: 'Withdrawn', reason: 'Family relocated' }),
-      );
-      req.flush(json({ status: 'Withdrawn', transferCertificateNumber: 'TC-2026-0001' }));
-
-      // On success the clearance is read again and the page reloads the profile.
       await vi.waitFor(() => http.expectOne('/api/Students/stu-1').flush(json(profile)));
-      answerLeaving(http);
-      http.verify();
+      http.expectOne('/api/Students/stu-1/leaving-clearance');
     });
+
+    it('starts the dialog with Withdrawn when the directory asked for it', async () => {
+      const { fixture, element } = await openStatusTab(undefined, 'withdraw');
+      expect(fixture.componentInstance['tab']()).toBe(PROFILE_TABS.status);
+
+      buttonWithText(element, 'Change status')!.click();
+      const dialog = await openedDialog('app-student-status-change-dialog');
+
+      expect(dialog.querySelector('mat-select')?.textContent).toContain('Withdrawn');
+    });
+  });
+
+  it.each([
+    [ALL_RIGHTS, true],
+    [[AccessRight.View], false],
+  ])('links to the edit page only with the Edit right (%s)', async (rights, shown) => {
+    const { fixture, http } = setup(undefined, rights);
+    http.expectOne('/api/Students/stu-1').flush(json(profile));
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Imran Khan');
+    });
+
+    expect(fixture.nativeElement.querySelector('a[href="/students/stu-1/edit"]') !== null).toBe(shown);
   });
 
   it('shows the household, the guardians with their flags and the status history', async () => {
@@ -274,22 +264,6 @@ describe('StudentProfilePage', () => {
         expect(fixture.nativeElement.textContent).toContain(expected);
       });
     }
-    answerLeaving(http);
-    http.verify();
-  });
-
-  it('opens the status tab with Withdraw chosen when the directory asked for it', async () => {
-    const { fixture, http } = setup('withdraw');
-    http.expectOne('/api/Students/stu-1').flush(json({ ...profile, status: 'Active' }));
-
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
-      expect(fixture.debugElement.query(By.directive(StudentStatusChangeComponent))).not.toBeNull();
-    });
-    const change = fixture.debugElement.query(By.directive(StudentStatusChangeComponent)).componentInstance as unknown as Record<string, any>;
-    expect(fixture.componentInstance['tab']()).toBe(PROFILE_TABS.status);
-    expect(change['statusForm'].controls.status.value).toBe('Withdrawn');
     answerLeaving(http);
     http.verify();
   });

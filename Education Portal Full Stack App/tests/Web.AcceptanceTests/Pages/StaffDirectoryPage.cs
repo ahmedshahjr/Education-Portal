@@ -28,7 +28,7 @@ public class StaffDirectoryPage(IPage page) : BasePage(page)
         await Page.GetByRole(AriaRole.Textbox, new() { Name = "Joining date", Exact = true }).FillAsync("2026-01-05");
         await Page.GetByRole(AriaRole.Textbox, new() { Name = "Highest qualification", Exact = true }).FillAsync("B.Ed");
         await Page.GetByRole(AriaRole.Spinbutton, new() { Name = "Maximum weekly periods", Exact = true }).FillAsync(weeklyPeriods.ToString());
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Onboard", Exact = true }).ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
     }
 
     public async Task AssertWeeklyPeriods(int weeklyPeriods)
@@ -44,8 +44,10 @@ public class StaffDirectoryPage(IPage page) : BasePage(page)
     public async Task RequestSalary(decimal amount)
     {
         await OpenTab("Compensation and bank");
-        await Page.GetByRole(AriaRole.Spinbutton, new() { Name = "New monthly salary", Exact = true }).FillAsync(amount.ToString("0", System.Globalization.CultureInfo.InvariantCulture));
         await Page.GetByRole(AriaRole.Button, new() { Name = "Request change", Exact = true }).ClickAsync();
+        var dialog = Page.GetByRole(AriaRole.Dialog);
+        await dialog.GetByRole(AriaRole.Spinbutton, new() { Name = "New monthly salary" }).FillAsync(amount.ToString("0", System.Globalization.CultureInfo.InvariantCulture));
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
     }
 
     public Task AssertSalaryChange(decimal amount, string status)
@@ -55,8 +57,10 @@ public class StaffDirectoryPage(IPage page) : BasePage(page)
     public async Task SaveBankAccount(string iban)
     {
         await OpenTab("Compensation and bank");
-        await Page.GetByRole(AriaRole.Textbox, new() { Name = "Bank account (IBAN)", Exact = true }).FillAsync(iban);
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Change ID or bank account", Exact = true }).ClickAsync();
+        var dialog = Page.GetByRole(AriaRole.Dialog);
+        await dialog.GetByRole(AriaRole.Textbox, new() { Name = "Bank account (IBAN)", Exact = true }).FillAsync(iban);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
     }
 
     public Task AssertClearanceStanding(string standing)

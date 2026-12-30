@@ -1,48 +1,46 @@
+import { ComponentType } from '@angular/cdk/portal';
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import { MatDialog } from '@angular/material/dialog';
 import { MatTabsModule } from '@angular/material/tabs';
-import { forkJoin, Observable } from 'rxjs';
+import { forkJoin } from 'rxjs';
 import { problemMessages } from '../../../core/http/problem-details';
 import { LocalDatePipe } from '../../../core/i18n/local-date.pipe';
+import { MODULE_CODES } from '../../../core/modules/modules.service';
+import { RightsService } from '../../../core/rights/rights.service';
+import { ConfirmationService } from '../../../shared/components/confirm-dialog/confirmation.service';
+import { FORM_DIALOG } from '../../../shared/components/entity-form/form-dialog.component';
 import { ToastService } from '../../../shared/services/toast.service';
 import {
-  AddEnquiryFollowUpCommand,
+  AccessRight,
   AdmissionEnquiryDto,
   AdmissionsClient,
-  AssessmentKind,
   AssessmentStatus,
-  AssignEnquiryOfficerCommand,
   CampusVisitDto,
   ChangeEnquiryStatusCommand,
   EnquiryAssessmentDto,
   EnquiryFollowUpDto,
   EnquiryOfficerDto,
   EnquiryStatus,
-  FollowUpKind,
-  RecordEnquiryAssessmentResultCommand,
-  RequestCampusVisitCommand,
-  ScheduleEnquiryAssessmentCommand,
 } from '../../../web-api-client';
 import { EnquiryDocumentsComponent } from '../enquiry-documents/enquiry-documents.component';
-
-/** The limits the server checks on a follow-up note and an interviewer's remarks, repeated here (EnquiryFollowUp, EnquiryAssessment). */
-export const FOLLOW_UP_NOTE_MAX_LENGTH = 1000;
-export const ASSESSMENT_REMARKS_MAX_LENGTH = 1000;
+import { isFinished } from '../enquiry-status';
+import { EnquiryAssessmentDialog } from './enquiry-assessment.dialog';
+import { EnquiryFollowUpDialog } from './enquiry-follow-up.dialog';
+import { EnquiryOfficerData, EnquiryOfficerDialog } from './enquiry-officer.dialog';
+import { EnquiryResultData, EnquiryResultDialog } from './enquiry-result.dialog';
+import { EnquiryVisitDialog } from './enquiry-visit.dialog';
 
 /** The open steps in the order the server allows (EnquiryStatus): an enquiry only moves forward. */
 const STEPS: readonly EnquiryStatus[] = [EnquiryStatus.New, EnquiryStatus.Contacted, EnquiryStatus.VisitScheduled, EnquiryStatus.Applied, EnquiryStatus.TestScheduled];
 
 /**
  * The detail of one admission enquiry (EDP-28): the follow-up timeline, the campus visits and the entrance assessments,
- * each with the form that adds to it. Only the server decides rights; a refused action shows its message.
+ * each with a button that adds to it for a user with the right on the enquiry's campus. The server checks every right again.
  */
 @Component({
   selector: 'app-enquiry-detail',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTabsModule, LocalDatePipe, EnquiryDocumentsComponent],
+  imports: [MatButtonModule, MatTabsModule, LocalDatePipe, EnquiryDocumentsComponent],
   templateUrl: './enquiry-detail.component.html',
   styleUrl: './enquiry-detail.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,7 +52,9 @@ export class EnquiryDetailComponent implements OnInit {
 
   private readonly client = inject(AdmissionsClient);
   private readonly toast = inject(ToastService);
-  private readonly fb = inject(FormBuilder);
+  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
+  private readonly rights = inject(RightsService);
 
   /** The staff of the enquiry's campus, which is who the server accepts as its officer. */
   protected readonly officers = signal<readonly EnquiryOfficerDto[]>([]);
@@ -66,9 +66,10 @@ export class EnquiryDetailComponent implements OnInit {
   });
 
   /** An enrolled, rejected or closed enquiry takes no more follow-ups, visits or assessments (EnquiryRules on the server). */
-  protected readonly finished = computed(() =>
-    [EnquiryStatus.Enrolled, EnquiryStatus.Rejected, EnquiryStatus.Closed].includes(this.enquiry().status),
-  );
+  protected readonly finished = computed(() => isFinished(this.enquiry().status));
+  /** The status, the officer, follow-ups, visits and results need the Edit right; scheduling an assessment needs Create. */
+  protected readonly canEdit = computed(() => this.mayStill(AccessRight.Edit));
+  protected readonly canSchedule = computed(() => this.mayStill(AccessRight.Create));
   /** A closed or rejected enquiry takes no documents either; an enrolled child's missing documents still arrive. */
   protected readonly withdrawn = computed(() => [EnquiryStatus.Rejected, EnquiryStatus.Closed].includes(this.enquiry().status));
 
@@ -79,64 +80,49 @@ export class EnquiryDetailComponent implements OnInit {
   protected readonly busy = signal(false);
   protected readonly errors = signal<readonly string[]>([]);
 
-  protected readonly noteMax = FOLLOW_UP_NOTE_MAX_LENGTH;
-  protected readonly remarksMax = ASSESSMENT_REMARKS_MAX_LENGTH;
-  protected readonly followUpKinds = Object.values(FollowUpKind);
-  protected readonly assessmentKinds = Object.values(AssessmentKind);
-
-  protected readonly followUpForm = this.fb.nonNullable.group({
-    kind: [FollowUpKind.Call as FollowUpKind, Validators.required],
-    note: ['', [Validators.required, Validators.maxLength(FOLLOW_UP_NOTE_MAX_LENGTH)]],
-    /** When to contact the family again. Optional. */
-    scheduledFor: [''],
-  });
-
-  protected readonly visitForm = this.fb.nonNullable.group({
-    scheduledAt: ['', Validators.required],
-  });
-
-  protected readonly assessmentForm = this.fb.nonNullable.group({
-    kind: [AssessmentKind.Test as AssessmentKind, Validators.required],
-    scheduledAt: ['', Validators.required],
-    maxMarks: [100, [Validators.required, Validators.min(0.01)]],
-  });
-
-  protected readonly resultForm = this.fb.nonNullable.group({
-    assessmentId: ['', Validators.required],
-    score: [0, [Validators.required, Validators.min(0)]],
-    remarks: ['', Validators.maxLength(ASSESSMENT_REMARKS_MAX_LENGTH)],
-  });
-
-  protected readonly officerForm = this.fb.nonNullable.group({
-    officerId: ['', Validators.required],
-  });
-
-  /** The assessments still waiting for a result, which a result can be recorded for. */
-  protected readonly scheduled = computed(() => this.assessments().filter((a) => a.status === AssessmentStatus.Scheduled));
-
   ngOnInit(): void {
-    this.officerForm.reset({ officerId: this.enquiry().assignedOfficerId ?? '' });
     this.load();
   }
 
   protected assignOfficer(): void {
-    if (this.officerForm.invalid) {
-      this.officerForm.markAllAsTouched();
-      return;
-    }
-    const enquiryId = this.enquiry().id;
-    const command = new AssignEnquiryOfficerCommand({ enquiryId, officerId: this.officerForm.getRawValue().officerId });
-    this.send(this.client.assignOfficer(enquiryId, command), () => {
+    const data: EnquiryOfficerData = { enquiry: this.enquiry(), officers: this.officers() };
+    this.open(EnquiryOfficerDialog, data, () => {
       this.toast.success($localize`:@@enquiryDetail.officerSaved:Officer saved`);
       this.changed.emit();
     });
   }
 
+  /** Asks first: an enquiry only moves forward. */
   protected moveTo(status: EnquiryStatus): void {
+    this.confirmation
+      .ask({
+        kind: 'question',
+        title: $localize`:@@enquiryDetail.stepTitle:Move this enquiry on?`,
+        item: this.enquiry().childName,
+        message: $localize`:@@enquiryDetail.stepMessage:An enquiry only moves forward, so this step cannot be taken back.`,
+        confirmLabel: this.stepLabel(status),
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.saveStatus(status);
+        }
+      });
+  }
+
+  private saveStatus(status: EnquiryStatus): void {
     const enquiryId = this.enquiry().id;
-    this.send(this.client.changeEnquiryStatus(enquiryId, new ChangeEnquiryStatusCommand({ enquiryId, status })), () => {
-      this.toast.success($localize`:@@enquiryDetail.statusSaved:Status saved`);
-      this.changed.emit();
+    this.busy.set(true);
+    this.errors.set([]);
+    this.client.changeEnquiryStatus(enquiryId, new ChangeEnquiryStatusCommand({ enquiryId, status })).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.toast.success($localize`:@@enquiryDetail.statusSaved:Status saved`);
+        this.changed.emit();
+      },
+      error: (problem: unknown) => {
+        this.busy.set(false);
+        this.errors.set(problemMessages(problem));
+      },
     });
   }
 
@@ -154,79 +140,28 @@ export class EnquiryDetailComponent implements OnInit {
   }
 
   protected addFollowUp(): void {
-    if (this.followUpForm.invalid) {
-      this.followUpForm.markAllAsTouched();
-      return;
-    }
-    const value = this.followUpForm.getRawValue();
-    const command = new AddEnquiryFollowUpCommand({
-      enquiryId: this.enquiry().id,
-      kind: value.kind,
-      note: value.note.trim(),
-      scheduledFor: value.scheduledFor ? new Date(value.scheduledFor) : undefined,
-    });
-    this.send(this.client.addFollowUp(this.enquiry().id, command), () => {
-      this.followUpForm.reset({ kind: FollowUpKind.Call, note: '', scheduledFor: '' });
+    this.open(EnquiryFollowUpDialog, this.enquiry(), () => {
       this.reloadFollowUps();
       this.changed.emit();
     });
   }
 
   protected requestVisit(): void {
-    if (this.visitForm.invalid) {
-      this.visitForm.markAllAsTouched();
-      return;
-    }
-    const command = new RequestCampusVisitCommand({
-      enquiryId: this.enquiry().id,
-      campusId: this.enquiry().campusId,
-      scheduledAt: new Date(this.visitForm.getRawValue().scheduledAt),
-    });
-    this.send(this.client.requestVisit(this.enquiry().id, command), () => {
-      this.visitForm.reset({ scheduledAt: '' });
-      this.reloadVisits();
-    });
+    this.open(EnquiryVisitDialog, this.enquiry(), () => this.reloadVisits());
   }
 
   protected scheduleAssessment(): void {
-    if (this.assessmentForm.invalid) {
-      this.assessmentForm.markAllAsTouched();
-      return;
-    }
-    const value = this.assessmentForm.getRawValue();
-    const command = new ScheduleEnquiryAssessmentCommand({
-      enquiryId: this.enquiry().id,
-      kind: value.kind,
-      scheduledAt: new Date(value.scheduledAt),
-      maxMarks: value.maxMarks,
-    });
-    this.send(this.client.scheduleAssessment(this.enquiry().id, command), () => {
-      this.assessmentForm.reset({ kind: AssessmentKind.Test, scheduledAt: '', maxMarks: 100 });
-      this.reloadAssessments();
-    });
+    this.open(EnquiryAssessmentDialog, this.enquiry(), () => this.reloadAssessments());
   }
 
-  protected recordResult(): void {
-    if (this.resultForm.invalid) {
-      this.resultForm.markAllAsTouched();
-      return;
-    }
-    const value = this.resultForm.getRawValue();
-    const assessment = this.assessments().find((a) => a.id === value.assessmentId);
-    // The score can not be above the assessment's maximum marks (EnquiryAssessment.RecordResult); the form says so first.
-    if (assessment && value.score > assessment.maxMarks) {
-      this.errors.set([$localize`:@@enquiryDetail.scoreAboveMax:The score cannot be more than the maximum marks.`]);
-      return;
-    }
-    const command = new RecordEnquiryAssessmentResultCommand({
-      assessmentId: value.assessmentId,
-      score: value.score,
-      interviewerRemarks: value.remarks.trim() || undefined,
-    });
-    this.send(this.client.recordAssessmentResult(value.assessmentId, command), () => {
-      this.resultForm.reset({ assessmentId: '', score: 0, remarks: '' });
-      this.reloadAssessments();
-    });
+  /** A result is recorded once, for an assessment that is still waiting for one. */
+  protected needsResult(assessment: EnquiryAssessmentDto): boolean {
+    return assessment.status === AssessmentStatus.Scheduled;
+  }
+
+  protected recordResult(assessment: EnquiryAssessmentDto): void {
+    const data: EnquiryResultData = { assessment, childName: this.enquiry().childName };
+    this.open(EnquiryResultDialog, data, () => this.reloadAssessments());
   }
 
   private load(): void {
@@ -261,19 +196,18 @@ export class EnquiryDetailComponent implements OnInit {
     this.client.getEnquiryAssessments(this.enquiry().id).subscribe((list) => this.assessments.set(list));
   }
 
-  private send<T>(request: Observable<T>, onDone: () => void): void {
-    this.busy.set(true);
-    this.errors.set([]);
-    request.subscribe({
-      next: () => {
-        this.busy.set(false);
-        onDone();
-      },
-      error: (problem: unknown) => {
-        this.busy.set(false);
-        this.errors.set(problemMessages(problem));
-        this.toast.error(problem);
-      },
-    });
+  private mayStill(right: AccessRight): boolean {
+    return !this.finished() && this.rights.can(MODULE_CODES.admissions, right, this.enquiry().campusId);
+  }
+
+  private open<T, D>(form: ComponentType<T>, data: D, saved: () => void): void {
+    this.dialog
+      .open<T, D, boolean>(form, { ...FORM_DIALOG, data })
+      .afterClosed()
+      .subscribe((done) => {
+        if (done) {
+          saved();
+        }
+      });
   }
 }

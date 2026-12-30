@@ -28,75 +28,12 @@
     <app-leave-balance-table [balances]="balance()" captionId="balance-caption" />
 
     @if (canSetAllowance()) {
-      <form class="staff-leave__form" [formGroup]="allowanceForm" (ngSubmit)="setAllowance()">
-        <mat-form-field>
-          <mat-label i18n="@@staffLeave.allowance.type">Leave type</mat-label>
-          <mat-select formControlName="type">
-            @for (t of types; track t) {
-              <mat-option [value]="t">{{ typeLabel(t) }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label i18n="@@staffLeave.allowance.days">Days allowed</mat-label>
-          <input matInput type="number" min="0" [attr.max]="366" formControlName="days" />
-        </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@staffLeave.allowance.save">Save allowance</button>
-      </form>
+      <button mat-stroked-button class="staff-leave__action" type="button" (click)="setAllowance()" i18n="@@staffLeave.allowance.open">Set allowance</button>
     }
   </mat-card>
 }
 
-@if (canApply()) {
-  <mat-card>
-    <form class="staff-leave__form" [formGroup]="form" (ngSubmit)="apply()">
-      <mat-form-field>
-        <mat-label i18n="@@staffLeave.form.staff">Staff member</mat-label>
-        <mat-select formControlName="staffId">
-          @for (p of staffList(); track p.id) {
-            <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@staffLeave.form.type">Leave type</mat-label>
-        <mat-select formControlName="type">
-          @for (t of types; track t) {
-            <mat-option [value]="t">{{ typeLabel(t) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@staffLeave.form.start">First day</mat-label>
-        <input matInput [matDatepicker]="startPicker" [formControl]="pickerControl(form.controls.startDate)" [errorStateMatcher]="pickerErrorState(form.controls.startDate)" />
-        <mat-datepicker-toggle matIconSuffix [for]="startPicker" />
-        <mat-datepicker #startPicker />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@staffLeave.form.end">Last day</mat-label>
-        <input matInput [matDatepicker]="endPicker" [formControl]="pickerControl(form.controls.endDate)" [errorStateMatcher]="pickerErrorState(form.controls.endDate)" />
-        <mat-datepicker-toggle matIconSuffix [for]="endPicker" />
-        <mat-datepicker #endPicker />
-        @if (form.hasError('endsBeforeStart')) {
-          <mat-error i18n="@@staffLeave.form.endBeforeStart">The last day cannot be before the first day.</mat-error>
-        }
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@staffLeave.form.reason">Reason</mat-label>
-        <input matInput formControlName="reason" [maxlength]="maxLength" />
-      </mat-form-field>
-      <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@staffLeave.form.apply">Apply for leave</button>
-    </form>
-  </mat-card>
-}
-
 <mat-card>
-  @if (canDecide()) {
-    <mat-form-field class="staff-leave__remarks">
-      <mat-label i18n="@@staffLeave.decide.remarks">Decision remarks</mat-label>
-      <input matInput [formControl]="remarks" [maxlength]="maxLength" />
-    </mat-form-field>
-  }
   <form class="staff-leave__filters" [formGroup]="filters">
     <mat-form-field>
       <mat-label i18n="@@staffLeave.filter.from">From</mat-label>
@@ -111,7 +48,11 @@
   <app-data-table
     [data]="applications()"
     [columns]="columns()"
-  />
+  >
+    @if (canApply() && view.controls.campusId.value) {
+      <button table-actions mat-flat-button type="button" (click)="apply()" i18n="@@staffLeave.form.apply">Apply for leave</button>
+    }
+  </app-data-table>
 </mat-card>
 
 @if (detail(); as d) {
@@ -151,14 +92,7 @@
       </dd>
     </dl>
     @if (canDecide() && d.leave.status === 'Approved') {
-      <mat-form-field>
-        <mat-label i18n="@@staffLeave.cancel.reason">Reason for cancelling</mat-label>
-        <input matInput [formControl]="cancelReason" [maxLength]="maxLength" />
-        @if (cancelReason.invalid && cancelReason.touched) {
-          <mat-error i18n="@@staffLeave.cancel.required">A reason is needed to cancel the leave.</mat-error>
-        }
-      </mat-form-field>
-      <button mat-flat-button class="staff-leave__cancel" type="button" [disabled]="busy()" (click)="cancel(d.leave)" i18n="@@staffLeave.cancel.submit">Cancel leave</button>
+      <button mat-stroked-button class="staff-leave__action mm-btn-danger-outline" type="button" (click)="answer(d.leave, 'cancel')" i18n="@@staffLeave.cancel.submit">Cancel leave</button>
     }
     <button mat-button type="button" (click)="closeDetail()" i18n="@@staffLeave.detail.close">Close</button>
   </mat-card>
@@ -168,8 +102,8 @@
 
 <ng-template #decideCell let-row>
   @if (row.status === 'Pending') {
-    <button mat-button type="button" [disabled]="busy()" (click)="decide(row, true)" i18n="@@staffLeave.decide.approve">Approve</button>
-    <button mat-button type="button" [disabled]="busy()" (click)="decide(row, false)" i18n="@@staffLeave.decide.reject">Reject</button>
+    <button mat-button type="button" (click)="answer(row, 'approve')" i18n="@@staffLeave.decide.approve">Approve</button>
+    <button mat-button type="button" (click)="answer(row, 'reject')" i18n="@@staffLeave.decide.reject">Reject</button>
   }
 </ng-template>
 

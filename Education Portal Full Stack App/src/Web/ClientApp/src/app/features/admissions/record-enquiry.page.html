@@ -1,0 +1,70 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-page
+    heading="Record an enquiry"
+    i18n-heading="@@admissions.addHeading"
+    [breadcrumbs]="breadcrumbs"
+    [form]="form"
+    [busy]="busy()"
+    [errors]="errors()"
+    (cancelled)="back()"
+  >
+    <app-form-section heading="Child" i18n-heading="@@admissions.sectionChild">
+      <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.childName">Child's name</mat-label>
+          <input matInput formControlName="childName" [maxlength]="childMax" autocomplete="off" />
+          @if (form.controls.childName.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+      <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.enrolDob">Date of birth</mat-label>
+          <input matInput type="date" formControlName="dateOfBirth" />
+          @if (form.controls.dateOfBirth.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          } @else if (form.controls.dateOfBirth.hasError('childAge')) {
+            <mat-error i18n="@@admissions.childAge">The child must be 3 to 30 years old.</mat-error>
+          }
+        </mat-form-field>
+      <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.targetGrade">Grade applied for</mat-label>
+          <mat-select formControlName="level">
+            @for (level of levels; track level) {
+              <mat-option [value]="level">{{ levelLabel(level) }}</mat-option>
+            }
+          </mat-select>
+          @if (form.controls.level.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+    </app-form-section>
+    <app-form-section heading="Parent and contact" i18n-heading="@@admissions.sectionContact">
+      <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.parentName">Parent's name</mat-label>
+          <input matInput formControlName="parentName" [maxlength]="childMax" autocomplete="off" />
+          @if (form.controls.parentName.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+      <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.phone">Phone</mat-label>
+          <input matInput formControlName="phone" [maxlength]="phoneMax" autocomplete="tel" />
+          @if (form.controls.phone.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          } @else if (form.controls.phone.hasError('phone')) {
+            <mat-error i18n="@@admissions.phoneInvalid">A phone number has 7 to 15 digits and an optional leading +.</mat-error>
+          }
+        </mat-form-field>
+      <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.channel">How it was received</mat-label>
+          <mat-select formControlName="channel">
+            <mat-option [value]="'Phone'" i18n="@@admissions.channelPhone">Phone call</mat-option>
+            <mat-option [value]="'InPerson'" i18n="@@admissions.channelInPerson">Visit in person</mat-option>
+          </mat-select>
+        </mat-form-field>
+      <mat-form-field appearance="outline" class="mm-form-wide">
+          <mat-label i18n="@@admissions.message">Notes</mat-label>
+          <textarea matInput formControlName="message" [maxlength]="messageMax" rows="3"></textarea>
+        </mat-form-field>
+    </app-form-section>
+  </app-form-page>
+</form>

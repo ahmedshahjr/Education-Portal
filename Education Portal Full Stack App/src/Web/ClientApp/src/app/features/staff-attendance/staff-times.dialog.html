@@ -1,0 +1,22 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Record check-in and check-out" i18n-heading="@@staffAttendance.times.recordTitle" [hint]="day" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@staffAttendance.form.staff">Staff member</mat-label>
+      <mat-select formControlName="staffId">
+        @for (p of data.staff; track p.id) {
+          <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@staffAttendance.form.staffRequired">Choose a staff member.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@staffAttendance.times.checkIn">Check-in</mat-label>
+      <input matInput type="time" formControlName="checkIn" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@staffAttendance.times.checkOut">Check-out</mat-label>
+      <input matInput type="time" formControlName="checkOut" />
+      <mat-error i18n="@@staffAttendance.times.beforeCheckIn">The check-out cannot be before the check-in.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

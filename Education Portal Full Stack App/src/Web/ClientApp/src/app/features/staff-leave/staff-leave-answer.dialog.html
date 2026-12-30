@@ -1,0 +1,13 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog [heading]="heading" [hint]="subject" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      @if (isCancel) {
+        <mat-label i18n="@@staffLeave.cancel.reason">Reason for cancelling</mat-label>
+      } @else {
+        <mat-label i18n="@@staffLeave.decide.remarks">Decision remarks</mat-label>
+      }
+      <input matInput formControlName="text" [maxlength]="maxLength" autocomplete="off" />
+      <mat-error i18n="@@staffLeave.cancel.required">A reason is needed to cancel the leave.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

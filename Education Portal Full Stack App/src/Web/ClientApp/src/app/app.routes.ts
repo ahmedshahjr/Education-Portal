@@ -254,9 +254,17 @@ export const routes: Routes = [
           import('./features/people/people.page').then((m) => m.PeoplePage),
       },
       {
-        // A person's own page: `new` adds one, an id changes one (large entities get pages, ADR-024).
+        // Only a school administrator adds a user, as the server asks.
+        path: 'people/new',
+        canActivate: [moduleGuard(MODULE_CODES.staff), administratorGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/people/person-page.component').then((m) => m.PersonPageComponent),
+      },
+      {
+        // Also where an identity number is verified or revealed, with rights of their own, so View opens it (EDP-27).
         path: 'people/:id',
         canActivate: [moduleGuard(MODULE_CODES.staff), rightsGuard(MODULE_CODES.staff, AccessRight.View)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/people/person-page.component').then(
             (m) => m.PersonPageComponent,
@@ -297,6 +305,18 @@ export const routes: Routes = [
           import('./features/admissions/admissions.page').then(
             (m) => m.AdmissionsPage,
           ),
+      },
+      {
+        path: 'admissions/new',
+        canActivate: [moduleGuard(MODULE_CODES.admissions), rightsGuard(MODULE_CODES.admissions, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/admissions/record-enquiry.page').then((m) => m.RecordEnquiryPage),
+      },
+      {
+        path: 'admissions/:id/enrol',
+        canActivate: [moduleGuard(MODULE_CODES.admissions), rightsGuard(MODULE_CODES.admissions, AccessRight.Approve)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/admissions/enrol-enquiry.page').then((m) => m.EnrolEnquiryPage),
       },
       {
         path: 'admissions/:id',
@@ -609,6 +629,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'students/:id/edit',
+        canActivate: [moduleGuard(MODULE_CODES.students), rightsGuard(MODULE_CODES.students, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/student-directory/student-profile-edit/student-profile-edit.page').then((m) => m.StudentProfileEditPage),
+      },
+      {
         path: 'households',
         canActivate: [
           moduleGuard(MODULE_CODES.students),
@@ -638,11 +664,13 @@ export const routes: Routes = [
       {
         path: 'staff/onboard',
         canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./features/staff/staff-onboarding.page').then((m) => m.StaffOnboardingPage),
       },
       {
         path: 'staff/:id/edit',
         canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./features/staff/staff-edit.page').then((m) => m.StaffEditPage),
       },
       {

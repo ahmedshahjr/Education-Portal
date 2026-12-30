@@ -1,14 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormBuilder, FormGroupDirective, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
-import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { CalendarDatePipe, formatCalendarDate } from '../../core/i18n/calendar-date.pipe';
+import { LocaleService } from '../../core/i18n/locale.service';
 import { RightsService } from '../../core/rights/rights.service';
 import { staffTrackLabel } from '../hr-shared/hr-labels';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
@@ -19,13 +21,9 @@ import {
   CampusesClient,
   ModuleCode,
   NonTeachingDepartment,
-  RecordStaffAttendanceCommand,
-  RecordStaffTimesCommand,
   SaveStaffRegisterCommand,
   StaffRegisterEntry,
   StaffRosterEntryDto,
-  SetStaffShiftHoursCommand,
-  ShiftRoster,
   StaffShiftHoursDto,
   StaffAttendanceClient,
   StaffAttendanceDto,
@@ -34,38 +32,20 @@ import {
   UserDetailsClient,
   UserDetailsDto,
 } from '../../web-api-client';
+import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { staffAttendanceLabel } from '../../shared/labels/hr-labels';
 import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
+import { ATTENDANCE_STATUSES, shiftLabel } from './staff-attendance.logic';
+import { StaffMarkData, StaffMarkDialog } from './staff-mark.dialog';
+import { StaffShiftHoursData, StaffShiftHoursDialog } from './staff-shift-hours.dialog';
+import { StaffTimesData, StaffTimesDialog } from './staff-times.dialog';
 
 /** The longest register the server returns, in days (GetStaffAttendanceQueryHandler.MaxRangeDays). */
-export const MAX_REGISTER_RANGE_DAYS = 62;
-
-export const ATTENDANCE_STATUSES: readonly StaffAttendanceStatus[] = [
-  StaffAttendanceStatus.Present,
-  StaffAttendanceStatus.Absent,
-  StaffAttendanceStatus.Late,
-  StaffAttendanceStatus.HalfDay,
-  StaffAttendanceStatus.OnLeave,
-];
-
-/** The server's limit (StaffAttendance.RemarksMaxLength), mirrored. */
-export const REMARKS_MAX_LENGTH = 200;
-
-/** A changed status needs remarks saying why, as the server requires (EDP-56). */
-function remarksForChange(recorded: () => StaffAttendanceStatus | undefined): ValidatorFn {
-  return (group) => {
-    const { status, remarks } = group.value as { status: StaffAttendanceStatus; remarks: string };
-    return status !== recorded() && !remarks?.trim() ? { reasonNeeded: true } : null;
-  };
-}
-
-/** A time from a time input (HH:mm) in the form the server reads (HH:mm:ss). */
-function toTimeText(value: string): string {
-  return value.length === 5 ? `${value}:00` : value;
-}
+const MAX_REGISTER_RANGE_DAYS = 62;
 
 /** One day of the month grid; a blank cell has no day (EDP-56). */
-export interface MonthCell {
+interface MonthCell {
   readonly day: number | null;
   readonly status: StaffAttendanceStatus | null;
 }
@@ -85,12 +65,13 @@ function asText(value: unknown): string | null {
 }
 
 /**
- * The staff attendance register of one campus on one day (HR & Payroll, EDP-56): the marks already recorded, and a form to
- * record one staff member's mark. The server decides what the user may change; the form only follows the user's rights.
+ * The staff attendance register of one campus on one day (HR & Payroll, EDP-56): the marks already recorded and the
+ * register of the staff still to be marked. One mark, a correction, the times and the shift hours open in dialogs. The server
+ * decides what the user may change; the page only follows the user's rights.
  */
 @Component({
   selector: 'app-staff-attendance-page',
-  imports: [MatTableModule, CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [AppIconComponent, MatTableModule, CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   providers: [provideNativeDateAdapter()],
   templateUrl: './staff-attendance.page.html',
   styleUrl: './staff-attendance.page.css',
@@ -103,8 +84,11 @@ export class StaffAttendancePage {
   private readonly rights = inject(RightsService);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
+  private readonly dialog = inject(MatDialog);
+  private readonly culture = inject(LocaleService).culture;
 
   protected readonly statuses = ATTENDANCE_STATUSES;
+  protected readonly shiftLabel = shiftLabel;
   protected readonly campusList = signal<readonly CampusDto[]>([]);
   private readonly linkedCampusId = requestedCampusId();
   protected readonly staffList = signal<readonly UserDetailsDto[]>([]);
@@ -113,18 +97,8 @@ export class StaffAttendancePage {
   /** True when the Date and To dates do not form a range the server accepts (EDP-56). */
   protected readonly rangeError = signal(false);
   protected readonly canRecord = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Create));
-  /** Correcting a recorded mark needs the Edit right, not Create (EDP-56). */
+  /** Correcting a recorded mark and setting the shift hours need the Edit right, not Create (EDP-56). */
   protected readonly canCorrect = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit));
-  /** The recorded mark being corrected, or null. The correction form never offers a new mark. */
-  protected readonly correction = signal<StaffAttendanceDto | null>(null);
-  protected readonly correctForm = this.fb.nonNullable.group(
-    {
-      status: [StaffAttendanceStatus.Present, [Validators.required]],
-      remarks: ['', [Validators.maxLength(REMARKS_MAX_LENGTH)]],
-    },
-    { validators: remarksForChange(() => this.correction()?.status) },
-  );
-
   /** The staff of the campus not yet marked on the Date, and the status chosen for each (EDP-56). */
   protected readonly roster = signal<readonly StaffRosterEntryDto[]>([]);
   protected readonly rosterStatus = signal<Readonly<Record<string, StaffAttendanceStatus>>>({});
@@ -134,18 +108,6 @@ export class StaffAttendancePage {
 
   /** The shift hours the school entered for the campus (EDP-56). Empty until the school sets some. */
   protected readonly shiftHours = signal<readonly StaffShiftHoursDto[]>([]);
-  protected readonly shifts: readonly ShiftRoster[] = Object.values(ShiftRoster);
-  protected readonly shiftForm = this.fb.nonNullable.group({
-    shift: [ShiftRoster.Morning as ShiftRoster, [Validators.required]],
-    start: ['08:00', [Validators.required]],
-    end: ['13:00', [Validators.required]],
-  });
-  protected readonly timesForm = this.fb.nonNullable.group({
-    staffId: ['', [Validators.required]],
-    checkIn: [''],
-    checkOut: [''],
-  });
-
   /** The track and department the register is filtered to, or null for every one (EDP-56). */
   protected readonly trackFilter = signal<string | null>(null);
   protected readonly departmentFilter = signal<string | null>(null);
@@ -198,12 +160,6 @@ export class StaffAttendancePage {
     campusId: [''],
     date: [new Date().toISOString().slice(0, 10), [Validators.required]],
     to: [new Date().toISOString().slice(0, 10), [Validators.required]],
-  });
-
-  protected readonly form = this.fb.nonNullable.group({
-    staffId: ['', [Validators.required]],
-    status: [StaffAttendanceStatus.Present, [Validators.required]],
-    remarks: ['', [Validators.maxLength(REMARKS_MAX_LENGTH)]],
   });
 
   constructor() {
@@ -306,49 +262,43 @@ export class StaffAttendancePage {
     });
   }
 
-  /** Sets the hours of a shift on the chosen campus. The end cannot equal the start (the server's rule, mirrored). */
+  /** Sets the hours of a shift on the chosen campus. */
   protected setShiftHours(): void {
-    const { campusId } = this.view.getRawValue();
-    const { shift, start, end } = this.shiftForm.getRawValue();
-    if (!campusId || this.shiftForm.invalid) {
-      return;
-    }
-    if (start === end) {
-      this.shiftForm.controls.end.setErrors({ sameTime: true });
-      return;
-    }
-    this.attendance.setShiftHours(undefined, new SetStaffShiftHoursCommand({ campusId, shift, startTime: toTimeText(start), endTime: toTimeText(end) })).subscribe({
-      next: () => this.loadShiftHours(),
-      error: (error: unknown) => this.toast.error(error),
-    });
+    const data: StaffShiftHoursData = { campusId: this.view.controls.campusId.value, hours: this.shiftHours() };
+    this.whenSaved(this.dialog.open<StaffShiftHoursDialog, StaffShiftHoursData, boolean>(StaffShiftHoursDialog, { ...FORM_DIALOG, data }), () => this.loadShiftHours());
   }
 
-  /** Records the check-in and check-out times of the chosen staff member on the Date. A check-out cannot be before the check-in. */
+  /** Records the check-in and check-out times of one staff member on the Date. */
   protected recordTimes(): void {
     const { campusId, date } = this.view.getRawValue();
-    const { staffId, checkIn, checkOut } = this.timesForm.getRawValue();
-    if (!campusId || !date || !staffId || (!checkIn && !checkOut)) {
-      return;
-    }
-    if (checkIn && checkOut && checkOut < checkIn) {
-      this.timesForm.controls.checkOut.setErrors({ beforeCheckIn: true });
-      return;
-    }
-    this.attendance.recordTimes(
-      undefined,
-      new RecordStaffTimesCommand({
-        staffId,
-        campusId,
-        date: new Date(date),
-        checkInTime: checkIn ? toTimeText(checkIn) : undefined,
-        checkOutTime: checkOut ? toTimeText(checkOut) : undefined,
-      })
-    ).subscribe({
-      next: () => {
-        this.timesForm.patchValue({ checkIn: '', checkOut: '' });
-        this.load();
-      },
-      error: (error: unknown) => this.toast.error(error),
+    const data: StaffTimesData = { campusId, date, staff: this.staffList() };
+    this.whenSaved(this.dialog.open<StaffTimesDialog, StaffTimesData, boolean>(StaffTimesDialog, { ...FORM_DIALOG, data }), () => this.load());
+  }
+
+  /** Records one staff member's mark on the Date. */
+  protected record(): void {
+    const { campusId, date } = this.view.getRawValue();
+    this.openMark({ campusId, date: new Date(date), staff: this.staffList() });
+  }
+
+  protected correct(mark: StaffAttendanceDto): void {
+    this.openMark({ campusId: mark.campusId, date: mark.date, staff: [], mark });
+  }
+
+  protected correctLabel(row: StaffAttendanceDto): string {
+    const day = formatCalendarDate(row.date, this.culture);
+    return $localize`:@@staffAttendance.action.correctLabel:Correct the mark of ${row.staffName}:name:, ${day}:day:`;
+  }
+
+  private openMark(data: StaffMarkData): void {
+    this.whenSaved(this.dialog.open<StaffMarkDialog, StaffMarkData, boolean>(StaffMarkDialog, { ...FORM_DIALOG, data }), () => this.load());
+  }
+
+  private whenSaved(dialog: MatDialogRef<unknown, boolean>, reload: () => void): void {
+    dialog.afterClosed().subscribe((saved) => {
+      if (saved) {
+        reload();
+      }
     });
   }
 
@@ -416,93 +366,5 @@ export class StaffAttendancePage {
   /** A check-in or check-out time as HH:mm; the API sends HH:mm:ss, and a missing time shows as blank. */
   protected clockLabel(value: string | null | undefined): string {
     return value ? value.slice(0, 5) : '';
-  }
-
-  /** The translated name of a shift roster. */
-  protected shiftLabel(value: unknown): string {
-    const shift = asText(value);
-    switch (shift) {
-      case ShiftRoster.Morning:
-        return $localize`:@@staffAttendance.shiftName.morning:Morning`;
-      case ShiftRoster.Afternoon:
-        return $localize`:@@staffAttendance.shiftName.afternoon:Afternoon`;
-      case ShiftRoster.Night:
-        return $localize`:@@staffAttendance.shiftName.night:Night`;
-      case ShiftRoster.Rotating:
-        return $localize`:@@staffAttendance.shiftName.rotating:Rotating`;
-      default:
-        return shift ?? '';
-    }
-  }
-
-  protected startCorrection(row: StaffAttendanceDto): void {
-    this.correction.set(row);
-    this.correctForm.reset({ status: row.status, remarks: row.remarks ?? '' });
-  }
-
-  protected cancelCorrection(): void {
-    this.correction.set(null);
-  }
-
-  protected saveCorrection(): void {
-    const mark = this.correction();
-    if (!mark || this.correctForm.invalid || this.busy()) {
-      this.correctForm.markAllAsTouched();
-      return;
-    }
-    const value = this.correctForm.getRawValue();
-    this.busy.set(true);
-    this.attendance
-      .recordAttendance(undefined, new RecordStaffAttendanceCommand({
-        staffId: mark.staffId,
-        campusId: mark.campusId,
-        date: new Date(mark.date),
-        status: value.status,
-        remarks: value.remarks.trim() || undefined,
-      }))
-      .subscribe({
-        next: () => {
-          this.busy.set(false);
-          this.correction.set(null);
-          this.load();
-        },
-        error: (error: unknown) => {
-          this.busy.set(false);
-          this.toast.error(error);
-        },
-      });
-  }
-
-  protected record(directive: FormGroupDirective): void {
-    if (this.form.invalid || this.view.invalid || this.busy()) {
-      this.form.markAllAsTouched();
-      return;
-    }
-    const { campusId, date } = this.view.getRawValue();
-    if (!campusId) {
-      return;
-    }
-    const value = this.form.getRawValue();
-    this.busy.set(true);
-    this.attendance
-      .recordAttendance(undefined, new RecordStaffAttendanceCommand({
-        staffId: value.staffId,
-        campusId,
-        date: new Date(date),
-        status: value.status,
-        remarks: value.remarks.trim() || undefined,
-      }))
-      .subscribe({
-        next: () => {
-          this.busy.set(false);
-          // resetForm also clears the submitted state, so the emptied field is not shown as an error.
-          directive.resetForm({ staffId: '', status: StaffAttendanceStatus.Present, remarks: '' });
-          this.load();
-        },
-        error: (error: unknown) => {
-          this.busy.set(false);
-          this.toast.error(error);
-        },
-      });
   }
 }

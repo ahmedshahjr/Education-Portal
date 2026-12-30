@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
+import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { StaffDirectoryPage } from './staff-directory.page';
 import { columnFilterChoices, filterColumn } from '../../shared/testing/column-filter';
@@ -31,6 +32,8 @@ const teacher = {
   joiningDate: new Date('2026-08-01'),
 };
 
+let rights: readonly string[] = [];
+
 const setup = () => {
   TestBed.configureTestingModule({
     imports: [StaffDirectoryPage],
@@ -39,6 +42,7 @@ const setup = () => {
       provideHttpClientTesting(),
       provideRouter([]),
       { provide: API_BASE_URL, useValue: '' },
+      { provide: RightsService, useValue: { can: (_: unknown, right: string) => rights.includes(right) } },
       { provide: ActivatedRoute, useValue: { snapshot: { get queryParamMap() { return convertToParamMap(requestedCampus ? { campusId: requestedCampus } : {}); } } } },
     ],
   });
@@ -123,5 +127,22 @@ describe('StaffDirectoryPage', () => {
 
     expect(element.textContent).toContain('Omar Khan');
     expect(element.textContent).not.toContain('Hina Khan');
+  });
+
+  it.each([
+    ['Create', 'Edit', true],
+    ['View', undefined, false],
+  ])('links to onboarding and to the edit page only with the right (%s, %s)', async (first, second, shown) => {
+    rights = [first, second ?? first];
+    try {
+      const { element } = await renderList([teacher]);
+
+      expect(element.querySelector('a[href="/staff/onboard"]') !== null).toBe(shown);
+      const edit = element.querySelector(`a[href="/staff/${teacher.id}/edit"]`);
+      expect(edit?.getAttribute('aria-label')).toBe(shown ? 'Edit Hina Khan' : undefined);
+      expect(element.textContent!.includes('Initiate exit')).toBe(shown);
+    } finally {
+      rights = [];
+    }
   });
 });

@@ -1,0 +1,9 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Request a campus visit" i18n-heading="@@enquiryDetail.visitTitle" [hint]="data.childName" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@enquiryDetail.visitAt">Visit date and time</mat-label>
+      <input matInput type="datetime-local" formControlName="scheduledAt" />
+      <mat-error i18n="@@enquiryDetail.visitRequired">Choose a date and time.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

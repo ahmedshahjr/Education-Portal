@@ -1,11 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, OnInit, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { Router } from '@angular/router';
 import { problemMessages } from '../../core/http/problem-details';
+import { readyToSave } from '../../shared/components/entity-form/form-checks';
+import { FormPageComponent } from '../../shared/components/entity-form/form-page.component';
+import { FormSectionComponent } from '../../shared/components/entity-form/form-section.component';
+import { HasUnsavedChanges } from '../../shared/components/entity-form/unsaved-changes.guard';
+import { BreadcrumbItem } from '../../shared/models/navigation.models';
 import { ToastService } from '../../shared/services/toast.service';
 import { phoneValidator } from '../../shared/validation/contact-validators';
 import {
@@ -32,32 +37,43 @@ import {
 import { localDate } from './calendar-day';
 import { enquiryLevelLabel } from './enquiry-level-label';
 import { STUDENT_NAME_MAX_LENGTH } from './enquiry-limits';
+import { isFinished } from './enquiry-status';
 
 /** Approves an open enquiry and enrols the child in a class, or puts the child on a full class's waitlist (EDP-29). */
 @Component({
-  selector: 'app-enrol-enquiry',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  selector: 'app-enrol-enquiry-page',
+  imports: [ReactiveFormsModule, FormPageComponent, FormSectionComponent, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './enrol-enquiry.component.html',
+  templateUrl: './enrol-enquiry.page.html',
   styleUrl: './admissions.css',
 })
-export class EnrolEnquiryComponent {
+export class EnrolEnquiryPage implements OnInit, HasUnsavedChanges {
   private readonly client = inject(AdmissionsClient);
   private readonly toast = inject(ToastService);
   private readonly offeringsClient = inject(ClassOfferingsClient);
   private readonly documentsClient = inject(EnquiryDocumentsClient);
+  private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  /** The enquiries that can still be approved. */
-  readonly enquiries = input.required<readonly AdmissionEnquiryDto[]>();
-  readonly done = output<void>();
-  readonly cancelled = output<void>();
+  /** The enquiry's public id, from the route. */
+  readonly id = input.required<string>();
+
+  protected readonly breadcrumbs: readonly BreadcrumbItem[] = [
+    { label: $localize`:@@admissions.title:Admission enquiries`, route: '/admissions' },
+    { label: $localize`:@@admissions.enrolHeading:Approve and enrol` },
+  ];
+  protected readonly enquiry = signal<AdmissionEnquiryDto | null>(null);
+  /** False for an enquiry that is already enrolled, closed or rejected: the server refuses its approval. */
+  protected readonly canEnrol = computed(() => {
+    const enquiry = this.enquiry();
+    return enquiry !== null && !isFinished(enquiry.status);
+  });
 
   protected readonly levelLabel = enquiryLevelLabel;
 
   protected readonly nameMax = STUDENT_NAME_MAX_LENGTH;
 
-  protected readonly enrolForm = inject(FormBuilder).nonNullable.group({
-    enquiryId: ['', Validators.required],
+  protected readonly form = inject(FormBuilder).nonNullable.group({
     classOfferingId: ['', Validators.required],
     waitlistClassId: [''],
     firstName: ['', [Validators.required, Validators.maxLength(STUDENT_NAME_MAX_LENGTH)]],
@@ -76,7 +92,7 @@ export class EnrolEnquiryComponent {
     provisionalUntil: [''],
   });
 
-  /** Checklist documents the picked enquiry has not received. A missing critical one refuses the enrolment. */
+  /** Checklist documents the enquiry has not received. A missing critical one refuses the enrolment. */
   protected readonly missingCritical = signal<readonly string[]>([]);
   /** Missing non-critical documents: the child is enrolled as provisional with a deadline. */
   protected readonly missingOptional = signal<readonly string[]>([]);
@@ -98,40 +114,43 @@ export class EnrolEnquiryComponent {
   protected readonly fullOfferings = signal<readonly ClassOfferingDto[]>([]);
   /** The children waiting for the chosen full class, in line order. */
   protected readonly waitlist = signal<readonly ClassWaitlistEntryDto[]>([]);
-  protected readonly enrolBusy = signal(false);
-  protected readonly enrolErrors = signal<readonly string[]>([]);
+  protected readonly busy = signal(false);
+  protected readonly errors = signal<readonly string[]>([]);
   /** The household the child would join on approval (EDP-29). A failed read shows nothing; the server still checks the approval. */
   protected readonly householdPreview = signal<EnrolmentPreviewDto | null>(null);
 
-  private loadHouseholdPreview(enquiryId: string): void {
-    this.householdPreview.set(null);
-    this.client.getEnrolmentPreview(enquiryId).subscribe({
-      next: (preview) => this.householdPreview.set(preview),
-      error: () => this.householdPreview.set(null),
+  ngOnInit(): void {
+    this.client.getEnquiry(this.id()).subscribe({
+      next: (enquiry) => {
+        this.enquiry.set(enquiry);
+        if (this.canEnrol()) {
+          this.prepare(enquiry);
+        }
+      },
+      error: (error: unknown) => this.errors.set(problemMessages(error)),
     });
   }
 
-  /** Fills the names from the child's name and lists the campus's classes that still have a seat. */
-  protected pickEnquiry(enquiryId: string): void {
-    this.loadHouseholdPreview(enquiryId);
-    const enquiry = this.enquiries().find((e) => e.id === enquiryId);
-    if (!enquiry) {
-      return;
-    }
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
+  }
+
+  protected back(): void {
+    void this.router.navigate(['/admissions']);
+  }
+
+  /** Fills what the enquiry already holds and lists the campus's classes, the ones with a free seat apart from the full ones. */
+  private prepare(enquiry: AdmissionEnquiryDto): void {
+    this.client.getEnrolmentPreview(enquiry.id).subscribe({
+      next: (preview) => this.householdPreview.set(preview),
+      error: () => this.householdPreview.set(null),
+    });
 
     const [first = '', ...rest] = enquiry.childName.trim().split(/\s+/);
-    this.enrolForm.patchValue({
-      enquiryId,
-      classOfferingId: '',
-      firstName: first,
-      middleName: '',
-      lastName: rest.join(' '),
-      fatherName: enquiry.parentName,
-      guardianPhone: enquiry.phone,
-    });
-    this.documentsClient.getDocuments(enquiryId).subscribe({
+    this.form.patchValue({ firstName: first, lastName: rest.join(' '), fatherName: enquiry.parentName, guardianPhone: enquiry.phone });
+    this.documentsClient.getDocuments(enquiry.id).subscribe({
       next: (documents) => this.applyChecklist(documents),
-      error: (err) => this.enrolErrors.set(problemMessages(err)),
+      error: (error: unknown) => this.errors.set(problemMessages(error)),
     });
     this.offeringsClient.getClassOfferings(undefined).subscribe({
       next: (list) => {
@@ -139,7 +158,7 @@ export class EnrolEnquiryComponent {
         this.offerings.set(campusClasses.filter((o) => o.seatsAvailable > 0));
         this.fullOfferings.set(campusClasses.filter((o) => o.seatsAvailable === 0));
       },
-      error: (err) => this.enrolErrors.set(problemMessages(err)),
+      error: (error: unknown) => this.errors.set(problemMessages(error)),
     });
   }
 
@@ -149,7 +168,7 @@ export class EnrolEnquiryComponent {
     this.missingCritical.set(missing.filter((d) => d.isCritical).map((d) => d.name));
     this.missingOptional.set(missing.filter((d) => !d.isCritical).map((d) => d.name));
 
-    const deadline = this.enrolForm.controls.provisionalUntil;
+    const deadline = this.form.controls.provisionalUntil;
     deadline.setValidators(this.provisionalRequired() ? [Validators.required, this.futureDeadline] : []);
     deadline.updateValueAndValidity();
   }
@@ -158,27 +177,26 @@ export class EnrolEnquiryComponent {
   private readonly futureDeadline = (control: AbstractControl): ValidationErrors | null =>
     control.value && control.value <= this.todayKey ? { past: true } : null;
 
-  protected enrol(): void {
-    if (this.enrolForm.invalid) {
-      this.enrolForm.markAllAsTouched();
+  protected save(): void {
+    if (this.busy() || !this.canEnrol() || !readyToSave(this.form, this.host)) {
       return;
     }
 
     if (this.missingCritical().length > 0) {
       // The server refuses this too. Stopping here shows the reason before a request is sent.
       const list = this.missingCritical().join(', ');
-      this.enrolErrors.set([$localize`:@@admissions.criticalMissing:A critical document is missing: ${list}:list:. The child cannot be enrolled until it is received.`]);
+      this.errors.set([$localize`:@@admissions.criticalMissing:A critical document is missing: ${list}:list:. The child cannot be enrolled until it is received.`]);
       return;
     }
 
-    const value = this.enrolForm.getRawValue();
-    this.enrolBusy.set(true);
-    this.enrolErrors.set([]);
+    const value = this.form.getRawValue();
+    this.busy.set(true);
+    this.errors.set([]);
     this.client
       .approveAndEnrol(
-        value.enquiryId,
+        this.id(),
         new ApproveAndEnrolEnquiryCommand({
-          enquiryId: value.enquiryId,
+          enquiryId: this.id(),
           classOfferingId: value.classOfferingId,
           firstName: value.firstName.trim(),
           middleName: value.middleName.trim() || undefined,
@@ -196,13 +214,14 @@ export class EnrolEnquiryComponent {
       )
       .subscribe({
         next: () => {
-          this.enrolBusy.set(false);
+          this.form.markAsPristine();
           this.toast.success($localize`:@@admissions.enrolled:Student enrolled.`);
-          this.done.emit();
+          this.back();
         },
-        error: (err) => {
-          this.enrolBusy.set(false);
-          this.enrolErrors.set(problemMessages(err));
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.errors.set(problemMessages(error));
+          this.host.scrollIntoView?.({ block: 'start' });
         },
       });
   }
@@ -216,33 +235,34 @@ export class EnrolEnquiryComponent {
 
     this.client.listWaitlist(classOfferingId).subscribe({
       next: (entries) => this.waitlist.set(entries),
-      error: (err) => this.enrolErrors.set(problemMessages(err)),
+      error: (error: unknown) => this.errors.set(problemMessages(error)),
     });
   }
 
   /** Puts the child on the waitlist of a full class. The server refuses a class with a free seat. */
   protected joinWaitlist(): void {
-    const value = this.enrolForm.getRawValue();
-    if (!value.enquiryId || !value.waitlistClassId) {
+    const value = this.form.getRawValue();
+    if (this.busy() || !value.waitlistClassId) {
       return;
     }
 
-    this.enrolBusy.set(true);
-    this.enrolErrors.set([]);
+    this.busy.set(true);
+    this.errors.set([]);
     this.client
       .joinWaitlist(
-        value.enquiryId,
-        new JoinClassWaitlistCommand({ enquiryId: value.enquiryId, classOfferingId: value.waitlistClassId }),
+        this.id(),
+        new JoinClassWaitlistCommand({ enquiryId: this.id(), classOfferingId: value.waitlistClassId }),
       )
       .subscribe({
         next: () => {
-          this.enrolBusy.set(false);
+          this.form.markAsPristine();
           this.toast.success($localize`:@@admissions.waitlisted:Child added to the waitlist.`);
-          this.done.emit();
+          this.back();
         },
-        error: (err) => {
-          this.enrolBusy.set(false);
-          this.enrolErrors.set(problemMessages(err));
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.errors.set(problemMessages(error));
+          this.host.scrollIntoView?.({ block: 'start' });
         },
       });
   }

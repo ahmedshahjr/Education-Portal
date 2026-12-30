@@ -4,25 +4,17 @@
   <p class="mm-person-page__status" role="alert">{{ message }}</p>
   <a mat-button routerLink="/people" i18n="@@common.back">Back to users</a>
 } @else {
-  <h1 class="mm-person-page__title">
-    @if (adding) {
-      <ng-container i18n="@@people.dialogAddTitle">Add a user</ng-container>
-    } @else {
-      <ng-container i18n="@@people.dialogEditTitle">Edit user</ng-container>
-    }
-  </h1>
-
   <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-    <div class="mm-person-page">
-      @if (errors().length > 0) {
-        <div class="mm-person-page__errors" role="alert">
-          @for (error of errors(); track $index) {
-            <p>{{ error }}</p>
-          }
-        </div>
-      }
-
-      <div class="mm-person-page__grid">
+    <app-form-page
+      [heading]="heading"
+      [subtitle]="subtitle()"
+      [breadcrumbs]="breadcrumbs"
+      [form]="form"
+      [busy]="busy()"
+      [errors]="errors()"
+      (cancelled)="back()"
+    >
+      <app-form-section heading="Person" i18n-heading="@@people.section.person">
         <mat-form-field appearance="outline">
           <mat-label i18n="@@people.firstName">First name</mat-label>
           <input matInput formControlName="firstName" maxlength="100" autocomplete="off" />
@@ -65,98 +57,100 @@
             <mat-hint i18n="@@people.optional">Optional.</mat-hint>
           }
         </mat-form-field>
-        <app-regional-identity-fields [documents]="documents()" [group]="form" />
-      </div>
 
-      @if (!adding && person?.identityNumberMasked; as masked) {
-        <div class="mm-person-page__identity">
-          <span class="mm-person-page__identity-label" i18n="@@people.identityNumber">Identity number</span>
-          <span class="mm-person-page__identity-value" dir="ltr">{{ revealedNumber() ?? masked }}</span>
-          <button *appHasRight="[moduleStaff, rightUnmask]" mat-button type="button" [disabled]="revealing()" (click)="toggleIdentityNumber()">
-            @if (revealedNumber() === null) {
-              <ng-container i18n="@@people.identityNumberShow">Show</ng-container>
-            } @else {
-              <ng-container i18n="@@people.identityNumberHide">Hide</ng-container>
-            }
-          </button>
-        </div>
-      }
-
-      @if (!adding) {
-        <div class="mm-person-page__identity">
-          @if (identityVerified()) {
-            <span class="mm-person-page__verified" i18n="@@people.verifiedBadge">Verified</span>
-            @if (person?.identityVerifiedAt; as verifiedAt) {
-              <span class="mm-person-page__note" i18n="@@people.verifiedOn">Verified on {{ verifiedAt | localDate }}</span>
-            }
-          }
-          @if (canVerify()) {
-            <button mat-stroked-button type="button" [disabled]="busy()" (click)="verify()" i18n="@@people.verifyAction">Verify number</button>
-          }
-        </div>
-        @if (identityLocked()) {
-          <p class="mm-person-page__note" i18n="@@people.identityLockedHint">
-            This identity number is verified. Only an administrator or the Principal can change it.
+        @if (showAdmissionNote()) {
+          <p class="mm-person-page__note mm-form-wide" i18n="@@people.studentNote">
+            A student's date of birth, father's name and class are entered in Admissions.
           </p>
         }
-        @if (showOverrideReason()) {
-          <mat-form-field appearance="outline">
-            <mat-label i18n="@@people.overrideReasonLabel">Reason for the change</mat-label>
-            <input matInput formControlName="identityOverrideReason" [attr.maxlength]="overrideReasonMaxLength" autocomplete="off" />
-            <mat-hint i18n="@@people.overrideReasonHint">Recorded in the audit trail with the masked numbers. The full number is never recorded.</mat-hint>
-            @if (form.controls.identityOverrideReason.hasError('required')) {
-              <mat-error i18n="@@people.overrideReasonRequired">Give the reason for changing a verified number.</mat-error>
-            }
+
+        @if (showChildren()) {
+          <mat-form-field appearance="outline" class="mm-form-wide">
+            <mat-label i18n="@@people.childrenHeading">Children</mat-label>
+            <mat-select formControlName="children" multiple>
+              @for (student of students; track student.id) {
+                <mat-option [value]="student.id">{{ student.firstName }} {{ student.lastName }}</mat-option>
+              } @empty {
+                <mat-option [disabled]="true" i18n="@@people.noStudents">No students yet. Add the students first.</mat-option>
+              }
+            </mat-select>
+            <mat-hint i18n="@@people.childrenHint">The parent sees only these students.</mat-hint>
           </mat-form-field>
         }
+      </app-form-section>
+
+      @if (documents().length > 0 || person?.identityNumberMasked || identityVerified()) {
+        <app-form-section heading="Identity document" i18n-heading="@@people.section.identity">
+          <app-regional-identity-fields [documents]="documents()" [group]="form" />
+          @if (!adding && person?.identityNumberMasked; as masked) {
+            <div class="mm-person-page__identity mm-form-wide">
+              <span class="mm-person-page__identity-label" i18n="@@people.identityNumber">Identity number</span>
+              <span class="mm-person-page__identity-value" dir="ltr">{{ revealedNumber() ?? masked }}</span>
+              <button *appHasRight="[moduleStaff, rightUnmask]" mat-button type="button" [disabled]="revealing()" (click)="toggleIdentityNumber()">
+                @if (revealedNumber() === null) {
+                  <ng-container i18n="@@people.identityNumberShow">Show</ng-container>
+                } @else {
+                  <ng-container i18n="@@people.identityNumberHide">Hide</ng-container>
+                }
+              </button>
+            </div>
+          }
+
+          @if (!adding) {
+            <div class="mm-person-page__identity mm-form-wide">
+              @if (identityVerified()) {
+                <span class="mm-person-page__verified" i18n="@@people.verifiedBadge">Verified</span>
+                @if (person?.identityVerifiedAt; as verifiedAt) {
+                  <span class="mm-person-page__note" i18n="@@people.verifiedOn">Verified on {{ verifiedAt | localDate }}</span>
+                }
+              }
+              @if (canVerify()) {
+                <button mat-stroked-button type="button" [disabled]="busy()" (click)="verify()" i18n="@@people.verifyAction">Verify number</button>
+              }
+            </div>
+            @if (identityLocked()) {
+              <p class="mm-person-page__note mm-form-wide" i18n="@@people.identityLockedHint">
+                This identity number is verified. Only an administrator or the Principal can change it.
+              </p>
+            }
+            @if (showOverrideReason()) {
+              <mat-form-field appearance="outline" class="mm-form-wide">
+                <mat-label i18n="@@people.overrideReasonLabel">Reason for the change</mat-label>
+                <input matInput formControlName="identityOverrideReason" [attr.maxlength]="overrideReasonMaxLength" autocomplete="off" />
+                <mat-hint i18n="@@people.overrideReasonHint">Recorded in the audit trail with the masked numbers. The full number is never recorded.</mat-hint>
+                @if (form.controls.identityOverrideReason.hasError('required')) {
+                  <mat-error i18n="@@people.overrideReasonRequired">Give the reason for changing a verified number.</mat-error>
+                }
+              </mat-form-field>
+            }
+          }
+        </app-form-section>
       }
 
-      @if (showAdmissionNote()) {
-        <p class="mm-person-page__note" i18n="@@people.studentNote">
-          A student's date of birth, father's name and class are entered in Admissions.
-        </p>
-      }
-
-      @if (showChildren()) {
-        <h2 class="mm-person-page__heading" i18n="@@people.childrenHeading">Children</h2>
+      <app-form-section heading="Access" i18n-heading="@@people.section.access">
         <mat-form-field appearance="outline">
-          <mat-label i18n="@@people.childrenLabel">Students</mat-label>
-          <mat-select formControlName="children" multiple>
-            @for (student of students; track student.id) {
-              <mat-option [value]="student.id">{{ student.firstName }} {{ student.lastName }}</mat-option>
-            } @empty {
-              <mat-option [disabled]="true" i18n="@@people.noStudents">No students yet. Add the students first.</mat-option>
+          <mat-label i18n="@@people.rolesLabel">Roles</mat-label>
+          <mat-select formControlName="roles" multiple>
+            @for (role of roles; track role.id) {
+              <mat-option [value]="role.id">{{ role.name }}</mat-option>
             }
           </mat-select>
-          <mat-hint i18n="@@people.childrenHint">The parent sees only these students.</mat-hint>
+          <mat-hint i18n="@@people.rolesHint">Decides what the user may see. The built-in roles are a starting point.</mat-hint>
         </mat-form-field>
-      }
 
-      <h2 class="mm-person-page__heading" i18n="@@people.rolesHeading">Roles</h2>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@people.rolesLabel">Roles</mat-label>
-        <mat-select formControlName="roles" multiple>
-          @for (role of roles; track role.id) {
-            <mat-option [value]="role.id">{{ role.name }}</mat-option>
-          }
-        </mat-select>
-        <mat-hint i18n="@@people.rolesHint">Decides what the user may see. The built-in roles are a starting point.</mat-hint>
-      </mat-form-field>
-
-      <h2 class="mm-person-page__heading" i18n="@@people.campusesHeading">Campuses</h2>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@people.campusesLabel">Campuses</mat-label>
-        <mat-select formControlName="campuses" multiple>
-          @for (campus of campuses; track campus.id) {
-            <mat-option [value]="campus.id">{{ campus.displayCode }} {{ campus.name }}</mat-option>
-          }
-        </mat-select>
-        <mat-hint i18n="@@people.campusesHint">The user works only with these campuses' data. Administrators see every campus.</mat-hint>
-      </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@people.campusesLabel">Campuses</mat-label>
+          <mat-select formControlName="campuses" multiple>
+            @for (campus of campuses; track campus.id) {
+              <mat-option [value]="campus.id">{{ campus.displayCode }} {{ campus.name }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint i18n="@@people.campusesHint">The user works only with these campuses' data. Administrators see every campus.</mat-hint>
+        </mat-form-field>
+      </app-form-section>
 
       @if (adding) {
-        <h2 class="mm-person-page__heading" i18n="@@people.accountHeading">Login</h2>
-        <div class="mm-person-page__grid">
+        <app-form-section heading="Login" i18n-heading="@@people.accountHeading">
           <mat-form-field appearance="outline">
             <mat-label i18n="@@people.email">Email</mat-label>
             <input matInput type="email" formControlName="email" maxlength="256" autocomplete="off" dir="ltr" />
@@ -174,13 +168,8 @@
               <mat-error i18n="@@people.passwordError">Use 15 to 128 characters.</mat-error>
             }
           </mat-form-field>
-        </div>
+        </app-form-section>
       }
-
-      <div class="mm-person-page__actions">
-        <a mat-button routerLink="/people" i18n="@@common.cancel">Cancel</a>
-        <button mat-flat-button type="submit" [disabled]="form.invalid || busy()" i18n="@@people.save">Save user</button>
-      </div>
-    </div>
+    </app-form-page>
   </form>
 }

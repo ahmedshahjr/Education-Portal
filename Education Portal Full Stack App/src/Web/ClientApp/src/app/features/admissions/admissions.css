@@ -2,16 +2,8 @@
   margin: 0 0 var(--mm-space-3, 12px);
 }
 
-.mm-adm__form {
-  display: grid;
-  gap: var(--mm-space-2, 8px);
-  max-width: 560px;
-}
-
-.mm-adm__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--mm-space-2, 8px);
+.mm-adm__waitlist {
+  align-self: center;
 }
 
 .mm-adm__error {

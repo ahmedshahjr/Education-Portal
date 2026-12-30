@@ -2,9 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
-import { API_BASE_URL } from '../../web-api-client';
+import { answerYes, closeDialogs } from '../../shared/testing/confirm-question';
+import { AccessRight, API_BASE_URL } from '../../web-api-client';
 import { StaffProfilePage } from './staff-profile.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -42,7 +43,7 @@ const answer = async (fixture: { detectChanges: () => void }, http: HttpTestingC
   });
 };
 
-const setup = (id: string) => {
+const setup = (id: string, rights?: readonly AccessRight[]) => {
   TestBed.configureTestingModule({
     imports: [StaffProfilePage],
     providers: [
@@ -50,13 +51,15 @@ const setup = (id: string) => {
       provideHttpClientTesting(),
       provideRouter([]),
       { provide: API_BASE_URL, useValue: '' },
-      { provide: RightsService, useValue: { can: () => true, canAnywhere: () => true, isParent: () => false } },
+      { provide: RightsService, useValue: { can: (_: unknown, right: AccessRight) => rights?.includes(right) ?? true, canAnywhere: () => true, isParent: () => false } },
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map([['id', id]]) as never } } },
     ],
   });
   const fixture = TestBed.createComponent(StaffProfilePage);
   return { fixture, http: TestBed.inject(HttpTestingController), element: fixture.nativeElement as HTMLElement };
 };
+
+afterEach(closeDialogs);
 
 describe('StaffProfilePage', () => {
   it('shows the teaching fields of a teacher and loads the profile by its id', async () => {
@@ -193,51 +196,58 @@ describe('StaffProfilePage', () => {
     });
   });
 
-  it('sets the monthly allowance: refuses an amount above the limit before any request, then saves it', async () => {
-    const { fixture, http, element } = setup('staff-3');
+  const compensation = async (rights: readonly AccessRight[], changes: unknown[] = []) => {
+    const rendered = setup('staff-3', rights);
+    const { fixture, http, element } = rendered;
     fixture.detectChanges();
-    const profile = {
-      id: 'staff-3',
-      employeeCode: 'EMP-0002-0003',
-      firstName: 'Sara',
-      lastName: 'Noor',
-      campusName: 'North Campus',
-      track: 'Teaching',
-      contractType: 'Permanent',
-      highestQualification: 'BSc',
-      maxWeeklyPeriods: 20,
-      substituteEligible: false,
-      joiningDate: '2026-08-01',
-      monthlyAllowance: 150,
-    };
-    http.expectOne((r) => r.url === '/api/StaffProfiles/staff-3').flush(json(profile));
-    http.expectOne((r) => r.url === '/api/StaffProfiles/staff-3/salary-changes').flush(json([]));
-
+    http.expectOne((r) => r.url === '/api/StaffProfiles/staff-3').flush(
+      json(profileOf('staff-3', { employeeCode: 'EMP-0002-0003', firstName: 'Sara', lastName: 'Noor', track: 'Teaching', monthlyAllowance: 150 })),
+    );
+    http.expectOne((r) => r.url === '/api/StaffProfiles/staff-3/salary-changes').flush(json(changes));
     await vi.waitFor(async () => {
       await fixture.whenStable();
       openTab(fixture, element, 2);
-      expect(element.textContent).toContain('Current allowance: 150.00');
+      expect(element.textContent).toContain('Salary changes');
+      expect(element.querySelectorAll('li')).toHaveLength(changes.length);
     });
+    return rendered;
+  };
+  const button = (root: ParentNode, text: string) => [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === text);
 
-    const control = fixture.componentInstance['allowanceControl'];
-    control.setValue(10_000_001);
-    control.markAsTouched();
-    fixture.detectChanges();
-    expect(control.invalid).toBe(true);
-    http.expectNone((r) => r.url === '/api/StaffProfiles/staff-3/allowance' && r.method === 'PUT');
+  it.each([
+    ['Set allowance', 'Set the monthly allowance', '/api/StaffProfiles/staff-3/allowance', '/api/StaffProfiles/staff-3'],
+    ['Request change', 'Request a salary change', '/api/StaffProfiles/staff-3/salary-changes', '/api/StaffProfiles/staff-3/salary-changes'],
+  ])('opens %s in a dialog and reads the profile again after the save', async (label, title, saved, read) => {
+    const { http, element } = await compensation([AccessRight.View, AccessRight.Edit]);
+    expect(element.querySelector('form')).toBeNull();
 
-    control.setValue(150.555);
-    fixture.detectChanges();
-    expect(control.invalid).toBe(true);
+    button(element, label)!.click();
+    await vi.waitFor(() => expect(document.querySelector('app-staff-amount-dialog')?.textContent).toContain(title));
+    const amount = document.querySelector<HTMLInputElement>('input[formcontrolname="amount"]')!;
+    amount.value = '175.5';
+    amount.dispatchEvent(new Event('input'));
+    document.querySelector<HTMLButtonElement>('mat-dialog-container button[type="submit"]')!.click();
 
-    control.setValue(0);
-    expect(control.valid).toBe(true);
+    http.expectOne((r) => r.url === saved && r.method !== 'GET').flush(json('change-1'));
+    await vi.waitFor(() => http.expectOne((r) => r.url === read && r.method === 'GET'));
+  });
 
-    control.setValue(175.5);
-    fixture.componentInstance['saveAllowance']();
-    const request = http.expectOne((r) => r.url === '/api/StaffProfiles/staff-3/allowance');
-    expect(request.request.method).toBe('PUT');
-    expect(JSON.parse(request.request.body as string)).toEqual({ id: 'staff-3', amount: 175.5 });
-    request.flush(null);
+  it('decides a salary change only after the question', async () => {
+    const { http, element } = await compensation([AccessRight.View, AccessRight.Approve], [{ id: 'chg-1', amount: 85000, status: 'Pending', requestedAt: '2026-12-20T10:00:00Z' }]);
+
+    button(element, 'Approve')!.click();
+    http.expectNone((r) => r.url.includes('/decision'));
+    await answerYes('85000');
+
+    const request = await vi.waitFor(() => http.expectOne('/api/StaffProfiles/salary-changes/chg-1/decision'));
+    expect(JSON.parse(request.request.body as string)).toEqual({ changeId: 'chg-1', approve: true });
+  });
+
+  it('offers no change of the pay and no decision to a viewer', async () => {
+    const { element } = await compensation([AccessRight.View], [{ id: 'chg-1', amount: 85000, status: 'Pending', requestedAt: '2026-12-20T10:00:00Z' }]);
+
+    for (const label of ['Set allowance', 'Request change', 'Approve', 'Reject', 'Change ID or bank account']) {
+      expect(button(element, label)).toBeUndefined();
+    }
   });
 });

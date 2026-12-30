@@ -1,0 +1,156 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-page
+    heading="Approve and enrol"
+    i18n-heading="@@admissions.enrolHeading"
+    [subtitle]="enquiry()?.childName ?? ''"
+    [breadcrumbs]="breadcrumbs"
+    [form]="form"
+    [busy]="busy()"
+    [errors]="errors()"
+    (cancelled)="back()"
+  >
+    @if (canEnrol()) {
+      @if (householdPreview(); as preview) {
+        <div class="mm-adm__hint" role="status">
+          @if (preview.matchedHouseholdCount === 0) {
+            <p i18n="@@admissions.householdNone">No sibling has this guardian phone, so no household is linked.</p>
+          } @else if (preview.matchedHouseholdCount === 1) {
+            <p i18n="@@admissions.householdOne">The child joins household {{ preview.householdCode }}, which already has {{ preview.childrenInHousehold }} child(ren) in it.</p>
+          } @else {
+            <p i18n="@@admissions.householdMany">{{ preview.matchedHouseholdCount }} households match this guardian phone. The child is not linked automatically; link it by hand afterwards.</p>
+          }
+        </div>
+      }
+
+      <app-form-section heading="Class" i18n-heading="@@admissions.enrolClass">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.enrolClass">Class</mat-label>
+          <mat-select formControlName="classOfferingId">
+            @for (offering of offerings(); track offering.id) {
+              <mat-option [value]="offering.id" i18n="@@admissions.classOption">{{ levelLabel(offering.level) }}, {{ offering.academicYear }} ({{ offering.seatsAvailable }} seats left)</mat-option>
+            }
+          </mat-select>
+          <mat-error i18n="@@admissions.classRequired">Choose a class.</mat-error>
+        </mat-form-field>
+        @if (fullOfferings().length) {
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.waitlistClass">Full class</mat-label>
+            <mat-select formControlName="waitlistClassId" (selectionChange)="pickWaitlistClass($event.value)">
+              @for (offering of fullOfferings(); track offering.id) {
+                <mat-option [value]="offering.id" i18n="@@admissions.fullClassOption">{{ levelLabel(offering.level) }}, {{ offering.academicYear }} (full)</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <div class="mm-adm__waitlist">
+            <button mat-stroked-button type="button" (click)="joinWaitlist()" [disabled]="busy() || !form.controls.waitlistClassId.value" i18n="@@admissions.joinWaitlist">Join waitlist</button>
+          </div>
+          @if (waitlist().length) {
+            <ol class="mm-adm__hint mm-form-wide" aria-label="Waiting children, in line order" i18n-aria-label="@@admissions.waitlistHeading">
+              @for (entry of waitlist(); track entry.enquiryId) {
+                <li i18n="@@admissions.waitingChild">{{ entry.childName }} ({{ entry.parentName }})</li>
+              }
+            </ol>
+          }
+        }
+        @if (provisionalRequired()) {
+          <p class="mm-adm__hint mm-form-wide" i18n="@@admissions.stillMissing">Still missing: {{ missingOptional().join(', ') }}</p>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.provisionalUntil">Documents due by</mat-label>
+            <input matInput type="date" formControlName="provisionalUntil" [min]="minDeadline" />
+            <mat-hint i18n="@@admissions.provisionalHint">The child is enrolled as provisional until this date.</mat-hint>
+            @if (form.controls.provisionalUntil.hasError('required')) {
+              <mat-error i18n="@@admissions.provisionalRequired">Set the date by which the missing documents must arrive.</mat-error>
+            }
+            @if (form.controls.provisionalUntil.hasError('past')) {
+              <mat-error i18n="@@admissions.provisionalPast">The date must be after today.</mat-error>
+            }
+          </mat-form-field>
+        }
+      </app-form-section>
+      <app-form-section heading="Child" i18n-heading="@@admissions.sectionChild">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.enrolFirst">First name</mat-label>
+          <input matInput formControlName="firstName" [maxlength]="nameMax" autocomplete="off" />
+          @if (form.controls.firstName.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.enrolMiddle">Middle name</mat-label>
+          <input matInput formControlName="middleName" [maxlength]="nameMax" autocomplete="off" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.enrolLast">Last name</mat-label>
+          <input matInput formControlName="lastName" [maxlength]="nameMax" autocomplete="off" />
+          @if (form.controls.lastName.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.enrolDob">Date of birth</mat-label>
+          <input matInput type="date" formControlName="dateOfBirth" />
+          @if (form.controls.dateOfBirth.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.enrolGender">Gender</mat-label>
+          <mat-select formControlName="gender">
+            @for (g of genders; track g) {
+              <mat-option [value]="g">{{ genderLabel(g) }}</mat-option>
+            }
+          </mat-select>
+          @if (form.controls.gender.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.enrolNationality">Nationality</mat-label>
+          <input matInput formControlName="nationality" [maxlength]="nationalityMax" autocomplete="off" />
+          @if (form.controls.nationality.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.enrolPrevious">Previous school</mat-label>
+          <input matInput formControlName="previousSchool" [maxlength]="previousMax" autocomplete="off" />
+        </mat-form-field>
+      </app-form-section>
+      <app-form-section heading="Family and address" i18n-heading="@@students.sectionFamily">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.enrolFather">Father's name</mat-label>
+          <input matInput formControlName="fatherName" [maxlength]="fatherMax" autocomplete="off" />
+          @if (form.controls.fatherName.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.enrolGuardianPhone">Guardian phone</mat-label>
+          <input matInput formControlName="guardianPhone" autocomplete="off" />
+          @if (form.controls.guardianPhone.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          }
+          @if (form.controls.guardianPhone.hasError('phone')) {
+            <mat-error i18n="@@admission.phoneInvalid">Use digits with an optional leading +, spaces, hyphens or brackets: 7 to 15 digits.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="mm-form-wide">
+          <mat-label i18n="@@admissions.enrolAddress">Address</mat-label>
+          <input matInput formControlName="address" [maxlength]="addressMax" autocomplete="off" />
+          @if (form.controls.address.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.enrolCity">City</mat-label>
+          <input matInput formControlName="city" [maxlength]="cityMax" autocomplete="off" />
+          @if (form.controls.city.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+      </app-form-section>
+    } @else if (enquiry()) {
+      <p class="mm-adm__hint" i18n="@@enquiryDetail.finished">This enquiry is finished, so nothing more can be added to it.</p>
+    }
+  </app-form-page>
+</form>

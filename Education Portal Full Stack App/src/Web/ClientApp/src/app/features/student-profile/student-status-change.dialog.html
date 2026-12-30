@@ -1,0 +1,30 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Change status" i18n-heading="@@students.changeStatus" [hint]="studentName" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@students.statusField">New status</mat-label>
+      <mat-select formControlName="status">
+        @for (target of data.targets; track target) {
+          <mat-option [value]="target">{{ statusLabel(target) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@students.effectiveDate">Takes effect on</mat-label>
+      <input matInput [matDatepicker]="effectivePicker" formControlName="effectiveDate" autocomplete="off" />
+      <mat-datepicker-toggle matIconSuffix [for]="effectivePicker" />
+      <mat-datepicker #effectivePicker />
+      @if (form.controls.effectiveDate.hasError('beforeAdmission')) {
+        <mat-error i18n="@@students.dateBeforeAdmission">The change cannot take effect before the admission date.</mat-error>
+      } @else {
+        <mat-error i18n="@@students.dateRequired">Choose the day the change takes effect.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@students.reason">Reason</mat-label>
+      <textarea matInput formControlName="reason" rows="3" [maxlength]="reasonMax"></textarea>
+      <mat-error i18n="@@students.reasonRequired">Give a reason for the change.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

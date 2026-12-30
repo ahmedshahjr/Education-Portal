@@ -29,32 +29,6 @@
   }
 </mat-card>
 
-@if (correction(); as mark) {
-  <mat-card>
-    <h2 i18n="@@staffAttendance.correct.title">Correct a recorded mark</h2>
-    <p>{{ mark.staffName }}, {{ mark.date | calendarDate }}</p>
-    <form class="staff-attendance__form" [formGroup]="correctForm" (ngSubmit)="saveCorrection()">
-      <mat-form-field>
-        <mat-label i18n="@@staffAttendance.form.status">Status</mat-label>
-        <mat-select formControlName="status">
-          @for (s of statuses; track s) {
-            <mat-option [value]="s">{{ statusLabel(s) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@staffAttendance.form.remarks">Remarks</mat-label>
-        <input matInput formControlName="remarks" />
-      </mat-form-field>
-      @if (correctForm.hasError('reasonNeeded')) {
-        <p class="staff-attendance__error" role="alert" i18n="@@staffAttendance.correct.reason">Write in the remarks why the recorded mark is changed.</p>
-      }
-      <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@staffAttendance.correct.save">Save correction</button>
-      <button mat-button type="button" (click)="cancelCorrection()" i18n="@@staffAttendance.correct.cancel">Cancel</button>
-    </form>
-  </mat-card>
-}
-
 @if (canRecord() && roster().length > 0) {
   <mat-card>
     <h2 i18n="@@staffAttendance.roster.title">Not marked yet</h2>
@@ -93,35 +67,14 @@
   </mat-card>
 }
 
-@if (canRecord()) {
-  <mat-card>
-    <form class="staff-attendance__form" [formGroup]="form" #recordForm="ngForm" (ngSubmit)="record(recordForm)">
-      <mat-form-field>
-        <mat-label i18n="@@staffAttendance.form.staff">Staff member</mat-label>
-        <mat-select formControlName="staffId">
-          @for (p of staffList(); track p.id) {
-            <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@staffAttendance.form.status">Status</mat-label>
-        <mat-select formControlName="status">
-          @for (s of statuses; track s) {
-            <mat-option [value]="s">{{ statusLabel(s) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@staffAttendance.form.remarks">Remarks</mat-label>
-        <input matInput formControlName="remarks" />
-      </mat-form-field>
-      <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@staffAttendance.form.record">Record attendance</button>
-    </form>
-  </mat-card>
-
+@if (canRecord() || canCorrect()) {
 <mat-card>
-  <h2 i18n="@@staffAttendance.shift.title">Shift hours</h2>
+  <div class="staff-attendance__heading">
+    <h2 i18n="@@staffAttendance.shift.title">Shift hours</h2>
+    @if (canCorrect() && view.controls.campusId.value) {
+      <button mat-stroked-button type="button" (click)="setShiftHours()" i18n="@@staffAttendance.shift.set">Set shift hours</button>
+    }
+  </div>
   <p class="staff-attendance__totals">
     @for (hours of shiftHours(); track hours.shift) {
       <span i18n="@@staffAttendance.shift.range">{{ shiftLabel(hours.shift) }}: <bdi>{{ hours.startTime.slice(0, 5) }}</bdi> to <bdi>{{ hours.endTime.slice(0, 5) }}</bdi></span>
@@ -129,58 +82,16 @@
       <span i18n="@@staffAttendance.shift.empty">The school has not set the hours of this campus yet.</span>
     }
   </p>
-  <form class="staff-attendance__form" [formGroup]="shiftForm" (ngSubmit)="setShiftHours()">
-    <mat-form-field>
-      <mat-label i18n="@@staffAttendance.shift.shift">Shift</mat-label>
-      <mat-select formControlName="shift">
-        @for (s of shifts; track s) {
-          <mat-option [value]="s">{{ shiftLabel(s) }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label i18n="@@staffAttendance.shift.start">Start</mat-label>
-      <input matInput type="time" formControlName="start" />
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label i18n="@@staffAttendance.shift.end">End</mat-label>
-      <input matInput type="time" formControlName="end" />
-      @if (shiftForm.controls.end.hasError('sameTime')) {
-        <mat-error i18n="@@staffAttendance.shift.sameTime">The shift cannot start and end at the same time.</mat-error>
-      }
-    </mat-form-field>
-    <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@staffAttendance.shift.save">Save hours</button>
-  </form>
-</mat-card>
-
-<mat-card>
-  <h2 i18n="@@staffAttendance.times.title">Check-in and check-out</h2>
-  <form class="staff-attendance__form" [formGroup]="timesForm" (ngSubmit)="recordTimes()">
-    <mat-form-field>
-      <mat-label i18n="@@staffAttendance.form.staff">Staff member</mat-label>
-      <mat-select formControlName="staffId">
-        @for (p of staffList(); track p.id) {
-          <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label i18n="@@staffAttendance.times.checkIn">Check-in</mat-label>
-      <input matInput type="time" formControlName="checkIn" />
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label i18n="@@staffAttendance.times.checkOut">Check-out</mat-label>
-      <input matInput type="time" formControlName="checkOut" />
-      @if (timesForm.controls.checkOut.hasError('beforeCheckIn')) {
-        <mat-error i18n="@@staffAttendance.times.beforeCheckIn">The check-out cannot be before the check-in.</mat-error>
-      }
-    </mat-form-field>
-    <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@staffAttendance.times.submit">Record times</button>
-  </form>
 </mat-card>
 }
 
 <mat-card>
+  @if (canRecord() && view.controls.campusId.value) {
+    <div class="staff-attendance__actions">
+      <button mat-stroked-button type="button" (click)="recordTimes()" i18n="@@staffAttendance.times.submit">Record times</button>
+      <button mat-flat-button type="button" (click)="record()" i18n="@@staffAttendance.form.record">Record attendance</button>
+    </div>
+  }
   <mat-form-field>
     <mat-label i18n="@@staffAttendance.filter.status">Status</mat-label>
     <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
@@ -268,7 +179,14 @@
             @if (row.staffName) {
               <button mat-button type="button" (click)="viewMonth(row)" i18n="@@staffAttendance.action.viewMonth">View month</button>
               @if (canCorrect()) {
-                <button mat-button type="button" (click)="startCorrection(row)" i18n="@@staffAttendance.action.correct">Correct</button>
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="correct(row)"
+                  [attr.aria-label]="correctLabel(row)"
+                >
+                  <app-icon name="edit-3" [size]="16" />
+                </button>
               }
             }
           </td>
