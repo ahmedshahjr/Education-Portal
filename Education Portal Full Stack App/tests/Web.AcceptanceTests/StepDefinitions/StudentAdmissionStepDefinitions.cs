@@ -7,7 +7,7 @@ public sealed class StudentAdmissionStepDefinitions(
     StudentAdmissionPage studentAdmissionPage,
     PersonPage personPage)
 {
-    private const string AdministratorPassword = "Admission-Scenario-Only-2026!";
+    internal const string AdministratorPassword = "Admission-Scenario-Only-2026!";
 
     [BeforeScenario("StudentAdmission", "PeopleIdentity", "LayoutSmoke", "McpTokens")]
     public static async Task BeforeStudentAdmissionScenario(IObjectContainer container)

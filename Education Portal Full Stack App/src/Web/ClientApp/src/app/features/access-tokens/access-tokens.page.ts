@@ -40,7 +40,7 @@ export const PASSWORD_MAX_LENGTH = 128;
  * token and revocation. A new token is shown once, because the server keeps only its hash.
  */
 @Component({
-  selector: 'app-api-tokens-page',
+  selector: 'app-access-tokens-page',
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
@@ -56,10 +56,10 @@ export const PASSWORD_MAX_LENGTH = 128;
     EmptyStateComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './api-tokens.page.html',
-  styleUrl: './api-tokens.page.css',
+  templateUrl: './access-tokens.page.html',
+  styleUrl: './access-tokens.page.css',
 })
-export class ApiTokensPage {
+export class AccessTokensPage {
   private readonly tokensClient = inject(McpTokensClient);
   private readonly settingsClient = inject(McpSettingsClient);
   private readonly campusesClient = inject(CampusesClient);

@@ -13,10 +13,11 @@ public class ApiTokensPage(IPage page) : BasePage(page)
         await Assertions.Expect(AccessSwitch).ToBeCheckedAsync(new() { Checked = on });
     }
 
-    public async Task CreateTokenAsync(string name)
+    public async Task CreateTokenAsync(string name, string password)
     {
         await Page.GetByRole(AriaRole.Button, new() { Name = "New token" }).ClickAsync();
         await Page.GetByRole(AriaRole.Textbox, new() { Name = "Name" }).FillAsync(name);
+        await Page.GetByLabel("Your password").FillAsync(password);
         await Page.GetByRole(AriaRole.Button, new() { Name = "Create token" }).ClickAsync();
     }
 

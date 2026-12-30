@@ -180,7 +180,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 CREATE TRIGGER "TenantFromSchool" BEFORE INSERT OR UPDATE ON "integrations"."ApiTokens"
                     FOR EACH ROW EXECUTE FUNCTION public.education_portal_set_tenant();
                 """);
-
             migrationBuilder.Sql("""
                 ALTER TABLE "integrations"."McpSchoolSettings" ENABLE ROW LEVEL SECURITY;
                 ALTER TABLE "integrations"."McpSchoolSettings" FORCE ROW LEVEL SECURITY;

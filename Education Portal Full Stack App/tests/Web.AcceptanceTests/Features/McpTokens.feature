@@ -2,7 +2,8 @@
 Feature: Access tokens for AI tools
 
 Scenario: A school administrator switches access on, creates a token, sees it once and revokes it
-    Given a school in "Pakistan" registered by its administrator
+    Given the portal owner has switched AI tool access on for the portal
+    And a school in "Pakistan" registered by its administrator
     When the school administrator opens the access token screen
     And the school administrator switches AI tool access for the school on
     And the school administrator creates an access token named "Claude desktop"

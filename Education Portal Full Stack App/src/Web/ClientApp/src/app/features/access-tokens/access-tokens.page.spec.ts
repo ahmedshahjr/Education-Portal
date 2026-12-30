@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../core/auth/auth.service';
 import { API_BASE_URL } from '../../web-api-client';
-import { ApiTokensPage } from './api-tokens.page';
+import { AccessTokensPage } from './access-tokens.page';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -35,7 +35,7 @@ async function render(tokens: unknown[] = [token], status: unknown = on, adminis
       { provide: AuthService, useValue: { isAdministrator: () => administrator } },
     ],
   });
-  const fixture = TestBed.createComponent(ApiTokensPage);
+  const fixture = TestBed.createComponent(AccessTokensPage);
   const http = TestBed.inject(HttpTestingController);
   fixture.detectChanges();
   if (administrator) {
@@ -62,7 +62,7 @@ function fill(element: HTMLElement, name: string, value: string) {
   input.dispatchEvent(new Event('input'));
 }
 
-describe('ApiTokensPage', () => {
+describe('AccessTokensPage', () => {
   it('lists the tokens without any secret', async () => {
     const { element } = await render();
 

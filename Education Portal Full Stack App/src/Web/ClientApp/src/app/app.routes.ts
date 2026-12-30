@@ -105,8 +105,8 @@ export const routes: Routes = [
       {
         path: 'settings/api-tokens',
         loadComponent: () =>
-          import('./features/api-tokens/api-tokens.page').then(
-            (m) => m.ApiTokensPage,
+          import('./features/access-tokens/access-tokens.page').then(
+            (m) => m.AccessTokensPage,
           ),
       },
       {
