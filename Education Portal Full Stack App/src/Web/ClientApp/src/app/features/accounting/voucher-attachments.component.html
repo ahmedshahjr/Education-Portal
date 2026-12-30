@@ -1,0 +1,23 @@
+<section class="voucher-attachments" aria-labelledby="voucher-attachments-heading">
+  <h4 id="voucher-attachments-heading" i18n="@@vouchers.attachments.heading">Attachments</h4>
+
+  @if (files().length === 0) {
+  <p class="voucher-attachments__hint" i18n="@@vouchers.attachments.empty">No documents attached.</p>
+  } @else {
+  <ul class="voucher-attachments__list">
+    @for (file of files(); track file.id) {
+    <li><a [href]="url(file)">{{ file.fileName }}</a></li>
+    }
+  </ul>
+  }
+
+  @if (problem(); as message) {
+  <p class="voucher-attachments__problem" role="alert">{{ message }}</p>
+  }
+
+  @if (canAdd() && files().length < maxFiles) {
+  <input #picker type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp" (change)="choose($event)" />
+  <button mat-stroked-button type="button" [disabled]="uploading()" (click)="picker.click()" i18n="@@vouchers.attachments.add">Add a document</button>
+  <p class="voucher-attachments__hint" i18n="@@vouchers.attachments.help">PDF, PNG, JPEG or WebP, up to 10 MB. A document cannot be removed once added.</p>
+  }
+</section>

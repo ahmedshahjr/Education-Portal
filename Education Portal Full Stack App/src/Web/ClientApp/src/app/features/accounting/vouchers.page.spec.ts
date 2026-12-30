@@ -8,7 +8,7 @@ import {
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
-import { JournalSource } from '../../web-api-client';
+import { API_BASE_URL, JournalSource } from '../../web-api-client';
 import { VouchersPage } from './vouchers.page';
 
 const json = (body: unknown) =>
@@ -29,14 +29,14 @@ const VOUCHERS = [
   },
 ];
 
-/** Waits until the page has sent a request to a URL that starts with the given text. */
+/** Waits until the page has sent a request to exactly this path. */
 async function requestsTo(
   http: HttpTestingController,
   prefix: string,
 ): Promise<TestRequest[]> {
   let found: TestRequest[] = [];
   await vi.waitFor(() => {
-    found = http.match((r) => r.url.startsWith(prefix));
+    found = http.match((r) => r.url.split('?')[0] === prefix);
     expect(found.length).toBeGreaterThan(0);
   });
   return found;
@@ -62,7 +62,7 @@ describe('VouchersPage', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(VouchersPage);
@@ -70,6 +70,7 @@ describe('VouchersPage', () => {
   });
 
   afterEach(() => {
+    http.match((r) => r.url.endsWith('/attachments'));
     http.verify();
   });
 
@@ -221,7 +222,7 @@ describe('VouchersPage', () => {
 
     // After the reversal the page reloads the open voucher, so the reversal shows at once.
     await vi.waitFor(() => {
-      const reloads = http.match((r) => r.method === 'GET' && r.url.startsWith('/api/JournalVouchers/v-1'));
+      const reloads = http.match((r) => r.method === 'GET' && r.url === '/api/JournalVouchers/v-1');
       expect(reloads.length).toBe(1);
       reloads.forEach((r) =>
         r.flush(json({ voucher: VOUCHERS[0], lines: [], audit: { postedAt: '2026-12-10T08:00:00Z', reversalReason: 'Wrong account', reversedByVoucherId: 'v-9' } })),

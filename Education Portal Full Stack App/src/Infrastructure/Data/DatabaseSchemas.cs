@@ -114,6 +114,7 @@ public static class DatabaseSchemas
         [typeof(JournalEntry)] = Accounting,
         [typeof(BankPayout)] = Accounting,
         [typeof(JournalLine)] = Accounting,
+        [typeof(JournalEntryAttachment)] = Accounting,
 
         [typeof(FeeHead)] = Fees,
         [typeof(FeeSchedule)] = Fees,
