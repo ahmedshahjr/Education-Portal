@@ -36,6 +36,15 @@
   <ItemGroup>
     <!-- Server text in every portal language (ADR-005). The classes are generated at build time from the neutral
          (English) files; Arabic and Urdu sit next to them as satellite resources. -->
+    <EmbeddedResource Update="Common\Localization\PayslipMessages\PayslipMessages.resx">
+      <LogicalName>EducationPortal.Application.Common.Localization.PayslipMessages.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Common\Localization\PayslipMessages\PayslipMessages.ar.resx">
+      <LogicalName>EducationPortal.Application.Common.Localization.PayslipMessages.ar.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Common\Localization\PayslipMessages\PayslipMessages.ur.resx">
+      <LogicalName>EducationPortal.Application.Common.Localization.PayslipMessages.ur.resources</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Update="Common\Localization\ReportCardMessages\ReportCardMessages.resx">
       <LogicalName>EducationPortal.Application.Common.Localization.ReportCardMessages.resources</LogicalName>
     </EmbeddedResource>
