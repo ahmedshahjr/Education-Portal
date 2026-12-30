@@ -4423,6 +4423,7 @@
     "countryPackClearances.removeMessage": "اس ملک کے اسکول اسے لازمی نہیں سمجھیں گے۔ عملے کی درج شدہ کلیئرنس محفوظ رہیں گی۔",
     "countryPackClearances.remove": "ہٹائیں",
     "countryPackClearances.removeAria": "{$clearance} ہٹائیں",
+    "countryPackClearances.addTitle": "مطلوبہ کلیئرنس شامل کریں",
     "nav.group.integrations": "انضمام",
     "nav.apiTokens": "رسائی ٹوکن اور MCP",
     "nav.aiAccess": "مصنوعی ذہانت ٹولز کی رسائی",

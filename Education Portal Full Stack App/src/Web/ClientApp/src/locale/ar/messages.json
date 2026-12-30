@@ -4423,6 +4423,7 @@
     "countryPackClearances.removeMessage": "تتوقف المدارس في هذا البلد عن اشتراطه. يتم الاحتفاظ بالتصاريح المسجلة للموظفين.",
     "countryPackClearances.remove": "إزالة",
     "countryPackClearances.removeAria": "إزالة {$clearance}",
+    "countryPackClearances.addTitle": "إضافة موافقة مطلوبة",
     "nav.group.integrations": "عمليات التكامل",
     "nav.apiTokens": "رموز الوصول و MCP",
     "nav.aiAccess": "وصول أدوات الذكاء الاصطناعي",

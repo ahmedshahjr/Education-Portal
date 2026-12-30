@@ -4423,6 +4423,7 @@
     "countryPackClearances.removeMessage": "Schools in this country stop requiring it. Clearances already recorded for staff are kept.",
     "countryPackClearances.remove": "Remove",
     "countryPackClearances.removeAria": "Remove {$clearance}",
+    "countryPackClearances.addTitle": "Add a required clearance",
     "nav.group.integrations": "Integrations",
     "nav.apiTokens": "API tokens & MCP",
     "nav.aiAccess": "AI tool access",
