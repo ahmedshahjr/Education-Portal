@@ -1,3 +1,4 @@
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.HrPayroll;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.FunctionalTests.Users;
@@ -49,15 +50,13 @@ public class MyCampusesTests : TestBase
     }
 
     [Test]
-    public async Task ShouldListNoCampusForAnAccountWithNoLinkedStaffRecord()
+    public async Task ShouldRefuseAnAccountWithNoLinkedStaffRecord()
     {
         var school = await TestApp.AddSchoolAsync("My Campuses Unlinked", "my-campuses-unlinked.localhost");
         await TestApp.SubscribeAsync(school.Id, [ModuleCode.Timetable]);
         await TestApp.RunAsUserAsync(school.Id, "admin@my-campuses-unlinked.localhost", Password, [Roles.Administrator]);
         await TestApp.RunAsUserAsync(school.Id, "unlinked@my-campuses-unlinked.localhost", Password, []);
 
-        var mine = await TestApp.SendAsync<IReadOnlyList<MyCampusDto>>(new GetMyCampusesQuery());
-
-        mine.ShouldBeEmpty();
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<MyCampusDto>>(new GetMyCampusesQuery()));
     }
 }

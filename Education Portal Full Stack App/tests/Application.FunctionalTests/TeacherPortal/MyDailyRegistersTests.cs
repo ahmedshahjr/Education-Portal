@@ -1,4 +1,4 @@
-﻿using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyDailyRegisters;
@@ -85,16 +85,14 @@ public class MyDailyRegistersTests : TestBase
     }
 
     [Test]
-    public async Task ShouldListNothingForAnAccountWithNoLinkedPerson()
+    public async Task ShouldRefuseAnAccountWithNoLinkedPerson()
     {
         var school = await TestApp.AddSchoolAsync("No Person Registers", "no-person-registers.localhost");
         await TestApp.SubscribeAsync(school.Id, [ModuleCode.Attendance]);
         var accountId = await TestApp.RunAsUserAsync(school.Id, "admin@no-person-registers.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
         TestApp.RunAsExistingUser(school.Id, accountId, [Roles.Administrator]);
 
-        var registers = await TestApp.SendAsync<IReadOnlyList<MyDailyRegisterDto>>(new GetMyDailyRegistersQuery { Date = Day });
-
-        registers.ShouldBeEmpty();
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<MyDailyRegisterDto>>(new GetMyDailyRegistersQuery { Date = Day }));
     }
 
     [Test]

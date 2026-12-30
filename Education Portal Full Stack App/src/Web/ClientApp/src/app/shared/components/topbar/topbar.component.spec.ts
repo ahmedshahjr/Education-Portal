@@ -42,7 +42,7 @@ describe('TopbarComponent with the real sign-in, modules and rights (integration
   });
 
   it('names a group that repeats its area only once, in a panel wide enough for the grid', async () => {
-    const { button, openMenu } = await renderTopbar({ administrator: false, master: false, modules: ['Timetable'], rights: [{ module: 'Timetable', rights: [{ right: 'View' }] }] });
+    const { button, openMenu } = await renderTopbar({ administrator: false, master: false, staff: true, modules: ['Timetable'], rights: [{ module: 'Timetable', rights: [{ right: 'View' }] }] });
     await openMenu(button('Quick shortcuts')!);
 
     const contexts = [...document.querySelectorAll('.mm-shortcuts-menu .mm-apps-tile__sub')].map((sub) => sub.textContent?.trim());
