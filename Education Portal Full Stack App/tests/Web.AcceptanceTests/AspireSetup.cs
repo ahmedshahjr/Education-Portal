@@ -5,7 +5,8 @@ namespace EducationPortal.Web.AcceptanceTests;
 [SetUpFixture]
 public class AspireSetup
 {
-    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(60);
+    // A first run pulls the container images and builds the app, which takes several minutes.
+    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(600);
 
     public static IDistributedApplicationTestingBuilder Builder { get; private set; } = null!;
     public static DistributedApplication App { get; private set; } = null!;
@@ -50,6 +51,8 @@ public class AspireSetup
         await Task.WhenAll(
             App.ResourceNotifications.WaitForResourceHealthyAsync(Services.WebApi, cancellationToken).WaitAsync(cancellationToken),
             App.ResourceNotifications.WaitForResourceHealthyAsync(Services.WebFrontend, cancellationToken).WaitAsync(cancellationToken));
+
+        await FrontendWarmUp.RunAsync(App.GetEndpoint(Services.WebFrontend));
     }
 
     [OneTimeTearDown]
