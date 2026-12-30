@@ -1,0 +1,39 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog
+    heading="Lend a copy"
+    i18n-heading="@@library.issueHeading"
+    [form]="form"
+    [busy]="busy()"
+    [errors]="errors()"
+    saveLabel="Lend"
+    i18n-saveLabel="@@library.issue"
+  >
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@library.barcode">Barcode</mat-label>
+      <input matInput formControlName="barcode" [maxlength]="maxBarcode" required autocomplete="off" />
+      <mat-error i18n="@@library.barcodeRequired">Enter the barcode of the copy.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@library.borrowerType">Borrower</mat-label>
+      <mat-select formControlName="borrowerType">
+        @for (type of borrowerTypes; track type) {
+          <mat-option [value]="type">{{ borrowerTypeLabel(type) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@library.borrowerName">Borrower name</mat-label>
+      <mat-select formControlName="borrowerId" required>
+        @for (person of borrowers() ?? []; track person.id) {
+          <mat-option [value]="person.id">{{ person.name }}</mat-option>
+        }
+      </mat-select>
+      @if (borrowers() === null) {
+        <mat-hint i18n="@@library.borrowersLoading">Loading...</mat-hint>
+      } @else if (borrowers()!.length === 0) {
+        <mat-hint i18n="@@library.borrowersNone">No borrowers on this campus</mat-hint>
+      }
+      <mat-error i18n="@@library.borrowerRequired">Choose who borrows the copy.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

@@ -1,0 +1,9 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog [heading]="texts.heading" [form]="form" [busy]="busy()" [errors]="errors()" [saveLabel]="texts.save">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@library.barcode">Barcode</mat-label>
+      <input matInput formControlName="barcode" [maxlength]="maxBarcode" required autocomplete="off" />
+      <mat-error i18n="@@library.barcodeRequired">Enter the barcode of the copy.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

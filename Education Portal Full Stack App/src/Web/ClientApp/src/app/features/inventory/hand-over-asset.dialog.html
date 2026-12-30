@@ -1,0 +1,18 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Hand over an asset" i18n-heading="@@inventory.issueHeading" saveLabel="Hand over" i18n-saveLabel="@@inventory.issue" [hint]="unit.serialNumber + ' · ' + unit.name" [form]="form" [busy]="busy()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@inventory.holder">Staff member</mat-label>
+      <mat-select formControlName="holderId" required>
+        @for (person of people(); track person.id) {
+          <mat-option [value]="person.id">{{ person.firstName }} {{ person.lastName }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@inventory.holderRequired">Choose who takes the asset.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@inventory.issueCondition">Condition at handover</mat-label>
+      <input matInput formControlName="issueCondition" [maxlength]="maxCondition" required autocomplete="off" />
+      <mat-error i18n="@@inventory.fieldRequired">Enter a value up to the length limit.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

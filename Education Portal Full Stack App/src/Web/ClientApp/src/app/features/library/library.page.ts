@@ -1,33 +1,42 @@
+import { ComponentType } from '@angular/cdk/portal';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { debounceTime } from 'rxjs';
+import { MODULE_CODES } from '../../core/modules/modules.service';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { CampusesClient, LibraryCatalogDto, LibraryClient, LibraryCopyStatus } from '../../web-api-client';
-import { LibraryBookFormComponent } from './library-book-form.component';
-import { LibraryCirculationFormsComponent } from './library-circulation-forms.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { HasRightDirective } from '../../shared/directives/has-right.directive';
+import { AccessRight, CampusesClient, LibraryCatalogDto, LibraryClient, LibraryCopyStatus } from '../../web-api-client';
+import { LendCopyDialog } from './lend-copy.dialog';
 import { LibraryLoansListComponent } from './library-loans-list.component';
-import { LibraryRulesFormComponent } from './library-rules-form.component';
+import { LibraryRulesDialog } from './library-rules.dialog';
 import { LibraryTitleDetailComponent } from './library-title-detail.component';
-import { LibraryWriteOffFormsComponent } from './library-write-off-forms.component';
 import { copyStatusLabel, SEARCH_MAX_LENGTH } from './library.logic';
+import { LoanBarcodeData, LoanBarcodeDialog } from './loan-barcode.dialog';
+import { WriteOffCopyData, WriteOffCopyDialog } from './write-off-copy.dialog';
 
 /**
- * The library (EDP-67): searches the catalogue of the chosen campus and lays out the title detail, the open loans and the forms
- * that work on them. The server checks every rule again; the forms mirror the limits first.
+ * The library (EDP-67): searches the catalogue of the chosen campus and lays out the title detail and the open loans.
+ * Each change opens its own dialog, and a new title its own page. The server checks every rule again.
  */
 @Component({
   selector: 'app-library-page',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
+    MatButtonModule,
     MatCardModule,
     MatCheckboxModule,
     MatFormFieldModule,
@@ -35,12 +44,9 @@ import { copyStatusLabel, SEARCH_MAX_LENGTH } from './library.logic';
     MatSelectModule,
     DataTableComponent,
     EmptyStateComponent,
-    LibraryBookFormComponent,
-    LibraryCirculationFormsComponent,
+    HasRightDirective,
     LibraryLoansListComponent,
-    LibraryRulesFormComponent,
     LibraryTitleDetailComponent,
-    LibraryWriteOffFormsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './library.page.html',
@@ -50,6 +56,11 @@ export class LibraryPage {
   private readonly library = inject(LibraryClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly formBuilder = inject(FormBuilder);
+  private readonly dialog = inject(MatDialog);
+
+  protected readonly moduleLibrary = MODULE_CODES.library;
+  protected readonly rightCreate = AccessRight.Create;
+  protected readonly rightEdit = AccessRight.Edit;
 
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
@@ -80,7 +91,7 @@ export class LibraryPage {
   ];
 
   constructor() {
-    loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
+    loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id), inject(ActivatedRoute).snapshot.queryParamMap.get('campusId'));
     this.filterForm.valueChanges.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => {
       // A search over the server limit is shown in the field and not sent.
       if (this.filterForm.valid) {
@@ -116,6 +127,39 @@ export class LibraryPage {
           this.catalog.set(catalog);
         },
         error: (error: unknown) => this.loadError.set(String(error)),
+      });
+  }
+
+  protected lend(): void {
+    this.change(LendCopyDialog, { campusId: this.campusId()! });
+  }
+
+  /** Takes a copy back: the copy of a loan, or any copy when `barcode` is empty. */
+  protected takeBack(barcode: string): void {
+    this.change<LoanBarcodeData>(LoanBarcodeDialog, { kind: 'return', campusId: this.campusId()!, barcode });
+  }
+
+  protected settleFine(): void {
+    this.change<LoanBarcodeData>(LoanBarcodeDialog, { kind: 'settleFine', campusId: this.campusId()!, barcode: '' });
+  }
+
+  protected writeOff(barcode: string, onLoan: boolean): void {
+    this.change<WriteOffCopyData>(WriteOffCopyDialog, { campusId: this.campusId()!, barcode, onLoan });
+  }
+
+  protected editRules(): void {
+    this.change(LibraryRulesDialog, null);
+  }
+
+  /** Opens a form and reads the catalogue again when it was saved. */
+  private change<D>(form: ComponentType<unknown>, data: D): void {
+    this.dialog
+      .open<unknown, D, boolean>(form, { ...FORM_DIALOG, data })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.load();
+        }
       });
   }
 

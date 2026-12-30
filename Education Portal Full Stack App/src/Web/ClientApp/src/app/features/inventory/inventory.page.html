@@ -25,11 +25,19 @@
         [description]="message"
       />
     } @else {
-      <app-asset-register-list [units]="units()" [campuses]="campuses()" />
+      <div class="inventory__toolbar">
+        <h2 class="inventory__heading" i18n="@@inventory.registerListHeading">Asset register</h2>
+        <a *appHasRight="[moduleInventory, rightCreate]" mat-flat-button routerLink="/inventory/new" [queryParams]="{ campusId: campusId() }" i18n="@@inventory.registerHeading">Register an asset</a>
+      </div>
+      <app-asset-register-list
+        [units]="units()"
+        [campuses]="campuses()"
+        (handOver)="handOver($event)"
+        (takeBack)="takeBack($event)"
+        (repaired)="confirmRepaired($event)"
+        (retire)="retire($event)"
+      />
       <app-asset-custody-list [custody]="custody()" />
-      <app-asset-register-form [campusId]="campusId()!" (changed)="load()" />
-      <app-asset-custody-forms [units]="units() ?? []" [people]="people()" (changed)="load()" />
-      <app-asset-service-forms [units]="units() ?? []" (changed)="load()" />
     }
   </mat-card-content>
 </mat-card>

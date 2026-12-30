@@ -1,3 +1,4 @@
+import { Validators } from '@angular/forms';
 import type { BadgeTone } from '../../shared/components/status-badge/status-badge.component';
 import { HolderDepartment, InventoryStatus, NonTeachingDepartment, UserType } from '../../web-api-client';
 import { departmentLabel } from '../staff/staff.logic';
@@ -11,6 +12,9 @@ export const CONDITION_MAX_LENGTH = 200;
 export const PURCHASE_COST_MAX = 999999999999.99;
 /** A write-off reason: the server stores it after a "Written off: " prefix in the same 200 characters (WriteOffIssuedInventoryUnitCommandValidator). */
 export const WRITE_OFF_REASON_MAX_LENGTH = CONDITION_MAX_LENGTH - 'Written off: '.length;
+
+/** The checks of a required text: the server also refuses one that holds only spaces. */
+export const requiredText = (maxLength: number) => [Validators.required, Validators.pattern(/\S/), Validators.maxLength(maxLength)];
 
 /** The status of an asset as text for the badge, in the page's language. */
 export function statusLabel(status: InventoryStatus): string {
