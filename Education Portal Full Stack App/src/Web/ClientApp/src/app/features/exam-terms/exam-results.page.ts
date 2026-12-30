@@ -13,7 +13,7 @@ import { BadgeTone, StatusBadgeComponent } from '../../shared/components/status-
 import { gradeText, overallResult, percentageText, subjectMarks } from '../../shared/exams/exam-result-labels';
 import { saveDownload } from '../../shared/files/save-file';
 import { AccessRight, ExamResultRowDto, ExamTermsClient } from '../../web-api-client';
-import { classSectionOf, classSectionsOf, filterByClassSection, filterByResult, ResultFilter } from '../exam-reports/exam-reports.logic';
+import { classSectionOf, classSectionsOf, filterByClassSection } from '../exam-reports/exam-reports.logic';
 import { classSectionLabel } from '../school-page/school-page.labels';
 
 /**
@@ -49,9 +49,8 @@ export class ExamResultsPage implements OnInit {
 
   protected readonly classSections = computed(() => classSectionsOf(this.results() ?? []));
   protected readonly classSection = signal('');
-  protected readonly resultFilter = signal<ResultFilter>('all');
   protected readonly rows = computed(() =>
-    filterByResult(filterByClassSection(this.results() ?? [], this.classSection()), this.resultFilter())
+    filterByClassSection(this.results() ?? [], this.classSection())
   );
 
   protected readonly overallResult = overallResult;
@@ -72,8 +71,8 @@ export class ExamResultsPage implements OnInit {
     },
     { key: 'total', header: $localize`:@@examResults.colTotal:Total`, valueFn: (r) => `${r.total}/${r.maximum}` },
     { key: 'percentage', header: $localize`:@@examReports.colPercentage:Percentage`, valueFn: (r) => percentageText(r) },
-    { key: 'grade', header: $localize`:@@examReports.colGrade:Grade (points)`, valueFn: (r) => gradeText(r) },
-    { key: 'result', header: $localize`:@@examReports.colResult:Result`, valueFn: (r) => overallResult(r), cell: this.resultCell() },
+    { key: 'grade', filter: true, header: $localize`:@@examReports.colGrade:Grade (points)`, valueFn: (r) => gradeText(r) },
+    { key: 'result', filter: true, header: $localize`:@@examReports.colResult:Result`, valueFn: (r) => overallResult(r), cell: this.resultCell() },
     {
       key: 'attendance',
       header: $localize`:@@examReports.attendance:Attendance`,

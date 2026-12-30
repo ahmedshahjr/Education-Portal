@@ -72,3 +72,41 @@
 .mm-data-table__row:hover {
   background-color: var(--mm-bg-hover);
 }
+
+/* A column's header: its name, which sorts, and the dropdown that filters it. */
+.mm-table-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.text-right .mm-table-head {
+  justify-content: flex-end;
+}
+
+.mm-table-clear {
+  align-self: flex-start;
+}
+
+.mm-table-filter {
+  flex: none;
+  inline-size: auto;
+  min-inline-size: 28px;
+  border: 1px solid var(--mm-border-color);
+  border-radius: 8px;
+}
+
+.mm-table-filter:hover,
+.mm-table-filter:focus-visible {
+  border-color: var(--mat-sys-primary);
+}
+
+.mm-table-filter:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 1px;
+}
+
+.mm-table-filter--on {
+  background: var(--mat-sys-primary);
+  border-color: var(--mat-sys-primary);
+}

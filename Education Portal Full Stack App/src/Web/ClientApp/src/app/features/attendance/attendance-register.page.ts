@@ -39,7 +39,6 @@ interface PickerSection {
 /** A row that can be opened: a saved register (with its day) or a section not yet marked (on the form's day). */
 type OpenableRow = { readonly sectionId: string; readonly sectionName?: string; readonly date?: Date };
 
-
 /**
  * The daily attendance register (EDP-33): a teacher opens a section's roll for a day, every student is Present by default,
  * the exceptions are changed and the register is saved. A date in the future and a closed period are refused, here as on the
@@ -112,8 +111,6 @@ export class AttendanceRegisterPage implements OnInit {
 
   /** Locking and unlocking need the Approve right; the server checks it again (EDP-34). */
   protected readonly canLock = computed(() => this.rights.can(MODULE_CODES.attendance, AccessRight.Approve));
-  /** The lock filter of the saved registers: null shows both, true only locked, false only open. */
-  protected readonly historyLocked = signal<boolean | null>(null);
 
   /** The date range of the saved registers: from and to, as the register dates. */
   protected readonly historyFrom = signal<string | null>(null);
@@ -126,11 +123,6 @@ export class AttendanceRegisterPage implements OnInit {
 
   protected setHistoryTo(value: string | null): void {
     this.historyTo.set(value);
-    this.loadHistory();
-  }
-
-  protected setHistoryLocked(value: boolean | null): void {
-    this.historyLocked.set(value);
     this.loadHistory();
   }
 
@@ -241,7 +233,7 @@ export class AttendanceRegisterPage implements OnInit {
       next: (rows) => this.unmarked.set(rows),
       error: () => this.unmarked.set([]),
     });
-    this.api.listRegisters(sectionId, this.historyFrom(), this.historyTo(), this.historyLocked()).subscribe({
+    this.api.listRegisters(sectionId, this.historyFrom(), this.historyTo()).subscribe({
       next: (rows) => this.history.set(rows),
       error: () => this.history.set([]),
     });

@@ -124,6 +124,10 @@ Effective access for a school user = **modules enabled for their school** ∩ **
   Angular, with the same limits, so a wrong value is shown in the field before any request is sent. The server still
   checks everything. Example: the campus phone rule (`ContactRules.IsValidPhone`) is mirrored in
   `src/Web/ClientApp/src/app/shared/validation/contact-validators.ts`. A new server rule needs its Angular twin in the same PR.
+- **List filters sit on the column headers (decided 2026-12-30):** a list uses `app-data-table`, and a column with a fixed set
+  of values (status, type, class, campus) sets `filter`, which draws a multi-select dropdown on its header. Do not repeat it
+  in a toolbar above the table; keep a control there only when it decides what the server loads (the campus, dates, a capped
+  or exported list), and then leave `filter` off that column.
 - **Add and edit forms by size (ADR-024):** a form is a dialog only when it fits `fitsDialog`
   (`shared/components/entity-form/form-size.ts`); larger forms, including adding a campus, are pages.
 

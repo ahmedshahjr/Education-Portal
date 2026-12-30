@@ -10,7 +10,9 @@ import {
   TemplateRef,
   viewChild,
 } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
+import { MatSelectModule } from '@angular/material/select';
 import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { EmptyStateComponent } from '../empty-state/empty-state.component';
@@ -34,17 +36,35 @@ export interface DataTableColumn<T> {
   readonly sortable?: boolean;
   /** Keeps the column in view at the end of the row while a wide table scrolls, for row actions. */
   readonly stickyEnd?: boolean;
+  /**
+   * A dropdown on the column's header to tick one or more of its values, for a column with a fixed set of them (a status, a type, a campus).
+   * It offers the column's text; pass a function when the cell shows more than the value itself, such as a status with a date.
+   */
+  readonly filter?: true | ((row: T) => string);
   readonly valueFn?: (row: T) => string | number | null | undefined;
   readonly cell?: TemplateRef<DataTableCellContext<T>>;
 }
 
+/** The ticked values of each filtered column, by column key. A column that is missing or has none ticked lets every row through. */
+export type DataTableFilters = Readonly<Record<string, readonly string[]>>;
+
 /**
  * The project's table, from the theme's data table (`Theme Angular/src/app/shared/components/data-table`): search, sortable
- * columns and pages. Every list of records uses it, so the lists look and behave the same. A row click reports the row.
+ * columns, a multi-select filter on the header of columns with fixed values, and pages. Every list of records uses it, so the lists look and behave the same. A row click reports the row.
  */
 @Component({
   selector: 'app-data-table',
-  imports: [NgTemplateOutlet, MatTableModule, MatPaginatorModule, MatSortModule, SearchInputComponent, EmptyStateComponent, LoadingStateComponent],
+  imports: [
+    NgTemplateOutlet,
+    MatButtonModule,
+    MatTableModule,
+    MatPaginatorModule,
+    MatSelectModule,
+    MatSortModule,
+    SearchInputComponent,
+    EmptyStateComponent,
+    LoadingStateComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './data-table.component.html',
   styleUrl: './data-table.component.css',
@@ -63,6 +83,8 @@ export class DataTableComponent<T extends object> {
   readonly emptyDescription = input<string>($localize`:@@dataTable.emptyHint:Adjust your search or filter to see results.`);
 
   readonly searchTerm = model<string>('');
+  /** What is ticked in the column headers. Bind it to open a list already filtered. */
+  readonly columnFilters = model<DataTableFilters>({});
   readonly rowClick = output<T>();
 
   protected readonly clearSearchLabel = $localize`:@@dataTable.clearSearch:Clear search`;
@@ -73,13 +95,33 @@ export class DataTableComponent<T extends object> {
   protected readonly dataSource = new MatTableDataSource<T>([]);
   protected readonly displayedColumnKeys = computed(() => this.columns().map((c) => c.key));
 
-  /** The rows the search lets through, in the order given. */
+  /** The columns that have something ticked. */
+  private readonly activeFilters = computed(() => this.columns().filter((column) => column.filter && this.chosen(column.key).length > 0));
+  protected readonly filtering = computed(() => this.activeFilters().length > 0);
+
+  /** The values each filtered column offers: those of the rows, and a ticked one that no row has any more, so it can be unticked. */
+  protected readonly filterOptions = computed<DataTableFilters>(() =>
+    Object.fromEntries(
+      this.columns()
+        .filter((column) => column.filter)
+        .map((column) => [
+          column.key,
+          [...new Set([...this.data().map((row) => this.filterValue(column, row)), ...this.chosen(column.key)])].sort((a, b) =>
+            a.localeCompare(b, undefined, { numeric: true }),
+          ),
+        ]),
+    ),
+  );
+
+  /** The rows the search and the column filters let through, in the order given. */
   protected readonly visibleRows = computed(() => {
     const term = this.searchTerm().trim().toLowerCase();
-    if (term === '') {
-      return this.data();
-    }
-    return this.data().filter((row) => this.searchText(row).includes(term));
+    const filters = this.activeFilters();
+    return this.data().filter(
+      (row) =>
+        filters.every((column) => this.chosen(column.key).includes(this.filterValue(column, row))) &&
+        (term === '' || this.searchText(row).includes(term)),
+    );
   });
 
   constructor() {
@@ -103,6 +145,31 @@ export class DataTableComponent<T extends object> {
       const value = column.valueFn ? column.valueFn(row) : (row as Record<string, unknown>)[id];
       return typeof value === 'number' ? value : String(value ?? '').toLowerCase();
     };
+  }
+
+  protected chosen(key: string): readonly string[] {
+    return this.columnFilters()[key] ?? [];
+  }
+
+  protected choose(key: string, values: readonly string[]): void {
+    this.columnFilters.update((filters) => ({ ...filters, [key]: values }));
+  }
+
+  protected clearFilters(): void {
+    this.columnFilters.set({});
+  }
+
+  protected clearFiltersAndSearch(): void {
+    this.clearFilters();
+    this.searchTerm.set('');
+  }
+
+  protected filterLabel(column: DataTableColumn<T>): string {
+    return $localize`:@@dataTable.filterBy:Filter by ${column.header}:column:`;
+  }
+
+  private filterValue(column: DataTableColumn<T>, row: T): string {
+    return typeof column.filter === 'function' ? column.filter(row) : this.cellText(column, row);
   }
 
   protected cellText(column: DataTableColumn<T>, row: T): string {

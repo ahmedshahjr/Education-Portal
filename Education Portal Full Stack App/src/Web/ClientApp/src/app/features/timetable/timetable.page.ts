@@ -91,11 +91,11 @@ export class TimetablePage implements OnInit {
   private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<LessonRow>>>('actionsCell');
 
   protected readonly columns = computed<DataTableColumn<LessonRow>[]>(() => [
-    { key: 'day', header: $localize`:@@timetable.colDay:Day`, valueFn: (l) => l.dayName },
+    { key: 'day', filter: true, header: $localize`:@@timetable.colDay:Day`, valueFn: (l) => l.dayName },
     { key: 'times', header: $localize`:@@timetable.colTime:Time`, valueFn: (l) => l.times },
-    { key: 'course', header: $localize`:@@timetable.colCourse:Course`, valueFn: (l) => l.courseName },
-    { key: 'campus', header: $localize`:@@timetable.colCampus:Campus`, valueFn: (l) => l.campusName },
-    { key: 'room', header: $localize`:@@timetable.colRoom:Room`, valueFn: (l) => l.room ?? '' },
+    { key: 'course', filter: true, header: $localize`:@@timetable.colCourse:Course`, valueFn: (l) => l.courseName },
+    { key: 'campus', filter: true, header: $localize`:@@timetable.colCampus:Campus`, valueFn: (l) => l.campusName },
+    { key: 'room', filter: true, header: $localize`:@@timetable.colRoom:Room`, valueFn: (l) => l.room ?? '' },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, align: 'right', cell: this.actionsCell() },
   ]);
 

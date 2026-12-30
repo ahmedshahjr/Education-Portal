@@ -33,9 +33,9 @@ export class AssetCustodyTimelineComponent implements OnInit {
   protected readonly columns: DataTableColumn<CustodyPeriodRow>[] = [
     { key: 'holder', header: $localize`:@@inventory.history.holder:Held by`, valueFn: (r) => r.holderName, sortable: true },
     { key: 'issued', header: $localize`:@@inventory.history.issued:Handed over`, valueFn: (r) => r.issued, sortable: true },
-    { key: 'issueCondition', header: $localize`:@@inventory.history.handoverCondition:Condition at handover`, valueFn: (r) => r.issueCondition },
+    { key: 'issueCondition', filter: true, header: $localize`:@@inventory.history.handoverCondition:Condition at handover`, valueFn: (r) => r.issueCondition },
     { key: 'returned', header: $localize`:@@inventory.history.returned:Taken back`, valueFn: (r) => r.returned, sortable: true },
-    { key: 'returnCondition', header: $localize`:@@inventory.history.returnCondition:Condition at return`, valueFn: (r) => r.returnCondition },
+    { key: 'returnCondition', filter: true, header: $localize`:@@inventory.history.returnCondition:Condition at return`, valueFn: (r) => r.returnCondition },
   ];
 
   ngOnInit(): void {

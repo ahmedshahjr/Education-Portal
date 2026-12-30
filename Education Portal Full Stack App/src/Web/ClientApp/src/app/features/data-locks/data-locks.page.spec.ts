@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataLockGroup } from '../../web-api-client';
 import { toDateKey } from './data-locks.logic';
 import { DataLocksPage } from './data-locks.page';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const campuses = [{ id: 'campus-1', name: 'North' }];
@@ -105,17 +106,14 @@ describe('DataLocksPage', () => {
   });
 
   it('filters the list by module group and by state, and shows when a temporary unlock ends', async () => {
-    const { fixture, page, element } = await render('2026-01-10', true);
-    const controls = page as unknown as { groupFilter: { set(v: string | null): void }; stateFilter: { set(v: string): void } };
+    const { fixture, element } = await render('2026-01-10', true);
 
-    controls.groupFilter.set('Admissions');
-    fixture.detectChanges();
+    await filterColumn(fixture, 'Module group', 'Admissions');
     expect(element.textContent).toContain('Admissions: enquiries and follow-ups');
     expect(element.textContent).not.toContain('Fees: schedules and invoices');
 
-    controls.groupFilter.set(null);
-    controls.stateFilter.set('open');
-    fixture.detectChanges();
+    await filterColumn(fixture, 'Module group');
+    await filterColumn(fixture, 'Status', 'Temp unlocked');
     expect(element.textContent).toContain('Temp unlocked until');
     expect(element.textContent).not.toContain('Students: admission and joining date');
   });

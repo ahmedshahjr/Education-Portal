@@ -83,12 +83,12 @@ export class StudentProfilePage {
   protected readonly documentColumns: DataTableColumn<StudentDocumentDto>[] = [
     { key: 'name', header: $localize`:@@students.colDocument:Document`, valueFn: (d) => d.name },
     {
-      key: 'requirement',
+      key: 'requirement', filter: true,
       header: $localize`:@@students.colRequirement:Requirement`,
       valueFn: (d) => (d.isCritical ? $localize`:@@students.requirementCritical:Required` : $localize`:@@students.requirementOptional:Optional`),
     },
     {
-      key: 'status',
+      key: 'status', filter: true,
       header: $localize`:@@students.colDocumentStatus:Status`,
       valueFn: (d) => (d.receivedAt ? $localize`:@@students.documentReceived:Received` : $localize`:@@students.documentMissing:Missing`),
     },

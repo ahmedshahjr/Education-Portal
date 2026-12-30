@@ -35,27 +35,6 @@
             <mat-label i18n="@@campuses.filterCountry">Country</mat-label>
             <input matInput [value]="locations()?.countryName ?? '—'" readonly />
           </mat-form-field>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label i18n="@@campuses.filterState">State or province</mat-label>
-            <mat-select [value]="stateFilter()" (selectionChange)="setStateFilter($event.value)">
-              <mat-option value="" i18n="@@campuses.filterAll">All</mat-option>
-              @for (state of locations()?.states ?? []; track state.id) {
-                <mat-option [value]="state.id">{{ state.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label i18n="@@campuses.filterCity">City</mat-label>
-            <mat-select [value]="cityFilter()" (selectionChange)="cityFilter.set($event.value)">
-              <mat-option value="" i18n="@@campuses.filterAll">All</mat-option>
-              @for (city of cityFilterOptions(); track city.id) {
-                <mat-option [value]="city.id">{{ city.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          @if (stateFilter() !== '' || cityFilter() !== '') {
-            <button mat-button type="button" (click)="clearFilters()" i18n="@@campuses.clearFilters">Clear filters</button>
-          }
           @if (!formOpen()) {
             <button *appHasRight="[campusModule, rightCreate]" mat-flat-button type="button" (click)="addCampus()" i18n="@@campuses.add">Add campus</button>
           }

@@ -130,7 +130,7 @@ export class AcademicYearsPanelComponent {
   protected readonly columns = computed<DataTableColumn<YearRow>[]>(() => [
     { key: 'name', header: $localize`:@@academicCalendar.colYear:Academic year`, valueFn: (y) => y.name, cell: this.nameCell() },
     { key: 'terms', header: $localize`:@@academicCalendar.colTerms:Terms`, valueFn: (y) => y.terms.length },
-    { key: 'status', header: $localize`:@@academicCalendar.colStatus:Status`, valueFn: (y) => this.statusLabel(y.status), cell: this.statusCell() },
+    { key: 'status', filter: true, header: $localize`:@@academicCalendar.colStatus:Status`, valueFn: (y) => this.statusLabel(y.status), cell: this.statusCell() },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, align: 'right', cell: this.actionsCell() },
   ]);
 

@@ -25,7 +25,7 @@ import {
 } from '../../web-api-client';
 import { academicYearsOf } from '../exam-reports/exam-reports.logic';
 import { termStatusLabel, termStatusTone } from './exam-labels';
-import { ACADEMIC_YEAR_MAX_LENGTH, EXAM_TERM_NAME_MAX_LENGTH, filterTerms, TermFilter } from './exam-terms.logic';
+import { ACADEMIC_YEAR_MAX_LENGTH, EXAM_TERM_NAME_MAX_LENGTH } from './exam-terms.logic';
 import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 /**
@@ -71,8 +71,8 @@ export class ExamTermsPage implements OnInit {
   protected readonly adding = signal(false);
   protected readonly errors = signal<readonly string[]>([]);
 
-  protected readonly filter = signal<TermFilter>({ campusId: requestedCampusId() ?? '', academicYear: '', status: '' });
-  protected readonly rows = computed(() => filterTerms(this.terms() ?? [], this.filter()));
+  protected readonly campusFilter = signal(requestedCampusId() ?? '');
+  protected readonly rows = computed(() => (this.terms() ?? []).filter((term) => this.campusFilter() === '' || term.campusId === this.campusFilter()));
   protected readonly years = computed(() => academicYearsOf(this.terms() ?? []));
   /** The campuses of the listed terms, so the filter works without the right to read the campus list. */
   protected readonly termCampuses = computed(() => [...new Map((this.terms() ?? []).map((t) => [t.campusId, t.campusName])).entries()].map(([id, name]) => ({ id, name })));
@@ -85,11 +85,11 @@ export class ExamTermsPage implements OnInit {
 
   protected readonly columns = computed<DataTableColumn<ExamTermDto>[]>(() => [
     { key: 'name', header: $localize`:@@examTerms.colName:Name`, valueFn: (t) => t.name, cell: this.nameCell() },
-    { key: 'academicYear', header: $localize`:@@examTerms.colYear:Academic year` },
+    { key: 'academicYear', filter: true, header: $localize`:@@examTerms.colYear:Academic year` },
     { key: 'campusName', header: $localize`:@@examTerms.colCampus:Campus` },
-    { key: 'gradingScaleName', header: $localize`:@@examTerms.colScale:Grading scale` },
+    { key: 'gradingScaleName', filter: true, header: $localize`:@@examTerms.colScale:Grading scale` },
     { key: 'approved', header: $localize`:@@examTerms.colApproved:Approved mark sheets`, valueFn: (t) => `${t.approvedCount}/${t.paperCount}` },
-    { key: 'status', header: $localize`:@@examTerms.colStatus:Status`, valueFn: termStatusLabel, cell: this.statusCell() },
+    { key: 'status', filter: true, header: $localize`:@@examTerms.colStatus:Status`, valueFn: termStatusLabel, cell: this.statusCell() },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, cell: this.actionsCell() },
   ]);
 
@@ -112,10 +112,6 @@ export class ExamTermsPage implements OnInit {
     });
     this.campusesClient.getCampuses().subscribe({ next: (rows) => this.campuses.set(rows), error: () => this.campuses.set([]) });
     this.scalesClient.getGradingScales().subscribe({ next: (rows) => this.scales.set(rows), error: () => this.scales.set([]) });
-  }
-
-  protected narrow(change: Partial<TermFilter>): void {
-    this.filter.update((current) => ({ ...current, ...change }));
   }
 
   protected openLabel(term: ExamTermDto): string {

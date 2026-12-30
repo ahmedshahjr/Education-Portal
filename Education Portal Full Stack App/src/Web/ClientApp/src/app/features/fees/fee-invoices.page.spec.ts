@@ -4,10 +4,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormGroup } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ClassLevel, FeeInvoiceStatus } from '../../web-api-client';
+import { ClassLevel } from '../../web-api-client';
 import { buttonByText } from './fee-test-helpers';
 import { canCollectInvoice } from './fee-invoices.logic';
 import { FeeInvoicesPage } from './fee-invoices.page';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const INVOICES_URL = '/api/FeeInvoices?CampusId=campus-1';
@@ -150,15 +151,18 @@ describe('FeeInvoicesPage (integration)', () => {
     });
   });
 
-  it('asks the server for only the invoices of the chosen status', async () => {
-    await openPage([invoice]);
+  it('shows only the invoices of the statuses ticked on the column header, without a request', async () => {
+    await openPage([invoice, { ...invoice, id: 'invoice-2', number: 'INV-OVERDUE', status: 'Overdue' }]);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).querySelectorAll('tr.mat-mdc-row')).toHaveLength(2);
+    });
 
-    fixture.componentInstance.selectStatus(FeeInvoiceStatus.Overdue);
+    await filterColumn(fixture, 'Status', 'Overdue');
 
-    http
-      .expectOne((request) => request.urlWithParams === '/api/FeeInvoices?CampusId=campus-1&Status=Overdue')
-      .flush(json([]));
-    await vi.waitFor(() => expect(fixture.componentInstance.rows()).toEqual([]));
+    const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tr.mat-mdc-row')];
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain('INV-OVERDUE');
   });
 
   it('asks the server for only the overdue invoices when the overdue filter is on', async () => {

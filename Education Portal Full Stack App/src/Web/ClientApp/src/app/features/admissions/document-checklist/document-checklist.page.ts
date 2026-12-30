@@ -52,7 +52,7 @@ export class DocumentChecklistPage implements OnInit {
   protected readonly columns: DataTableColumn<SchoolDocumentDto>[] = [
     { key: 'name', header: $localize`:@@documentChecklist.colName:Document`, valueFn: (d) => d.name },
     {
-      key: 'critical',
+      key: 'critical', filter: true,
       header: $localize`:@@documentChecklist.colCritical:When it is missing`,
       valueFn: (d) =>
         d.isCritical

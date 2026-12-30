@@ -6,14 +6,6 @@
     }
     <div class="mm-hw__filters">
       <mat-form-field appearance="outline">
-        <mat-label i18n="@@homework.filterStatus">Status</mat-label>
-        <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
-          <mat-option value="all" i18n="@@homework.filterAll">All</mat-option>
-          <mat-option value="open" i18n="@@homework.statusOpen">Open</mat-option>
-          <mat-option value="closed" i18n="@@homework.statusClosed">Closed</mat-option>
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
         <mat-label i18n="@@homework.filterDueFrom">Due from</mat-label>
         <input matInput [matDatepicker]="dueFromPicker" [value]="toPickerDate(dueFrom())" (dateChange)="dueFrom.set(fromPickerDate($event.value))" dir="ltr" />
         <mat-datepicker-toggle matIconSuffix [for]="dueFromPicker" />
@@ -24,33 +16,6 @@
         <input matInput [matDatepicker]="dueToPicker" [value]="toPickerDate(dueTo())" (dateChange)="dueTo.set(fromPickerDate($event.value))" dir="ltr" />
         <mat-datepicker-toggle matIconSuffix [for]="dueToPicker" />
         <mat-datepicker #dueToPicker />
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@homework.filterCampus">Campus</mat-label>
-        <mat-select [value]="campusFilter()" (selectionChange)="campusFilter.set($event.value)">
-          <mat-option value="" i18n="@@homework.filterAll">All</mat-option>
-          @for (campus of campusChoices(); track campus) {
-            <mat-option [value]="campus">{{ campus }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@homework.filterGradeSection">Grade / Section</mat-label>
-        <mat-select [value]="gradeSectionFilter()" (selectionChange)="gradeSectionFilter.set($event.value)">
-          <mat-option value="" i18n="@@homework.filterAll">All</mat-option>
-          @for (choice of gradeSectionChoices(); track choice) {
-            <mat-option [value]="choice">{{ choice }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@homework.filterSubject">Subject</mat-label>
-        <mat-select [value]="subjectFilter()" (selectionChange)="subjectFilter.set($event.value)">
-          <mat-option value="" i18n="@@homework.filterAll">All</mat-option>
-          @for (subject of subjectChoices(); track subject) {
-            <mat-option [value]="subject">{{ subject }}</mat-option>
-          }
-        </mat-select>
       </mat-form-field>
     </div>
 

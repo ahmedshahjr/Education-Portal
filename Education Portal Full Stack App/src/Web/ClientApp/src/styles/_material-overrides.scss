@@ -337,3 +337,33 @@ html.card-bordered .mat-mdc-card.mm-elevated {
 .mm-data-table th.text-right .mat-sort-header-container {
   justify-content: flex-end;
 }
+
+// The filter dropdown on a column header (app-data-table): an arrow only, and the number of ticked values once there are any.
+// The parts are drawn inside MatSelect and MatSortHeader, so they live here.
+.mm-table-filter {
+  .mat-mdc-select-trigger {
+    block-size: 26px;
+    padding-inline: 6px;
+    gap: 4px;
+    justify-content: center;
+    font-size: var(--mm-text-sm);
+  }
+
+  .mat-mdc-select-value {
+    inline-size: auto;
+  }
+
+  &:not(.mm-table-filter--on) .mat-mdc-select-value {
+    display: none;
+  }
+
+  &--on .mat-mdc-select-value,
+  &--on .mat-mdc-select-arrow {
+    color: var(--mat-sys-on-primary);
+  }
+}
+
+// No room is kept for the sort arrow beside a filter until the column is sorted, so wide tables stay as narrow as before.
+.mm-table-head--filter [aria-sort='none'] .mat-sort-header-arrow {
+  display: none;
+}

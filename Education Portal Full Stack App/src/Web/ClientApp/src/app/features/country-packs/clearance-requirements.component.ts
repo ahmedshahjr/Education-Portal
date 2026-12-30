@@ -97,9 +97,9 @@ export class ClearanceRequirementsComponent {
   );
 
   protected readonly columns = computed<DataTableColumn<RequirementRow>[]>(() => [
-    { key: 'type', header: $localize`:@@countryPackClearances.colType:Clearance`, valueFn: (row) => row.type },
-    { key: 'track', header: $localize`:@@countryPackClearances.colTrack:Staff track`, valueFn: (row) => row.track },
-    { key: 'department', header: $localize`:@@countryPackClearances.colDepartment:Department`, valueFn: (row) => row.department },
+    { key: 'type', filter: true, header: $localize`:@@countryPackClearances.colType:Clearance`, valueFn: (row) => row.type },
+    { key: 'track', filter: true, header: $localize`:@@countryPackClearances.colTrack:Staff track`, valueFn: (row) => row.track },
+    { key: 'department', filter: true, header: $localize`:@@countryPackClearances.colDepartment:Department`, valueFn: (row) => row.department },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, align: 'right', cell: this.actionsCell() },
   ]);
 

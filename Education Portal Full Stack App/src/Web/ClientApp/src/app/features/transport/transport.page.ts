@@ -12,7 +12,7 @@ import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../..
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { AllocationState, CampusesClient, ClassLevel, DriverCompliance, TransportAllocationDto, TransportClient, TransportRouteDto, VehicleDto } from '../../web-api-client';
+import { AllocationState, CampusesClient, ClassLevel, TransportAllocationDto, TransportClient, TransportRouteDto, VehicleDto } from '../../web-api-client';
 import { moneyText } from '../../shared/regional/money-text';
 import { classLevelLabel } from '../school-page/school-page.labels';
 import { TransportDriverData, TransportDriverDialog } from './transport-driver.dialog';
@@ -45,29 +45,9 @@ export class TransportPage {
   readonly loadError = signal<string | null>(null);
   readonly loading = signal(false);
 
-  /** The compliance filter of the vehicle list; null shows every vehicle (EDP-71). */
-  readonly complianceFilter = signal<DriverCompliance | null>(null);
-  readonly complianceOptions: readonly { value: DriverCompliance; label: string }[] = [
-    { value: DriverCompliance.NoDriver, label: $localize`:@@transport.compliance.noDriver:No driver set` },
-    { value: DriverCompliance.Cleared, label: $localize`:@@transport.compliance.cleared:Cleared` },
-    { value: DriverCompliance.ExpiringSoon, label: $localize`:@@transport.compliance.expiringSoon:Expiring soon` },
-    { value: DriverCompliance.Expired, label: $localize`:@@transport.compliance.expired:Clearance expired` },
-  ];
-  readonly filteredVehicles = computed(() => {
-    const status = this.complianceFilter();
-    return status === null ? this.vehicles() : this.vehicles().filter((vehicle) => vehicle.driverStatus === status);
-  });
-
-  /** The student seats list and its filters: route, vehicle and state (EDP-71). */
+  /** The student seats list and its vehicle filter (EDP-71). */
   readonly seats = signal<readonly TransportAllocationDto[]>([]);
-  readonly seatRouteFilter = signal<string | null>(null);
   readonly seatVehicleFilter = signal<string | null>(null);
-  readonly seatState = signal<AllocationState>(AllocationState.All);
-  readonly seatStateOptions: readonly { value: AllocationState; label: string }[] = [
-    { value: AllocationState.All, label: $localize`:@@transport.seat.all:All seats` },
-    { value: AllocationState.Active, label: $localize`:@@transport.seat.activeOption:Active seats` },
-    { value: AllocationState.Ended, label: $localize`:@@transport.seat.endedOption:Ended seats` },
-  ];
 
   /** The route the stop, vehicle and delay forms act on, or null when none is chosen. */
   readonly selectedRoute = computed(() => this.routes().find((route) => route.id === this.routeId()) ?? null);
@@ -82,18 +62,18 @@ export class TransportPage {
     { key: 'insurance', header: $localize`:@@transport.column.insurance:Insurance expiry`, valueFn: (v) => calendarDateText(v.insuranceExpiry) },
     { key: 'routes', header: $localize`:@@transport.column.vehicleRoutes:Routes`, valueFn: (v) => v.routeNames ?? '' },
     { key: 'driverName', header: $localize`:@@transport.column.driverName:Driver`, valueFn: (v) => v.driverName ?? '' },
-    { key: 'driver', header: $localize`:@@transport.column.driver:Driver clearance`, valueFn: (v) => driverStatusText(v.driverStatus) },
-    { key: 'conductor', header: $localize`:@@transport.column.conductor:Conductor clearance`, valueFn: (v) => conductorStatusText(v.conductorStatus) },
+    { key: 'driver', filter: true, header: $localize`:@@transport.column.driver:Driver clearance`, valueFn: (v) => driverStatusText(v.driverStatus) },
+    { key: 'conductor', filter: true, header: $localize`:@@transport.column.conductor:Conductor clearance`, valueFn: (v) => conductorStatusText(v.conductorStatus) },
     { key: 'actions', header: $localize`:@@transport.column.actions:Actions`, valueFn: () => null, cell: this.removeVehicleCell() },
   ]);
 
   readonly seatColumns: DataTableColumn<TransportAllocationDto>[] = [
     { key: 'student', header: $localize`:@@transport.column.student:Student`, valueFn: (s) => s.studentName, sortable: true },
-    { key: 'class', header: $localize`:@@transport.column.class:Class / section`, valueFn: (s) => (s.level ? [classLevelLabel(s.level as unknown as ClassLevel), s.sectionName].filter(Boolean).join(' / ') : '') },
-    { key: 'seatRoute', header: $localize`:@@transport.column.seatRoute:Route`, valueFn: (s) => s.routeName },
-    { key: 'seatStop', header: $localize`:@@transport.column.stop:Stop`, valueFn: (s) => s.stopName },
+    { key: 'class', filter: true, header: $localize`:@@transport.column.class:Class / section`, valueFn: (s) => (s.level ? [classLevelLabel(s.level as unknown as ClassLevel), s.sectionName].filter(Boolean).join(' / ') : '') },
+    { key: 'seatRoute', filter: true, header: $localize`:@@transport.column.seatRoute:Route`, valueFn: (s) => s.routeName },
+    { key: 'seatStop', filter: true, header: $localize`:@@transport.column.stop:Stop`, valueFn: (s) => s.stopName },
     { key: 'fee', header: $localize`:@@transport.column.monthlyFee:Monthly fee`, valueFn: (s) => moneyText(s.monthlyFee, s.currencyCode, s.currencyDecimals), align: 'right' },
-    { key: 'seatStatus', header: $localize`:@@transport.column.seatStatus:Status`, valueFn: (s) => seatStateText(s.isActive) },
+    { key: 'seatStatus', filter: true, header: $localize`:@@transport.column.seatStatus:Status`, valueFn: (s) => seatStateText(s.isActive) },
     { key: 'started', header: $localize`:@@transport.column.started:Started`, valueFn: (s) => calendarDateText(s.startedOn) },
   ];
 
@@ -101,7 +81,7 @@ export class TransportPage {
     { key: 'name', header: $localize`:@@transport.column.routeName:Route`, valueFn: (r) => r.name, sortable: true },
     { key: 'stops', header: $localize`:@@transport.column.stopCount:Stops`, valueFn: (r) => r.stopCount, align: 'right' },
     {
-      key: 'approval',
+      key: 'approval', filter: true,
       header: $localize`:@@transport.column.approval:Approval`,
       valueFn: (r) => (r.pendingApproval ? $localize`:@@transport.approval.waiting:Waiting for approval` : ''),
     },
@@ -186,34 +166,19 @@ export class TransportPage {
       });
   }
 
-  /** Changes the compliance filter of the vehicle list. */
-  selectCompliance(status: DriverCompliance | null): void {
-    this.complianceFilter.set(status);
-  }
-
-  selectSeatRoute(routeId: string | null): void {
-    this.seatRouteFilter.set(routeId);
-    this.loadSeats();
-  }
-
   selectSeatVehicle(vehicleId: string | null): void {
     this.seatVehicleFilter.set(vehicleId);
     this.loadSeats();
   }
 
-  selectSeatState(state: AllocationState): void {
-    this.seatState.set(state);
-    this.loadSeats();
-  }
-
-  /** Loads the student seats of the campus with the current filters (EDP-71). */
+  /** Loads the student seats of the campus running and ended (EDP-71). */
   private loadSeats(): void {
     const campusId = this.campusId();
     if (campusId === null) {
       return;
     }
     this.transport
-      .getAllocations2(undefined, campusId, this.seatRouteFilter() ?? undefined, this.seatVehicleFilter() ?? undefined, this.seatState())
+      .getAllocations2(undefined, campusId, undefined, this.seatVehicleFilter() ?? undefined, AllocationState.All)
       .subscribe({
         next: (seats) => this.seats.set(seats),
         error: (error: unknown) => this.toast.error(error),

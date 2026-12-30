@@ -11,6 +11,7 @@ import { ExamResultsPage } from './exam-results.page';
 import { ExamTermDetailPage } from './exam-term-detail.page';
 import { ExamTermsPage } from './exam-terms.page';
 import { MarkSheetPage } from './mark-sheet.page';
+import { columnFilterChoices, filterColumn } from '../../shared/testing/column-filter';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -109,12 +110,20 @@ describe('ExamTermsPage', () => {
 
   it('narrows the terms by their status', async () => {
     const { fixture, element } = await render();
-    const page = fixture.componentInstance as unknown as { narrow(change: object): void };
+    const link = () => element.querySelector(`a[href="/exam-terms/${TERM}"]`);
 
-    page.narrow({ status: 'published' });
+    expect(await columnFilterChoices(fixture, 'Status')).toEqual(['Not published']);
+    await filterColumn(fixture, 'Status', 'Not published');
+    expect(link()).not.toBeNull();
+  });
+
+  it('shows only the terms of the campus chosen above the list', async () => {
+    const { fixture, element } = await render();
+    const page = fixture.componentInstance as unknown as { campusFilter: { set(id: string): void } };
+
+    page.campusFilter.set(COURSE);
     fixture.detectChanges();
     await fixture.whenStable();
-    fixture.detectChanges();
 
     expect(element.querySelector(`a[href="/exam-terms/${TERM}"]`)).toBeNull();
   });
@@ -491,14 +500,15 @@ describe('ExamResultsPage', () => {
 
   it('narrows the list by class and by pass or fail', async () => {
     const { fixture, element } = await render(false);
-    const page = fixture.componentInstance as unknown as { classSection: { set(v: string): void }; resultFilter: { set(v: string): void } };
+    const page = fixture.componentInstance as unknown as { classSection: { set(v: string): void } };
 
     page.classSection.set('Class 6');
     await until(fixture, element, 'Sana Iqbal');
     expect(element.textContent).not.toContain('Ali Raza');
 
     page.classSection.set('');
-    page.resultFilter.set('failed');
+    fixture.detectChanges();
+    await filterColumn(fixture, 'Result', 'Not passed');
     await until(fixture, element, 'Ali Raza');
     expect(element.textContent).not.toContain('Sana Iqbal');
   });

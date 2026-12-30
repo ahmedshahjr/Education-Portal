@@ -7,61 +7,6 @@
     }
 
     <div class="mm-staff__toolbar">
-      <mat-form-field>
-        <mat-label i18n="@@staff.filterTrack">Track</mat-label>
-        <mat-select [value]="track()" (valueChange)="chooseTrack($event)">
-          <mat-option [value]="null" i18n="@@staff.allTracks">All tracks</mat-option>
-          @for (option of tracks; track option) {
-            <mat-option [value]="option">{{ trackLabel(option) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field>
-        <mat-label i18n="@@staff.filterCampus">Campus</mat-label>
-        <mat-select [value]="filters().campusId" (valueChange)="filterBy({ campusId: $event })">
-          <mat-option [value]="null" i18n="@@staff.allCampuses">All campuses</mat-option>
-          @for (option of campuses(); track option[0]) {
-            <mat-option [value]="option[0]">{{ option[1] }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@staff.filterDepartment">Department</mat-label>
-        <mat-select [value]="filters().department" (valueChange)="filterBy({ department: $event })">
-          <mat-option [value]="null" i18n="@@staff.allDepartments">All departments</mat-option>
-          @for (option of departments; track option) {
-            <mat-option [value]="option">{{ departmentLabel(option) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@staff.filterContract">Contract type</mat-label>
-        <mat-select [value]="filters().contract" (valueChange)="filterBy({ contract: $event })">
-          <mat-option [value]="null" i18n="@@staff.allContracts">All contract types</mat-option>
-          @for (option of contracts; track option) {
-            <mat-option [value]="option">{{ contractLabel(option) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@staff.filterStatus">Status</mat-label>
-        <mat-select [value]="filters().status" (valueChange)="filterBy({ status: $event })">
-          <mat-option [value]="null" i18n="@@staff.allStatuses">All statuses</mat-option>
-          @for (option of statuses; track option) {
-            <mat-option [value]="option">{{ statusLabel(option) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@staff.filterCompliance">Compliance</mat-label>
-        <mat-select [value]="filters().compliance" (valueChange)="filterBy({ compliance: $event })">
-          <mat-option [value]="null" i18n="@@staff.allCompliance">All compliance</mat-option>
-          @for (option of compliances; track option) {
-            <mat-option [value]="option">{{ complianceLabel(option) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
 
       <button mat-flat-button type="button" (click)="onboard()" i18n="@@staff.onboardAction">Onboard staff</button>
     </div>

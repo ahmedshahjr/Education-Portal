@@ -36,7 +36,6 @@ import {
   concessionDiscountOn,
   concessionDisplayStatus,
   ConcessionDisplayStatus,
-  CONCESSION_EXPIRED,
   CONCESSION_ACADEMIC_YEAR_MAX_LENGTH,
   CONCESSION_MAX_PERCENT,
   CONCESSION_REASON_MAX_LENGTH,
@@ -87,19 +86,6 @@ export class FeeConcessionsPage {
   protected readonly saving = signal(false);
 
   /** The filters above the table (EDP-40): null means all. Applied to the rows already loaded for the campus. */
-  readonly statusFilter = signal<ConcessionDisplayStatus | null>(null);
-  readonly kindFilter = signal<FeeConcessionKind | null>(null);
-  readonly yearFilter = signal<string | null>(null);
-  /** The academic years the loaded concessions name, for the year filter (EDP-40). */
-  protected readonly academicYears = computed(() => [...new Set((this.rows() ?? []).map((c) => c.academicYear))].sort((a, b) => a.localeCompare(b)));
-  protected readonly visibleRows = computed(() => {
-    const status = this.statusFilter();
-    const kind = this.kindFilter();
-    const year = this.yearFilter();
-    return (this.rows() ?? []).filter(
-      (c) => (status === null || this.displayStatus(c) === status) && (kind === null || c.kind === kind) && (year === null || c.academicYear === year),
-    );
-  });
 
   /** The concession whose details are open below the table (EDP-40), and the sibling rank of its student once loaded. */
   readonly selected = signal<FeeConcessionDto | null>(null);
@@ -168,17 +154,16 @@ export class FeeConcessionsPage {
   protected readonly columns = computed<DataTableColumn<FeeConcessionDto>[]>(() => [
     { key: 'campus', header: $localize`:@@fees.concession.colCampus:Campus`, valueFn: (c) => this.campusName(c.campusId), sortable: true },
     { key: 'student', header: $localize`:@@fees.concession.studentNumber:Student and admission number`, valueFn: (c) => this.studentName(c.studentId), sortable: true },
-    { key: 'year', header: $localize`:@@fees.concession.colYear:Academic year`, valueFn: (c) => c.academicYear, sortable: true },
-    { key: 'kind', header: $localize`:@@fees.concession.kind:Kind`, valueFn: (c) => concessionKindLabel(c.kind), sortable: true },
+    { key: 'year', filter: true, header: $localize`:@@fees.concession.colYear:Academic year`, valueFn: (c) => c.academicYear, sortable: true },
+    { key: 'kind', filter: true, header: $localize`:@@fees.concession.kind:Kind`, valueFn: (c) => concessionKindLabel(c.kind), sortable: true },
     { key: 'discount', header: $localize`:@@fees.concession.discount:Discount`, valueFn: (c) => concessionDiscountLabel(c.discountType, c.value) },
     { key: 'valid', header: $localize`:@@fees.concession.valid:Valid`, valueFn: (c) => `${c.validFrom.toISOString().slice(0, 10)} – ${c.validTo.toISOString().slice(0, 10)}` },
     { key: 'heads', header: $localize`:@@fees.concession.heads:Applicable heads`, valueFn: (c) => concessionHeadsLabel(c.feeHeadCodes) },
-    { key: 'status', header: $localize`:@@fees.concession.statusColumn:Status`, valueFn: (c) => concessionStatusLabel(this.displayStatus(c)), sortable: true, cell: this.statusCell() },
+    { key: 'status', filter: true, header: $localize`:@@fees.concession.statusColumn:Status`, valueFn: (c) => concessionStatusLabel(this.displayStatus(c)), sortable: true, cell: this.statusCell() },
     { key: 'reason', header: $localize`:@@fees.concession.reason:Reason`, valueFn: (c) => c.reason },
     { key: 'actions', header: $localize`:@@fees.concession.actions:Actions`, sortable: false, cell: this.actionsCell() },
   ]);
 
-  protected readonly statusOptions: readonly ConcessionDisplayStatus[] = [...Object.values(FeeConcessionStatus), CONCESSION_EXPIRED];
   protected readonly pendingStatus = FeeConcessionStatus.Pending;
   protected readonly approvedStatus = FeeConcessionStatus.Approved;
   protected readonly approveDecision = FeeConcessionDecision.Approve;

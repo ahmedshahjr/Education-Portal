@@ -35,7 +35,7 @@
       />
     } @else {
       <app-data-table
-        [data]="visibleSchools()"
+        [data]="schools() ?? []"
         [columns]="columns()"
         [loading]="schools() === null"
         searchPlaceholder="Search schools by name or domain..."
@@ -45,17 +45,6 @@
         emptyDescription="Schools appear here once they are added."
         i18n-emptyDescription="@@schools.emptyDescription"
       >
-        <div table-actions>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-schools__country-filter">
-            <mat-label i18n="@@schools.countryFilter">Country</mat-label>
-            <mat-select [value]="countryFilter()" (selectionChange)="changeCountryFilter($event.value)">
-              <mat-option [value]="null" i18n="@@schools.allCountries">All countries</mat-option>
-              @for (country of countries(); track country.id) {
-                <mat-option [value]="country.id">{{ country.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
       </app-data-table>
     }
   </mat-card-content>

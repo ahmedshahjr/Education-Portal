@@ -16,10 +16,10 @@ export class ProvisionalChildrenComponent {
 
   protected readonly columns: DataTableColumn<ProvisionalEnrolmentDto>[] = [
     { key: 'child', header: $localize`:@@admissions.provisionalChild:Child`, valueFn: (r) => r.studentName },
-    { key: 'class', header: $localize`:@@admissions.provisionalClass:Class`, valueFn: (r) => r.academicYear },
+    { key: 'class', filter: true, header: $localize`:@@admissions.provisionalClass:Class`, valueFn: (r) => r.academicYear },
     { key: 'due', header: $localize`:@@admissions.provisionalDue:Documents due by`, valueFn: (r) => dateKey(fromApiDate(r.provisionalUntil)) },
     {
-      key: 'status',
+      key: 'status', filter: true,
       header: $localize`:@@admissions.provisionalStatus:Status`,
       valueFn: (r) => (r.isOverdue ? $localize`:@@admissions.provisionalOverdue:Overdue` : $localize`:@@admissions.provisionalOpen:Open`),
     },

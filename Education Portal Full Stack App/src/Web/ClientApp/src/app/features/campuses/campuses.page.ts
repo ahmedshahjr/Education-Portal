@@ -103,29 +103,8 @@ export class CampusesPage {
   protected readonly genderPolicies = genderPolicyOptions();
   protected readonly maxPhones = MAX_PHONES;
 
-  /** The list filters: a state (province) and a city, or '' for all. */
-  readonly stateFilter = signal('');
-  readonly cityFilter = signal('');
-
-  /** The campuses the filters let through. */
-  readonly visibleCampuses = computed(() => {
-    const state = this.stateFilter();
-    const city = this.cityFilter();
-    // The campus chosen in the top bar narrows the list too.
-    return (this.campuses() ?? []).filter(
-      (campus) =>
-        this.campusScope.shows(campus.id) &&
-        (state === '' || campus.details.stateId === state) &&
-        (city === '' || campus.details.cityId === city)
-    );
-  });
-
-  /** The cities for the city filter: those of the chosen state, or every city of the country when no state is chosen. */
-  readonly cityFilterOptions = computed(() => {
-    const state = this.stateFilter();
-    const states = this.locations()?.states ?? [];
-    return (state === '' ? states : states.filter((s) => s.id === state)).flatMap((s) => s.cities);
-  });
+  /** The campuses to list: the campus chosen in the top bar narrows them. */
+  readonly visibleCampuses = computed(() => (this.campuses() ?? []).filter((campus) => this.campusScope.shows(campus.id)));
 
   /** The edit form is open while one campus is being edited. */
   protected readonly formOpen = computed(() => this.editingId() !== null);
@@ -143,11 +122,11 @@ export class CampusesPage {
       cell: this.nameCell(),
     },
     { key: 'address', header: $localize`:@@campuses.addressColumn:Address`, valueFn: (c) => c.details.address ?? '' },
-    { key: 'state', header: $localize`:@@campuses.state:State or province`, valueFn: (c) => c.details.stateName ?? '' },
-    { key: 'city', header: $localize`:@@campuses.city:City`, valueFn: (c) => c.details.cityName ?? '' },
+    { key: 'state', filter: true, header: $localize`:@@campuses.state:State or province`, valueFn: (c) => c.details.stateName ?? '' },
+    { key: 'city', filter: true, header: $localize`:@@campuses.city:City`, valueFn: (c) => c.details.cityName ?? '' },
     { key: 'principal', header: $localize`:@@campuses.principal:Principal`, valueFn: (c) => c.details.principalName ?? '' },
     { key: 'phone', header: $localize`:@@campuses.phones:Phone numbers`, valueFn: (c) => c.details.phones.join(' · ') },
-    { key: 'kind', header: $localize`:@@campuses.colType:Type`, valueFn: (c) => c.kind, cell: this.kindCell() },
+    { key: 'kind', filter: true, header: $localize`:@@campuses.colType:Type`, valueFn: (c) => (c.kind === CampusKind.Main ? $localize`:@@campuses.main:Main campus` : $localize`:@@campuses.other:Campus`), cell: this.kindCell() },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, align: 'right', cell: this.actionsCell() },
   ]);
 
@@ -170,18 +149,6 @@ export class CampusesPage {
   }
 
   /** Choosing a state drops a city that is not in it. */
-  setStateFilter(stateId: string): void {
-    this.stateFilter.set(stateId);
-    if (this.cityFilter() !== '' && !this.cityFilterOptions().some((c) => c.id === this.cityFilter())) {
-      this.cityFilter.set('');
-    }
-  }
-
-  clearFilters(): void {
-    this.stateFilter.set('');
-    this.cityFilter.set('');
-  }
-
   protected load(): void {
     this.loadError.set(null);
     this.campuses.set(null);

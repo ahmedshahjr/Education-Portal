@@ -23,7 +23,7 @@ export class AttendanceUnmarkedSectionsComponent implements OnInit {
 
   protected readonly columns: DataTableColumn<UnmarkedSectionDto>[] = [
     { key: 'section', header: $localize`:@@attendance.colSection:Section`, valueFn: (r) => this.sectionLabel()(r.sectionId, r.sectionName) },
-    { key: 'campus', header: $localize`:@@attendance.colCampus:Campus`, valueFn: (r) => r.campusName },
+    { key: 'campus', filter: true, header: $localize`:@@attendance.colCampus:Campus`, valueFn: (r) => r.campusName },
   ];
 
   ngOnInit(): void {

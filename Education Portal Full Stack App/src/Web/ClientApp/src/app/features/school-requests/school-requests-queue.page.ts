@@ -85,7 +85,7 @@ export class SchoolRequestsQueuePage {
   protected readonly columns = computed<DataTableColumn<SchoolRequestDto>[]>(() => [
     { key: 'schoolName', header: $localize`:@@requests.colSchool:School`, valueFn: (r) => r.schoolName },
     { key: 'contactName', header: $localize`:@@requests.colContact:Contact`, valueFn: (r) => `${r.contactName} ${r.contactEmail}` },
-    { key: 'status', header: $localize`:@@requests.colStatus:Status`, valueFn: (r) => r.status, cell: this.statusCell() },
+    { key: 'status', filter: true, header: $localize`:@@requests.colStatus:Status`, valueFn: (r) => this.statusText(r.status), cell: this.statusCell() },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, align: 'right', cell: this.actionsCell() },
   ]);
 
@@ -95,6 +95,18 @@ export class SchoolRequestsQueuePage {
       next: (page) => this.countries.set(page.items),
       error: () => this.countries.set([]),
     });
+  }
+
+  /** The status in words, as its badge says it. */
+  private statusText(status: SchoolRequestStatus): string {
+    switch (status) {
+      case SchoolRequestStatus.Pending:
+        return $localize`:@@requests.pendingBadge:Pending`;
+      case SchoolRequestStatus.Approved:
+        return $localize`:@@requests.approvedBadge:Approved`;
+      default:
+        return $localize`:@@requests.rejectedBadge:Rejected`;
+    }
   }
 
   protected load(): void {

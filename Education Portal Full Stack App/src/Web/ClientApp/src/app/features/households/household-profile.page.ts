@@ -96,10 +96,10 @@ export class HouseholdProfilePage implements OnInit {
   protected readonly guardianColumns = computed<DataTableColumn<HouseholdGuardianDto>[]>(() => [
     { key: 'guardianName', header: $localize`:@@households.gColGuardian:Guardian`, valueFn: (g) => g.guardianName },
     { key: 'studentName', header: $localize`:@@households.gColStudent:Student`, valueFn: (g) => g.studentName },
-    { key: 'custody', header: $localize`:@@households.gColCustody:Legal custody`, sortable: false, valueFn: (g) => this.yesNo(g.hasLegalCustody), cell: this.custodyCell() },
-    { key: 'pickup', header: $localize`:@@households.gColPickup:Can collect`, sortable: false, valueFn: (g) => this.yesNo(g.canCollectStudent), cell: this.pickupCell() },
-    { key: 'academic', header: $localize`:@@households.gColAcademic:Academic notices`, sortable: false, valueFn: (g) => this.yesNo(g.receivesAcademicNotices), cell: this.academicCell() },
-    { key: 'financial', header: $localize`:@@households.gColFinancial:Financial notices`, sortable: false, valueFn: (g) => this.yesNo(g.receivesFinancialNotices), cell: this.financialCell() },
+    { key: 'custody', filter: true, header: $localize`:@@households.gColCustody:Legal custody`, sortable: false, valueFn: (g) => this.yesNo(g.hasLegalCustody), cell: this.custodyCell() },
+    { key: 'pickup', filter: true, header: $localize`:@@households.gColPickup:Can collect`, sortable: false, valueFn: (g) => this.yesNo(g.canCollectStudent), cell: this.pickupCell() },
+    { key: 'academic', filter: true, header: $localize`:@@households.gColAcademic:Academic notices`, sortable: false, valueFn: (g) => this.yesNo(g.receivesAcademicNotices), cell: this.academicCell() },
+    { key: 'financial', filter: true, header: $localize`:@@households.gColFinancial:Financial notices`, sortable: false, valueFn: (g) => this.yesNo(g.receivesFinancialNotices), cell: this.financialCell() },
   ]);
 
   protected readonly siblingColumns = computed<DataTableColumn<HouseholdSiblingDto>[]>(() => [
@@ -107,7 +107,7 @@ export class HouseholdProfilePage implements OnInit {
     { key: 'classApplied', header: $localize`:@@households.sColClass:Class applied`, valueFn: (s) => s.classApplied },
     { key: 'currentLevel', header: $localize`:@@households.sColLevel:Current class`, valueFn: (s) => String(s.currentLevel ?? '') },
     { key: 'section', header: $localize`:@@households.sColSection:Section`, valueFn: (s) => s.section ?? '' },
-    { key: 'status', header: $localize`:@@households.sColStatus:Status`, valueFn: (s) => String(s.status) },
+    { key: 'status', filter: true, header: $localize`:@@households.sColStatus:Status`, valueFn: (s) => String(s.status) },
     { key: 'campuses', header: $localize`:@@households.sColCampuses:Campuses`, sortable: false, valueFn: (s) => s.campuses.join(', ') },
     { key: 'find', header: $localize`:@@households.sColFind:Siblings`, sortable: false, valueFn: () => '', cell: this.findCell() },
   ]);

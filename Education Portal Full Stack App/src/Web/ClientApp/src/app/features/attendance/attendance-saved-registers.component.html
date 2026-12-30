@@ -4,14 +4,6 @@
     <div class="mm-ac__filters">
       <app-campus-filter [campuses]="campuses()" [value]="campusId()" (selected)="campusId.set($event)" />
       <mat-form-field appearance="outline">
-        <mat-label i18n="@@attendance.colLockState">State</mat-label>
-        <mat-select [value]="locked() === null ? 'all' : locked() ? 'locked' : 'open'" (selectionChange)="lockedSelected($event.value)">
-          <mat-option value="all" i18n="@@attendance.filterAllRegisters">All registers</mat-option>
-          <mat-option value="locked" i18n="@@attendance.stateLocked">Locked</mat-option>
-          <mat-option value="open" i18n="@@attendance.stateOpen">Open</mat-option>
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
         <mat-label i18n="@@attendance.filterFrom">From</mat-label>
         <input matInput [matDatepicker]="historyFromPicker" [value]="toPickerDate(from())" (dateChange)="fromChange.emit(fromPickerDate($event.value) || null)" dir="ltr" />
         <mat-datepicker-toggle matIconSuffix [for]="historyFromPicker" />

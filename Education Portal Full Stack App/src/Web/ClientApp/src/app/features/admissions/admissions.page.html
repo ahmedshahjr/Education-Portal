@@ -12,7 +12,7 @@
 
     <app-provisional-children [children]="provisional()" />
 
-    <app-enquiry-filters [officers]="officers()" (changed)="applyFilters($event)" />
+    <app-enquiry-filters (changed)="applyFilters($event)" />
 
     <app-enquiry-table
       [enquiries]="enquiries()"

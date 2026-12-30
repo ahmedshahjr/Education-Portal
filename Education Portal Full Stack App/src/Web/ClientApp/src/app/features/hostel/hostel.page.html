@@ -30,18 +30,9 @@
           <h2 id="hostel-buildings" i18n="@@hostel.buildingsHeading">Buildings</h2>
           <button mat-flat-button type="button" (click)="openBuildingForm(null)" i18n="@@hostel.addBuilding">Add building</button>
         </div>
-        <mat-form-field appearance="outline" class="hostel__filter">
-          <mat-label i18n="@@hostel.filter.policy">Gender policy</mat-label>
-          <mat-select [value]="policyFilter()" (selectionChange)="policyFilter.set($event.value)">
-            <mat-option value="all" i18n="@@hostel.filter.all">All</mat-option>
-            @for (policy of policyOptions; track policy) {
-              <mat-option [value]="policy">{{ policyText(policy) }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
 
         <app-data-table
-          [data]="visibleBuildings()"
+          [data]="buildings()"
           [columns]="buildingColumns"
           [loading]="loading()"
           (rowClick)="selectBuilding($event.id)"

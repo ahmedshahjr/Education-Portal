@@ -6,6 +6,7 @@ import { RightsService } from '../../core/rights/rights.service';
 import { ConflictResolution } from '../../web-api-client';
 import { RESOLUTION_NOTE_MAX_LENGTH } from './sync-conflicts.logic';
 import { SyncConflictsPage } from './sync-conflicts.page';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const campuses = [{ id: 'campus-1', name: 'North' }];
@@ -103,8 +104,7 @@ describe('SyncConflictsPage', () => {
     expect(element.textContent).toContain('INV-2026-0001');
     expect(element.textContent).not.toContain('INV-2026-0002');
 
-    fixture.componentInstance.statusFilter.set('resolved');
-    fixture.detectChanges();
+    await filterColumn(fixture, 'Status', 'Resolved');
 
     expect(element.textContent).toContain('INV-2026-0002');
     expect(element.textContent).not.toContain('INV-2026-0001');

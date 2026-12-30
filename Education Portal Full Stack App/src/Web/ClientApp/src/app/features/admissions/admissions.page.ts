@@ -7,7 +7,6 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
 import {
   AdmissionEnquiryDto,
   AdmissionsClient,
-  EnquiryOfficerDto,
   EnquiryStatus,
   ProvisionalEnrolmentDto,
   ProvisionalEnrolmentsClient,
@@ -52,8 +51,6 @@ export class AdmissionsPage implements OnInit {
       (e) => e.status !== EnquiryStatus.Enrolled && e.status !== EnquiryStatus.Closed && e.status !== EnquiryStatus.Rejected,
     ),
   );
-  /** The staff the officer filter offers: those assigned to a campus the user may view (EDP-28). */
-  protected readonly officers = signal<readonly EnquiryOfficerDto[]>([]);
   /** The children admitted provisionally on the selected campus (EDP-29). */
   protected readonly provisional = signal<readonly ProvisionalEnrolmentDto[]>([]);
   protected readonly loadError = signal<string | null>(null);
@@ -67,7 +64,6 @@ export class AdmissionsPage implements OnInit {
     if (this.linkedCampusId) {
       this.campusScope.select(this.linkedCampusId);
     }
-    this.loadOfficers();
     this.load();
   }
 
@@ -90,23 +86,15 @@ export class AdmissionsPage implements OnInit {
     this.loadEnquiries();
   }
 
-  /** A user who may not view any campus gets an empty list; the enquiries themselves still load. */
-  private loadOfficers(): void {
-    this.client.getOfficers(undefined).subscribe({
-      next: (list) => this.officers.set(list),
-      error: () => this.officers.set([]),
-    });
-  }
-
   protected applyFilters(filters: EnquiryFilters): void {
     this.filters = filters;
     this.loadEnquiries();
   }
 
-  /** Loads the enquiries the filters choose. An empty filter is not sent. */
+  /** Loads the enquiries of the chosen dates. An empty end is not sent. */
   private loadEnquiries(): void {
-    const { level, status, channel, officer, from, to } = this.filters;
-    this.client.getEnquiries(undefined, undefined, level, status, channel, officer, from, to).subscribe({
+    const { from, to } = this.filters;
+    this.client.getEnquiries(undefined, undefined, undefined, undefined, undefined, undefined, from, to).subscribe({
       next: (list) => this.enquiries.set(list),
       error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),
     });

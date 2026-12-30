@@ -6,41 +6,8 @@
   <a mat-stroked-button [routerLink]="['/inventory', unit.id]" i18n="@@inventory.open">Details</a>
 </ng-template>
 
-<div class="inventory__filters">
-  <mat-form-field appearance="outline">
-    <mat-label i18n="@@inventory.filter.status">Status</mat-label>
-    <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
-      <mat-option [value]="null" i18n="@@inventory.filter.all">All</mat-option>
-      @for (status of statuses; track status) {
-        <mat-option [value]="status">{{ statusText(status) }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-  <mat-form-field appearance="outline">
-    <mat-label i18n="@@inventory.filter.category">Category</mat-label>
-    <mat-select [value]="categoryFilter()" (selectionChange)="categoryFilter.set($event.value)">
-      <mat-option [value]="null" i18n="@@inventory.filter.all">All</mat-option>
-      @for (category of categories(); track category) {
-        <mat-option [value]="category">{{ category }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-  <mat-form-field appearance="outline">
-    <mat-label i18n="@@inventory.filter.custodian">Custodian</mat-label>
-    <mat-select [value]="holderFilter()" (selectionChange)="holderFilter.set($event.value)">
-      <mat-option [value]="null" i18n="@@inventory.filter.all">All</mat-option>
-      @for (custodian of custodians(); track custodian.id) {
-        <mat-option [value]="custodian.id">{{ custodian.name }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-  @if (anyFilter()) {
-    <button mat-button type="button" (click)="clearFilters()" i18n="@@inventory.filter.clear">Clear filters</button>
-  }
-</div>
-
 <app-data-table
-  [data]="filteredUnits()"
+  [data]="units() ?? []"
   [columns]="columns()"
   [loading]="units() === null"
   searchPlaceholder="Search assets..."

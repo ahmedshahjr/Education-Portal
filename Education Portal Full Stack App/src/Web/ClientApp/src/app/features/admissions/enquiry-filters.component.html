@@ -1,41 +1,5 @@
 <form class="mm-adm__filters" [formGroup]="filterForm" (ngSubmit)="apply()" aria-label="Filter enquiries" i18n-aria-label="@@admissions.filtersLabel">
   <mat-form-field appearance="outline" subscriptSizing="dynamic">
-    <mat-label i18n="@@admissions.filterGrade">Grade</mat-label>
-    <mat-select formControlName="level" (selectionChange)="apply()">
-      <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
-      @for (level of levels; track level) {
-        <mat-option [value]="level">{{ levelLabel(level) }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-  <mat-form-field appearance="outline" subscriptSizing="dynamic">
-    <mat-label i18n="@@admissions.filterStatus">Status</mat-label>
-    <mat-select formControlName="status" (selectionChange)="apply()">
-      <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
-      @for (status of statuses; track status) {
-        <mat-option [value]="status">{{ status }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-  <mat-form-field appearance="outline" subscriptSizing="dynamic">
-    <mat-label i18n="@@admissions.filterChannel">Channel</mat-label>
-    <mat-select formControlName="channel" (selectionChange)="apply()">
-      <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
-      @for (channel of channels; track channel) {
-        <mat-option [value]="channel">{{ channel }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-  <mat-form-field appearance="outline" subscriptSizing="dynamic">
-    <mat-label i18n="@@admissions.filterOfficer">Officer</mat-label>
-    <mat-select formControlName="officer" (selectionChange)="apply()">
-      <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
-      @for (officer of officers(); track officer.id) {
-        <mat-option [value]="officer.id">{{ officer.name }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-  <mat-form-field appearance="outline" subscriptSizing="dynamic">
     <mat-label i18n="@@admissions.filterFrom">Submitted from</mat-label>
     <input matInput [matDatepicker]="fromPicker" [value]="toPickerDate(filterForm.controls.from.value)" (dateChange)="chooseDate(filterForm.controls.from, $event.value)" />
     <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
@@ -50,5 +14,5 @@
   @if (rangeInvalid()) {
     <mat-error role="alert" i18n="@@admissions.rangeInvalid">The end date must be on or after the start date.</mat-error>
   }
-  <button mat-stroked-button type="button" (click)="clearFilters()" i18n="@@admissions.clearFilters">Clear filters</button>
+  <button mat-stroked-button type="button" (click)="clearDates()" i18n="@@admissions.clearDates">Clear dates</button>
 </form>

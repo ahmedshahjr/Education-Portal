@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL, SchoolGenderPolicy } from '../../web-api-client';
 import { HostelPage } from './hostel.page';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -49,13 +50,15 @@ afterEach(() => {
 
 describe('HostelPage', () => {
   it('filters the buildings by gender policy and the rooms by occupancy', async () => {
-    const { fixture } = await render([building, { ...building, id: '0190f3a0-0000-7000-8000-000000000012', name: 'Girls House', genderPolicy: SchoolGenderPolicy.GirlsOnly }]);
+    const { fixture, element } = await render([building, { ...building, id: '0190f3a0-0000-7000-8000-000000000012', name: 'Girls House', genderPolicy: SchoolGenderPolicy.GirlsOnly }]);
     const page = fixture.componentInstance;
 
-    page.policyFilter.set(SchoolGenderPolicy.GirlsOnly);
-    expect(page.visibleBuildings().map((b) => b.name)).toEqual(['Girls House']);
-    page.policyFilter.set('all');
-    expect(page.visibleBuildings()).toHaveLength(2);
+    const names = () => [...element.querySelectorAll('section[aria-labelledby="hostel-buildings"] tr.mat-mdc-row td:first-child')].map((td) => td.textContent?.trim());
+
+    await filterColumn(fixture, 'Gender policy', 'Girls only');
+    expect(names()).toEqual(['Girls House']);
+    await filterColumn(fixture, 'Gender policy');
+    expect(names()).toHaveLength(2);
 
     page.rooms.set([
       { id: '1', roomNumber: 'A', bedCapacity: 2, occupied: 2, monthlyRate: null, currencyCode: undefined, currencyDecimals: 2 },

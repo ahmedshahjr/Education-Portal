@@ -1,11 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
-import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
-import { MatSelectHarness } from '@angular/material/select/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL } from '../../web-api-client';
 import { SchoolsPage } from './schools.page';
+import { columnFilterChoices, filterColumn } from '../../shared/testing/column-filter';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -123,15 +122,16 @@ describe('SchoolsPage', () => {
       expect(plans[3]).toContain('Payment overdue');
       expect(plans[4]).toContain('No plan');
     });
+
+    // The days left differ from school to school, so the column's filter offers one choice for every trial.
+    const choices = await columnFilterChoices(fixture, 'Plan');
+    expect(choices.filter((choice) => choice.startsWith('Trial'))).toEqual(['Trial']);
   });
 
   it('limits the table to one country on the page', async () => {
     const { fixture, element } = await render();
-    const loader = TestbedHarnessEnvironment.loader(fixture);
-    const filter = await loader.getHarness(MatSelectHarness.with({ selector: '.mm-schools__country-filter mat-select' }));
 
-    await filter.open();
-    await filter.clickOptions({ text: 'Pakistan' });
+    await filterColumn(fixture, 'Country', 'Pakistan');
 
     await rowsShouldBe(fixture, ['Alpha Academy']);
     expect(element.querySelector('input[type="search"]')).not.toBeNull();

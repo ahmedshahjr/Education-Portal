@@ -209,7 +209,7 @@ export class CommunicationPage implements OnInit {
     { key: 'campus', header: $localize`:@@communication.colCampus:Campus`, valueFn: (r) => r.campus },
     { key: 'subject', header: $localize`:@@communication.colSubject:Message`, valueFn: (r) => r.subject },
     { key: 'channel', header: $localize`:@@communication.colChannel:Channel`, valueFn: (r) => r.channel },
-    { key: 'deliveredVia', header: $localize`:@@communication.colDeliveredVia:Delivered via`, valueFn: (r) => r.deliveredVia },
+    { key: 'deliveredVia', filter: true, header: $localize`:@@communication.colDeliveredVia:Delivered via`, valueFn: (r) => r.deliveredVia },
     { key: 'status', header: $localize`:@@communication.colStatus:Status`, valueFn: (r) => r.statusLabel, cell: this.statusCell() },
     { key: 'attempts', header: $localize`:@@communication.colAttempts:Attempts`, align: 'right', valueFn: (r) => r.attempts },
     { key: 'sent', header: $localize`:@@communication.colSent:Sent at`, valueFn: (r) => r.sent },
@@ -218,8 +218,8 @@ export class CommunicationPage implements OnInit {
 
   protected readonly broadcastColumns = computed<DataTableColumn<BroadcastRow>[]>(() => [
     { key: 'title', header: $localize`:@@communication.colBroadcastTitle:Title`, valueFn: (r) => r.title },
-    { key: 'audience', header: $localize`:@@communication.colAudience:For`, valueFn: (r) => r.audience },
-    { key: 'channels', header: $localize`:@@communication.colBroadcastChannels:Channels`, valueFn: (r) => r.channels },
+    { key: 'audience', filter: true, header: $localize`:@@communication.colAudience:For`, valueFn: (r) => r.audience },
+    { key: 'channels', filter: true, header: $localize`:@@communication.colBroadcastChannels:Channels`, valueFn: (r) => r.channels },
     { key: 'recipients', header: $localize`:@@communication.colRecipients:Recipients`, align: 'right', valueFn: (r) => r.recipients },
     { key: 'sentBy', header: $localize`:@@communication.colSentBy:Sent by`, valueFn: (r) => r.sentBy },
     { key: 'sentAt', header: $localize`:@@communication.colBroadcastSent:Sent at`, valueFn: (r) => r.sentAt },

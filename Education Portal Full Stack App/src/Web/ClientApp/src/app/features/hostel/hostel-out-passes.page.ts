@@ -73,7 +73,7 @@ export class HostelOutPassesPage implements OnInit {
   ngOnInit(): void {
     this.columns = [
       { key: 'student', header: $localize`:@@hostel.outPass.column.student:Boarder`, valueFn: (p) => p.studentName, sortable: true },
-      { key: 'room', header: $localize`:@@hostel.outPass.column.room:Room`, valueFn: (p) => p.room ?? null },
+      { key: 'room', filter: true, header: $localize`:@@hostel.outPass.column.room:Room`, valueFn: (p) => p.room ?? null },
       { key: 'guardian', header: $localize`:@@hostel.outPass.column.guardian:Guardian`, valueFn: (p) => p.guardianName },
       { key: 'reason', header: $localize`:@@hostel.outPass.column.reason:Reason`, valueFn: (p) => p.reason },
       { key: 'outAt', header: $localize`:@@hostel.outPass.column.outAt:Leaves`, valueFn: (p) => this.dateTime(p.outAt) },

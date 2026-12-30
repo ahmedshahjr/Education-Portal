@@ -98,7 +98,7 @@ export class SchoolEventsPage implements OnInit {
     { key: 'title', header: $localize`:@@events.colTitle:Event`, valueFn: (e) => e.title },
     { key: 'starts', header: $localize`:@@events.colStarts:Starts`, valueFn: (e) => e.starts },
     { key: 'ends', header: $localize`:@@events.colEnds:Ends`, valueFn: (e) => e.ends },
-    { key: 'audience', header: $localize`:@@events.colAudience:For`, valueFn: (e) => e.audience },
+    { key: 'audience', filter: true, header: $localize`:@@events.colAudience:For`, valueFn: (e) => e.audience },
   ];
 
   ngOnInit(): void {

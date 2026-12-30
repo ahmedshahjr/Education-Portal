@@ -45,12 +45,9 @@ export class AttendanceSavedRegistersComponent implements OnInit {
   readonly sectionLabel = input.required<(sectionId: string, name: string) => string>();
   readonly canLock = input.required<boolean>();
   readonly campusId = model.required<string | null>();
-  /** The lock filter: null shows both, true only locked, false only open. */
-  readonly locked = input.required<boolean | null>();
   readonly from = input.required<string | null>();
   readonly to = input.required<string | null>();
 
-  readonly lockedChange = output<boolean | null>();
   readonly fromChange = output<string | null>();
   readonly toChange = output<string | null>();
   readonly opened = output<AttendanceRegisterSummaryDto>();
@@ -64,10 +61,10 @@ export class AttendanceSavedRegistersComponent implements OnInit {
 
   protected readonly columns: DataTableColumn<AttendanceRegisterSummaryDto>[] = [
     { key: 'date', header: $localize`:@@attendance.colDate:Date`, valueFn: (r) => dateKey(fromApiDate(r.date)) },
-    { key: 'section', header: $localize`:@@attendance.colSection:Section`, valueFn: (r) => this.sectionLabel()(r.sectionId, r.sectionName) },
-    { key: 'campus', header: $localize`:@@attendance.colCampus:Campus`, valueFn: (r) => r.campusName },
-    { key: 'state', header: $localize`:@@attendance.colLockState:State`, valueFn: (r) => (r.locked ? $localize`:@@attendance.stateLocked:Locked` : $localize`:@@attendance.stateOpen:Open`) },
-    { key: 'markedBy', header: $localize`:@@attendance.colMarkedBy:Marked by`, valueFn: (r) => r.markedBy ?? '' },
+    { key: 'section', filter: true, header: $localize`:@@attendance.colSection:Section`, valueFn: (r) => this.sectionLabel()(r.sectionId, r.sectionName) },
+    { key: 'campus', filter: true, header: $localize`:@@attendance.colCampus:Campus`, valueFn: (r) => r.campusName },
+    { key: 'state', filter: true, header: $localize`:@@attendance.colLockState:State`, valueFn: (r) => (r.locked ? $localize`:@@attendance.stateLocked:Locked` : $localize`:@@attendance.stateOpen:Open`) },
+    { key: 'markedBy', filter: true, header: $localize`:@@attendance.colMarkedBy:Marked by`, valueFn: (r) => r.markedBy ?? '' },
     { key: 'present', header: $localize`:@@attendance.statusPresent:Present`, valueFn: (r) => r.counts.present },
     { key: 'absent', header: $localize`:@@attendance.statusAbsent:Absent`, valueFn: (r) => r.counts.absent },
     { key: 'late', header: $localize`:@@attendance.statusLate:Late`, valueFn: (r) => r.counts.late },
@@ -78,10 +75,6 @@ export class AttendanceSavedRegistersComponent implements OnInit {
 
   ngOnInit(): void {
     this.columns.push({ key: 'actions', header: $localize`:@@attendance.colAction:Action`, sortable: false, cell: this.savedActions });
-  }
-
-  protected lockedSelected(value: string): void {
-    this.lockedChange.emit(value === 'all' ? null : value === 'locked');
   }
 
   /** Opens the audit of one saved register: its corrections and lock changes on its day (EDP-34). */

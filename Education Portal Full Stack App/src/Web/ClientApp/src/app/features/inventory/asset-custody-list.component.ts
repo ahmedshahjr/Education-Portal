@@ -28,16 +28,16 @@ export class AssetCustodyListComponent {
   protected readonly custodyColumns = computed<DataTableColumn<ActiveAssetCustodyDto>[]>(() => [
     { key: 'holder', header: $localize`:@@inventory.custody.column.holder:Staff name`, valueFn: (r) => r.holderName, sortable: true },
     {
-      key: 'department',
+      key: 'department', filter: true,
       header: $localize`:@@inventory.custody.column.department:Department`,
       valueFn: (r) => holderDepartmentText(r.holderDepartment),
       sortable: true,
     },
-    { key: 'userType', header: $localize`:@@inventory.custody.column.userType:Staff type`, valueFn: (r) => userTypeLabel(r.holderUserType), sortable: true },
+    { key: 'userType', filter: true, header: $localize`:@@inventory.custody.column.userType:Staff type`, valueFn: (r) => userTypeLabel(r.holderUserType), sortable: true },
     { key: 'serial', header: $localize`:@@inventory.column.assetTag:Asset tag / serial #`, valueFn: (r) => r.serialNumber, sortable: true },
     { key: 'name', header: $localize`:@@inventory.column.name:Item`, valueFn: (r) => r.name, sortable: true },
     { key: 'issued', header: $localize`:@@inventory.custody.column.issued:Issued date`, valueFn: (r) => formatCalendarDate(r.issuedOn, this.locale.culture), sortable: true },
     { key: 'daysHeld', header: $localize`:@@inventory.custody.column.daysHeld:Days held`, valueFn: (r) => r.daysHeld, sortable: true },
-    { key: 'hrExit', header: $localize`:@@inventory.custody.column.hrExit:HR exit impact`, valueFn: (r) => hrExitImpactLabel(r.blocksHrExit), sortable: true, cell: this.hrExitCell() },
+    { key: 'hrExit', filter: true, header: $localize`:@@inventory.custody.column.hrExit:HR exit impact`, valueFn: (r) => hrExitImpactLabel(r.blocksHrExit), sortable: true, cell: this.hrExitCell() },
   ]);
 }

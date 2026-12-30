@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CampusesPage } from './campuses.page';
 import { SchoolGenderPolicy } from '../../web-api-client';
+import { columnFilterChoices, filterColumn } from '../../shared/testing/column-filter';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -111,40 +112,24 @@ describe('CampusesPage', () => {
     expect(element.textContent).toContain('+92 21 1234567 · 0300-1234567');
   });
 
-  it('filters the list by state, and then by city within that state', async () => {
+  it('filters the list by the state and the city on the column headers', async () => {
     const { fixture, element } = await render([campus, lahore]);
-    const page = fixture.componentInstance;
 
-    page.setStateFilter(OTHER_STATE);
-    fixture.detectChanges();
-    expect(page.visibleCampuses().map((c) => c.name)).toEqual(['Lahore']);
+    await filterColumn(fixture, 'State or province', 'Punjab');
+    expect(element.textContent).toContain('Lahore');
     expect(element.textContent).not.toContain('12 Main Road');
 
-    page.cityFilter.set(OTHER_CITY);
-    expect(page.visibleCampuses().map((c) => c.name)).toEqual(['Lahore']);
-
-    page.setStateFilter(STATE);
-    expect(page.cityFilter()).toBe('');
-    expect(page.visibleCampuses().map((c) => c.name)).toEqual(['Karachi']);
+    await filterColumn(fixture, 'State or province');
+    await filterColumn(fixture, 'City', 'Karachi');
+    expect(element.textContent).toContain('12 Main Road');
+    expect(element.textContent).not.toContain('Lahore');
   });
 
-  it('offers only the cities of the chosen state, and all cities when no state is chosen', async () => {
-    const { fixture } = await render([campus, lahore]);
-    const page = fixture.componentInstance;
+  it('offers the states and the campus types of the list, as the cells name them', async () => {
+    const { fixture } = await render([campus, { ...lahore, kind: 'Main' }]);
 
-    expect(page.cityFilterOptions().map((c) => c.name)).toEqual(['Karachi', 'Lahore']);
-    page.setStateFilter(OTHER_STATE);
-    expect(page.cityFilterOptions().map((c) => c.name)).toEqual(['Lahore']);
-  });
-
-  it('clears the filters back to every campus', async () => {
-    const { fixture } = await render([campus, lahore]);
-    const page = fixture.componentInstance;
-
-    page.setStateFilter(OTHER_STATE);
-    page.clearFilters();
-
-    expect(page.visibleCampuses().length).toBe(2);
+    expect(await columnFilterChoices(fixture, 'State or province')).toEqual(['Punjab', 'Sindh']);
+    expect(await columnFilterChoices(fixture, 'Type')).toEqual(['Campus', 'Main campus']);
   });
 
   it('sends the local name and the gender policy chosen for the campus', async () => {

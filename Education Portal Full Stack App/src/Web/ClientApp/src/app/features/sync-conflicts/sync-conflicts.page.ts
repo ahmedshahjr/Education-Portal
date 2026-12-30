@@ -12,7 +12,7 @@ import { problemMessages } from '../../core/http/problem-details';
 import { MODULE_CODES } from '../../core/modules/modules.service';
 import { RightsService } from '../../core/rights/rights.service';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
-import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { DataTableCellContext, DataTableColumn, DataTableComponent, DataTableFilters } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
@@ -23,7 +23,7 @@ import {
   SyncClient,
   SyncConflictDto,
 } from '../../web-api-client';
-import { ConflictStatusFilter, isResolved, RESOLUTION_NOTE_MAX_LENGTH, resolutionNoteValidator, resolutionOf } from './sync-conflicts.logic';
+import { isResolved, RESOLUTION_NOTE_MAX_LENGTH, resolutionNoteValidator, resolutionOf } from './sync-conflicts.logic';
 import { resolutionLabel, statusLabel } from './sync-conflicts.labels';
 
 /** A conflict as the table shows it: its status text. */
@@ -68,7 +68,8 @@ export class SyncConflictsPage {
   readonly campusId = signal<string | null>(null);
   readonly conflicts = signal<readonly SyncConflictDto[] | null>(null);
   readonly loadError = signal<string | null>(null);
-  readonly statusFilter = signal<ConflictStatusFilter>('open');
+  /** The inbox opens on the conflicts that still wait for someone. */
+  readonly columnFilters = signal<DataTableFilters>({ status: [statusLabel(false)] });
   readonly selectedId = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly errors = signal<readonly string[]>([]);
@@ -81,20 +82,17 @@ export class SyncConflictsPage {
     ConflictResolution.MarkResolved,
   ];
 
-  /** The conflicts the status filter shows, with their status text. */
-  readonly rows = computed<readonly ConflictRow[]>(() => {
-    const wantResolved = this.statusFilter() === 'resolved';
-    return (this.conflicts() ?? [])
-      .filter((conflict) => isResolved(conflict) === wantResolved)
-      .map((conflict) => ({
-        conflictId: conflict.conflictId,
-        invoiceNumber: conflict.invoiceNumber,
-        receiptNumber: conflict.receiptNumber,
-        excessAmount: conflict.excessAmount,
-        detectedAt: conflict.detectedAt,
-        statusText: statusLabel(isResolved(conflict)),
-      }));
-  });
+  /** The conflicts of the campus, with their status text. */
+  readonly rows = computed<readonly ConflictRow[]>(() =>
+    (this.conflicts() ?? []).map((conflict) => ({
+      conflictId: conflict.conflictId,
+      invoiceNumber: conflict.invoiceNumber,
+      receiptNumber: conflict.receiptNumber,
+      excessAmount: conflict.excessAmount,
+      detectedAt: conflict.detectedAt,
+      statusText: statusLabel(isResolved(conflict)),
+    })),
+  );
 
   readonly selected = computed<SyncConflictDto | null>(() => (this.conflicts() ?? []).find((c) => c.conflictId === this.selectedId()) ?? null);
 
@@ -124,7 +122,7 @@ export class SyncConflictsPage {
       valueFn: (row) => String(row.excessAmount),
       cell: this.excessCell(),
     },
-    { key: 'status', header: $localize`:@@syncConflicts.colStatus:Status`, valueFn: (row) => row.statusText },
+    { key: 'status', filter: true, header: $localize`:@@syncConflicts.colStatus:Status`, valueFn: (row) => row.statusText },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, align: 'right', cell: this.detailsCell() },
   ]);
 
