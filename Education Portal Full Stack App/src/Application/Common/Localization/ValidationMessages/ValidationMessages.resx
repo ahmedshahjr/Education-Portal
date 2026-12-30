@@ -804,6 +804,15 @@
   <data name="JournalAlreadyReversed" xml:space="preserve">
     <value>This voucher has already been reversed.</value>
   </data>
+  <data name="JournalAlreadyApproved" xml:space="preserve">
+    <value>This voucher has already been approved.</value>
+  </data>
+  <data name="JournalReversedNotApprovable" xml:space="preserve">
+    <value>A reversed voucher cannot be approved.</value>
+  </data>
+  <data name="JournalVoucherChanged" xml:space="preserve">
+    <value>This voucher was changed at the same time. Reload it and try again.</value>
+  </data>
   <data name="StatementPeriodInvalid" xml:space="preserve">
     <value>The end date must be on or after the start date.</value>
   </data>

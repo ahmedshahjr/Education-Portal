@@ -21,6 +21,11 @@ public class JournalEntryConfiguration : IEntityTypeConfiguration<JournalEntry>
         builder.Property(e => e.ReversalReason).HasMaxLength(JournalEntry.ReasonMaxLength);
         builder.Property(e => e.Amount).HasPrecision(18, 2);
 
+        // Two approvals, or an approval and a reversal, at the same moment: the second save is refused (EDP-90).
+        builder.Property(e => e.ApprovedBy).HasMaxLength(450);
+        builder.Property(e => e.ApprovedAt).IsConcurrencyToken();
+        builder.Property(e => e.Status).IsConcurrencyToken();
+
         builder.HasMany(e => e.Lines).WithOne().HasForeignKey(l => l.JournalEntryId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(e => e.Lines).UsePropertyAccessMode(PropertyAccessMode.Field);
 

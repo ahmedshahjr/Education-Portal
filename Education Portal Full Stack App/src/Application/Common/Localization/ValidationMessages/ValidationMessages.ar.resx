@@ -804,6 +804,15 @@
   <data name="JournalAlreadyReversed" xml:space="preserve">
     <value>تم عكس هذا القيد بالفعل.</value>
   </data>
+  <data name="JournalAlreadyApproved" xml:space="preserve">
+    <value>تمت الموافقة على هذا القيد بالفعل.</value>
+  </data>
+  <data name="JournalReversedNotApprovable" xml:space="preserve">
+    <value>لا يمكن الموافقة على قيد معكوس.</value>
+  </data>
+  <data name="JournalVoucherChanged" xml:space="preserve">
+    <value>تم تغيير هذا القيد في الوقت نفسه. أعد تحميله وحاول مرة أخرى.</value>
+  </data>
   <data name="StatementPeriodInvalid" xml:space="preserve">
     <value>يجب أن يكون تاريخ النهاية في أو بعد تاريخ البداية.</value>
   </data>
