@@ -1,0 +1,17 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Set a leave allowance" i18n-heading="@@staffLeave.allowance.title" [hint]="subject" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@staffLeave.allowance.type">Leave type</mat-label>
+      <mat-select formControlName="type">
+        @for (t of types; track t) {
+          <mat-option [value]="t">{{ typeLabel(t) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@staffLeave.allowance.days">Days allowed</mat-label>
+      <input matInput type="number" min="0" [max]="maxDays" formControlName="days" />
+      <mat-error i18n="@@staffLeave.allowance.daysRange">Enter 0 to 366 days.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>
