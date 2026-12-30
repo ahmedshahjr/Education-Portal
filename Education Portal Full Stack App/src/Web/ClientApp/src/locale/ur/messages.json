@@ -2982,6 +2982,7 @@
     "myChildren.downloadReceipt": "رسید PDF ڈاؤن لوڈ کریں",
     "myChildren.downloadResult": "رپورٹ کارڈ PDF ڈاؤن لوڈ کریں",
     "myChildren.downloadHomeworkFile": "ہوم ورک فائل ڈاؤن لوڈ کریں",
+    "myChildren.downloadWorksheet": "ورک شیٹ: {$INTERPOLATION}",
     "myChildren.homeworkFileEmpty": "اس ہوم ورک کے لیے ابھی کوئی فائل اپ لوڈ نہیں ہوئی۔",
     "myChildren.receiptError": "رسید نہیں کھولی جا سکی",
     "myChildren.receiptDetailHeading": "رسید {$INTERPOLATION}",

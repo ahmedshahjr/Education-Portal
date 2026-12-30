@@ -2538,6 +2538,7 @@
     "myChildren.homeworkStatus": "Status: {$INTERPOLATION}",
     "myChildren.homeworkLate": "Handed in late",
     "myChildren.downloadHomeworkFile": "Download homework file",
+    "myChildren.downloadWorksheet": "Worksheet: {$INTERPOLATION}",
     "myChildren.tabFees": "Fees",
     "myChildren.feesError": "Fees could not be loaded",
     "myChildren.pdfError": "The invoice could not be downloaded",

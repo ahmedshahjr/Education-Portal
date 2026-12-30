@@ -89,6 +89,7 @@ const homeworkAli = [
     submissionMode: 'DigitalUpload',
     completion: 'Incomplete',
     isLate: true,
+    worksheets: [{ id: 'w-1', fileName: 'fractions.pdf', contentType: 'application/pdf', sizeBytes: 10 }],
   },
   {
     id: 'h-2',
@@ -102,6 +103,7 @@ const homeworkAli = [
     submissionMode: 'DigitalUpload',
     completion: null,
     isLate: false,
+    worksheets: [],
   },
 ];
 
@@ -346,6 +348,23 @@ describe('MyChildrenPage', () => {
       { id: 'f-1', fileName: 'essay.pdf', contentType: 'application/pdf', sizeBytes: 10 },
     ]));
     (await expectRequest(http, '/api/Parents/me/children/c-1/homework/h-1/files/f-1')).flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+
+    await waitForFileSave(click);
+    click.mockRestore();
+  });
+
+  it('downloads a teacher worksheet of the selected child from the homework row', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    await flushAliPageWithFees(http);
+    const click = spyOnFileSave();
+
+    [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Homework'))?.click();
+    fixture.detectChanges();
+    await waitForText(fixture, element, 'fractions.pdf');
+    [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('fractions.pdf'))?.click();
+
+    (await expectRequest(http, '/api/Parents/me/children/c-1/homework/h-1/worksheets/w-1')).flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
 
     await waitForFileSave(click);
     click.mockRestore();
