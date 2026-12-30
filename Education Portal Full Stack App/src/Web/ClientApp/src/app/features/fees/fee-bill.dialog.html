@@ -1,0 +1,28 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Bill a period" i18n-heading="@@fees.billHeading" [hint]="data.campusName" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@fees.academicYear">Academic year</mat-label>
+      <input matInput formControlName="academicYear" [maxlength]="maxAcademicYear" />
+      <mat-error i18n="@@fees.academicYearError">Enter an academic year, such as 2026-2027.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@fees.billingPeriod">Billing period</mat-label>
+      <input matInput formControlName="billingPeriod" placeholder="2026-09" />
+      <mat-error i18n="@@fees.billingPeriodError">Use the form YYYY-MM, such as 2026-09.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@fees.filter.grade">Grade</mat-label>
+      <mat-select formControlName="level">
+        <mat-option [value]="null" i18n="@@fees.filter.allGrades">All grades</mat-option>
+        @for (level of levelOptions; track level) {
+          <mat-option [value]="level">{{ levelLabel(level) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@fees.filter.section">Section</mat-label>
+      <input matInput formControlName="section" />
+      <mat-error i18n="@@fees.filter.sectionError">Use up to 50 characters.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

@@ -1,9 +1,9 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AccessRight } from '../../web-api-client';
+import { ALL_RIGHTS, confirmQuestion, financeProviders } from '../finance-shared/finance-test-helpers';
 import { FeeSchedulesPage } from './fee-schedules.page';
-import { FEE_SCHEDULE_MAX_DUE_DAY } from './fee-schedules.logic';
 import { buttonByText } from './fee-test-helpers';
 
 /** The campus list is read from a blob, so the schedule request follows a moment later. */
@@ -33,16 +33,19 @@ describe('FeeSchedulesPage (integration)', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<FeeSchedulesPage>;
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      imports: [FeeSchedulesPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
-    });
+  beforeEach(() => createPage());
+
+  function createPage(rights: readonly AccessRight[] = ALL_RIGHTS): void {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ imports: [FeeSchedulesPage], providers: financeProviders(rights) });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(FeeSchedulesPage);
-  });
+  }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    document.querySelectorAll('.cdk-overlay-container').forEach((overlay) => overlay.remove());
+  });
 
   it('shows the schedules of the only campus with the amount and its currency', async () => {
     fixture.detectChanges();
@@ -75,40 +78,19 @@ describe('FeeSchedulesPage (integration)', () => {
     });
   });
 
-  it('refuses more decimals than the school currency has before any request is sent', async () => {
-    const element = await loadSchedules([{ ...schedule, currencyCode: 'JPY', currencyDecimals: 0 }]);
-    const page = fixture.componentInstance;
-    page.form.patchValue({ academicYear: '2026-27', feeHeadId: 'head-1', amount: 10.5 });
-    page.add();
-    fixture.detectChanges();
-
-    expect(element).toBeTruthy();
-    expect(page.form.controls.amount.hasError('decimals')).toBe(true);
-    http.expectNone((request) => request.method === 'POST');
-  });
-
-  it('refuses a due day outside the server limit before any request is sent', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
-    http.expectOne('/api/FeeHeads').flush(json([tuition]));
-    await waitForSchedules(http).then((request) => request.flush(json([])));
-
-    const page = fixture.componentInstance;
-    page.form.patchValue({ academicYear: '2026-27', feeHeadId: 'head-1', dueDay: FEE_SCHEDULE_MAX_DUE_DAY + 1 });
-    page.add();
-
-    expect(page.form.controls.dueDay.invalid).toBe(true);
-    http.expectNone((request) => request.method === 'POST');
-  });
-
-  it('copies the selected year to the next year and reloads the schedules', async () => {
+  it('asks first, then copies the selected year to the next year and reloads the schedules', async () => {
     const element = await loadSchedules([schedule]);
     fixture.componentInstance.yearFilter.set('2026-27');
     fixture.detectChanges();
 
     buttonByText(element, 'Clone to next year')!.click();
+    http.expectNone('/api/FeeSchedules/clone');
+    const question = await confirmQuestion(fixture, 'Clone to next year');
+    expect(question).toContain('Main campus');
+    expect(question).toContain('2026-27');
+    expect(question).toContain('2027-28');
 
-    const clone = http.expectOne('/api/FeeSchedules/clone');
+    const clone = await vi.waitFor(() => http.expectOne('/api/FeeSchedules/clone'));
     expect(JSON.parse(clone.request.body as string)).toEqual({
       campusId: 'campus-1',
       fromAcademicYear: '2026-27',
@@ -140,18 +122,21 @@ describe('FeeSchedulesPage (integration)', () => {
     return element;
   }
 
-  it('edits the amounts of a schedule and reloads the campus schedules', async () => {
+  it('links to the page that sets a schedule on this campus and to the page that edits one', async () => {
     const element = await loadSchedules([schedule]);
-    buttonByText(element, 'Edit')!.click();
-    fixture.detectChanges();
-    fixture.componentInstance.form.controls.amount.setValue(1800);
-    buttonByText(element, 'Save changes')!.click();
 
-    const update = http.expectOne('/api/FeeSchedules/schedule-1');
-    expect(update.request.method).toBe('PUT');
-    expect(JSON.parse(update.request.body as string)).toEqual(expect.objectContaining({ scheduleId: 'schedule-1', amount: 1800 }));
-    update.flush(null);
-    (await waitForSchedules(http)).flush(json([]));
+    const add = Array.from(element.querySelectorAll('a')).find((link) => link.textContent?.trim() === 'Set a fee schedule');
+    expect(add?.getAttribute('href')).toBe('/fees/schedules/new?campusId=campus-1');
+    expect(element.querySelector('a[aria-label="Edit TUITION, Class1, 2026-27"]')?.getAttribute('href')).toBe('/fees/schedules/schedule-1/edit');
+  });
+
+  it('offers no add, edit or clone to a person who may only view', async () => {
+    createPage([AccessRight.View]);
+    const element = await loadSchedules([schedule]);
+
+    expect(element.querySelectorAll('a')).toHaveLength(0);
+    expect(buttonByText(element, 'Clone to next year')).toBeUndefined();
+    expect(buttonByText(element, 'Breakdown')).toBeDefined();
   });
 
   it('filters the schedules by academic year without a request', async () => {

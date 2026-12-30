@@ -1,0 +1,103 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-page [heading]="heading" [breadcrumbs]="breadcrumbs" [form]="form" [busy]="busy()" [errors]="errors()" (cancelled)="back()">
+    <app-form-section
+      heading="Student"
+      i18n-heading="@@fees.concession.section.student"
+      hint="Who the concession is for, and why."
+      i18n-hint="@@fees.concession.section.studentHint"
+    >
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@fees.campus">Campus</mat-label>
+        <mat-select formControlName="campusId">
+          @for (campus of campuses(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error i18n="@@fees.requiredField">This field is required.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@fees.concession.studentLabel">Student</mat-label>
+        <mat-select formControlName="studentId">
+          @for (student of studentOptions(); track student.id) {
+            <mat-option [value]="student.id">{{ student.firstName }} {{ student.lastName }} ({{ student.classApplied }})</mat-option>
+          }
+        </mat-select>
+        <mat-error i18n="@@fees.requiredField">This field is required.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@fees.concession.kind">Kind</mat-label>
+        <mat-select formControlName="kind">
+          @for (option of kindOptions; track option) {
+            <mat-option [value]="option">{{ kindLabel(option) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="mm-form-wide">
+        <mat-label i18n="@@fees.concession.reason">Reason</mat-label>
+        <input matInput formControlName="reason" [maxlength]="maxReason" />
+        <mat-error i18n="@@fees.concession.reasonError">Enter a reason up to the length limit.</mat-error>
+      </mat-form-field>
+    </app-form-section>
+
+    <app-form-section
+      heading="Discount"
+      i18n-heading="@@fees.concession.section.discount"
+      hint="How much is taken off, and from which fees."
+      i18n-hint="@@fees.concession.section.discountHint"
+    >
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@fees.concession.discountType">Discount type</mat-label>
+        <mat-select formControlName="discountType">
+          @for (option of discountOptions; track option) {
+            <mat-option [value]="option">{{ discountLabel(option) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@fees.concession.value">Value</mat-label>
+        <input matInput type="number" formControlName="value" min="0.01" />
+        <mat-error i18n="@@fees.concession.valueError">Enter a value above zero, up to 100 for a percentage.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@fees.concession.feeHeads">Applicable fee heads</mat-label>
+        <mat-select formControlName="feeHeadIds" multiple>
+          @for (head of feeHeads(); track head.id) {
+            <mat-option [value]="head.id">{{ head.code }} · {{ head.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint i18n="@@fees.concession.feeHeadsHint">Leave empty to apply to every fee head.</mat-hint>
+      </mat-form-field>
+    </app-form-section>
+
+    <app-form-section
+      heading="Validity"
+      i18n-heading="@@fees.concession.section.validity"
+      hint="The concession applies to fees billed between these dates."
+      i18n-hint="@@fees.concession.section.validityHint"
+    >
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@fees.concession.academicYear">Academic year</mat-label>
+        <input matInput formControlName="academicYear" [maxlength]="maxAcademicYear" placeholder="2026-27" />
+        <mat-error i18n="@@fees.concession.academicYearError">Enter an academic year up to 9 characters, such as 2026-27.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@fees.concession.validFrom">Valid from</mat-label>
+        <input matInput [matDatepicker]="fromPicker" formControlName="validFrom" />
+        <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+        <mat-datepicker #fromPicker />
+        <mat-error i18n="@@fees.requiredField">This field is required.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@fees.concession.validTo">Valid to</mat-label>
+        <input matInput [matDatepicker]="toPicker" formControlName="validTo" />
+        <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+        <mat-datepicker #toPicker />
+        @if (form.controls.validTo.hasError('order')) {
+          <mat-error i18n="@@fees.concession.datesError">The end date cannot be before the start date.</mat-error>
+        } @else {
+          <mat-error i18n="@@fees.requiredField">This field is required.</mat-error>
+        }
+      </mat-form-field>
+    </app-form-section>
+  </app-form-page>
+</form>
