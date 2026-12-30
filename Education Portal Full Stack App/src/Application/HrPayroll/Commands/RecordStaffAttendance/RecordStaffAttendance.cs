@@ -1,8 +1,9 @@
-using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Common.Time;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -65,7 +66,7 @@ public class RecordStaffAttendanceCommandHandler
         var schoolId = await SchoolScope.ResolveAsync(_context, _tenant, request.SchoolId, cancellationToken);
         var campusId = await _context.Campuses.Where(c => c.SchoolId == schoolId).ResolveIdAsync(request.CampusId, cancellationToken);
         var staffId = await _context.UserDetails.Where(u => u.SchoolId == schoolId).ResolveIdAsync(request.StaffId, cancellationToken);
-        var today = DateOnly.FromDateTime(_clock.GetUtcNow().UtcDateTime);
+        var today = await SchoolDate.TodayAsync(_context, _clock, schoolId, cancellationToken);
 
         var existing = await _context.StaffAttendances
             .FirstOrDefaultAsync(a => a.UserDetailsId == staffId && a.Date == request.Date, cancellationToken);

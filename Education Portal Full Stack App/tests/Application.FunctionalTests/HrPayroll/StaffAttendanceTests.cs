@@ -101,6 +101,31 @@ public class StaffAttendanceTests : TestBase
     }
 
     [Test]
+    public async Task ShouldTakeTheSchoolsOwnDayAsTodayNotTheUtcDay()
+    {
+        // UTC+14: for most of the day this school is already on tomorrow's UTC date.
+        var country = await TestApp.AddCountryAsync("ZW", "Far East Staff", ["en"], "en", "Pacific/Kiritimati", "USD");
+        var school = await TestApp.AddSchoolAsync("Attendance Zone", "attendance-zone.localhost", country.Id);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@attendance-zone.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Omar", "Teacher");
+        var schoolToday = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "Pacific/Kiritimati"));
+        TestApp.UseTenant(school.Id);
+
+        RecordStaffAttendanceCommand Mark(DateOnly date) => new()
+        {
+            StaffId = teacher,
+            CampusId = campus,
+            Date = date,
+            Status = StaffAttendanceStatus.Present,
+        };
+
+        await TestApp.SendAsync<Guid>(Mark(schoolToday));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(Mark(schoolToday.AddDays(1))));
+    }
+
+    [Test]
     public async Task ShouldRefuseARegisterRangeLongerThan62Days()
     {
         var school = await SetUpSchoolAsync("Attendance Range", "attendance-range.localhost");

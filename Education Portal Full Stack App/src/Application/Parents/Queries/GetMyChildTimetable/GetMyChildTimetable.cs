@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Common.Time;
 using EducationPortal.Application.Parents.Common;
 using EducationPortal.Application.Timetable.Common;
 using EducationPortal.Domain.Enums;
@@ -27,9 +28,11 @@ public class GetMyChildTimetableQueryHandler
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
     private readonly TimeProvider _time;
+    private readonly ICurrentTenant _tenant;
 
-    public GetMyChildTimetableQueryHandler(IApplicationDbContext context, IIdentityService identityService, IUser user, TimeProvider time)
+    public GetMyChildTimetableQueryHandler(IApplicationDbContext context, IIdentityService identityService, IUser user, TimeProvider time, ICurrentTenant tenant)
     {
+        _tenant = tenant;
         _context = context;
         _identityService = identityService;
         _user = user;
@@ -43,7 +46,7 @@ public class GetMyChildTimetableQueryHandler
         var studentId = await _context.UserDetails.ResolveIdAsync(request.StudentId, cancellationToken);
         await ParentChildren.RequireAcademicLinkAsync(_context, parentId, studentId, cancellationToken);
 
-        var date = request.Date ?? DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
+        var date = request.Date ?? await SchoolDate.TodayAsync(_context, _time, _tenant.SchoolId, cancellationToken);
         var day = TimetableDays.ForDate(date);
 
         var enrolledOfferings = _context.Enrolments.AsNoTracking()

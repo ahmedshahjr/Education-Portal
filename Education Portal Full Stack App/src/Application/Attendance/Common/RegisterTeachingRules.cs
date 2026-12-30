@@ -1,8 +1,9 @@
 using EducationPortal.Application.Academics.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
-using EducationPortal.Domain.Enums;
+using EducationPortal.Application.Common.Time;
 using EducationPortal.Application.Timetable.Common;
+using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.Attendance.Common;
@@ -53,7 +54,7 @@ public static class RegisterTeachingRules
             return;
         }
 
-        var today = await SubstituteAccess.TodayAsync(context, clock, section.SchoolId, cancellationToken);
+        var today = await SchoolDate.TodayAsync(context, clock, section.SchoolId, cancellationToken);
         if (!await SubstituteAccess.CoversClassOnAsync(context, teacherId, section.ClassOfferingId, today, cancellationToken))
         {
             throw new ForbiddenAccessException();
