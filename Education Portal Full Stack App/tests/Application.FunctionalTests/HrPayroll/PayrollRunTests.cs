@@ -1,4 +1,4 @@
-﻿using EducationPortal.Application.StaffProfiles.Dtos;
+using EducationPortal.Application.StaffProfiles.Dtos;
 using EducationPortal.Application.StaffProfiles.Commands.DecideIbanChange;
 using EducationPortal.Application.StaffProfiles.Queries.GetIbanChanges;
 using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
@@ -690,7 +690,7 @@ public class PayrollRunTests : TestBase
     }
 
     [Test]
-    public async Task ShouldShowNoPayslipsToAnAccountWithNoLinkedPerson()
+    public async Task ShouldRefuseMyPayslipsToAnAccountWithNoLinkedPerson()
     {
         var school = await SetUpSchoolAsync("Payslip Admin", "payslip-admin.localhost");
         var campus = await MainCampusPublicIdAsync(school.Id);
@@ -701,7 +701,7 @@ public class PayrollRunTests : TestBase
 
         AsAdmin(school);
 
-        (await TestApp.SendAsync<IReadOnlyList<MyPayslipDto>>(new GetMyPayslipsQuery())).ShouldBeEmpty();
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<MyPayslipDto>>(new GetMyPayslipsQuery()));
     }
 
     [Test]
@@ -753,12 +753,15 @@ public class PayrollRunTests : TestBase
         AsApprover(two);
         await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = runOfTwo });
 
-        // The school administrator has no linked person, so there is no pay to read.
+        // The school administrator has no linked person, so the portal is refused.
         AsAdmin(two);
-        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetMyPayslipPdfQuery { RunId = runOfTwo }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new GetMyPayslipPdfQuery { RunId = runOfTwo }));
 
-        // Another school never sees this run at all.
-        TestApp.UseTenant(one.Id);
+        // Another school never sees this run at all, not even a staff member of it.
+        var campusOfOne = await MainCampusPublicIdAsync(one.Id);
+        var sana = await PaidStaffAsync(one, campusOfOne, "Sana", 800m);
+        var sanaAccount = await CreateAccountForPersonAsync(one.Id, sana, "sana@payslip-pdf-admin.localhost");
+        TestApp.RunAsExistingUser(one.Id, sanaAccount, [Roles.Administrator]);
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetMyPayslipPdfQuery { RunId = runOfTwo }));
     }
 

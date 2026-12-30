@@ -16,8 +16,8 @@ using Shouldly;
 namespace EducationPortal.Application.FunctionalTests.TeacherPortal;
 
 /// <summary>
-/// "My Teaching Day": a teacher sees only the lessons of their own courses for the day, and an account with no linked person sees
-/// nothing (SEC-AUTHZ-04). Another school's lessons never show (SEC-AUTHZ-03).
+/// "My Teaching Day": a teacher sees only the lessons of their own courses for the day, and an account with no linked person is
+/// refused (SEC-AUTHZ-04). Another school's lessons never show (SEC-AUTHZ-03).
 /// </summary>
 public class MyTeachingDayTests : TestBase
 {
@@ -89,7 +89,7 @@ public class MyTeachingDayTests : TestBase
     }
 
     [Test]
-    public async Task ShouldShowNothingToAnAccountWithNoLinkedPerson()
+    public async Task ShouldRefuseAnAccountWithNoLinkedPerson()
     {
         var school = await TestApp.AddSchoolAsync("Unlinked Day School", "unlinked-day.localhost");
         await TestApp.SubscribeAsync(school.Id, [ModuleCode.Timetable]);
@@ -99,8 +99,7 @@ public class MyTeachingDayTests : TestBase
 
         using var response = await session.GetAsync("/api/TeacherPortal/my-day");
 
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await response.Content.ReadFromJsonAsync<List<SlotRead>>(Json))!.ShouldBeEmpty();
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     [TestCase(UserType.Student)]
