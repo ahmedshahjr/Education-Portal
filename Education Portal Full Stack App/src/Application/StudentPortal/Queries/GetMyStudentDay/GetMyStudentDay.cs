@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Common.Time;
 using EducationPortal.Application.StudentPortal.Common;
 using EducationPortal.Application.Timetable.Common;
 using EducationPortal.Domain.Enums;
@@ -9,7 +10,7 @@ namespace EducationPortal.Application.StudentPortal.Queries.GetMyStudentDay;
 
 /// <summary>
 /// The signed-in student's lessons for one day (EDP-64). The student is the person the account belongs to, and only the lessons of
-/// the classes the student is enrolled in are returned. A day defaults to today (UTC for now). Read only. Needs the Timetable module
+/// the classes the student is enrolled in are returned. A day defaults to today in the school's time zone. Read only. Needs the Timetable module
 /// and the View right.
 /// </summary>
 [Authorize(Module = ModuleCode.Timetable, Right = AccessRight.View)]
@@ -46,7 +47,7 @@ public class GetMyStudentDayQueryHandler
         }
 
         // Today is the school's day, not UTC's (EDP-64).
-        var date = request.Date ?? await SubstituteAccess.TodayAsync(_context, _time, _tenant.SchoolId, cancellationToken);
+        var date = request.Date ?? await SchoolDate.TodayAsync(_context, _time, _tenant.SchoolId, cancellationToken);
         var day = TimetableDays.ForDate(date);
         var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Timetable, AccessRight.View, cancellationToken))?.ToList();
 

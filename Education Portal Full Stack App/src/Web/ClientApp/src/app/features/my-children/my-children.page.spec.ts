@@ -722,6 +722,8 @@ describe('MyChildrenPage receipts', () => {
       expect(element.textContent ?? '').toContain('Family wedding');
       expect(element.textContent ?? '').toContain('Waiting for the school');
     });
+    // The emptied form is not shown as a form full of errors.
+    expect(element.querySelectorAll('.mat-form-field-invalid')).toHaveLength(0);
   });
 
   it('shows the remark of a decided leave request and cancels a pending one', async () => {

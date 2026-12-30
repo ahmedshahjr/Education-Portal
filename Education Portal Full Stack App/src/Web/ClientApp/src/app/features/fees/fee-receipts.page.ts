@@ -76,7 +76,7 @@ export class FeeReceiptsPage {
     { key: 'student', header: $localize`:@@fees.receipts.student:Student`, valueFn: (r) => r.studentName ?? '', sortable: true },
     { key: 'section', header: $localize`:@@fees.receipts.section:Section`, valueFn: (r) => r.section ?? '', sortable: true },
     { key: 'collectedBy', header: $localize`:@@fees.receipts.collectedBy:Collected by`, valueFn: (r) => r.collectedBy ?? '' },
-    { key: 'actions', header: $localize`:@@fees.receipts.actions:Actions`, sortable: false, cell: this.actionsCell() },
+    { key: 'actions', header: $localize`:@@fees.receipts.actions:Actions`, sortable: false, stickyEnd: true, cell: this.actionsCell() },
   ]);
 
   /** Downloads the receipt as a PDF (EDP-42). */

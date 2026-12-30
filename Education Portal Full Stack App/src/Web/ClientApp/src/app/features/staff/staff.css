@@ -11,6 +11,15 @@
   gap: 1rem;
 }
 
+.mm-staff__pay {
+  grid-column: 1 / -1;
+}
+
+.mm-staff__pay p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
 .mm-staff__actions {
   grid-column: 1 / -1;
   display: flex;

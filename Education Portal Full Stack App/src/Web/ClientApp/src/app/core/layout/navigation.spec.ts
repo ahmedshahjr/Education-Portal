@@ -53,6 +53,15 @@ describe('navigation visibility', () => {
     expect(routesOf(viewOnly)).not.toContain('/events');
   });
 
+  it('shows the school calendar only with the Academic setup View right, as the calendar API asks', () => {
+    const modules = new Set([MODULE_CODES.school, MODULE_CODES.academicSetup]);
+    const allowed = visibleNavSections(APP_NAV_SECTIONS, false, false, modules, () => true);
+    const noRight = visibleNavSections(APP_NAV_SECTIONS, false, false, modules, (module: unknown) => module !== MODULE_CODES.academicSetup);
+
+    expect(routesOf(allowed)).toContain('/calendar');
+    expect(routesOf(noRight)).not.toContain('/calendar');
+  });
+
   it('shows the school page to a school user with the School View right, not only an administrator', () => {
     const allowed = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.school]), () => true);
     const noRight = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.school]), () => false);

@@ -131,7 +131,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       ]),
   ]),
   section('campus', $localize`:@@nav.area.campusCommunication:Campus & Communication`, [
-      { id: 'calendar', label: $localize`:@@nav.calendar:School calendar`, icon: 'calendar', route: '/calendar', access: 'school-member', module: MODULE_CODES.school },
+      { id: 'calendar', label: $localize`:@@nav.calendar:School calendar`, icon: 'calendar', route: '/calendar', access: 'school-member', module: MODULE_CODES.academicSetup, right: AccessRight.View },
       { id: 'events', label: $localize`:@@nav.events:Events`, icon: 'star', route: '/events', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.Create },
       { id: 'communication', label: $localize`:@@nav.communication:Communication`, icon: 'message-square', route: '/communication', access: 'school-user', module: MODULE_CODES.parentCommunication, right: AccessRight.View },
       { id: 'library', label: $localize`:@@nav.library:Library`, icon: 'library-big', route: '/library', access: 'school-user', module: MODULE_CODES.library, right: AccessRight.View },

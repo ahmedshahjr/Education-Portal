@@ -42,11 +42,14 @@ public class GetJournalVouchersQueryHandler
             .Select(c => new { c.Id, c.PublicId })
             .ToDictionaryAsync(c => c.Id, c => c.PublicId, cancellationToken);
 
+        // Resolved here, not in the query below: EF Core cannot translate a lookup in the in-memory dictionary.
+        var wantedCampusIds = campusIds.Where(c => c.Value == campusPublicId).Select(c => c.Key).ToList();
+
         var rows = await _context.JournalEntries
             .AsNoTracking()
             .Where(e => e.SchoolId == schoolId)
             .Where(e => allowed == null || allowed.Contains(e.CampusId))
-            .Where(e => campusPublicId == null || campusIds.Where(c => c.Value == campusPublicId).Select(c => c.Key).Contains(e.CampusId))
+            .Where(e => campusPublicId == null || wantedCampusIds.Contains(e.CampusId))
             .OrderByDescending(e => e.EntryDate)
             .ThenByDescending(e => e.Number)
             .Select(e => new { e.Id, e.PublicId, e.Number, e.Type, e.EntryDate, e.CampusId, e.Narration, e.Amount, e.Source, e.Status, e.ReversesId })

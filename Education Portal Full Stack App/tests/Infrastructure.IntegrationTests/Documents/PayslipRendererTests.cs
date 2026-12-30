@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using EducationPortal.Application.HrPayroll.Queries.GetPayslip;
 using EducationPortal.Infrastructure.Documents;
@@ -5,56 +6,61 @@ using Shouldly;
 
 namespace EducationPortal.Infrastructure.IntegrationTests.Documents;
 
-/// <summary>The payslip PDF (EDP-59): the bytes are a valid one-page PDF that carries the pay lines and escapes text.</summary>
+/// <summary>The payslip PDF (EDP-59): the lines carry the pay in the request's language, and the PDF embeds the fonts for Arabic and Urdu.</summary>
 public class PayslipRendererTests
 {
     [Test]
-    public void ShouldWriteAPdfThatCarriesThePayLines()
+    public void ShouldCarryThePayLines()
     {
-        var bytes = new PdfPayslipRenderer().Render(Payslip(staffName: "Hina Staff"));
+        using var scope = new UiCulture("en-US");
 
-        var text = Encoding.ASCII.GetString(bytes);
-        text.ShouldStartWith("%PDF-1.4");
-        text.ShouldContain("%%EOF");
-        text.ShouldContain("/Count 1");
-        text.ShouldContain("(Staff member: Hina Staff)");
-        text.ShouldContain("(Billing month: 2027-02)");
-        text.ShouldContain("(Basic pay: 1,000.00)");
-        text.ShouldContain("(Loan deductions: 100.00)");
-        text.ShouldContain("(Net pay: 900.00)");
-        text.ShouldContain("(Approved on 2027-02-20.)");
+        var lines = PayslipLines.Of(Payslip(staffName: "Hina Staff", unpaidLeave: 33.33m, netPay: 866.67m)).Select(l => l.Text).ToList();
+
+        lines.ShouldContain("Staff member: Hina Staff");
+        lines.ShouldContain("Billing month: 2027-02");
+        lines.ShouldContain("Basic pay: 1,000.00");
+        lines.ShouldContain("Allowances: 0.00");
+        lines.ShouldContain("Unpaid leave deduction: 33.33");
+        lines.ShouldContain("Loan deductions: 100.00");
+        lines.ShouldContain("Statutory deductions: 40.00");
+        lines.ShouldContain("Net pay: 866.67");
+        lines.ShouldContain("Approved on 2027-02-20.");
     }
 
-    [Test]
-    public void ShouldEscapeTheCharactersThatEndAPdfString()
+    [TestCase("ar-SA", "قسيمة الراتب", "صافي الراتب: 900.00")]
+    [TestCase("ur-PK", "تنخواہ کی رسید", "خالص تنخواہ: 900.00")]
+    public void ShouldPrintTheLabelsInTheRequestsLanguage(string culture, string title, string netPay)
     {
-        var bytes = new PdfPayslipRenderer().Render(Payslip(staffName: @"Hina (Staff) \ Jr"));
+        using var scope = new UiCulture(culture);
 
-        Encoding.ASCII.GetString(bytes).ShouldContain(@"(Staff member: Hina \(Staff\) \\ Jr)");
+        var lines = PayslipLines.Of(Payslip(staffName: "حناء خان")).Select(l => l.Text).ToList();
+
+        lines.ShouldContain(title);
+        lines.ShouldContain(netPay);
     }
 
-    [Test]
-    public void ShouldPrintTheUnpaidLeaveDeductionAndTheAllowances()
+    [TestCase("en-US")]
+    [TestCase("ar-SA")]
+    [TestCase("ur-PK")]
+    public void ShouldWriteAOnePagePdfWithANonLatinNameAndEmbeddedFonts(string culture)
     {
-        var bytes = new PdfPayslipRenderer().Render(Payslip(staffName: "Hina Staff", unpaidLeave: 33.33m, netPay: 866.67m));
+        using var scope = new UiCulture(culture);
 
-        var text = Encoding.ASCII.GetString(bytes);
-        text.ShouldContain("(Unpaid leave deduction: 33.33)");
-        text.ShouldContain("(Allowances: 0.00)");
-        text.ShouldContain("(Net pay: 866.67)");
-        text.ShouldContain("(Statutory deductions: 40.00)");
-    }
-
-    [Test]
-    public void ShouldRenderTheSignedInStaffMembersPayslipWithANonLatinName()
-    {
-        // A self-service payslip (EDP-63) goes through the same renderer, so an Urdu or Arabic name must not break it.
         var bytes = new PdfPayslipRenderer().Render(Payslip(staffName: "حناء خان"));
 
         var text = Encoding.ASCII.GetString(bytes);
-        text.ShouldStartWith("%PDF-1.4");
-        text.ShouldContain("%%EOF");
+        text.ShouldStartWith("%PDF-");
+        text.ShouldContain("/CIDFontType2");
         text.ShouldContain("/Count 1");
+    }
+
+    private sealed class UiCulture : IDisposable
+    {
+        private readonly CultureInfo _previous = CultureInfo.CurrentUICulture;
+
+        public UiCulture(string name) => CultureInfo.CurrentUICulture = new CultureInfo(name);
+
+        public void Dispose() => CultureInfo.CurrentUICulture = _previous;
     }
 
     private static PayslipDto Payslip(string staffName, decimal unpaidLeave = 0m, decimal netPay = 900m) => new(
