@@ -1,8 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { answerYes, closeDialogs } from '../../shared/testing/confirm-question';
+import { openedDialog, typeInto } from '../../shared/testing/render-dialog';
 import { settle } from '../../shared/testing/http-test-helpers';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL, ExitClearanceStatus } from '../../web-api-client';
 import { ExitClearancesPage } from './exit-clearances.page';
@@ -44,9 +47,14 @@ function rights(...grants: string[]) {
   };
 }
 
-async function render(grants: string[], exits: unknown[] = [exit()]) {
+async function render(grants: string[], exits: unknown[] = [exit()], query: Record<string, string> = {}) {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: API_BASE_URL, useValue: '' },
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
+    ],
   });
   TestBed.inject(RightsService).load().subscribe();
   const http = TestBed.inject(HttpTestingController);
@@ -73,6 +81,7 @@ describe('ExitClearancesPage (integration)', () => {
   beforeEach(() => {
     TestBed.resetTestingModule();
   });
+  afterEach(closeDialogs);
 
   it('shows each department with its sign-off state and the exit status', async () => {
     const { element } = await render(['View', 'Approve']);
@@ -134,18 +143,20 @@ describe('ExitClearancesPage (integration)', () => {
     expect(buttonWithText(element, 'Complete exit')).toBeUndefined();
   });
 
-  it('hides the start form from a user without the Create right', async () => {
+  it('hides the start button from a user without the Create right', async () => {
     const { element } = await render(['View']);
 
-    expect(element.querySelector('form.mm-exit__form')).toBeNull();
+    expect(buttonWithText(element, 'Start an exit')).toBeUndefined();
   });
 
-  it('sends the department sign-off to the server for the exit it names', async () => {
+  it('asks before a department sign-off, then sends it for the exit it names', async () => {
     const { element, http } = await render(['View', 'Approve']);
 
     buttonWithText(element, 'Sign off')!.click();
+    http.expectNone(`/api/ExitClearances/${EXIT}/departments`);
+    await answerYes('Ali Khan · Library');
 
-    const request = http.expectOne(`/api/ExitClearances/${EXIT}/departments`);
+    const request = await vi.waitFor(() => http.expectOne(`/api/ExitClearances/${EXIT}/departments`));
     expect(request.request.method).toBe('POST');
     expect(bodyOf(request).department).toBe('Library');
     request.flush(null, { status: 204, statusText: 'No Content' });
@@ -208,13 +219,49 @@ describe('ExitClearancesPage (integration)', () => {
     request.flush(null, { status: 204, statusText: 'No Content' });
   });
 
-  it('does not send a start request while the reason is blank', async () => {
+  it('asks before the exit is completed, then sends it', async () => {
+    const { element, http } = await render(['View', 'Approve'], [exit({ library: CLEARED, status: 'Cleared' })]);
+
+    buttonWithText(element, 'Complete exit')!.click();
+    http.expectNone(`/api/ExitClearances/${EXIT}/complete`);
+    await answerYes('Ali Khan');
+
+    const request = await vi.waitFor(() => http.expectOne(`/api/ExitClearances/${EXIT}/complete`));
+    expect(request.request.method).toBe('POST');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('opens the start dialog with the staff to choose from, never a student', async () => {
     const { element, http } = await render(['View', 'Create']);
-    const form = element.querySelector<HTMLFormElement>('form.mm-exit__form')!;
 
-    form.dispatchEvent(new Event('submit'));
+    buttonWithText(element, 'Start an exit')!.click();
+    const dialog = await openedDialog('app-exit-start-dialog');
+    dialog.querySelector<HTMLElement>('mat-select[formcontrolname="staffId"]')!.click();
+    await vi.waitFor(() => expect(document.querySelector('mat-option')).not.toBeNull());
 
-    http.expectNone((r) => r.method === 'POST' && r.url === '/api/ExitClearances');
+    const people = [...document.querySelectorAll('mat-option')].map((option) => option.textContent?.trim());
+    expect(people).toEqual(['Ali Khan']);
+    http.expectNone((r) => r.method === 'POST');
+  });
+
+  it('starts with the person and campus the staff directory named in the URL', async () => {
+    const { http } = await render(['View', 'Create'], [], { staffId: 'person-1', campusId: CAMPUS });
+
+    const dialog = await openedDialog('app-exit-start-dialog');
+    typeInto(dialog, 'exitDate', '12/31/2026');
+    typeInto(dialog, 'reason', ' Moving abroad ');
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+    const request = http.expectOne({ method: 'POST', url: '/api/ExitClearances' });
+    expect(bodyOf(request)).toEqual({ campusId: CAMPUS, staffId: 'person-1', type: 'Resignation', exitDate: '2026-12-31', reason: 'Moving abroad' });
+    request.flush(json(EXIT));
+    await vi.waitFor(() => http.expectOne((r) => r.method === 'GET' && r.url.startsWith('/api/ExitClearances')).flush(json([exit()])));
+  });
+
+  it('does not open the start dialog from the URL for a user without the Create right', async () => {
+    await render(['View'], [], { staffId: 'person-1', campusId: CAMPUS });
+
+    expect(document.querySelector('app-exit-start-dialog')).toBeNull();
   });
 
   it('shows the load error when the exits cannot be read', async () => {

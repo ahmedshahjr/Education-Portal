@@ -1,0 +1,42 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Start an exit" i18n-heading="@@exitClearances.startHeading" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@exitClearances.form.campus">Campus</mat-label>
+      <mat-select formControlName="campusId">
+        @for (campus of data.campuses; track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@exitClearances.form.campusRequired">Choose a campus.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@exitClearances.form.person">Person</mat-label>
+      <mat-select formControlName="staffId">
+        @for (person of data.staff; track person.id) {
+          <mat-option [value]="person.id">{{ person.firstName }} {{ person.lastName }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@exitClearances.form.personRequired">Choose a person.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@exitClearances.form.type">Type of exit</mat-label>
+      <mat-select formControlName="type">
+        @for (type of types; track type) {
+          <mat-option [value]="type">{{ typeLabel(type) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@exitClearances.form.exitDate">Exit date</mat-label>
+      <input matInput [matDatepicker]="exitPicker" formControlName="exitDate" />
+      <mat-datepicker-toggle matIconSuffix [for]="exitPicker" />
+      <mat-datepicker #exitPicker />
+      <mat-error i18n="@@exitClearances.form.exitDateRequired">Choose the exit date.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@exitClearances.form.reason">Reason</mat-label>
+      <input matInput formControlName="reason" maxlength="500" autocomplete="off" />
+      <mat-error i18n="@@exitClearances.form.reasonRequired">Give a reason for the exit, up to 500 characters.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>
