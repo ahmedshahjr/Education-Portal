@@ -1,5 +1,6 @@
-import { SubstitutionStatus } from '../../web-api-client';
-import { dateKey } from '../academic-calendar/academic-calendar.logic';
+import { ISubstitutionPeriodDto, SubstitutionStatus } from '../../web-api-client';
+import { dateKey, fromApiTime } from '../academic-calendar/academic-calendar.logic';
+import { apiDateToKey } from '../data-locks/data-locks.logic';
 
 /** The longest range the server lists at once (EDP-60). Mirrors GetSubstitutionPeriodsQuery.MaxRangeDays. */
 export const MAX_RANGE_DAYS = 62;
@@ -45,4 +46,9 @@ export function statusLabel(status: SubstitutionStatus): string {
     default:
       return $localize`:@@substitutes.statusUncovered:Uncovered`;
   }
+}
+
+/** How a lesson on a date is named to the user, such as "Math, 2026-12-28, 09:00 - 10:00". */
+export function lessonName(lesson: Pick<ISubstitutionPeriodDto, 'courseName' | 'date' | 'start' | 'end'>): string {
+  return `${lesson.courseName}, ${apiDateToKey(lesson.date)}, ${fromApiTime(lesson.start)} - ${fromApiTime(lesson.end)}`;
 }
