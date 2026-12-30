@@ -3902,6 +3902,8 @@
     "studentLeave.title": "Student leave",
     "studentLeave.filter.status": "Status",
     "studentLeave.filter.all": "All",
+    "app.pageTitle": "Education Portal",
+    "homeroomLeave.remarks": "Decision remarks",
     "studentLeave.decide.remarks": "Decision remarks",
     "studentLeave.col.student": "Student",
     "studentLeave.col.dates": "Dates",
