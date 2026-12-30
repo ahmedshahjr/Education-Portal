@@ -569,6 +569,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'students/:id/edit',
+        canActivate: [moduleGuard(MODULE_CODES.students), rightsGuard(MODULE_CODES.students, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/student-directory/student-profile-edit/student-profile-edit.page').then((m) => m.StudentProfileEditPage),
+      },
+      {
         path: 'households',
         canActivate: [
           moduleGuard(MODULE_CODES.students),

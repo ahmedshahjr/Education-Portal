@@ -1,86 +1,117 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../../core/rights/rights.service';
-import { ToastService } from '../../../shared/services/toast.service';
-import { API_BASE_URL, AccessRight, Gender, StudentProfileDto } from '../../../web-api-client';
-import { StudentProfileEditComponent } from './student-profile-edit.component';
+import { json, until } from '../../../shared/testing/http-test-helpers';
+import { typeInto } from '../../../shared/testing/render-dialog';
+import { API_BASE_URL, AccessRight } from '../../../web-api-client';
+import { StudentProfileEditPage } from './student-profile-edit.page';
 
+const URL = '/api/Students/stu-1';
 const profile = {
   id: 'stu-1',
   firstName: 'Ali',
   lastName: 'Khan',
-  dateOfBirth: new Date('2019-03-02'),
-  gender: Gender.Male,
+  dateOfBirth: '2019-03-02',
+  gender: 'Male',
   fatherName: 'Imran Khan',
   nationality: 'Pakistani',
   address: 'House 4',
   city: 'Lahore',
   guardianPhone: '+923001234567',
-} as StudentProfileDto;
+  admissionDate: '2026-12-17',
+};
 
-const setup = (rights: readonly AccessRight[] = [AccessRight.Edit, AccessRight.Approve]) => {
-  const toast = { success: vi.fn(), error: vi.fn() };
+const setup = async (rights: readonly AccessRight[] = [AccessRight.Edit, AccessRight.Approve]) => {
   TestBed.configureTestingModule({
-    imports: [StudentProfileEditComponent],
     providers: [
       provideHttpClient(),
       provideHttpClientTesting(),
+      provideRouter([]),
       { provide: API_BASE_URL, useValue: '' },
-      { provide: ToastService, useValue: toast },
       { provide: RightsService, useValue: { can: (_module: unknown, right: AccessRight) => rights.includes(right) } },
     ],
   });
-  const fixture = TestBed.createComponent(StudentProfileEditComponent);
-  fixture.componentRef.setInput('profile', profile);
+  const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  const fixture = TestBed.createComponent(StudentProfileEditPage);
+  fixture.componentRef.setInput('id', 'stu-1');
   fixture.detectChanges();
-  return { fixture, component: fixture.componentInstance, http: TestBed.inject(HttpTestingController), toast };
+  const http = TestBed.inject(HttpTestingController);
+  const element = fixture.nativeElement as HTMLElement;
+  http.expectOne(URL).flush(json(profile));
+  await until(fixture, () => expect(element.querySelector('[formcontrolname="city"]')).not.toBeNull());
+  const save = () => {
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    fixture.detectChanges();
+  };
+  return { fixture, page: fixture.componentInstance, element, http, navigate, save };
 };
 
-describe('StudentProfileEditComponent', () => {
-  it('shows nothing to a user without the Edit right', () => {
-    const { fixture } = setup([]);
+describe('StudentProfileEditPage', () => {
+  it('starts with the saved values and nothing to lose', async () => {
+    const { page, element } = await setup();
 
-    expect(fixture.nativeElement.querySelector('button')).toBeNull();
+    expect(element.textContent).toContain('Ali Khan');
+    expect(element.querySelector<HTMLInputElement>('[formcontrolname="fatherName"]')!.value).toBe('Imran Khan');
+    expect(page.hasUnsavedChanges()).toBe(false);
   });
 
-  it('locks the date of birth for a user without the Approve right, and still sends it unchanged', () => {
-    const { component, http } = setup([AccessRight.Edit]);
-    component['start']();
+  it('locks the date of birth for a user without the Approve right, and still sends it unchanged', async () => {
+    const { page, http, save } = await setup([AccessRight.Edit]);
+    expect(page['form'].controls.dateOfBirth.disabled).toBe(true);
 
-    expect(component['form'].controls.dateOfBirth.disabled).toBe(true);
-    component['save']();
+    save();
 
-    const request = http.expectOne((r) => r.url === '/api/Students/stu-1' && r.method === 'PUT');
+    const request = http.expectOne({ method: 'PUT', url: URL });
     expect(JSON.parse(request.request.body as string).dateOfBirth).toBe('2019-03-02');
   });
 
-  it('saves the corrected values and reports success', async () => {
-    const { component, http, toast } = setup();
-    const saved = vi.fn();
-    component.saved.subscribe(saved);
-    component['start']();
-    component['form'].patchValue({ city: ' Karachi ' });
+  it('saves the corrected values and goes back to the student', async () => {
+    const { page, element, http, navigate, save } = await setup();
+    typeInto(element, 'city', ' Karachi ');
+    expect(page.hasUnsavedChanges()).toBe(true);
 
-    component['save']();
-    const request = http.expectOne((r) => r.method === 'PUT');
+    save();
+    const request = http.expectOne({ method: 'PUT', url: URL });
     expect(JSON.parse(request.request.body as string)).toEqual(expect.objectContaining({ city: 'Karachi', studentId: 'stu-1' }));
     request.flush(new Blob([]), { status: 204, statusText: 'No Content' });
 
-    await vi.waitFor(() => expect(saved).toHaveBeenCalledOnce());
-    expect(toast.success).toHaveBeenCalled();
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/students', 'stu-1']));
+    expect(page.hasUnsavedChanges()).toBe(false);
   });
 
-  it('sends nothing while a value breaks a server rule', () => {
-    const { component, http } = setup();
-    component['start']();
-    component['form'].patchValue({ guardianPhone: '12', lastName: '   ' });
+  it.each([
+    ['firstName', ' ', 'Fill in this field.'],
+    ['lastName', '   ', 'Fill in this field.'],
+    ['fatherName', '', 'Fill in this field.'],
+    ['nationality', '', 'Fill in this field.'],
+    ['address', '', 'Fill in this field.'],
+    ['city', '', 'Fill in this field.'],
+    ['guardianPhone', '', 'Fill in this field.'],
+    ['guardianPhone', '12', 'Enter a phone number with 7 to 15 digits.'],
+    ['phone', '12', 'Enter a phone number with 7 to 15 digits.'],
+  ])('sends nothing while %s is "%s"', async (field, value, message) => {
+    const { element, http, save } = await setup();
+    typeInto(element, field, value);
 
-    component['save']();
+    save();
 
-    http.expectNone((r) => r.method === 'PUT');
-    expect(component['form'].controls.guardianPhone.hasError('phone')).toBe(true);
-    expect(component['form'].controls.lastName.invalid).toBe(true);
+    expect(element.querySelector(`mat-form-field:has([formcontrolname="${field}"]) mat-error`)?.textContent).toContain(message);
+    http.expectNone({ method: 'PUT', url: URL });
+  });
+
+  it('shows the server message and keeps what was typed', async () => {
+    const { fixture, page, element, http, navigate, save } = await setup();
+    typeInto(element, 'city', 'Karachi');
+
+    save();
+    http.expectOne({ method: 'PUT', url: URL }).flush(json({ errors: { studentId: ['The month is locked.'] } }), { status: 400, statusText: 'Bad Request' });
+
+    await until(fixture, () => expect(element.textContent).toContain('The month is locked.'));
+    expect(page['form'].controls.city.value).toBe('Karachi');
+    expect(page.hasUnsavedChanges()).toBe(true);
+    expect(navigate).not.toHaveBeenCalled();
   });
 });
