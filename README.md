@@ -339,6 +339,8 @@ The test projects under `tests/` sit outside these layers. `Application.Function
 
 Use cases query the database through `IApplicationDbContext` with EF Core directly. There is no repository layer ([ADR-001](Education%20Portal%20Full%20Stack%20App/docs/decisions/ADR-001-Use-EFCore-In-Application-Layer.md)).
 
+An MCP server for external AI tools at `/api/mcp` is designed but not built yet: scoped access tokens, off by default, masked personal data ([ADR-029](Education%20Portal%20Full%20Stack%20App/docs/decisions/ADR-029-MCP-Server.md)).
+
 ### How a request flows
 
 Every API call takes the same path. Controllers stay thin: they turn the HTTP request into a request, run the request rules on it and call the use case service (ADR-025, no mediator library).

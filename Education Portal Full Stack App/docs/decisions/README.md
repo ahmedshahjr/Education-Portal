@@ -33,3 +33,4 @@ An ADR captures a significant architectural decision: the context that led to it
 | [ADR-025](ADR-025-Controllers-And-Application-Services-No-MediatR.md) | Controllers and Application Services, No MediatR | 2026-11-21 | Accepted |
 | [ADR-026](ADR-026-Row-Level-Security-And-Tenant-Column.md) | Tenant Column, Row-Level Security and the Master Bypass | 2026-11-23 | Accepted |
 | [ADR-027](ADR-027-Campus-Required-Whole-School-Rows.md) | Campus Required, One Row per Campus for Whole-School Items | 2026-11-23 | Accepted |
+| [ADR-029](ADR-029-MCP-Server.md) | MCP Server at /api/mcp | 2026-12-30 | Accepted |
