@@ -56,6 +56,10 @@ public sealed class McpToolRunner(
         return outcome;
     }
 
+    /// <summary>The name the client sent the argument as.</summary>
+    private static string FieldName(string key) =>
+        key == "RetryId" ? "idempotencyKey" : JsonNamingPolicy.CamelCase.ConvertName(key);
+
     private async Task<McpToolOutcome> RunAsync(
         IMcpTool tool, IReadOnlyDictionary<string, JsonElement> arguments, CancellationToken cancellationToken)
     {
@@ -80,7 +84,7 @@ public sealed class McpToolRunner(
         }
         catch (ValidationException e)
         {
-            return McpToolOutcome.Error(McpErrorCodes.ValidationFailed, [.. e.Errors.Keys]);
+            return McpToolOutcome.Error(McpErrorCodes.ValidationFailed, [.. e.Errors.Keys.Select(FieldName)]);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {

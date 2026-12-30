@@ -39,6 +39,6 @@ public sealed class McpToolRecorder : IMcpToolRecorder
             errorCode is null ? SecurityAuditOutcome.Success : SecurityAuditOutcome.Failure,
             targetType: "ApiToken",
             targetId: _caller.Token?.TokenId.ToString(),
-            details: JsonSerializer.Serialize(new { tool = toolName, outcome, milliseconds = (long)duration.TotalMilliseconds }));
+            details: JsonSerializer.Serialize(new { channel = "Mcp", tool = toolName, outcome, milliseconds = (long)duration.TotalMilliseconds }));
     }
 }

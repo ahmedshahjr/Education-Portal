@@ -20,6 +20,9 @@ public interface IMcpTool
 
     Type RequestType { get; }
 
+    /// <summary>False for a tool that writes, so a client can ask its user first.</summary>
+    bool IsReadOnly => true;
+
     /// <summary>The JSON Schema of the arguments.</summary>
     JsonElement InputSchema { get; }
 

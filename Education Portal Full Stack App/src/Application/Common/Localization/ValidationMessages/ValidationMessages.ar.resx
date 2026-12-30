@@ -1385,7 +1385,7 @@
     <value>هذا التصريح مطلوب بالفعل لهذه المجموعة.</value>
   </data>
   <data name="ApiTokenScopes" xml:space="preserve">
-    <value>يحتاج الرمز إلى صلاحية القراءة. كتابة المسودات غير متاحة بعد.</value>
+    <value>يحتاج الرمز إلى صلاحية القراءة.</value>
   </data>
   <data name="ApiTokenMcpOff" xml:space="preserve">
     <value>الوصول لأدوات الذكاء الاصطناعي متوقف لهذه المدرسة.</value>
