@@ -85,7 +85,7 @@ describe('transport route guard', () => {
 
 describe('transport screens use logical CSS only', () => {
   it('has no physical left or right rules in its styles', () => {
-    for (const file of ['transport.page.css', 'transport-form.dialog.css']) {
+    for (const file of ['transport.page.css', 'transport-route.page.css']) {
       const css = readFileSync(join(process.cwd(), 'src', 'app', 'features', 'transport', file), 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '');
       expect(css, file).not.toMatch(/\b(left|right)\s*:/);
     }

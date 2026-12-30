@@ -28,11 +28,9 @@
       <section class="transport__section" aria-labelledby="transport-vehicles">
         <div class="transport__heading">
           <h2 id="transport-vehicles" i18n="@@transport.vehiclesHeading">Vehicles</h2>
-          <div class="transport__actions">
-            <button mat-stroked-button type="button" [disabled]="vehicles().length === 0" (click)="openDriverDialog()" i18n="@@transport.assignDriver">Assign a driver</button>
-            <button mat-stroked-button type="button" [disabled]="vehicles().length === 0" (click)="openDriverDialog('conductor')" i18n="@@transport.assignConductor">Assign a conductor</button>
-            <button mat-flat-button type="button" (click)="openForm('vehicle')" i18n="@@transport.addVehicle">Add vehicle</button>
-          </div>
+          @if (canAdd()) {
+            <a mat-flat-button routerLink="/transport/vehicles/new" [queryParams]="{ campusId: campusId() }" i18n="@@transport.addVehicle">Add vehicle</a>
+          }
         </div>
         <app-data-table
           [data]="vehicles()"
@@ -47,8 +45,21 @@
         />
       </section>
 
-      <ng-template #removeVehicleCell let-row>
-        <button mat-button type="button" (click)="confirmRemove(row)" i18n="@@transport.removeVehicle">Delete</button>
+      <ng-template #vehicleActionsCell let-row>
+        <span class="mm-crud-actions">
+          @if (canEdit()) {
+            <a
+              mat-icon-button
+              [routerLink]="['/transport/vehicles', row.id, 'edit']"
+              [attr.aria-label]="editLabel(row)"
+            ><app-icon name="edit-3" [size]="16" /></a>
+          }
+          @if (canDelete()) {
+            <button mat-icon-button type="button" class="mm-delete-btn" [attr.aria-label]="deleteLabel(row)" (click)="confirmRemove(row)">
+              <app-icon name="trash-2" [size]="16" />
+            </button>
+          }
+        </span>
       </ng-template>
 
       <section class="transport__section" aria-labelledby="transport-routes">

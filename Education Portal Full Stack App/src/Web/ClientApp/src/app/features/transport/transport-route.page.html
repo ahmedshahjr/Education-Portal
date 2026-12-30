@@ -60,7 +60,7 @@
           <button mat-button type="button" (click)="logBoarding(seat, boardingKind.Dropped)" i18n="@@transport.route.drop">Drop</button>
         </ng-template>
         <ng-template #endSeatCell let-seat>
-          <button mat-button type="button" (click)="endSeat(seat)" i18n="@@transport.route.endSeat">End seat</button>
+          <button mat-button type="button" (click)="confirmEndSeat(seat)" i18n="@@transport.route.endSeat">End seat</button>
         </ng-template>
       </section>
 

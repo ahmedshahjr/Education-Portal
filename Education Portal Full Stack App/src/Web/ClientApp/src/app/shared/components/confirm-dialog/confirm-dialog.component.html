@@ -9,6 +9,6 @@
   </div>
 </mat-dialog-content>
 <mat-dialog-actions align="end" class="mm-confirm__actions">
-  <button mat-stroked-button type="button" mat-dialog-close class="mm-confirm__cancel" i18n="@@common.cancel">Cancel</button>
+  <button mat-stroked-button type="button" mat-dialog-close class="mm-confirm__cancel">{{ cancelLabel }}</button>
   <button mat-flat-button type="button" [class.mm-btn-danger]="danger" [mat-dialog-close]="true">{{ data.confirmLabel }}</button>
 </mat-dialog-actions>

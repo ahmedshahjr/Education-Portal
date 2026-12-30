@@ -1,0 +1,36 @@
+:host {
+  display: block;
+  border-block-end: 1px solid var(--mm-border-color);
+}
+
+:host(:last-of-type) {
+  border-block-end: 0;
+}
+
+.mm-form-section {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+  gap: 12px 32px;
+  padding-block: 24px 14px;
+}
+
+.mm-form-section__heading {
+  margin: 0;
+  font-size: var(--mm-text-base);
+  font-weight: 600;
+  color: var(--mm-text-primary);
+}
+
+.mm-form-section__hint {
+  margin: 4px 0 0;
+  font-size: var(--mm-text-sm);
+  line-height: 1.5;
+  color: var(--mm-text-muted);
+}
+
+/* The width of the form page, not of the window, decides: the side menu takes room too. */
+@container form-page (max-width: 640px) {
+  .mm-form-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

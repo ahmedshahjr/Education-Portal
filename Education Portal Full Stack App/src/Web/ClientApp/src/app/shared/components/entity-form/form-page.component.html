@@ -1,0 +1,21 @@
+<app-page-header [title]="heading()" [subtitle]="subtitle()" [breadcrumbs]="breadcrumbs()">
+  <ng-content select="[formActions]" />
+</app-page-header>
+
+<div class="mm-card mm-form-page">
+  @for (message of errors(); track message) {
+    <p class="mm-form-alert" role="alert">{{ message }}</p>
+  }
+  <ng-content />
+  <div class="mm-form-page__bar">
+    <span class="mm-form-page__note" role="status">{{ note() }}</span>
+    <button mat-stroked-button type="button" [disabled]="busy()" (click)="cancelled.emit()" i18n="@@common.cancel">Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="busy()">
+      @if (busy()) {
+        <ng-container i18n="@@form.saving">Saving...</ng-container>
+      } @else {
+        <ng-container i18n="@@form.save">Save</ng-container>
+      }
+    </button>
+  </div>
+</div>

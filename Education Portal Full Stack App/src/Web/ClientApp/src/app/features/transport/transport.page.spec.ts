@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { provideRouter } from '@angular/router';
+import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { TransportPage } from './transport.page';
 import { filterColumn } from '../../shared/testing/column-filter';
@@ -28,9 +30,15 @@ const route = { id: ROUTE, campusId: CAMPUS, name: 'North loop' };
 const SEAT = '0190f3a0-0000-7000-8000-000000000050';
 
 /** Renders the page for a school with one campus, so the campus is chosen at once, and answers the list requests. */
-async function render(vehicles: unknown[] = [vehicle], routes: unknown[] = [route], seats: unknown[] = []) {
+async function render(vehicles: unknown[] = [vehicle], routes: unknown[] = [route], seats: unknown[] = [], mayChange = true) {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [
+      provideRouter([]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: API_BASE_URL, useValue: '' },
+      { provide: RightsService, useValue: { can: () => mayChange } },
+    ],
   });
   const fixture = TestBed.createComponent(TransportPage);
   const http = TestBed.inject(HttpTestingController);
@@ -194,57 +202,16 @@ describe('TransportPage', () => {
     expect(actions.every((b) => b.disabled)).toBe(true);
   });
 
-  it('sends nothing for a blank plate number', async () => {
-    const { fixture, http, element } = await render();
-    await openDialog(element, fixture, 'Add vehicle');
-    setField('plateNumber', '   ');
-    setField('seatCapacity', '40');
-    submitDialog();
+  it('opens the vehicle page to add and to edit, only for a user with the right', async () => {
+    const { element } = await render();
+    const links = () => [...element.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(links()).toContain(`/transport/vehicles/new?campusId=${CAMPUS}`);
+    expect(links()).toContain(`/transport/vehicles/${VEHICLE}/edit`);
+    expect(element.querySelector('[aria-label="Edit LEB-1234"]')).not.toBeNull();
 
-    http.expectNone((r) => r.method === 'POST');
-  });
-
-  it('sends nothing for a seat count over the server limit and shows the rule', async () => {
-    const { fixture, http, element } = await render();
-    await openDialog(element, fixture, 'Add vehicle');
-    setField('plateNumber', 'LEB-9');
-    setField('seatCapacity', '201');
-    submitDialog();
-    fixture.detectChanges();
-
-    http.expectNone((r) => r.method === 'POST');
-    expect(document.querySelector('mat-error')?.textContent).toContain('from 1 to 200');
-  });
-
-  it('sends nothing for a plate number over the 20 character limit', async () => {
-    const { fixture, http, element } = await render();
-    await openDialog(element, fixture, 'Add vehicle');
-    setField('plateNumber', 'X'.repeat(21));
-    setField('seatCapacity', '40');
-    submitDialog();
-
-    http.expectNone((r) => r.method === 'POST');
-  });
-
-  it('adds a vehicle with the picked expiry dates and reloads the list', async () => {
-    const { fixture, http, element } = await render();
-    await openDialog(element, fixture, 'Add vehicle');
-    setField('plateNumber', ' LEB-9 ');
-    setField('seatCapacity', '30');
-    setField('fitnessExpiry', '2027-03-01');
-    setField('insuranceExpiry', '2027-06-30');
-    submitDialog();
-
-    const post = await vi.waitFor(() => http.expectOne((r) => r.method === 'POST' && r.url === '/api/Transport/vehicles'));
-    expect(JSON.parse(post.request.body as string)).toMatchObject({
-      campusId: CAMPUS,
-      plateNumber: 'LEB-9',
-      seatCapacity: 30,
-      fitnessExpiry: '2027-03-01',
-      insuranceExpiry: '2027-06-30',
-    });
-    post.flush(blob(VEHICLE));
-    await vi.waitFor(() => http.expectOne((r) => r.method === 'GET' && r.url.startsWith('/api/Transport/vehicles')).flush(blob([vehicle])));
+    TestBed.resetTestingModule();
+    const viewer = await render([vehicle], [route], [], false);
+    expect([...viewer.element.querySelectorAll('section[aria-labelledby="transport-vehicles"] :is(a, .mm-delete-btn)')]).toEqual([]);
   });
 
   it('sends nothing for a route name that is only spaces', async () => {
@@ -291,7 +258,7 @@ describe('TransportPage', () => {
 
   it('shows a message when the list cannot be loaded', async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
     });
     const fixture = TestBed.createComponent(TransportPage);
     const http = TestBed.inject(HttpTestingController);
@@ -318,7 +285,9 @@ describe('TransportPage', () => {
     const { fixture, http, element } = await render();
     expect(element.textContent).toContain('12 / 40');
 
-    await openDialog(element, fixture, 'Delete');
+    element.querySelector<HTMLButtonElement>('[aria-label="Delete LEB-1234"]')!.click();
+    await vi.waitFor(() => expect(document.querySelector('.mm-confirm__item')?.textContent).toBe('LEB-1234'));
+    fixture.detectChanges();
     http.expectNone((r) => r.method === 'DELETE');
     [...document.querySelectorAll<HTMLButtonElement>('mat-dialog-container button')].find((b) => b.textContent?.includes('Delete'))!.click();
     await vi.waitFor(() => {

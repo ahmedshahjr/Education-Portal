@@ -20,6 +20,8 @@ export interface ConfirmDialogData {
   readonly item?: string;
   readonly message: string;
   readonly confirmLabel: string;
+  /** What the button that changes nothing says; Cancel when left out. */
+  readonly cancelLabel?: string;
 }
 
 /** The one confirm step of every screen: delete, or a change that takes effect at once. Open it with `ConfirmationService`. */
@@ -33,5 +35,6 @@ export interface ConfirmDialogData {
 export class ConfirmDialogComponent {
   protected readonly data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
   protected readonly icon = ICONS[this.data.kind];
+  protected readonly cancelLabel = this.data.cancelLabel ?? $localize`:@@common.cancel:Cancel`;
   protected readonly danger = this.data.kind !== 'question';
 }

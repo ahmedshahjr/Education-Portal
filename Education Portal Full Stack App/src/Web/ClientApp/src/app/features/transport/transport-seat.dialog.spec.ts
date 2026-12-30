@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { describe, expect, it, vi } from 'vitest';
+import { dialogRefStub } from '../../shared/testing/dialog-ref-stub';
 import { API_BASE_URL } from '../../web-api-client';
 import { RouteStopDto } from '../../web-api-client';
 import { TransportSeatData, TransportSeatDialog } from './transport-seat.dialog';
@@ -22,14 +23,15 @@ const data: TransportSeatData = {
 
 /** Renders the dialog with its student list answered by the server, and returns what it closes with. */
 async function render() {
-  const close = vi.fn();
+  const dialogRef = dialogRefStub();
+  const { close } = dialogRef;
   TestBed.configureTestingModule({
     providers: [
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: API_BASE_URL, useValue: '' },
       { provide: MAT_DIALOG_DATA, useValue: data },
-      { provide: MatDialogRef, useValue: { close } },
+      { provide: MatDialogRef, useValue: dialogRef },
     ],
   });
   const fixture = TestBed.createComponent(TransportSeatDialog);

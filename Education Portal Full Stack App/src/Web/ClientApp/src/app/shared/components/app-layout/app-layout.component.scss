@@ -1,6 +1,8 @@
 @use '../../../../styles/breakpoints' as *;
 .mm-shell {
   min-height: 100vh;
+  /* Clipped, not hidden: a hidden box would scroll by itself, and the top bar and a form's Save bar could not stay in view. */
+  overflow: clip;
   background-color: var(--mm-bg-canvas);
 }
 
@@ -52,7 +54,7 @@
   flex-direction: column;
   min-height: 100vh;
   background-color: var(--mm-bg-canvas);
-  overflow-x: hidden;
+  overflow: clip;
 }
 
 /* The mini rail overlays the page, so the page keeps room for it at the start edge (right to left mirrors it). */
