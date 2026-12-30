@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatTableModule } from '@angular/material/table';
 import { problemMessages } from '../../core/http/problem-details';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -18,7 +18,7 @@ import {
 /** The portal owner's switches for AI tool access (ADR-029): the whole portal, and a block for one school. */
 @Component({
   selector: 'app-mcp-access-page',
-  imports: [MatCardModule, MatSlideToggleModule, MatTableModule, PageHeaderComponent, EmptyStateComponent],
+  imports: [DataTableComponent, MatCardModule, MatSlideToggleModule, PageHeaderComponent, EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mcp-access.page.html',
   styleUrl: './mcp-access.page.css',
@@ -30,6 +30,15 @@ export class McpAccessPage {
 
   protected readonly platform = signal<McpPlatformDto | null>(null);
   protected readonly loadError = signal<string | null>(null);
+
+  private readonly schoolCell = viewChild.required<TemplateRef<DataTableCellContext<McpSchoolAccessDto>>>('schoolCell');
+  private readonly blockedCell = viewChild.required<TemplateRef<DataTableCellContext<McpSchoolAccessDto>>>('blockedCell');
+
+  protected readonly columns = computed<DataTableColumn<McpSchoolAccessDto>[]>(() => [
+    { key: 'name', header: $localize`:@@mcpAccess.colSchool:School`, valueFn: (r) => r.name },
+    { key: 'school', filter: true, header: $localize`:@@mcpAccess.colOwnSwitch:Switched on by the school`, valueFn: (r) => r.schoolEnabled ? $localize`:@@mcpAccess.yes:Yes` : $localize`:@@mcpAccess.no:No`, cell: this.schoolCell() },
+    { key: 'blocked', filter: true, header: $localize`:@@mcpAccess.colBlocked:Blocked`, valueFn: (r) => r.blocked ? $localize`:@@mcpAccess.yes:Yes` : $localize`:@@mcpAccess.no:No`, cell: this.blockedCell() },
+  ]);
 
   constructor() {
     this.load();

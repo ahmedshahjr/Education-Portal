@@ -1,10 +1,3 @@
-.club-join__caption {
-  caption-side: top;
-  text-align: start;
-  font-weight: 600;
-  padding-bottom: 0.5rem;
-}
-
 .club-join__actions {
   display: flex;
   gap: 0.5rem;

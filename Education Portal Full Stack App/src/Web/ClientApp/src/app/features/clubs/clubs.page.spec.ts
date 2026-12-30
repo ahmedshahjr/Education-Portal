@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL } from '../../web-api-client';
 import { ClubsPage } from './clubs.page';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -100,6 +101,18 @@ describe('ClubsPage', () => {
     expect(request.request.method).toBe('POST');
     expect(JSON.parse(request.request.body as string)).toEqual({ isActive: false });
     request.flush(null);
+  });
+
+  it('filters the clubs by category and status from the column headers', async () => {
+    const chess = { ...club, id: '0190f3a0-0000-7000-8000-000000000021', name: 'Chess', category: 'Sports', isActive: false };
+    const { fixture, element } = await render([club, chess]);
+    const names = () => [...element.querySelectorAll('tbody tr td:first-child')].map((cell) => cell.textContent?.trim());
+
+    await filterColumn(fixture, 'Status', 'Inactive');
+    expect(names()).toEqual(['Chess']);
+    await filterColumn(fixture, 'Status');
+    await filterColumn(fixture, 'Category', 'Academic');
+    expect(names()).toEqual(['Robotics']);
   });
 
   it('opens the club page from a row, but not from its actions', async () => {

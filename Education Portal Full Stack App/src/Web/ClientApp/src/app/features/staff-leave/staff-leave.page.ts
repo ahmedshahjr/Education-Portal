@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,9 +7,9 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { RightsService } from '../../core/rights/rights.service';
 import { staffTrackLabel } from '../hr-shared/hr-labels';
@@ -29,7 +29,6 @@ import {
   LeaveType,
   ModuleCode,
   SetLeaveAllowanceCommand,
-  StaffTrack,
   UserDetailsClient,
   UserDetailsDto,
 } from '../../web-api-client';
@@ -68,7 +67,7 @@ function endsOnOrAfterStart(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'app-staff-leave-page',
-  imports: [LeaveBalanceTableComponent, MatTableModule, CalendarDatePipe, LocalDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [DataTableComponent, LeaveBalanceTableComponent, CalendarDatePipe, LocalDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   providers: [provideNativeDateAdapter()],
   templateUrl: './staff-leave.page.html',
   styleUrl: './staff-leave.page.css',
@@ -122,16 +121,32 @@ export class StaffLeavePage {
   );
 
   protected readonly remarks = this.fb.nonNullable.control('', [Validators.maxLength(TEXT_MAX_LENGTH)]);
-  /** The list filters: an empty value is every status, type, track or date (EDP-57). */
-  protected readonly filters = this.fb.nonNullable.group({ status: [''], type: [''], track: [''], from: [''], to: [''] });
-  protected readonly statuses = Object.values(LeaveStatus);
-  protected readonly tracks = Object.values(StaffTrack);
+  /** The dates the list covers: an empty value is every date (EDP-57). Status, type and track are filtered on the column headers. */
+  protected readonly filters = this.fb.nonNullable.group({ from: [''], to: [''] });
   /** The leave shown in the detail card, or null. */
   protected readonly detail = signal<LeaveApplicationDetailDto | null>(null);
   protected readonly cancelReason = this.fb.nonNullable.control('', [
     Validators.required,
     Validators.pattern(/\S/),
     Validators.maxLength(TEXT_MAX_LENGTH),
+  ]);
+
+  private readonly datesCell = viewChild.required<TemplateRef<DataTableCellContext<LeaveApplicationDto>>>('datesCell');
+  private readonly decideCell = viewChild.required<TemplateRef<DataTableCellContext<LeaveApplicationDto>>>('decideCell');
+  private readonly detailsCell = viewChild.required<TemplateRef<DataTableCellContext<LeaveApplicationDto>>>('detailsCell');
+
+  protected readonly columns = computed<DataTableColumn<LeaveApplicationDto>[]>(() => [
+    { key: 'staff', header: $localize`:@@staffLeave.col.staff:Staff member`, valueFn: (r) => r.staffName },
+    { key: 'campus', header: $localize`:@@staffLeave.col.campus:Campus`, valueFn: (r) => this.campusName(r.campusId) },
+    { key: 'track', filter: true, header: $localize`:@@staffLeave.col.track:Track`, valueFn: (r) => this.trackLabel(r.track) },
+    { key: 'type', filter: true, header: $localize`:@@staffLeave.col.type:Type`, valueFn: (r) => leaveTypeLabel(r.type) },
+    { key: 'dates', header: $localize`:@@staffLeave.col.dates:Dates`, valueFn: (r) => r.startDate.toISOString(), cell: this.datesCell() },
+    { key: 'days', header: $localize`:@@staffLeave.col.days:Billable days`, valueFn: (r) => r.billableDays, align: 'right' },
+    { key: 'unpaid', header: $localize`:@@staffLeave.col.unpaid:Unpaid days`, valueFn: (r) => r.unpaidDays, align: 'right' },
+    { key: 'reason', header: $localize`:@@staffLeave.col.reason:Reason`, valueFn: (r) => r.reason },
+    { key: 'status', filter: true, header: $localize`:@@staffLeave.col.status:Status`, valueFn: (r) => leaveStatusLabel(r.status) },
+    ...(this.canDecide() ? [{ key: 'decide', header: $localize`:@@staffLeave.col.decide:Decision`, sortable: false, cell: this.decideCell() }] : []),
+    { key: 'details', header: $localize`:@@staffLeave.col.details:Details`, sortable: false, cell: this.detailsCell() },
   ]);
 
   constructor() {
@@ -165,9 +180,9 @@ export class StaffLeavePage {
       .getLeave(
         undefined,
         campusId,
-        optional<LeaveStatus>(filter.status),
-        optional<LeaveType>(filter.type),
-        optional<StaffTrack>(filter.track) ?? undefined,
+        undefined,
+        undefined,
+        undefined,
         filter.from ? new Date(filter.from) : undefined,
         filter.to ? new Date(filter.to) : undefined,
       )
@@ -317,9 +332,4 @@ export class StaffLeavePage {
         },
       });
   }
-}
-
-/** A filter value as the API takes it: an empty choice is no filter (EDP-57). */
-function optional<T extends string>(value: string): T | undefined {
-  return value === '' ? undefined : (value as T);
 }
