@@ -1,4 +1,3 @@
-using System.Globalization;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -62,10 +61,6 @@ public class UpdateSchoolCountryCommandHandler
         await _context.SaveChangesAsync(cancellationToken);
         _packs.Invalidate(school.Id);
 
-        await _auditLog.WriteAsync(
-            SecurityAuditEventType.SchoolCountryChanged,
-            SecurityAuditOutcome.Success,
-            targetType: nameof(School),
-            targetId: school.Id.ToString(CultureInfo.InvariantCulture));
+        await _auditLog.WriteCountryPackBindingAsync(school.Id, school.CountryPackCode, school.CountryPackVersion);
     }
 }

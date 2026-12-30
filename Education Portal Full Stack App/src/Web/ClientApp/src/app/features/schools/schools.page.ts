@@ -94,6 +94,7 @@ export class SchoolsPage {
     { key: 'domain', header: $localize`:@@schools.domain:Domain`, valueFn: (s) => s.domain },
     { key: 'plan', header: $localize`:@@schools.plan:Plan`, valueFn: (s) => this.plan(s)?.label ?? '', cell: this.planCell() },
     { key: 'country', header: $localize`:@@schools.country:Country`, valueFn: (s) => this.countryName(s.countryId), cell: this.countryCell(), sortable: false },
+    { key: 'pack', header: $localize`:@@schools.countryPack:Country pack`, valueFn: (s) => this.pack(s) },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, align: 'right', cell: this.actionsCell() },
   ]);
 
@@ -117,6 +118,11 @@ export class SchoolsPage {
   /** Whether the school is on its free trial or paid, for the Plan column. The master tenant has none. */
   protected plan(school: SchoolSummaryDto): SchoolPlan | null {
     return schoolPlan(school, new Date());
+  }
+
+  /** The code and version of the school's country pack, or an empty text before it is bound. */
+  protected pack(school: SchoolSummaryDto): string {
+    return school.countryPackCode ? `${school.countryPackCode} v${school.countryPackVersion}` : '';
   }
 
   /** The name of a school's country, for the table's text (the row shows the country picker). */

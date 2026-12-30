@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using EducationPortal.Application.FunctionalTests.CountryPacks;
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -38,6 +39,7 @@ public class SchoolRegistrationTests : TestBase
         });
         approve.StatusCode.ShouldBe(HttpStatusCode.OK);
         var schoolId = await approve.Content.ReadFromJsonAsync<Guid>();
+        await CountryPackBindingAssertions.ShouldBeBoundAndRecordedAsync(schoolId, "PK");
 
         (await ReadRequestsAsync(master)).Single(r => r.Id == requestId).Status.ShouldBe(SchoolRequestStatus.Approved);
 
