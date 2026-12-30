@@ -62,6 +62,12 @@ describe('form dialog', () => {
     return { ref, closed, element: document.querySelector<HTMLElement>('app-form-dialog')! };
   };
 
+  it('starts on the first field', async () => {
+    const { element } = await open();
+
+    await vi.waitFor(() => expect(document.activeElement).toBe(element.querySelector('input')));
+  });
+
   it('closes at once when nothing was typed', async () => {
     const { closed, element } = await open();
 

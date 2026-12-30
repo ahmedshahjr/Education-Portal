@@ -721,7 +721,14 @@ table.mat-mdc-table.mm-mat-table {
   border-color: var(--mm-error);
   color: var(--mm-text-primary);
 
+  .mdc-button__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
   app-icon {
+    display: inline-flex;
     color: var(--mm-error);
   }
 }
@@ -730,7 +737,7 @@ table.mat-mdc-table.mm-mat-table {
 .mm-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px var(--mm-space-4);
+  gap: 12px var(--mm-space-4);
   align-items: start;
 
   > .mm-form-wide {

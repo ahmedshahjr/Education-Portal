@@ -81,6 +81,7 @@ export class VehicleFormPage implements HasUnsavedChanges {
   protected readonly seatMax = SEAT_CAPACITY_MAX;
 
   protected readonly vehicle = signal<VehicleDto | null>(null);
+  protected readonly subtitle = computed(() => this.vehicle()?.plateNumber ?? $localize`:@@form.requiredHint:Fields marked * are required.`);
   protected readonly campuses = signal<readonly CampusOption[]>([]);
   private readonly staff = signal<readonly CrewOption[]>([]);
   protected readonly busy = signal(false);

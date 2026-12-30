@@ -7,8 +7,11 @@ import { filter, merge } from 'rxjs';
 import { AppIconComponent } from '../app-icon/app-icon.component';
 import { ConfirmationService } from '../confirm-dialog/confirmation.service';
 
+/** The first field of the form, not the close button before it. */
+const FIRST_FIELD = '.mm-form-grid :is(input, textarea, mat-select, button)';
+
 /** How every small form opens. A click outside or Escape is handled by the frame, which protects unsaved changes. */
-export const FORM_DIALOG: MatDialogConfig = { width: '600px', autoFocus: 'first-tabbable', disableClose: true, panelClass: 'mm-form-dialog' };
+export const FORM_DIALOG: MatDialogConfig = { width: '600px', autoFocus: FIRST_FIELD, disableClose: true, panelClass: 'mm-form-dialog' };
 
 /**
  * The frame of every add or edit form that fits a dialog (ADR-024): a heading, the fields in two columns, Cancel and Save.

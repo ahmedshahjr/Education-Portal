@@ -1,6 +1,7 @@
 <form [formGroup]="form" (ngSubmit)="save()" novalidate>
   <app-form-page
     [heading]="heading"
+    [subtitle]="subtitle()"
     [breadcrumbs]="breadcrumbs"
     [form]="form"
     [busy]="busy()"
