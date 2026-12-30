@@ -1008,7 +1008,7 @@ flowchart TB
     pick --> culture["Culture = language + country, e.g. ur-PK<br/>server messages from .resx in src/Web/Resources"]
 ```
 
-- **The language follows the user.** Changing the language while signed in also saves it on the account (`AspNetUsers.PreferredLanguage`), so it applies on every device after sign-in; the sign-in page reloads into it when it differs. Before sign-in, the browser's cookie and languages decide.
+- **The language follows the user.** Changing the language while signed in also saves it on the account (`AspNetUsers.PreferredLanguage`), so it applies on every device after sign-in; when it differs, sign-in loads the next page afresh in that language, once. Before sign-in, the browser's cookie and languages decide.
 - **Time zones.** Dates are stored and sent as UTC. The Angular app sends the device's IANA time zone in an `X-Time-Zone` header with every request to its own server (`timeZoneInterceptor`, and `main.ts` for the first call). `IRequestTimeZone` gives handlers that zone, else the school's country zone, else UTC, for anything the server turns into text or a calendar day. `GET /api/Localization` returns it as `userTimeZone`, and screens show dates in it.
 
 ### Angular start-up flow
