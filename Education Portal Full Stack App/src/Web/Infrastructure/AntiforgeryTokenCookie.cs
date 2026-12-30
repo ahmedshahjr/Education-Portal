@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
+using EducationPortal.Web.Mcp;
+
 namespace EducationPortal.Web.Infrastructure;
 
 /// <summary>
@@ -19,6 +21,12 @@ public static class AntiforgeryTokenCookie
     {
         return app.Use(async (context, next) =>
         {
+            if (context.IsMcp())
+            {
+                await next();
+                return;
+            }
+
             var tokens = context.RequestServices.GetRequiredService<IAntiforgery>().GetAndStoreTokens(context);
 
             context.Response.Cookies.Append(CookieName, tokens.RequestToken!, new CookieOptions

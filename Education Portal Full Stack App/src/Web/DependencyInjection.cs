@@ -18,6 +18,8 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
 using Quartz;
 
+using EducationPortal.Web.Mcp;
+
 namespace Microsoft.Extensions.DependencyInjection;
 
 public static class DependencyInjection
@@ -106,6 +108,8 @@ public static class DependencyInjection
             options.MaxAge = TimeSpan.FromDays(365);
             options.IncludeSubDomains = true;
         });
+
+        builder.AddMcpHost();
 
         builder.Services.AddRateLimiter(options =>
         {

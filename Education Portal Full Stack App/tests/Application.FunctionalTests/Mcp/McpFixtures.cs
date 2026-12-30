@@ -14,12 +14,12 @@ namespace EducationPortal.Application.FunctionalTests.Mcp;
 /// <summary>Set-up shared by the MCP tests (ADR-029): a school with its administrator, and a staff member with chosen rights.</summary>
 internal static class McpFixtures
 {
-    public sealed record School(int Id, Guid PublicId, string Domain, string AdminAccount, int CampusRowId, Guid CampusId);
+    public sealed record School(int Id, Guid PublicId, string? Domain, string AdminAccount, int CampusRowId, Guid CampusId);
 
-    public static async Task<School> SchoolAsync(string name, string domain)
+    public static async Task<School> SchoolAsync(string name, string? domain)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);
-        var admin = await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Domain.Constants.Roles.Administrator]);
+        var admin = await TestApp.RunAsUserAsync(school.Id, $"admin@{domain ?? "hosted.localhost"}", TestApp.AdministratorPassword, [Domain.Constants.Roles.Administrator]);
 
         return new School(
             school.Id, school.PublicId, domain, admin,
@@ -27,7 +27,7 @@ internal static class McpFixtures
     }
 
     /// <summary>A school with AI tool access on for the platform and the school; runs as its administrator.</summary>
-    public static async Task<School> OpenSchoolAsync(string name, string domain)
+    public static async Task<School> OpenSchoolAsync(string name, string? domain)
     {
         var school = await SchoolAsync(name, domain);
         await TestApp.SendAsync(new SetSchoolMcpCommand(true));

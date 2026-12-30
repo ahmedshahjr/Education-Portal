@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
+using EducationPortal.Web.Mcp;
+
 namespace EducationPortal.Web.Infrastructure;
 
 /// <summary>
@@ -54,6 +56,14 @@ public static class TenantResolution
     {
         return app.Use(async (context, next) =>
         {
+            // /api/mcp accepts an access token only: a cookie sent with it must change nothing (ADR-029 section 3).
+            if (context.IsMcp())
+            {
+                context.User = new ClaimsPrincipal(new ClaimsIdentity());
+                await next();
+                return;
+            }
+
             if (context.User.Identity?.IsAuthenticated == true)
             {
                 var tenant = context.RequestServices.GetRequiredService<ICurrentTenant>();

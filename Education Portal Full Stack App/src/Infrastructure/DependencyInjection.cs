@@ -93,6 +93,7 @@ public static class DependencyInjection
         AddIdentity(builder.Services);
 
         builder.Services.AddScoped<IApiTokenVersions, ApiTokenVersions>();
+        builder.Services.AddScoped<IAccountPrincipals, AccountPrincipals>();
         builder.Services.AddScoped<IPasswordStepUp, PasswordStepUp>();
         ConfigureSessions(builder.Services);
 

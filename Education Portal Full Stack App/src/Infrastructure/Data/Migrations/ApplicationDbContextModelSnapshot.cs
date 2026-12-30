@@ -13910,6 +13910,21 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 99,
                             Name = "McpSettingChanged"
+                        },
+                        new
+                        {
+                            Id = 100,
+                            Name = "McpTokenRejected"
+                        },
+                        new
+                        {
+                            Id = 101,
+                            Name = "McpAccessRefused"
+                        },
+                        new
+                        {
+                            Id = 102,
+                            Name = "McpToolCalled"
                         });
                 });
 

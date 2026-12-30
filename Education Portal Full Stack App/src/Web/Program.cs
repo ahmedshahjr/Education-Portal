@@ -1,3 +1,4 @@
+using EducationPortal.Web.Mcp;
 ﻿using System.Reflection;
 using EducationPortal.Infrastructure.Data;
 using EducationPortal.Web.Infrastructure;
@@ -63,6 +64,7 @@ app.UseFileServer();
 
 // Authentication and authorization run after the security headers, so a 401 or 403 carries them too. Without these
 // calls, WebApplication inserts both middlewares straight after routing, which is before the headers and the token.
+app.UseMcpRequestGate();
 app.UseAuthentication();
 app.UseTenantSessionCheck();
 
@@ -73,6 +75,7 @@ app.UseTenantRequestLocalization();
 
 app.UseAntiforgeryTokenCookie();
 app.UseAuthorization();
+app.UseMcpAccessGate();
 app.UseAntiforgery();
 
 if (app.Environment.IsDevelopment())
@@ -85,6 +88,7 @@ if (app.Environment.IsDevelopment())
 app.MapDefaultEndpoints();
 app.MapEndpoints(typeof(Program).Assembly);
 app.MapControllers();
+app.MapMcpServer();
 
 // compliance-exception: SEC-AUTHN-01 serves the Angular shell, a static page without data
 app.MapFallbackToFile("index.html").AllowAnonymous();
