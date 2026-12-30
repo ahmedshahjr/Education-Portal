@@ -1,5 +1,5 @@
 <div class="mm-my-children__tab">
-  <form class="mm-my-children__leave" [formGroup]="state.form" (ngSubmit)="state.send()" novalidate>
+  <form class="mm-my-children__leave" [formGroup]="state.form" #formDirective="ngForm" (ngSubmit)="state.send(formDirective)" novalidate>
     <h3 class="mm-my-children__heading" i18n="@@myChildren.leaveHeading">Send a leave request</h3>
     <mat-form-field appearance="outline">
       <mat-label i18n="@@myChildren.leaveStart">First day</mat-label>

@@ -69,6 +69,8 @@ export const routes: Routes = [
   },
   {
     path: '',
+    // A screen without its own title shows this one, never the title of the screen left behind.
+    title: $localize`:@@app.pageTitle:Education Portal`,
     loadComponent: () =>
       import('./shared/components/app-layout/app-layout.component').then(
         (m) => m.AppLayoutComponent,

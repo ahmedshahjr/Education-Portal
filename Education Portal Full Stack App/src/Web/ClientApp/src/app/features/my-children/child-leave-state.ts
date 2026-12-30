@@ -1,5 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroupDirective, ValidationErrors, Validators } from '@angular/forms';
 import { problemMessages } from '../../core/http/problem-details';
 import { ApplyStudentLeaveCommand, MyChildLeaveRequestDto, ParentsClient } from '../../web-api-client';
 import { ChildRecords } from './child-records';
@@ -31,7 +31,7 @@ export class ChildLeaveState {
   }
 
   /** Sends a leave request for the selected child, then lists the requests again. The server checks the link and the module. */
-  send(): void {
+  send(formDirective: FormGroupDirective): void {
     const childId = this.selection.selectedId()!;
     if (this.form.invalid || this.saving()) {
       this.form.markAllAsTouched();
@@ -53,7 +53,8 @@ export class ChildLeaveState {
       .subscribe({
         next: () => {
           this.saving.set(false);
-          this.form.reset();
+          // resetForm also clears "submitted", so the emptied fields are not shown as errors.
+          formDirective.resetForm();
           this.sent.set(true);
           this.records.loadLeaves(childId);
         },
