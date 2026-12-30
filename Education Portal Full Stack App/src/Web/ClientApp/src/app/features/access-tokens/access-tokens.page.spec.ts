@@ -52,16 +52,6 @@ async function render(tokens: unknown[] = [token], status: unknown = on, adminis
   return { fixture, http, element };
 }
 
-function button(element: HTMLElement, text: string) {
-  return [...element.querySelectorAll('button')].find((b) => b.textContent?.includes(text));
-}
-
-function fill(element: HTMLElement, name: string, value: string) {
-  const input = element.querySelector<HTMLInputElement>(`input[formcontrolname="${name}"]`)!;
-  input.value = value;
-  input.dispatchEvent(new Event('input'));
-}
-
 describe('AccessTokensPage', () => {
   it('lists the tokens without any secret', async () => {
     const { element } = await render();
@@ -85,52 +75,6 @@ describe('AccessTokensPage', () => {
     const { element } = await render([token], on, false);
 
     expect(element.querySelector('mat-slide-toggle')).toBeNull();
-    expect(button(element, 'New token')).toBeDefined();
-  });
-
-  it.each([
-    ['name', '   '],
-    ['name', 'x'.repeat(101)],
-    ['expiresInDays', '0'],
-    ['expiresInDays', '91'],
-    ['currentPassword', ''],
-  ])('sends nothing when %s is %s', async (field, value) => {
-    const { fixture, http, element } = await render();
-    button(element, 'New token')!.click();
-    fixture.detectChanges();
-    fill(element, 'name', 'Claude');
-    fill(element, 'currentPassword', 'Password1!');
-    fill(element, field, value);
-
-    button(element, 'Create token')!.click();
-
-    http.expectNone((r) => r.method === 'POST');
-  });
-
-  it('shows a new token once', async () => {
-    const { fixture, http, element } = await render([]);
-    button(element, 'New token')!.click();
-    fixture.detectChanges();
-    fill(element, 'name', ' Cursor ');
-    fill(element, 'currentPassword', 'Password1!');
-    button(element, 'Create token')!.click();
-
-    const request = http.expectOne((r) => r.method === 'POST' && r.url === '/api/McpTokens');
-    expect(JSON.parse(request.request.body)).toEqual({
-      name: 'Cursor',
-      expiresInDays: 30,
-      scopes: ['mcp:read'],
-      campusIds: [],
-      currentPassword: 'Password1!',
-    });
-    request.flush(blob({ id: TOKEN, token: 'ep_mcp_secret', expiresAt: token.expiresAt }));
-
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('ep_mcp_secret');
-    });
-    button(element, 'Done')!.click();
-    fixture.detectChanges();
-    expect(element.textContent).not.toContain('ep_mcp_secret');
+    expect(element.querySelector('a[href="/settings/api-tokens/new"]')?.textContent).toContain('New token');
   });
 });

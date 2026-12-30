@@ -111,6 +111,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'settings/api-tokens/new',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/access-tokens/access-token-form.page').then(
+            (m) => m.AccessTokenFormPage,
+          ),
+      },
+      {
         path: 'settings/ai-access',
         canActivate: [masterAdministratorGuard],
         loadComponent: () =>

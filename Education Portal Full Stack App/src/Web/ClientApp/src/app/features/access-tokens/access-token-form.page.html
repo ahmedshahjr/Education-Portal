@@ -1,0 +1,68 @@
+@if (createdToken(); as token) {
+  <app-page-header [title]="heading" [breadcrumbs]="breadcrumbs" />
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="mm-api-tokens__heading" i18n="@@apiTokens.createdHeading">Copy your new token now</h2>
+      <p i18n="@@apiTokens.createdHint">It is shown only this once. Keep it secret.</p>
+      <code class="mm-api-tokens__secret" dir="ltr">{{ token }}</code>
+      <div class="mm-api-tokens__actions">
+        <button mat-button type="button" (click)="back()" i18n="@@apiTokens.done">Done</button>
+        <button mat-flat-button type="button" (click)="copy(token)" i18n="@@apiTokens.copy">Copy token</button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <app-form-page [heading]="heading" [breadcrumbs]="breadcrumbs" [form]="form" [busy]="busy()" [errors]="errors()" (cancelled)="back()">
+      <app-form-section
+        heading="Token"
+        i18n-heading="@@apiTokens.sectionToken"
+        hint="A name you will recognise in the list, and how long the token works."
+        i18n-hint="@@apiTokens.sectionTokenHint"
+      >
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@apiTokens.colName">Name</mat-label>
+          <input matInput formControlName="name" [maxlength]="limits.name" autocomplete="off" />
+          <mat-error i18n="@@apiTokens.nameRequired">Enter a name of up to 100 characters.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@apiTokens.days">Days until it expires</mat-label>
+          <input matInput type="number" formControlName="expiresInDays" min="1" [max]="limits.days" dir="ltr" />
+          <mat-error i18n="@@apiTokens.daysRange">Enter a whole number from 1 to 90.</mat-error>
+        </mat-form-field>
+      </app-form-section>
+
+      <app-form-section
+        heading="What it may do"
+        i18n-heading="@@apiTokens.sectionAccess"
+        hint="A token never does more than your own account may do."
+        i18n-hint="@@apiTokens.sectionAccessHint"
+      >
+        <mat-form-field appearance="outline" class="mm-form-wide">
+          <mat-label i18n="@@apiTokens.campuses">Limit to campuses (none selected: all)</mat-label>
+          <mat-select formControlName="campusIds" multiple>
+            @for (campus of campuses(); track campus.id) {
+              <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-checkbox formControlName="readStudents" class="mm-form-wide" i18n="@@apiTokens.allowStudents">Let the tool read student records</mat-checkbox>
+        <mat-checkbox formControlName="readFinance" class="mm-form-wide" i18n="@@apiTokens.allowFinance">Let the tool read fee totals</mat-checkbox>
+        <mat-checkbox formControlName="writeDrafts" class="mm-form-wide" i18n="@@apiTokens.allowWrite">Let the tool create admission enquiries</mat-checkbox>
+      </app-form-section>
+
+      <app-form-section
+        heading="Confirm it is you"
+        i18n-heading="@@apiTokens.sectionConfirm"
+        hint="Your password is only checked. The tool never gets it."
+        i18n-hint="@@apiTokens.sectionConfirmHint"
+      >
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@apiTokens.password">Your password</mat-label>
+          <input matInput type="password" formControlName="currentPassword" [maxlength]="limits.password" autocomplete="current-password" />
+          <mat-error i18n="@@apiTokens.passwordRequired">Enter your password.</mat-error>
+        </mat-form-field>
+      </app-form-section>
+    </app-form-page>
+  </form>
+}

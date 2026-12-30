@@ -1,0 +1,33 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog [heading]="heading" [hint]="subject" [form]="form" [busy]="busy()" [errors]="errors()">
+    @if (!section) {
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@dataLocks.groupField">Module group</mat-label>
+        <mat-select formControlName="group">
+          @for (group of groups; track group) {
+            <mat-option [value]="group">{{ groupName(group) }}</mat-option>
+          }
+        </mat-select>
+        <mat-error i18n="@@dataLocks.groupRequired">Choose a module group.</mat-error>
+      </mat-form-field>
+    }
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@dataLocks.cutoffDate">Last closed day</mat-label>
+      <input matInput [matDatepicker]="cutoffPicker" [formControl]="pickerControl(form.controls.cutoffDate)" [errorStateMatcher]="pickerErrorState(form.controls.cutoffDate)" required dir="ltr" />
+      <mat-datepicker-toggle matIconSuffix [for]="cutoffPicker" />
+      <mat-datepicker #cutoffPicker />
+      <mat-error>
+        @if (form.controls.cutoffDate.hasError('future')) {
+          <ng-container i18n="@@dataLocks.futureCutoff">A cutoff date cannot be in the future.</ng-container>
+        } @else {
+          <ng-container i18n="@@dataLocks.cutoffRequired">Choose the last closed day.</ng-container>
+        }
+      </mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@dataLocks.reason">Reason (needed when moving the date back)</mat-label>
+      <input matInput formControlName="reason" [maxlength]="maxReason" autocomplete="off" />
+      <mat-error i18n="@@dataLocks.reasonRequired">Give a reason for this change.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>
