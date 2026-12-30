@@ -2,7 +2,7 @@ using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
-using EducationPortal.Application.HrPayroll.Common;
+using EducationPortal.Application.Transport.Common;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -58,14 +58,9 @@ public class AssignVehicleConductorCommandHandler
         Guard.Against.NotFound(request.VehicleId, vehicle);
         await _campusAccess.EnsureCampusAsync(vehicle.CampusId, ModuleCode.Transport, AccessRight.Edit, cancellationToken);
 
-        var conductor = await _context.UserDetails.FirstOrDefaultAsync(u => u.SchoolId == schoolId && u.PublicId == request.ConductorId, cancellationToken);
-        Guard.Against.NotFound(request.ConductorId, conductor);
+        var conductorId = await VehicleCrewRules.ResolveClearedAsync(_context, _time, schoolId, request.ConductorId, nameof(request.ConductorId), cancellationToken);
 
-        await StaffClearanceRules.EnsureClearedAsync(_context, _time, conductor.Id, ClearanceType.DrivingLicence, cancellationToken);
-        await StaffClearanceRules.EnsureClearedAsync(_context, _time, conductor.Id, ClearanceType.PoliceClearance, cancellationToken);
-        await StaffClearanceRules.EnsureRequiredForSchoolAsync(_context, _time, schoolId, conductor.Id, cancellationToken);
-
-        vehicle.AssignConductor(conductor.Id);
+        vehicle.AssignConductor(conductorId);
         await _context.SaveChangesAsync(cancellationToken);
     }
 }

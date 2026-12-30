@@ -10,11 +10,15 @@ public class ClearanceRequiredException : Exception
 {
     public const string ErrorCode = "CLEARANCE_REQUIRED";
 
-    public ClearanceRequiredException(ClearanceType type)
+    public ClearanceRequiredException(ClearanceType type, string? field = null)
         : base("A verified clearance that has not expired is required for this duty.")
     {
         Type = type;
+        Field = field;
     }
 
     public ClearanceType Type { get; }
+
+    /// <summary>The request field that names the person, when one request assigns more than one (a vehicle's driver and conductor).</summary>
+    public string? Field { get; }
 }

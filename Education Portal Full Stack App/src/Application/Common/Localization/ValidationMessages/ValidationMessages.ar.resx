@@ -1060,6 +1060,9 @@
   <data name="TransportNoSeatsLeft" xml:space="preserve">
     <value>لا توجد مقاعد شاغرة في هذا المسار.</value>
   </data>
+  <data name="TransportSeatsInUse" xml:space="preserve">
+    <value>لا يمكن أن يقل عدد مقاعد المركبة عن المقاعد التي يشغلها الطلاب الآن.</value>
+  </data>
   <data name="TransportStudentAlreadyAllocated" xml:space="preserve">
     <value>لدى الطالب تخصيص نقل مفتوح بالفعل.</value>
   </data>
