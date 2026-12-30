@@ -53,6 +53,7 @@
       <app-data-table
         [data]="rows() ?? []"
         [columns]="columns()"
+        [dense]="true"
         [loading]="rows() === null"
         searchPlaceholder="Search receipts..."
         i18n-searchPlaceholder="@@fees.receipts.search"

@@ -90,6 +90,15 @@ describe('FeeInvoicesPage (integration)', () => {
     expect(page.billForm.controls.academicYear.invalid).toBe(true);
     http.expectNone('/api/FeeInvoices/bill');
   });
+  it('keeps the row actions in view while the table scrolls sideways', async () => {
+    await openPage([invoice]);
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('td.mat-column-actions')?.classList).toContain('mat-mdc-table-sticky');
+    });
+  });
+
   it('downloads an invoice as a PDF file named after its number', async () => {
     const createObjectUrl = vi.fn(() => 'blob:invoice');
     const revoke = vi.fn();
