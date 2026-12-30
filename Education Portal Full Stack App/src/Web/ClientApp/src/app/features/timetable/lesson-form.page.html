@@ -1,0 +1,82 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-page [heading]="heading" [breadcrumbs]="breadcrumbs" [form]="form" [busy]="busy()" [errors]="errors()" (cancelled)="back()">
+    <app-form-section
+      heading="Lesson"
+      i18n-heading="@@timetable.sectionLesson"
+      hint="The course that is taught, and where."
+      i18n-hint="@@timetable.sectionLessonHint"
+    >
+      <mat-form-field appearance="outline" class="mm-form-wide">
+        <mat-label i18n="@@timetable.colCourse">Course</mat-label>
+        <mat-select formControlName="courseId">
+          @for (course of lookups.courses(); track course.id) {
+            <mat-option [value]="course.id">{{ course.name }}</mat-option>
+          }
+        </mat-select>
+        @if (id) {
+          <mat-hint i18n="@@timetable.courseHint">A lesson stays with its course.</mat-hint>
+        }
+        <mat-error i18n="@@timetable.required">This field is required.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@timetable.colCampus">Campus</mat-label>
+        <mat-select formControlName="campusId">
+          @for (campus of campuses(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error i18n="@@timetable.required">This field is required.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@timetable.colRoom">Room</mat-label>
+        <input matInput formControlName="room" [maxlength]="roomMax" autocomplete="off" />
+      </mat-form-field>
+    </app-form-section>
+
+    <app-form-section
+      heading="Day and time"
+      i18n-heading="@@timetable.sectionTime"
+      hint="The same time every week. It cannot clash with another lesson of the teacher, room or class."
+      i18n-hint="@@timetable.sectionTimeHint"
+    >
+      <mat-form-field appearance="outline" class="mm-form-wide">
+        <mat-label i18n="@@timetable.colDay">Day</mat-label>
+        <mat-select formControlName="day">
+          @for (day of days; track day) {
+            <mat-option [value]="day">{{ dayLabel(day) }}</mat-option>
+          }
+        </mat-select>
+        <mat-error i18n="@@timetable.required">This field is required.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@timetable.starts">Starts</mat-label>
+        <input matInput type="time" formControlName="start" dir="ltr" />
+        <mat-error i18n="@@timetable.required">This field is required.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@timetable.ends">Ends</mat-label>
+        <input matInput type="time" formControlName="end" dir="ltr" />
+        <mat-error i18n="@@timetable.required">This field is required.</mat-error>
+      </mat-form-field>
+
+      @if (form.hasError('timeRange')) {
+        <p class="mm-form-alert mm-form-wide" role="alert" i18n="@@timetable.timeRangeInvalid">The end time must be after the start time.</p>
+      }
+
+      <div class="mm-form-wide">
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="check()" i18n="@@timetable.check">Check for clashes</button>
+        @if (conflicts(); as found) {
+          @for (conflict of found; track conflict.slotId + conflict.kind) {
+            <p class="mm-form-alert" role="alert">{{ conflictLabel(conflict.kind) }}</p>
+          } @empty {
+            <p role="status" i18n="@@timetable.noConflicts">No clashes: the lesson fits the timetable.</p>
+          }
+        }
+      </div>
+    </app-form-section>
+  </app-form-page>
+</form>

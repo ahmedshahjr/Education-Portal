@@ -1,0 +1,21 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog i18n-heading="@@exams.addAssessmentHeading" heading="Add an assessment" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@exams.colAssessment">Assessment</mat-label>
+      <input matInput formControlName="name" [maxlength]="nameMax" autocomplete="off" />
+      <mat-error i18n="@@exams.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@exams.weightPercent">Weight (%)</mat-label>
+      <input matInput type="number" min="0" max="100" formControlName="weight" dir="ltr" />
+      <mat-error i18n="@@exams.weightInvalid">Enter a weight from 0 to 100.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@exams.colMaximum">Maximum score</mat-label>
+      <input matInput type="number" min="0" formControlName="maximumScore" dir="ltr" />
+      <mat-error i18n="@@exams.maximumInvalid">The maximum score must be above 0.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

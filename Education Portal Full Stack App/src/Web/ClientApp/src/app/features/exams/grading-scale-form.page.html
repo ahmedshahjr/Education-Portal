@@ -1,0 +1,74 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-page
+    heading="Add a grading scale"
+    i18n-heading="@@exams.addScaleHeading"
+    [breadcrumbs]="breadcrumbs"
+    [form]="form"
+    [busy]="busy()"
+    [errors]="errors()"
+    (cancelled)="back()"
+  >
+    <app-form-section
+      heading="Grading scale"
+      i18n-heading="@@exams.colScale"
+      hint="The name report cards choose it by."
+      i18n-hint="@@exams.sectionScaleHint"
+    >
+      <mat-form-field appearance="outline" class="mm-form-wide">
+        <mat-label i18n="@@exams.scaleName">Name</mat-label>
+        <input matInput formControlName="name" [maxlength]="nameMax" autocomplete="off" />
+        <mat-error i18n="@@exams.required">This field is required.</mat-error>
+      </mat-form-field>
+    </app-form-section>
+
+    <app-form-section
+      heading="Bands"
+      i18n-heading="@@exams.bandsHeading"
+      hint="Together the bands cover 0 to 100 percent, without a gap."
+      i18n-hint="@@exams.sectionBandsHint"
+    >
+      <div class="mm-ac__bands mm-form-wide" formArrayName="bands">
+        @for (band of bands.controls; track band; let index = $index) {
+          <div class="mm-ac__band" [formGroupName]="index">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label i18n="@@exams.bandFrom">From %</mat-label>
+              <input matInput type="number" min="0" max="100" formControlName="minPercent" dir="ltr" />
+              <mat-error i18n="@@exams.percentInvalid">Enter 0 to 100.</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label i18n="@@exams.bandTo">To %</mat-label>
+              <input matInput type="number" min="0" max="100" formControlName="maxPercent" dir="ltr" />
+              <mat-error i18n="@@exams.percentInvalid">Enter 0 to 100.</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label i18n="@@exams.bandLetter">Letter</mat-label>
+              <input matInput formControlName="letter" maxlength="5" autocomplete="off" />
+              <mat-error i18n="@@exams.required">This field is required.</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label i18n="@@exams.bandPoints">Points</mat-label>
+              <input matInput type="number" min="0" step="0.1" formControlName="points" dir="ltr" />
+              <mat-error i18n="@@exams.pointsInvalid">Enter 0 or more.</mat-error>
+            </mat-form-field>
+            <button
+              mat-icon-button
+              type="button"
+              class="mm-delete-btn"
+              [disabled]="bands.length === 1"
+              [attr.aria-label]="removeBandAria(index)"
+              (click)="removeBand(index)"
+            >
+              <app-icon name="trash-2" [size]="16" />
+            </button>
+          </div>
+        }
+        @if (bandsProblem) {
+          <p class="mm-form-alert" role="alert" i18n="@@exams.bandsProblem">Each band must end at or after where it starts, and bands cannot share a percent.</p>
+        }
+        <div>
+          <button mat-stroked-button type="button" (click)="addBand()" i18n="@@exams.addBand">Add band</button>
+        </div>
+      </div>
+    </app-form-section>
+  </app-form-page>
+</form>

@@ -3,27 +3,21 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
-import { endsAfterStartValidator } from '../../shared/validation/date-validators';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import { filter } from 'rxjs';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
+import { RightsService } from '../../core/rights/rights.service';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { ToastService } from '../../shared/services/toast.service';
-import { CreateSchoolEventCommand, EventAudience, SchoolEventDto, SchoolEventsClient } from '../../web-api-client';
-import {
-  audienceLabel,
-  EVENT_AUDIENCES,
-  EVENT_DESCRIPTION_MAX_LENGTH,
-  EVENT_TITLE_MAX_LENGTH,
-  fromDateInput,
-  monthRange,
-  toDateInput,
-} from './school-events.logic';
+import { AccessRight, ModuleCode, SchoolEventDto, SchoolEventsClient } from '../../web-api-client';
+import { SchoolEventFormDialog } from './school-event-form.dialog';
+import { audienceLabel, fromDateInput, monthRange, toDateInput } from './school-events.logic';
 
 /** An event as the table shows it. */
 interface EventRow {
@@ -35,12 +29,12 @@ interface EventRow {
 }
 
 /**
- * The school's events (School module): what is on in a range of dates, and a form to add an event for everyone, staff, parents
- * or students. Times are shown in the user's time zone and stored in UTC.
+ * The school's events (School module): what is on in a range of dates, and adding an event for everyone, staff, parents or
+ * students. Times are shown in the user's time zone and stored in UTC.
  */
 @Component({
   selector: 'app-school-events-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, DataTableComponent, PageHeaderComponent],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './school-events.page.html',
@@ -48,19 +42,14 @@ interface EventRow {
 })
 export class SchoolEventsPage implements OnInit {
   private readonly client = inject(SchoolEventsClient);
-  private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
+  private readonly rights = inject(RightsService);
   private readonly dates = new LocalDatePipe();
 
-  protected readonly audiences = EVENT_AUDIENCES;
-  protected readonly audienceLabel = audienceLabel;
-  protected readonly titleMax = EVENT_TITLE_MAX_LENGTH;
-  protected readonly descriptionMax = EVENT_DESCRIPTION_MAX_LENGTH;
+  protected readonly canAdd = computed(() => this.rights.can(ModuleCode.School, AccessRight.Create));
 
   protected readonly events = signal<readonly SchoolEventDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly adding = signal(false);
-  protected readonly busy = signal(false);
-  protected readonly errors = signal<readonly string[]>([]);
 
   protected readonly toPickerDate = toPickerDate;
   protected readonly fromPickerDate = fromPickerDate;
@@ -70,17 +59,6 @@ export class SchoolEventsPage implements OnInit {
     from: [toDateInput(monthRange(new Date()).from), Validators.required],
     to: [toDateInput(monthRange(new Date()).to), Validators.required],
   });
-
-  protected readonly form = inject(FormBuilder).nonNullable.group(
-    {
-      title: ['', [Validators.required, Validators.maxLength(EVENT_TITLE_MAX_LENGTH)]],
-      description: ['', Validators.maxLength(EVENT_DESCRIPTION_MAX_LENGTH)],
-      startsAt: ['', Validators.required],
-      endsAt: ['', Validators.required],
-      audience: [EventAudience.All as EventAudience, Validators.required],
-    },
-    { validators: [endsAfterStartValidator('startsAt', 'endsAt')] }
-  );
 
   protected readonly rows = computed<readonly EventRow[]>(() =>
     [...(this.events() ?? [])]
@@ -124,42 +102,11 @@ export class SchoolEventsPage implements OnInit {
     });
   }
 
-  protected startAdd(): void {
-    this.errors.set([]);
-    this.form.reset({ title: '', description: '', startsAt: '', endsAt: '', audience: EventAudience.All });
-    this.adding.set(true);
-  }
-
-  protected save(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
-    const value = this.form.getRawValue();
-    this.busy.set(true);
-    this.errors.set([]);
-    this.client
-      .createSchoolEvent(
-        new CreateSchoolEventCommand({
-          title: value.title.trim(),
-          description: value.description.trim() || undefined,
-          startsAt: new Date(value.startsAt),
-          endsAt: new Date(value.endsAt),
-          audience: value.audience,
-        })
-      )
-      .subscribe({
-        next: () => {
-          this.busy.set(false);
-          this.adding.set(false);
-          this.toast.success($localize`:@@events.saved:Event added.`);
-          this.load();
-        },
-        error: (error: unknown) => {
-          this.busy.set(false);
-          this.errors.set(problemMessages(error));
-        },
-      });
+  protected openForm(): void {
+    this.dialog
+      .open<SchoolEventFormDialog, unknown, boolean>(SchoolEventFormDialog, FORM_DIALOG)
+      .afterClosed()
+      .pipe(filter(Boolean))
+      .subscribe(() => this.load());
   }
 }

@@ -1,21 +1,25 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
+import { filter } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
+import { RightsService } from '../../core/rights/rights.service';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { ClassEnrolmentDto, EnrolStudentCommand, EnrolmentsClient, SetEnrolmentRollNumberCommand } from '../../web-api-client';
+import { AccessRight, ClassEnrolmentDto, EnrolmentsClient, ModuleCode, SetEnrolmentRollNumberCommand } from '../../web-api-client';
 import { AcademicsLookups } from './academics-lookups.service';
-import { offeringLabel, personName } from './academics.logic';
+import { offeringLabel } from './academics.logic';
+import { EnrolStudentData, EnrolStudentDialog } from './enrol-student.dialog';
 
 /** Enrols a student of the school in a class offering, and sets the roll number of each student in a class (EDP-61). */
 @Component({
   selector: 'app-enrolments-panel',
-  imports: [MatTableModule, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [MatTableModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './enrolments-panel.component.html',
   styleUrl: './academics.css',
@@ -23,18 +27,15 @@ import { offeringLabel, personName } from './academics.logic';
 export class EnrolmentsPanelComponent implements OnInit {
   private readonly client = inject(EnrolmentsClient);
   private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
+  private readonly rights = inject(RightsService);
   protected readonly lookups = inject(AcademicsLookups);
 
   protected readonly offeringLabel = offeringLabel;
-  protected readonly personName = personName;
+  protected readonly canEnrol = computed(() => this.rights.can(ModuleCode.AcademicSetup, AccessRight.Create));
 
-  protected readonly form = inject(FormBuilder).nonNullable.group({
-    studentId: ['', Validators.required],
-    classOfferingId: ['', Validators.required],
-  });
-
-  protected readonly busy = signal(false);
-  protected readonly errors = signal<readonly string[]>([]);
+  /** The class of the last student enrolled: the next one often joins the same class. */
+  private lastClassId = '';
 
   /** The class whose roll numbers are shown, and its students. */
   protected readonly rollClassId = signal('');
@@ -48,26 +49,12 @@ export class EnrolmentsPanelComponent implements OnInit {
     this.lookups.loadStudents();
   }
 
-  protected save(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
-    const value = this.form.getRawValue();
-    this.busy.set(true);
-    this.errors.set([]);
-    this.client.enrolStudent(new EnrolStudentCommand({ studentId: value.studentId, classOfferingId: value.classOfferingId })).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.form.reset({ studentId: '', classOfferingId: value.classOfferingId });
-        this.toast.success($localize`:@@academics.enrolled:Student enrolled.`);
-      },
-      error: (error: unknown) => {
-        this.busy.set(false);
-        this.errors.set(problemMessages(error));
-      },
-    });
+  protected openEnrol(): void {
+    this.dialog
+      .open<EnrolStudentDialog, EnrolStudentData, string>(EnrolStudentDialog, { ...FORM_DIALOG, data: { classOfferingId: this.lastClassId } })
+      .afterClosed()
+      .pipe(filter(Boolean))
+      .subscribe((classOfferingId) => (this.lastClassId = classOfferingId));
   }
 
   /** Shows the students of the chosen class with their roll numbers. Needs the Exams View right on the class's campus. */

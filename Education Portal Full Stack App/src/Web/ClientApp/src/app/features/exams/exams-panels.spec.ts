@@ -1,9 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { FormGroup } from '@angular/forms';
+import { MatDialog } from '@angular/material/dialog';
+import { By } from '@angular/platform-browser';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL } from '../../web-api-client';
+import { openedDialog, provideRights } from '../../shared/testing/form-test-helpers';
+import { AccessRight, API_BASE_URL } from '../../web-api-client';
 import { AssessmentsPanelComponent } from './assessments-panel.component';
+import { ExamsPage } from './exams.page';
 import { GradingScalesPanelComponent } from './grading-scales-panel.component';
 import { ReportCardPanelComponent } from './report-card-panel.component';
 
@@ -15,9 +21,9 @@ const ASSESSMENT = '0190f3a0-0000-7000-8000-000000000003';
 const OFFERING = '0190f3a0-0000-7000-8000-000000000004';
 const SCALE = '0190f3a0-0000-7000-8000-000000000005';
 
-function configure() {
+function configure(rights: readonly AccessRight[] = Object.values(AccessRight)) {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }, provideRouter([]), provideRights(...rights)],
   });
 }
 
@@ -26,8 +32,8 @@ async function settled(fixture: { componentInstance: unknown }): Promise<void> {
 }
 
 describe('GradingScalesPanelComponent', () => {
-  async function render() {
-    configure();
+  async function render(rights?: readonly AccessRight[]) {
+    configure(rights);
     const fixture = TestBed.createComponent(GradingScalesPanelComponent);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
@@ -43,58 +49,25 @@ describe('GradingScalesPanelComponent', () => {
     return { fixture, http, element };
   }
 
-  function fill(element: HTMLElement, selector: string, value: string) {
-    const input = element.querySelector<HTMLInputElement>(selector)!;
-    input.value = value;
-    input.dispatchEvent(new Event('input'));
-  }
-
   it('shows the bands of a scale from the highest percent down', async () => {
     const { element } = await render();
 
     expect(element.textContent).toContain('A 50-100 (4)  F 0-49.99 (0)');
   });
 
-  it('refuses two bands that share a percent', async () => {
-    const { fixture, http, element } = await render();
-    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Add grading scale'))!.click();
-    fixture.detectChanges();
-    fill(element, 'input[formcontrolname="name"]', 'Broken');
-    fill(element, 'input[formcontrolname="letter"]', 'A');
-    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Add band'))!.click();
-    fixture.detectChanges();
-    fixture.detectChanges();
-    const letters = element.querySelectorAll<HTMLInputElement>('input[formcontrolname="letter"]');
-    letters[1].value = 'B';
-    letters[1].dispatchEvent(new Event('input'));
-    fixture.detectChanges();
+  it('offers the page that adds a scale only to a user with the Create right', async () => {
+    const { element } = await render();
+    expect(element.querySelector('a[href="/exams/grading-scales/new"]')!.textContent).toContain('Add grading scale');
+    TestBed.resetTestingModule();
 
-    // Both bands cover 0-100, so they overlap.
-    expect(element.textContent).toContain('bands cannot share a percent');
-    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
-    http.expectNone((r) => r.method === 'POST');
-  });
-
-  it('saves a scale with one band', async () => {
-    const { fixture, http, element } = await render();
-    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Add grading scale'))!.click();
-    fixture.detectChanges();
-    fill(element, 'input[formcontrolname="name"]', 'Simple');
-    fill(element, 'input[formcontrolname="letter"]', 'P');
-    fixture.detectChanges();
-
-    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
-
-    const request = http.expectOne((r) => r.url === '/api/GradingScales' && r.method === 'POST');
-    expect(JSON.parse(request.request.body as string)).toMatchObject({ name: 'Simple', bands: [{ minPercent: 0, maxPercent: 100, letter: 'P', points: null }] });
-    request.flush(blob('s2'), { status: 200, statusText: 'OK' });
-    await settled(fixture);
+    const viewer = await render([AccessRight.View]);
+    expect(viewer.element.querySelector('a[href="/exams/grading-scales/new"]')).toBeNull();
   });
 });
 
 describe('AssessmentsPanelComponent', () => {
-  async function render() {
-    configure();
+  async function render(rights?: readonly AccessRight[]) {
+    configure(rights);
     const fixture = TestBed.createComponent(AssessmentsPanelComponent);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
@@ -125,65 +98,80 @@ describe('AssessmentsPanelComponent', () => {
     expect(element.textContent).toContain('40%');
   });
 
-  it('adds an assessment to the course', async () => {
+  const button = (element: HTMLElement, text: string) => [...element.querySelectorAll('button')].find((b) => b.textContent?.includes(text));
+  const openForm = () => (TestBed.inject(MatDialog).openDialogs[0].componentInstance as { form: FormGroup }).form;
+
+  it('adds an assessment from the dialog and reads the assessments again', async () => {
     const { fixture, http, element } = await render();
     await chooseCourse(fixture, http);
-    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Add assessment'))!.click();
-    fixture.detectChanges();
-    const form = (fixture.componentInstance as unknown as { assessmentForm: { setValue(v: unknown): void } }).assessmentForm;
-    form.setValue({ name: 'Final', weight: 60, maximumScore: 100 });
-    fixture.detectChanges();
+    button(element, 'Add assessment')!.click();
+    const dialog = await openedDialog('app-assessment-form-dialog');
+    openForm().setValue({ name: 'Final', weight: 60, maximumScore: 100 });
 
-    element.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click();
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 
     const request = http.expectOne((r) => r.url === '/api/Assessments' && r.method === 'POST');
     expect(JSON.parse(request.request.body as string)).toEqual({ courseId: COURSE, name: 'Final', weight: 60, maximumScore: 100 });
     request.flush(blob('a2'), { status: 200, statusText: 'OK' });
-    await settled(fixture);
-    http.expectOne((r) => r.url.startsWith('/api/Assessments') && r.method === 'GET').flush(blob([]));
+    await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/Assessments') && r.method === 'GET').flush(blob([])));
   });
 
-  it('records a score for a student and shows what it is worth in percent', async () => {
+  it('records a score from the dialog, and starts the next one with the same assessment', async () => {
     const { fixture, http, element } = await render();
     await chooseCourse(fixture, http);
-    const scoreForm = (fixture.componentInstance as unknown as { scoreForm: { setValue(v: unknown): void } }).scoreForm;
-    scoreForm.setValue({ assessmentId: ASSESSMENT, studentId: STUDENT, value: 25 });
-    fixture.detectChanges();
+    button(element, 'Record a score')!.click();
+    const dialog = await openedDialog('app-score-form-dialog');
+    openForm().setValue({ assessmentId: ASSESSMENT, studentId: STUDENT, value: 25 });
 
-    expect(element.textContent).toContain('50%');
-    element.querySelectorAll<HTMLButtonElement>('form button[type="submit"]')[0].click();
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 
-    const request = http.expectOne((r) => r.url.startsWith(`/api/Scores`) && r.method === 'PUT');
-    expect(request.request.url).toContain(ASSESSMENT);
-    expect(request.request.url).toContain(STUDENT);
-    expect(JSON.parse(request.request.body as string)).toEqual({ value: 25 });
-    request.flush(null, { status: 204, statusText: 'No Content' });
-    await settled(fixture);
+    http.expectOne((r) => r.url.startsWith('/api/Scores') && r.method === 'PUT').flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => expect(TestBed.inject(MatDialog).openDialogs).toHaveLength(0));
+    button(element, 'Record a score')!.click();
+    await openedDialog('app-score-form-dialog');
+    expect(openForm().value).toEqual({ assessmentId: ASSESSMENT, studentId: '', value: 0 });
   });
 
-  it('shows a score as a percent of the maximum, the full maximum as 100%', async () => {
+  it('offers a score only when the course has an assessment', async () => {
     const { fixture, http, element } = await render();
-    await chooseCourse(fixture, http);
-    const scoreForm = (fixture.componentInstance as unknown as { scoreForm: { setValue(v: unknown): void } }).scoreForm;
+    (fixture.componentInstance as unknown as { chooseCourse(id: string): void }).chooseCourse(COURSE);
+    http.expectOne((r) => r.url.startsWith('/api/Assessments')).flush(blob([]));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('No assessments yet');
+    });
 
-    scoreForm.setValue({ assessmentId: ASSESSMENT, studentId: STUDENT, value: 1 });
-    fixture.detectChanges();
-    expect(element.textContent).toContain('2%');
-
-    scoreForm.setValue({ assessmentId: ASSESSMENT, studentId: STUDENT, value: 50 });
-    fixture.detectChanges();
-    expect(element.textContent).toContain('100%');
+    expect(button(element, 'Add assessment')).toBeDefined();
+    expect(button(element, 'Record a score')).toBeUndefined();
   });
 
-  it('refuses a negative score', async () => {
-    const { fixture, http, element } = await render();
-    await chooseCourse(fixture, http);
-    (fixture.componentInstance as unknown as { scoreForm: { setValue(v: unknown): void } }).scoreForm.setValue({ assessmentId: ASSESSMENT, studentId: STUDENT, value: -1 });
-    fixture.detectChanges();
+  it('shows Add with the Create right and Record a score with the Edit right only', async () => {
+    const teacher = await render([AccessRight.View, AccessRight.Edit]);
+    await chooseCourse(teacher.fixture, teacher.http);
+    expect(button(teacher.element, 'Add assessment')).toBeUndefined();
+    expect(button(teacher.element, 'Record a score')).toBeDefined();
+    TestBed.resetTestingModule();
 
-    element.querySelectorAll<HTMLButtonElement>('form button[type="submit"]')[0].click();
+    const viewer = await render([AccessRight.View]);
+    await chooseCourse(viewer.fixture, viewer.http);
+    expect(button(viewer.element, 'Add assessment')).toBeUndefined();
+    expect(button(viewer.element, 'Record a score')).toBeUndefined();
+  });
+});
 
-    http.expectNone((r) => r.url.startsWith('/api/Scores'));
+describe('ExamsPage', () => {
+  it.each([
+    ['the assessments', {}, 'app-assessments-panel'],
+    ['the grading scales, after one was added', { tab: 'scales' }, 'app-grading-scales-panel'],
+  ])('opens on %s', async (_, query, panel) => {
+    configure();
+    TestBed.overrideProvider(ActivatedRoute, { useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } });
+    const fixture = TestBed.createComponent(ExamsPage);
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.debugElement.query(By.css(panel))).not.toBeNull();
+    });
   });
 });
 

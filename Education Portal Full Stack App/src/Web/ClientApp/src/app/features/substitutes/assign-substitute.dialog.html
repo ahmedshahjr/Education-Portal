@@ -1,0 +1,29 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog
+    heading="Find a substitute"
+    i18n-heading="@@substitutes.findHeading"
+    [hint]="lessonName(lesson)"
+    [form]="form"
+    [busy]="saving()"
+    [errors]="errors()"
+  >
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@substitutes.colSubstitute">Substitute</mat-label>
+      <mat-select formControlName="substituteId">
+        @for (candidate of candidates(); track candidate.id) {
+          <mat-option [value]="candidate.id">
+            {{ candidate.name }} · {{ candidate.weeklyPeriods }} <ng-container i18n="@@substitutes.weeklyPeriods">lessons a week</ng-container>
+          </mat-option>
+        }
+      </mat-select>
+      @if (candidates() === null && errors().length === 0) {
+        <mat-hint i18n="@@substitutes.loading">Loading teachers...</mat-hint>
+      }
+      <mat-error i18n="@@substitutes.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    @if (candidates()?.length === 0) {
+      <p class="mm-form-wide" role="status" i18n="@@substitutes.noCandidates">No substitute-eligible teacher is free at this time.</p>
+    }
+  </app-form-dialog>
+</form>

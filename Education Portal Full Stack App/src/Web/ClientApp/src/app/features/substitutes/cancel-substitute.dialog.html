@@ -1,0 +1,16 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog
+    heading="Cancel this substitute"
+    i18n-heading="@@substitutes.cancelHeading"
+    [hint]="lessonName(lesson)"
+    [form]="form"
+    [busy]="saving()"
+    [errors]="errors()"
+  >
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@substitutes.reason">Reason</mat-label>
+      <input matInput formControlName="reason" [maxlength]="reasonMax" autocomplete="off" />
+      <mat-error i18n="@@substitutes.required">This field is required.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

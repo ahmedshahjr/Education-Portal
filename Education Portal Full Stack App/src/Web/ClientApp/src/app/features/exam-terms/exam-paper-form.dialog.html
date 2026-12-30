@@ -1,0 +1,43 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog i18n-heading="@@examTerms.addPaper" heading="Add paper" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@examTerms.colCourse">Course</mat-label>
+      <mat-select formControlName="courseId">
+        @for (course of lookups.courses(); track course.id) {
+          <mat-option [value]="course.id">{{ course.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@examTerms.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@examTerms.colPaperDate">Paper date</mat-label>
+      <input matInput [matDatepicker]="paperPicker" formControlName="paperDate" dir="ltr" />
+      <mat-datepicker-toggle matIconSuffix [for]="paperPicker" />
+      <mat-datepicker #paperPicker />
+      <mat-error i18n="@@examTerms.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@examTerms.colMaximum">Maximum marks</mat-label>
+      <input matInput type="number" formControlName="maximumMarks" min="0.01" dir="ltr" />
+      <mat-error i18n="@@examTerms.maximumAboveZero">The maximum marks must be above zero.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@examTerms.colPassing">Passing marks</mat-label>
+      <input matInput type="number" formControlName="passingMarks" min="0" dir="ltr" />
+      <mat-error i18n="@@examTerms.passingWithinMaximum">The passing marks must be from 0 up to the maximum marks.</mat-error>
+    </mat-form-field>
+
+    @if (form.hasError('passingMarks')) {
+      <p class="mm-form-alert mm-form-wide" role="alert" i18n="@@examTerms.passingWithinMaximum">The passing marks must be from 0 up to the maximum marks.</p>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@examTerms.colWeight">Weight in the year (%)</mat-label>
+      <input matInput type="number" formControlName="weight" min="0" [max]="weightMax" dir="ltr" />
+      <mat-error i18n="@@examTerms.weightRange">The weight must be from 0 to 100.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

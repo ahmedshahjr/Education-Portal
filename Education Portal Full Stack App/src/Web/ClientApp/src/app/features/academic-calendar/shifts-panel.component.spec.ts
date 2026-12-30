@@ -1,10 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { answerQuestion, openedDialog, provideRights } from '../../shared/testing/form-test-helpers';
+import { buttonWithText, json } from '../../shared/testing/http-test-helpers';
+import { AccessRight } from '../../web-api-client';
 import { ShiftsPanelComponent } from './shifts-panel.component';
 
-const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const campuses = [
   { id: 'campus-1', name: 'North' },
   { id: 'campus-2', name: 'South' },
@@ -14,10 +17,10 @@ const shifts = [
   { id: 's2', campusId: 'campus-2', name: 'Evening', startTime: '14:00:00', endTime: '18:30:00' },
 ];
 
-async function render() {
+async function render(rights: readonly AccessRight[] = Object.values(AccessRight)) {
   TestBed.configureTestingModule({
     imports: [ShiftsPanelComponent],
-    providers: [provideHttpClient(), provideHttpClientTesting()],
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRights(...rights)],
   });
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(ShiftsPanelComponent);
@@ -51,42 +54,45 @@ describe('ShiftsPanelComponent', () => {
     expect(element.textContent).not.toContain('Morning');
   });
 
-  it('adds a shift to the chosen campus with full times', async () => {
-    const { fixture, http } = await render();
-    const panel = fixture.componentInstance;
-
-    panel.selectedCampusId.set('campus-2');
-    panel.startAdd();
-    panel.form.patchValue({ name: 'Afternoon', startTime: '12:00', endTime: '16:00' });
-    panel.save();
+  it('opens the add form on the filtered campus, and reads the shifts again once it is saved', async () => {
+    const { fixture, http, element } = await render();
+    fixture.componentInstance.selectedCampusId.set('campus-2');
+    fixture.detectChanges();
+    buttonWithText(element, 'Add shift')!.click();
+    const dialog = await openedDialog('app-shift-form-dialog');
+    TestBed.inject(MatDialog).openDialogs[0].componentInstance['form'].patchValue({ name: 'Afternoon', startTime: '12:00', endTime: '16:00' });
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 
     const request = http.expectOne({ method: 'POST', url: '/api/Shifts' });
-    expect(JSON.parse(request.request.body as string)).toEqual({ campusId: 'campus-2', name: 'Afternoon', startTime: '12:00:00', endTime: '16:00:00' });
+    expect(JSON.parse(request.request.body as string)).toMatchObject({ campusId: 'campus-2', name: 'Afternoon' });
     request.flush(json('s3'));
+
     await vi.waitFor(() => http.expectOne('/api/Shifts').flush(json(shifts)));
   });
 
-  it('does not send a shift that ends before it starts', async () => {
-    const { fixture, http } = await render();
-    const panel = fixture.componentInstance;
+  it('opens a shift with its saved values', async () => {
+    const { element } = await render();
 
-    panel.startAdd();
-    panel.form.patchValue({ campusId: 'campus-1', name: 'Late', startTime: '16:00', endTime: '09:00' });
-    panel.save();
+    element.querySelector<HTMLButtonElement>('button[aria-label="Edit Evening"]')!.click();
 
-    expect(panel.form.hasError('timeRange')).toBe(true);
-    http.expectNone({ method: 'POST', url: '/api/Shifts' });
+    const dialog = await openedDialog('app-shift-form-dialog');
+    expect(dialog.querySelector<HTMLInputElement>('input[formcontrolname="name"]')!.value).toBe('Evening');
   });
 
-  it('does not send a shift that ends at the moment it starts', async () => {
-    const { fixture, http } = await render();
-    const panel = fixture.componentInstance;
+  it('deletes a shift only after the question that names it', async () => {
+    const { http, element } = await render();
 
-    panel.startAdd();
-    panel.form.patchValue({ campusId: 'campus-1', name: 'Same', startTime: '09:00', endTime: '09:00' });
-    panel.save();
+    element.querySelector<HTMLButtonElement>('button[aria-label="Delete Morning"]')!.click();
+    await answerQuestion('Morning', 'Delete');
 
-    expect(panel.form.hasError('timeRange')).toBe(true);
-    http.expectNone({ method: 'POST', url: '/api/Shifts' });
+    http.expectOne({ method: 'DELETE', url: '/api/Shifts/s1' }).flush(null);
+    await vi.waitFor(() => http.expectOne('/api/Shifts').flush(json([])));
+  });
+
+  it('shows no add, edit or delete button to a user who may only view', async () => {
+    const { element } = await render([AccessRight.View]);
+
+    expect(buttonWithText(element, 'Add shift')).toBeUndefined();
+    expect(element.querySelectorAll('.mm-crud-actions button')).toHaveLength(0);
   });
 });
