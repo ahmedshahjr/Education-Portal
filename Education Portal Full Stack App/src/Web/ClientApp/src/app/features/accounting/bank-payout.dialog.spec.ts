@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { json } from '../../shared/testing/http-test-helpers';
-import { refusal, renderFormDialog } from '../finance-shared/finance-test-helpers';
+import { expectNotSent, expectRefusalShown, renderFormDialog } from '../finance-shared/finance-test-helpers';
 import { BankPayoutDialog } from './bank-payout.dialog';
 
 const URL = '/api/Accounting/payouts';
@@ -26,24 +26,10 @@ describe('BankPayoutDialog (integration)', () => {
     ['no date', { paidOn: null }, 'Choose a date.'],
     ['a zero amount', { amount: 0 }, 'The amount must be more than zero.'],
   ])('refuses %s before any request is sent', async (_, wrong, message) => {
-    const { http, form, submit, shows } = render();
-    form.setValue({ ...typed, ...wrong });
-
-    submit();
-
-    await shows(message);
-    http.expectNone(URL);
+    await expectNotSent(render(), { ...typed, ...wrong }, URL, message);
   });
 
   it('shows the server message when a duplicate reference is refused, and keeps what was typed', async () => {
-    const { http, form, submit, shows, close } = render();
-    form.setValue(typed);
-    submit();
-
-    http.expectOne(URL).flush(...refusal('A payout with this reference is already recorded for the school.'));
-
-    await shows('already recorded');
-    expect(form.value).toEqual(typed);
-    expect(close).not.toHaveBeenCalled();
+    await expectRefusalShown(render(), typed, URL, 'A payout with this reference is already recorded for the school.');
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { json } from '../../shared/testing/http-test-helpers';
 import { ClassLevel } from '../../web-api-client';
-import { refusal, renderFormDialog } from '../finance-shared/finance-test-helpers';
+import { expectNotSent, expectRefusalShown, renderFormDialog } from '../finance-shared/finance-test-helpers';
 import { FeeBillDialog } from './fee-bill.dialog';
 
 const URL = '/api/FeeInvoices/bill';
@@ -37,24 +37,10 @@ describe('FeeBillDialog (integration)', () => {
     ['a billing period that is not YYYY-MM', { billingPeriod: '2026-13' }, 'Use the form YYYY-MM'],
     ['a section longer than the server limit', { section: 'x'.repeat(51) }, 'Use up to 50 characters.'],
   ])('refuses %s before any request is sent', async (_, wrong, message) => {
-    const { http, form, submit, shows } = render();
-    form.setValue({ ...typed, ...wrong });
-
-    submit();
-
-    await shows(message);
-    http.expectNone(URL);
+    await expectNotSent(render(), { ...typed, ...wrong }, URL, message);
   });
 
   it('shows why the server refused the run and keeps what was typed', async () => {
-    const { http, form, submit, shows, close } = render();
-    form.setValue(typed);
-    submit();
-
-    http.expectOne(URL).flush(...refusal('The period is locked.'));
-
-    await shows('The period is locked.');
-    expect(form.value).toEqual(typed);
-    expect(close).not.toHaveBeenCalled();
+    await expectRefusalShown(render(), typed, URL, 'The period is locked.');
   });
 });

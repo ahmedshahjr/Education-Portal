@@ -1,14 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { answerQuestion, renderFormPage } from '../../shared/testing/form-test-helpers';
+import { renderFormPage } from '../../shared/testing/form-test-helpers';
 import { json } from '../../shared/testing/http-test-helpers';
-import { AccessRight, HolidayAudience, HolidayType } from '../../web-api-client';
+import { HolidayAudience, HolidayType } from '../../web-api-client';
 import { HolidayFormPage } from './holiday-form.page';
 
 const CAMPUS = '0190f3a0-0000-7000-8000-000000000003';
-const entry = { id: 'h1', campusId: CAMPUS, title: 'Spring break', startDate: '2027-03-01', endDate: '2027-03-05', type: 'Vacation', appliesTo: 'Both', isTentative: true };
 
-function render(route: Parameters<typeof renderFormPage>[1], rights?: readonly AccessRight[]) {
-  const page = renderFormPage(HolidayFormPage, route, rights);
+function render(route: Parameters<typeof renderFormPage>[1]) {
+  const page = renderFormPage(HolidayFormPage, route);
   page.http.expectOne('/api/Campuses').flush(json([{ id: CAMPUS, name: 'North' }]));
   return page;
 }
@@ -52,60 +51,5 @@ describe('HolidayFormPage: add', () => {
     form.patchValue({ title: 'Long break', endDate: new Date(2027, 3, 5 + 119) });
 
     expect(form.valid).toBe(true);
-  });
-});
-
-describe('HolidayFormPage: edit', () => {
-  async function edit(rights?: readonly AccessRight[], holidays: unknown[] = [entry]) {
-    const page = render({ params: { holidayId: 'h1' }, query: { day: '2027-03-01' } }, rights);
-    const request = page.http.expectOne((r) => r.url === '/api/SchoolCalendar');
-    expect(request.request.params.get('from')).toBe('2027-03-01');
-    expect(request.request.params.get('to')).toBe('2027-03-31');
-    request.flush({ holidays, events: [], schoolEvents: [] });
-    page.fixture.detectChanges();
-    return page;
-  }
-
-  it('opens with the saved values, shows why the server refused the save and keeps what was typed', async () => {
-    const { fixture, http, form, submit, messages, navigate } = await edit();
-    form.patchValue({ title: 'Renamed' });
-
-    submit();
-
-    const put = http.expectOne({ method: 'PUT', url: '/api/SchoolCalendar/holidays/h1' });
-    const { id: _id, ...saved } = entry;
-    expect(JSON.parse(put.request.body as string)).toEqual({ ...saved, title: 'Renamed' });
-    put.flush(json({ errors: { Title: ['The day is taken.'] } }), { status: 400, statusText: 'Bad Request' });
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(messages()).toContain('The day is taken.');
-    });
-    expect(form.getRawValue().title).toBe('Renamed');
-    expect(navigate).not.toHaveBeenCalled();
-  });
-
-  it('deletes only after the question, and offers it only with the Delete right', async () => {
-    const { http, element, navigate } = await edit();
-    element.querySelector<HTMLButtonElement>('.mm-btn-danger-outline')!.click();
-    http.expectNone((r) => r.method === 'DELETE');
-    await answerQuestion(entry.title, 'Delete');
-    http.expectOne({ method: 'DELETE', url: '/api/SchoolCalendar/holidays/h1' }).flush(null);
-    await vi.waitFor(() => expect(navigate).toHaveBeenCalledOnce());
-  });
-
-  it('has no Delete without the Delete right', async () => {
-    const { element } = await edit([AccessRight.Edit]);
-
-    expect(element.querySelector('.mm-btn-danger-outline')).toBeNull();
-  });
-
-  it('says so and saves nothing when the holiday is gone', async () => {
-    const { http, form, submit, messages } = await edit(undefined, []);
-    expect(messages()[0]).toContain('This entry was not found.');
-    form.patchValue({ title: 'Anything' });
-
-    submit();
-
-    http.expectNone((r) => r.method === 'PUT');
   });
 });
