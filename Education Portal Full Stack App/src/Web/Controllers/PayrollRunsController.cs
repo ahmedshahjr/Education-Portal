@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.HrPayroll.Commands.ApprovePayrollRun;
 using EducationPortal.Application.HrPayroll.Commands.DisbursePayrollRun;
 using EducationPortal.Application.HrPayroll.Commands.PreparePayrollRun;
+using EducationPortal.Application.HrPayroll.Commands.RecalculatePayrollRun;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.HrPayroll.Queries.ExportPayrollBankFile;
 using EducationPortal.Application.HrPayroll.Queries.GetPayrollRun;
@@ -25,6 +26,7 @@ public class PayrollRunsController(
     GetPayrollRunQueryHandler getRun,
     PreparePayrollRunCommandHandler prepare,
     ApprovePayrollRunCommandHandler approve,
+    RecalculatePayrollRunCommandHandler recalculate,
     DisbursePayrollRunCommandHandler disburse,
     GetPayslipQueryHandler getPayslip,
     IPayslipRenderer payslipRenderer,
@@ -59,6 +61,18 @@ public class PayrollRunsController(
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await prepare.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("{id:guid}/recalculate")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Recalculate a draft payroll run")]
+    [EndpointDescription("Calculates a draft run afresh from the salaries, loans and leave of now. The caller becomes its preparer. An approved run is refused. Needs the HR & Payroll module and the Create right on the campus.")]
+    public async Task<IActionResult> Recalculate(Guid id, CancellationToken cancellationToken)
+    {
+        var command = new RecalculatePayrollRunCommand { RunId = id };
+        await rules.CheckAsync(command, cancellationToken);
+        await recalculate.Handle(command, cancellationToken);
+        return NoContent();
     }
 
     [HttpPost("{id:guid}/approve")]

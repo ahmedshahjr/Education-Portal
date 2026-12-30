@@ -2782,6 +2782,8 @@
     "overview.school.newEnrolments": "New enrolments per month",
     "overview.school.attendance": "Attendance rate per month (%)",
     "payrollRuns.approve": "Approve run",
+    "payrollRuns.recalculate": "Recalculate",
+    "payrollRuns.recalculated": "The payroll run is recalculated. A second person must approve it.",
     "payrollRuns.disburse": "Mark as disbursed",
     "payrollRuns.bankFile": "Download bank file",
     "payrollRuns.payslipsZip": "Download all payslips",
