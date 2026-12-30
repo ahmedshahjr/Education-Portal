@@ -1,0 +1,26 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Settle balance" i18n-heading="@@employeeLoans.settle.submit" [hint]="item" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@employeeLoans.settle.type">Settlement type</mat-label>
+      <mat-select formControlName="type">
+        @for (t of types; track t) {
+          <mat-option [value]="t">{{ typeLabel(t) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@employeeLoans.settle.date">Settlement date</mat-label>
+      <input matInput type="date" formControlName="settledOn" [max]="today" />
+      @if (form.controls.settledOn.hasError('future')) {
+        <mat-error i18n="@@employeeLoans.settle.future">The date cannot be in the future.</mat-error>
+      } @else {
+        <mat-error i18n="@@employeeLoans.form.required">This field is required.</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@employeeLoans.settle.note">How it was repaid</mat-label>
+      <input matInput formControlName="note" [maxlength]="maxLength" />
+      <mat-error i18n="@@employeeLoans.settle.noteRequired">Enter how the balance was repaid.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

@@ -1,4 +1,9 @@
-<h1 i18n="@@employeeLoans.title">Employee loans</h1>
+<header class="employee-loans__head">
+  <h1 i18n="@@employeeLoans.title">Employee loans</h1>
+  @if (canRequest() && campusList().length > 0) {
+    <button mat-flat-button type="button" (click)="request()" i18n="@@employeeLoans.form.request">Request loan</button>
+  }
+</header>
 
 <mat-card>
   <form class="employee-loans__form" [formGroup]="view">
@@ -12,44 +17,6 @@
     </mat-form-field>
   </form>
 </mat-card>
-
-@if (canRequest()) {
-  <mat-card>
-    <form class="employee-loans__form" [formGroup]="form" (ngSubmit)="request()">
-      <mat-form-field>
-        <mat-label i18n="@@employeeLoans.form.staff">Staff member</mat-label>
-        <mat-select formControlName="staffId">
-          @for (p of staffList(); track p.id) {
-          <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
-        }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@employeeLoans.form.principal">Principal</mat-label>
-        <input matInput type="number" min="0.01" [max]="maxPrincipal" step="0.01" formControlName="principal" />
-        @if (form.controls.principal.hasError('max')) {
-          <mat-error i18n="@@employeeLoans.form.principalMax">The principal is too large.</mat-error>
-        }
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@employeeLoans.form.installments">Instalments</mat-label>
-        <input matInput type="number" min="1" [max]="maxInstallments" formControlName="installmentCount" />
-        @if (form.controls.installmentCount.hasError('max') || form.controls.installmentCount.hasError('min')) {
-          <mat-error i18n="@@employeeLoans.form.installmentsRange">Enter 1 to 120 instalments.</mat-error>
-        }
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@employeeLoans.form.startMonth">First recovery month</mat-label>
-        <input matInput type="month" formControlName="startMonth" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@employeeLoans.form.reason">Reason</mat-label>
-        <input matInput formControlName="reason" [maxlength]="maxLength" />
-      </mat-form-field>
-      <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@employeeLoans.form.request">Request loan</button>
-    </form>
-  </mat-card>
-}
 
 <mat-card>
   <app-data-table
@@ -68,7 +35,7 @@
         </p>
       }
       @if (canDecide() && loan.status === 'Active') {
-        <app-loan-settlement-form [loanId]="loan.id" (settled)="load()" />
+        <button mat-stroked-button type="button" (click)="settle(loan)" i18n="@@employeeLoans.settle.submit">Settle balance</button>
       }
     </section>
   }
