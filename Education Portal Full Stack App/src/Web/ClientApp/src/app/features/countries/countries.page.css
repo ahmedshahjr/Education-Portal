@@ -1,6 +1,0 @@
-.mm-countries__form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mm-grid-gap);
-  margin-block-end: var(--mm-grid-gap);
-}

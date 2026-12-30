@@ -1,23 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { ToastService } from '../../shared/services/toast.service';
-import { Observable } from 'rxjs';
+import { MatDialog } from '@angular/material/dialog';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { Router } from '@angular/router';
 import { problemMessages } from '../../core/http/problem-details';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import {
-  CountriesClient,
-  CountryDto,
-  CreateCountryCommand,
-  LanguageDto,
-  UpdateCountryCommand,
-} from '../../web-api-client';
+import { CountriesClient, CountryDto, LanguageDto } from '../../web-api-client';
 import { formatPreview } from './country-format';
-import { CountryChanges, CountryFormComponent } from './country-form.component';
-import { CountryRegionalSettingsComponent } from './country-regional-settings.component';
+import { CountryRegionalSettingsDialog } from './country-regional-settings.dialog';
 
 /** The countries are listed in one page: the table pages and searches them. */
 const ALL_COUNTRIES = 100;
@@ -32,29 +27,24 @@ interface CountryRow {
 
 /**
  * Master portal: the countries schools can be assigned to, and for each the languages its schools offer, the default
- * language, the time zone and the currency. A row's edit icon changes it. Master tenant administrators only; the server
+ * language, the time zone and the currency. Adding and changing one have their own page
+ * (`CountryFormPage`); its regional settings are a dialog. Master tenant administrators only; the server
  * enforces it.
  */
 @Component({
   selector: 'app-countries-page',
-  imports: [MatCardModule, MatButtonModule, AppIconComponent, PageHeaderComponent, EmptyStateComponent, CountryFormComponent, CountryRegionalSettingsComponent, DataTableComponent],
+  imports: [MatCardModule, MatButtonModule, MatTooltipModule, AppIconComponent, PageHeaderComponent, EmptyStateComponent, DataTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './countries.page.html',
-  styleUrl: './countries.page.css',
 })
 export class CountriesPage {
   private readonly client = inject(CountriesClient);
-  private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
 
   protected readonly countries = signal<readonly CountryDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly languages = signal<readonly LanguageDto[]>([]);
-
-  /** The form: `country` is null when adding one. */
-  protected readonly editing = signal<{ country: CountryDto | null } | null>(null);
-  protected readonly saving = signal(false);
-  protected readonly errors = signal<readonly string[]>([]);
-
   private readonly now = new Date();
 
   private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<CountryRow>>>('actionsCell');
@@ -96,38 +86,29 @@ export class CountriesPage {
   }
 
   protected add(): void {
-    this.errors.set([]);
-    this.editing.set({ country: null });
+    void this.router.navigate(['/countries', 'new']);
   }
 
   protected edit(country: CountryDto): void {
-    this.errors.set([]);
-    this.editing.set({ country });
+    void this.router.navigate(['/countries', country.id, 'edit']);
   }
 
-  protected closeForm(): void {
-    this.editing.set(null);
+  protected editRegional(country: CountryDto): void {
+    this.dialog
+      .open<CountryRegionalSettingsDialog, CountryDto, boolean>(CountryRegionalSettingsDialog, { ...FORM_DIALOG, data: country })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.load();
+        }
+      });
   }
 
-  protected save(country: CountryDto | null, changes: CountryChanges): void {
-    this.saving.set(true);
-    this.errors.set([]);
+  protected editLabel(country: CountryDto): string {
+    return $localize`:@@countries.editCountry:Edit ${country.name}:COUNTRY:`;
+  }
 
-    const request: Observable<unknown> = country
-      ? this.client.updateCountry(country.id, new UpdateCountryCommand({ ...changes, id: country.id }))
-      : this.client.createCountry(new CreateCountryCommand(changes));
-
-    request.subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.editing.set(null);
-        this.toast.success($localize`:@@countries.saved:${changes.name}:COUNTRY: saved`);
-        this.load();
-      },
-      error: (error: unknown) => {
-        this.saving.set(false);
-        this.errors.set(problemMessages(error));
-      },
-    });
+  protected regionalLabel(country: CountryDto): string {
+    return $localize`:@@countries.regionalOf:Regional settings of ${country.name}:COUNTRY:`;
   }
 }

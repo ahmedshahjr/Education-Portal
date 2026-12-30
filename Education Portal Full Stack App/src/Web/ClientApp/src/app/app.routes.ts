@@ -218,6 +218,24 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'countries/new',
+        canActivate: [masterAdministratorGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/countries/country-form.page').then(
+            (m) => m.CountryFormPage,
+          ),
+      },
+      {
+        path: 'countries/:countryId/edit',
+        canActivate: [masterAdministratorGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/countries/country-form.page').then(
+            (m) => m.CountryFormPage,
+          ),
+      },
+      {
         path: 'country-packs',
         canActivate: [masterAdministratorGuard],
         loadComponent: () =>

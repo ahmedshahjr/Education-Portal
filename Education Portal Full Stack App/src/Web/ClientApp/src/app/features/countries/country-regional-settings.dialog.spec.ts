@@ -1,9 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { dialogRefStub } from '../../shared/testing/dialog-ref-stub';
 import { CountryDto, DayOfWeek } from '../../web-api-client';
-import { CountryRegionalSettingsComponent } from './country-regional-settings.component';
+import { CountryRegionalSettingsDialog } from './country-regional-settings.dialog';
 
 const ID = '0190f3a0-0000-7000-8000-000000000001';
 const country = CountryDto.fromJS({
@@ -22,17 +24,22 @@ const country = CountryDto.fromJS({
 });
 
 function render() {
+  const dialogRef = dialogRefStub();
   TestBed.configureTestingModule({
-    imports: [CountryRegionalSettingsComponent],
-    providers: [provideHttpClient(), provideHttpClientTesting()],
+    imports: [CountryRegionalSettingsDialog],
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: MAT_DIALOG_DATA, useValue: country },
+      { provide: MatDialogRef, useValue: dialogRef },
+    ],
   });
-  const fixture = TestBed.createComponent(CountryRegionalSettingsComponent);
-  fixture.componentRef.setInput('country', country);
+  const fixture = TestBed.createComponent(CountryRegionalSettingsDialog);
   fixture.detectChanges();
-  return { fixture, http: TestBed.inject(HttpTestingController) };
+  return { fixture, http: TestBed.inject(HttpTestingController), dialogRef };
 }
 
-describe('CountryRegionalSettingsComponent', () => {
+describe('CountryRegionalSettingsDialog', () => {
   beforeEach(() => TestBed.resetTestingModule());
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
@@ -48,10 +55,8 @@ describe('CountryRegionalSettingsComponent', () => {
   });
 
   it('saves a Friday weekend and a phone pattern', async () => {
-    const { fixture, http } = render();
+    const { fixture, http, dialogRef } = render();
     const component = fixture.componentInstance;
-    let saved = false;
-    component.saved.subscribe(() => (saved = true));
 
     component.form.patchValue({ weekStartDay: DayOfWeek.Sunday, weekendDays: [DayOfWeek.Friday, DayOfWeek.Saturday], phonePattern: ' ^\\+971\\d+$ ' });
     component.save();
@@ -66,7 +71,7 @@ describe('CountryRegionalSettingsComponent', () => {
       weekendDays: ['Friday', 'Saturday'],
     });
     request.flush(null, { status: 204, statusText: 'No Content' });
-    await vi.waitFor(() => expect(saved).toBe(true));
+    await vi.waitFor(() => expect(dialogRef.close).toHaveBeenCalledWith(true));
   });
 
   it('mirrors the server limit of 0 to 100 on the fee tax rate', () => {
@@ -118,5 +123,23 @@ describe('CountryRegionalSettingsComponent', () => {
     expect(component.form.controls.weekendDays.hasError('duplicateDay')).toBe(true);
     component.save();
     http.expectNone({ method: 'PUT', url: `/api/Countries/${ID}/regional-settings` });
+  });
+
+  it('shows the server message and keeps the input when a save is refused', async () => {
+    const { fixture, http, dialogRef } = render();
+    const component = fixture.componentInstance;
+    component.form.patchValue({ feeTaxRate: 7 });
+    component.save();
+
+    http
+      .expectOne({ method: 'PUT', url: `/api/Countries/${ID}/regional-settings` })
+      .flush(new Blob([JSON.stringify({ errors: { FeeTaxRate: ['Not the official rate.'] } })]), { status: 400, statusText: 'Bad Request' });
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('Not the official rate.');
+    });
+    expect(component.form.controls.feeTaxRate.value).toBe(7);
+    expect(dialogRef.close).not.toHaveBeenCalled();
   });
 });
