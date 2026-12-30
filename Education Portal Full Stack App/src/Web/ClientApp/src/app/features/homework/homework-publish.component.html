@@ -1,7 +1,7 @@
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
     <h2 class="mm-ac__heading" i18n="@@homework.publishHeading">Publish homework</h2>
-    <form class="mm-ac__form" [formGroup]="form" (ngSubmit)="publish()" novalidate>
+    <form #formDirective="ngForm" class="mm-ac__form" [formGroup]="form" (ngSubmit)="publish(formDirective)" novalidate>
       <mat-form-field appearance="outline">
         <mat-label i18n="@@homework.colCourse">Course</mat-label>
         <mat-select formControlName="courseId">
@@ -79,7 +79,7 @@
       </div>
 
       @if (pendingAttachmentsOf()) {
-        <button mat-flat-button type="submit" [disabled]="attachingWorksheet()" i18n="@@homework.retryAttach">Retry attaching worksheets</button>
+        <button mat-flat-button type="button" [disabled]="attachingWorksheet()" (click)="retryAttach()" i18n="@@homework.retryAttach">Retry attaching worksheets</button>
       } @else {
         <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@homework.publish">Publish homework</button>
       }

@@ -278,4 +278,7 @@ public enum SecurityAuditEventType
 
     /// <summary>The dashboard figures were exported (EDP-50). Records the format and the number of cards, never the figures.</summary>
     DashboardExported = 95,
+
+    /// <summary>The master tenant added or removed a clearance a country pack requires (EDP-53). Records the row's id.</summary>
+    ClearanceRequirementChanged = 96,
 }

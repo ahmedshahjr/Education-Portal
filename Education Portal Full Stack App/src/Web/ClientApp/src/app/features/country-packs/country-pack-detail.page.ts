@@ -7,14 +7,15 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
 import { countryTermLabel } from '../../shared/regional/country-terms';
 import { identityDocumentLabel } from '../../shared/validation/identity-number-validators';
 import { CountryPackDetailDto, CountryPacksClient } from '../../web-api-client';
+import { ClearanceRequirementsComponent } from './clearance-requirements.component';
 
 /**
- * Master portal: one country pack version, read only (EDP-26, section 4). The identity documents and regional terms come
+ * Master portal: one country pack version (EDP-26, section 4), with the clearances it requires of staff (EDP-53). The identity documents and regional terms come
  * from the server. The tax, gateway and privacy sections have no data yet and show as not configured.
  */
 @Component({
   selector: 'app-country-pack-detail-page',
-  imports: [MatCardModule, RouterLink, PageHeaderComponent, EmptyStateComponent],
+  imports: [MatCardModule, RouterLink, PageHeaderComponent, EmptyStateComponent, ClearanceRequirementsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './country-pack-detail.page.html',
   styleUrl: './country-pack-detail.page.css',

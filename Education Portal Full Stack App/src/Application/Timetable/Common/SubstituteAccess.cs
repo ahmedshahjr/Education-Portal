@@ -23,7 +23,8 @@ public static class SubstituteAccess
             .Join(context.Courses.AsNoTracking(), courseId => courseId, c => c.Id, (courseId, c) => c.ClassOfferingId)
             .AnyAsync(offering => offering == classOfferingId, cancellationToken);
 
-    private static IQueryable<int> CoveredCourses(IApplicationDbContext context, int personId, DateOnly date) =>
+    /// <summary>The ids of the courses whose lessons the person covers on the date.</summary>
+    public static IQueryable<int> CoveredCourses(IApplicationDbContext context, int personId, DateOnly date) =>
         context.SubstituteAssignments.AsNoTracking()
             .Where(a => a.SubstituteUserDetailsId == personId && a.Status == SubstitutionStatus.Covered && a.Date == date)
             .Join(context.TimetableSlots.AsNoTracking(), a => a.TimetableSlotId, slot => slot.Id, (a, slot) => slot.CourseId);

@@ -1,6 +1,6 @@
 <app-page-header
   [title]="pack() ? pack()!.name + ' (' + pack()!.code + ')' : fallbackTitle"
-  subtitle="The regional rules of this country pack version. Read only in Phase 1."
+  subtitle="The regional rules of this country pack. Required staff clearances can be changed here."
   i18n-subtitle="@@countryPackDetail.subtitle"
 />
 
@@ -76,4 +76,6 @@
       </section>
     </mat-card-content>
   </mat-card>
+
+  <app-clearance-requirements [code]="pack.code" />
 }

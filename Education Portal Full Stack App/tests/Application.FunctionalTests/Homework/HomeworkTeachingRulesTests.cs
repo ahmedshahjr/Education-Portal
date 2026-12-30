@@ -80,6 +80,34 @@ public class HomeworkTeachingRulesTests : TestBase
     }
 
     [Test]
+    public async Task ShouldListOnlyTheTeachersOwnCoursesWhenNoCourseIsChosen()
+    {
+        var setUp = await SetUpTeacherAsync("All Courses Own", "all-courses-own.localhost");
+        await AssignTeacherToSectionAsync(setUp);
+        var mine = await TestApp.SendAsync<Guid>(PublishCommand(setUp, Published.AddDays(3)));
+        await SignInSubstituteAsync(setUp, "all-courses-own.localhost");
+
+        var listed = await TestApp.SendAsync<IReadOnlyList<AssignmentDto>>(new GetAssignmentsQuery());
+
+        // The second teacher teaches no course and covers none, so the first teacher's homework is not in the list.
+        listed.ShouldNotContain(a => a.Id == mine);
+        listed.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldListTheCoveredCoursesOfASubstituteWhenNoCourseIsChosen()
+    {
+        var setUp = await SetUpTeacherAsync("All Courses Cover", "all-courses-cover.localhost");
+        var substituteId = await SignInSubstituteAsync(setUp, "all-courses-cover.localhost");
+        await CoverCourseAsync(setUp, substituteId, await TodayInSchoolAsync(setUp.School.Id));
+        var id = await TestApp.SendAsync<Guid>(PublishCommand(setUp, Published.AddDays(3)));
+
+        var listed = await TestApp.SendAsync<IReadOnlyList<AssignmentDto>>(new GetAssignmentsQuery());
+
+        listed.ShouldHaveSingleItem().Id.ShouldBe(id);
+    }
+
+    [Test]
     public async Task ShouldRefuseAPublishByASubstituteOnAnotherDay()
     {
         var setUp = await SetUpTeacherAsync("Substitute Other Day", "substitute-other-day.localhost");

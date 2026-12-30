@@ -45,6 +45,7 @@ describe('CountryPackDetailPage', () => {
 
     await vi.waitFor(() => {
       fixture.detectChanges();
+      http.match('/api/CountryPacks/PK/clearance-requirements').forEach((request) => request.flush(blob([])));
       const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
       expect(text).toContain('CNIC (Pakistan)');
       expect(text).toContain('Fee Challan');

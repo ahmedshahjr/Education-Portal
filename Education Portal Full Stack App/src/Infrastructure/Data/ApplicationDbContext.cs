@@ -40,6 +40,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<CountryPackStatutoryRate> CountryPackStatutoryRates => Set<CountryPackStatutoryRate>();
 
+    public DbSet<CountryClearanceRequirement> CountryClearanceRequirements => Set<CountryClearanceRequirement>();
+
     public DbSet<State> States => Set<State>();
 
     public DbSet<City> Cities => Set<City>();

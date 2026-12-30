@@ -47,7 +47,7 @@ interface Host {
   form: { setValue(value: unknown): void; patchValue(value: unknown): void; markAllAsTouched(): void; valid: boolean };
 }
 
-async function render(query: Record<string, string> = {}) {
+async function render(query: Record<string, string> = {}, everyCourse: unknown[] = []) {
   TestBed.configureTestingModule({
     providers: [
       provideHttpClient(),
@@ -59,6 +59,9 @@ async function render(query: Record<string, string> = {}) {
   const fixture = TestBed.createComponent(HomeworkAssignmentsPage);
   const http = TestBed.inject(HttpTestingController);
   fixture.detectChanges();
+  // Without a course chosen the screen lists every course's homework; opened from a lesson, that request is dropped for the course's.
+  const all = http.expectOne('/api/Assignments');
+  if (!all.cancelled) all.flush(blob(everyCourse));
   http.expectOne((r) => r.url.startsWith('/api/Courses')).flush(blob([{ id: COURSE, name: 'Math', classOfferingId: OFFERING, teacherId: 't' }]));
   http.expectOne((r) => r.url.startsWith('/api/ClassOfferings')).flush(blob([{ id: OFFERING, campusId: CAMPUS, level: 'Class1', academicYear: '2026-27', monthlyFee: 0, currencyCode: 'PKR', seatsTotal: 10, seatsAvailable: 10, status: 'Open', showFee: false }]));
   await settle(fixture, () => {
@@ -99,7 +102,7 @@ describe('HomeworkAssignmentsPage', () => {
 
     const asked = ctx.http.match((r) => r.url.includes('course-9'));
     expect(asked.length).toBeGreaterThan(0);
-    asked.forEach((request) => request.flush(new Blob([JSON.stringify([])], { type: 'application/json' })));
+    asked.filter((request) => !request.cancelled).forEach((request) => request.flush(new Blob([JSON.stringify([])], { type: 'application/json' })));
   });
 
   it('opens the homework just published, so its worksheet can be attached at once', async () => {
@@ -116,14 +119,14 @@ describe('HomeworkAssignmentsPage', () => {
       submissionMode: AssignmentSubmissionMode.DigitalUpload, maxMarks: 10, submittedCount: 0, rosterCount: 0, isClosed: false, courseName: 'Math',
       classLevel: 'Class1', sectionNames: 'A', campusName: 'Main campus', teacherName: 'Sara Teacher',
     };
-    ctx.http.match((r) => r.url === `/api/Assignments?courseId=${COURSE}`).forEach((request) => request.flush(blob([published])));
+    ctx.http.match((r) => r.url === `/api/Assignments?courseId=${COURSE}`).filter((request) => !request.cancelled).forEach((request) => request.flush(blob([published])));
 
     const page = ctx.fixture.componentInstance as unknown as { graded(): { assignment: AssignmentDto } | null };
     await vi.waitFor(() => {
       ctx.fixture.detectChanges();
       expect(page.graded()?.assignment.id).toBe(HOMEWORK);
     });
-    ctx.http.match((r) => r.url.startsWith('/api/Assignments/')).forEach((request) => request.flush(blob([])));
+    ctx.http.match((r) => r.url.startsWith('/api/Assignments/')).filter((request) => !request.cancelled).forEach((request) => request.flush(blob([])));
   });
 
   it('publishes the homework with its chosen files, then attaches each file to it', async () => {
@@ -138,7 +141,7 @@ describe('HomeworkAssignmentsPage', () => {
     const upload = await vi.waitFor(() => ctx.http.expectOne((r) => r.method === 'POST' && r.url === `/api/Assignments/${HOMEWORK}/worksheets`));
     expect(upload.request.body).toBeInstanceOf(FormData);
     upload.flush(null);
-    ctx.http.match((r) => r.url.startsWith('/api/Assignments')).forEach((request) => request.flush(blob([])));
+    ctx.http.match((r) => r.url.startsWith('/api/Assignments')).filter((request) => !request.cancelled).forEach((request) => request.flush(blob([])));
   });
 
   it('keeps the homework published when an attachment fails, and retries only the attachment', async () => {
@@ -161,7 +164,28 @@ describe('HomeworkAssignmentsPage', () => {
     ctx.http.expectNone((r) => r.method === 'POST' && r.url === '/api/Assignments');
     const retry = await vi.waitFor(() => ctx.http.expectOne((r) => r.method === 'POST' && r.url === `/api/Assignments/${HOMEWORK}/worksheets`));
     retry.flush(null);
-    ctx.http.match((r) => r.url.startsWith('/api/Assignments')).forEach((request) => request.flush(blob([])));
+    ctx.http.match((r) => r.url.startsWith('/api/Assignments')).filter((request) => !request.cancelled).forEach((request) => request.flush(blob([])));
+  });
+
+  it('lists the homework of every course before a course is chosen', async () => {
+    const ctx = await render({}, [published()]);
+
+    await settle(ctx.fixture, () => expect(ctx.element.textContent).toContain('Fractions worksheet'));
+    expect(ctx.element.textContent).toContain('Showing the newest homework of all your courses');
+  });
+
+  it('forgets the form was submitted after publishing, so the emptied fields show no errors', async () => {
+    const ctx = await render();
+    ctx.host.form.patchValue({ courseId: COURSE, title: 'Read chapter 3', dueAt: tomorrowLocal });
+    ctx.fixture.detectChanges();
+    publishButton(ctx.element).click();
+    ctx.fixture.detectChanges();
+    ctx.http.expectOne((r) => r.method === 'POST' && r.url === '/api/Assignments').flush(blob(HOMEWORK));
+    await vi.waitFor(() => expect(ctx.publisher.busy()).toBe(false));
+    ctx.fixture.detectChanges();
+
+    expect(ctx.element.textContent).not.toContain('This field is required.');
+    ctx.http.match((r) => r.url.startsWith('/api/Assignments')).forEach((request) => { if (!request.cancelled) request.flush(blob([])); });
   });
 
   it('lists the homework already published to the chosen course', async () => {
@@ -193,7 +217,7 @@ describe('HomeworkAssignmentsPage', () => {
     ctx.host.form.patchValue({ courseId: COURSE, title: 'Read chapter 3', dueAt: '2001-01-01T09:00', submissionMode: AssignmentSubmissionMode.DigitalUpload });
     ctx.host.form.markAllAsTouched();
     ctx.fixture.detectChanges();
-    ctx.http.match((r) => r.url.startsWith('/api/Assignments')).forEach((request) => request.flush(blob([])));
+    ctx.http.match((r) => r.url.startsWith('/api/Assignments')).filter((request) => !request.cancelled).forEach((request) => request.flush(blob([])));
 
     expect(ctx.host.form.valid).toBe(false);
     expect(publishButton(ctx.element).disabled).toBe(true);
@@ -224,7 +248,7 @@ describe('HomeworkAssignmentsPage', () => {
     expect(sent['instructions']).toBeUndefined();
     post.flush(blob('0190f3a0-0000-7000-8000-000000000021'));
     await vi.waitFor(() => expect(ctx.publisher.busy()).toBe(false));
-    ctx.http.match((r) => r.url.startsWith('/api/Assignments')).forEach((request) => request.flush(blob([])));
+    ctx.http.match((r) => r.url.startsWith('/api/Assignments')).filter((request) => !request.cancelled).forEach((request) => request.flush(blob([])));
   });
   describe('grading', () => {
     const homework = () =>
@@ -387,6 +411,14 @@ function buttonWithText(element: HTMLElement, text: string): HTMLButtonElement {
   return [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === text) as HTMLButtonElement;
 }
 
+/** Opens the actions menu of the first row and picks one of its items (the menu is drawn outside the page element). */
+function rowAction(ctx: { fixture: { detectChanges(): void }; element: HTMLElement }, action: string): void {
+  buttonWithText(ctx.element, 'Actions').click();
+  ctx.fixture.detectChanges();
+  buttonWithText(document.body, action).click();
+  ctx.fixture.detectChanges();
+}
+
 /** Shows the list of one course with the given homework rows, and returns the context. */
 async function renderListOf(rows: unknown[]) {
   const ctx = await render();
@@ -466,8 +498,7 @@ describe('HomeworkAssignmentsPage list filters and edit', () => {
 
   it('refuses an edited due date before the publish time, before any request is sent', async () => {
     const ctx = await renderListOf([published()]);
-    buttonWithText(ctx.element, 'Edit').click();
-    ctx.fixture.detectChanges();
+    rowAction(ctx, 'Edit');
 
     const yesterday = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
     const pad = (n: number) => String(n).padStart(2, '0');
@@ -484,8 +515,7 @@ describe('HomeworkAssignmentsPage list filters and edit', () => {
 
   it('sends the edited title, instructions and due time to the update endpoint, then shows the list again', async () => {
     const ctx = await renderListOf([published()]);
-    buttonWithText(ctx.element, 'Edit').click();
-    ctx.fixture.detectChanges();
+    rowAction(ctx, 'Edit');
 
     const title = ctx.element.querySelector<HTMLInputElement>('.mm-hw__form input[formcontrolname="title"]') as HTMLInputElement;
     title.value = 'Fractions worksheet, part 2';

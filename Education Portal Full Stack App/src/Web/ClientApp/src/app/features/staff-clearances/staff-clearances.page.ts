@@ -39,6 +39,8 @@ export const CLEARANCE_TYPES: readonly ClearanceType[] = [
   ClearanceType.PoliceClearance,
   ClearanceType.GoodConductCertificate,
   ClearanceType.TeachingPermit,
+  ClearanceType.MedicalFitness,
+  ClearanceType.WorkPermit,
 ];
 
 const STANDINGS: readonly ClearanceStanding[] = [

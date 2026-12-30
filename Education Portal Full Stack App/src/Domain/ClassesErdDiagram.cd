@@ -1352,13 +1352,6 @@
       <FileName>Enums\StaffAttendanceStatus.cs</FileName>
     </TypeIdentifier>
   </Enum>
-  <Class Name="EducationPortal.Domain.Entities.CountryPackClearanceRequirements" Collapsed="true">
-    <Position X="0.5" Y="66.75" Width="1.75" />
-    <TypeIdentifier>
-      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
-      <FileName>Entities\CountryPackClearanceRequirements.cs</FileName>
-    </TypeIdentifier>
-  </Class>
   <Class Name="EducationPortal.Domain.Entities.FeePosting" Collapsed="true">
     <Position X="0.5" Y="69.25" Width="1.75" />
     <TypeIdentifier>
@@ -2122,5 +2115,12 @@
       <FileName>Enums\DashboardExportFormat.cs</FileName>
     </TypeIdentifier>
   </Enum>
+  <Class Name="EducationPortal.Domain.Entities.CountryClearanceRequirement" Collapsed="true">
+    <Position X="0.5" Y="224.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\CountryClearanceRequirement.cs</FileName>
+    </TypeIdentifier>
+  </Class>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

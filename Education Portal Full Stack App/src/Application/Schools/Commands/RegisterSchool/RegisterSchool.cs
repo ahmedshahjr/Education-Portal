@@ -1,4 +1,5 @@
 using System.Globalization;
+using EducationPortal.Application.CountryPacks;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Security;
@@ -133,6 +134,8 @@ public class RegisterSchoolCommandHandler
             actorUserId: registered.AdministratorId,
             targetType: nameof(School),
             targetId: registered.Id.ToString(CultureInfo.InvariantCulture));
+
+        await _auditLog.WriteCountryPackBindingAsync(registered.Id, registered.CountryPackCode, registered.CountryPackVersion, registered.AdministratorId);
 
         await _auditLog.WriteAsync(
             SecurityAuditEventType.UserCreated,

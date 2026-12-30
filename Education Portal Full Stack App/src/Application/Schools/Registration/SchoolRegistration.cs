@@ -23,7 +23,7 @@ public sealed record SchoolRegistrationRequest(
     Guid? TenantId = null);
 
 /// <summary>The ids of a registered school and of its first administrator, for the response and for the audit records.</summary>
-public sealed record RegisteredSchool(int Id, Guid PublicId, string AdministratorId);
+public sealed record RegisteredSchool(int Id, Guid PublicId, string AdministratorId, string? CountryPackCode, int? CountryPackVersion);
 
 /// <summary>
 /// What a school gets when it is registered: its country, the modules that are on by default (free, for the whole school),
@@ -81,7 +81,7 @@ public static class SchoolRegistration
             throw new EducationPortal.Application.Common.Exceptions.ValidationException(result.Errors.Select(e => new ValidationFailure(nameof(request.AdministratorPassword), e)));
         }
 
-        return new RegisteredSchool(school.Id, school.PublicId, administratorId);
+        return new RegisteredSchool(school.Id, school.PublicId, administratorId, school.CountryPackCode, school.CountryPackVersion);
     }
 
     /// <summary>Creates a customer tenant for a school that does not join an existing one, and returns its internal id.</summary>
