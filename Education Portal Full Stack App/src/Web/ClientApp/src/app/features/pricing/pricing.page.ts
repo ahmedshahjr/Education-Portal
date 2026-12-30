@@ -1,42 +1,31 @@
-import { ChangeDetectionStrategy, Component, inject, signal, WritableSignal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ComponentType } from '@angular/cdk/portal';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { ToastService } from '../../shared/services/toast.service';
-import { priceValidator } from '../../shared/validation/money-validators';
+import { MatDialog } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
+import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { BillingCycle, CountriesClient, CountryDto, CreatePlanCommand, CreatePriceBookCommand, ModuleCode, ModuleDto, ModulesClient, PlanDto, PlansClient, PriceBookDto, PriceBooksClient, PriceDto, SetPriceCommand } from '../../web-api-client';
-
-/** The most characters a plan description can have (Plan.DescriptionMaxLength). */
-const PLAN_DESCRIPTION_MAX_LENGTH = 500;
+import { ToastService } from '../../shared/services/toast.service';
+import { CountriesClient, CountryDto, ModuleCode, ModuleDto, ModulesClient, PlanDto, PlansClient, PriceBookDto, PriceBooksClient, PriceDto } from '../../web-api-client';
+import { PlanDialog, PlanDialogData } from './plan.dialog';
+import { PriceBookDialog, PriceBookDialogData } from './price-book.dialog';
+import { PriceDialog, PriceDialogData } from './price.dialog';
 
 /**
  * The master tenant's pricing: the plans (named bundles of paid modules) and one price book per country, with the price of
  * each plan and each paid module for a monthly and a yearly billing cycle. A school's trial and subscriptions are priced from
- * its country's book.
+ * its country's book. Adding and changing each opens a dialog.
  */
 @Component({
   selector: 'app-pricing-page',
-  imports: [
-    ReactiveFormsModule,
-    MatButtonModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    PageHeaderComponent,
-    EmptyStateComponent,
-    LoadingStateComponent,
-  ],
+  imports: [MatButtonModule, MatCardModule, AppIconComponent, PageHeaderComponent, EmptyStateComponent, LoadingStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pricing.page.html',
   styleUrl: './pricing.page.css',
@@ -46,7 +35,7 @@ export class PricingPage {
   private readonly bookClient = inject(PriceBooksClient);
   private readonly modulesClient = inject(ModulesClient);
   private readonly countriesClient = inject(CountriesClient);
-  private readonly formBuilder = inject(FormBuilder);
+  private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
   private readonly confirmation = inject(ConfirmationService);
 
@@ -56,33 +45,6 @@ export class PricingPage {
   protected readonly countries = signal<readonly CountryDto[]>([]);
   protected readonly loadError = signal<string | null>(null);
   protected readonly busy = signal(false);
-  /** Each section shows its own errors, next to its own form. */
-  protected readonly planErrors = signal<readonly string[]>([]);
-  protected readonly bookErrors = signal<readonly string[]>([]);
-  protected readonly priceErrors = signal<readonly string[]>([]);
-
-  protected readonly cycles = [BillingCycle.Monthly, BillingCycle.Yearly];
-
-  protected readonly planForm = this.formBuilder.nonNullable.group({
-    code: ['', [Validators.required, Validators.maxLength(50), Validators.pattern(/^[A-Z][A-Z0-9_]*$/)]],
-    name: ['', [Validators.required, Validators.maxLength(100)]],
-    description: ['', [Validators.maxLength(PLAN_DESCRIPTION_MAX_LENGTH)]],
-    modules: [[] as ModuleCode[]],
-  });
-
-  protected readonly bookForm = this.formBuilder.nonNullable.group({
-    countryCode: ['', [Validators.required]],
-    currencyCode: ['', [Validators.required, Validators.pattern(/^[A-Z]{3}$/)]],
-  });
-
-  protected readonly priceForm = this.formBuilder.nonNullable.group({
-    bookId: ['', [Validators.required]],
-    target: ['plan', [Validators.required]],
-    planCode: [''],
-    moduleCode: [null as ModuleCode | null],
-    billingCycle: [BillingCycle.Monthly as BillingCycle, [Validators.required]],
-    price: [0, [Validators.required, Validators.min(0), priceValidator]],
-  });
 
   constructor() {
     this.loadAll();
@@ -102,23 +64,8 @@ export class PricingPage {
     this.countriesClient.getCountries(1, 100).subscribe({ next: (page) => this.countries.set(page.items) });
   }
 
-  protected toggleModule(code: ModuleCode): void {
-    const current = this.planForm.controls.modules.value;
-    this.planForm.controls.modules.setValue(current.includes(code) ? current.filter((c) => c !== code) : [...current, code]);
-  }
-
-  protected addPlan(): void {
-    if (this.planForm.invalid) {
-      this.planForm.markAllAsTouched();
-      return;
-    }
-    const value = this.planForm.getRawValue();
-    this.run(
-      this.plansClient.createPlan(new CreatePlanCommand({ code: value.code.trim(), name: value.name.trim(), description: value.description.trim(), modules: value.modules })),
-      $localize`:@@pricing.planAdded:Plan added.`,
-      this.planErrors,
-      () => this.planForm.reset({ code: '', name: '', description: '', modules: [] })
-    );
+  protected editPlan(plan?: PlanDto): void {
+    this.openForm<PlanDialog, PlanDialogData>(PlanDialog, { plan, paidModules: this.paidModules() });
   }
 
   protected deletePlan(plan: PlanDto): void {
@@ -126,22 +73,12 @@ export class PricingPage {
       $localize`:@@pricing.deletePlanTitle:Delete this plan?`,
       plan.name,
       $localize`:@@pricing.deletePlanMessage:Schools already on it keep their modules. The plan can no longer be chosen.`,
-      () => this.run(this.plansClient.deletePlan(plan.id), $localize`:@@pricing.planDeleted:Plan deleted.`, this.planErrors)
+      () => this.run(this.plansClient.deletePlan(plan.id), $localize`:@@pricing.planDeleted:Plan deleted.`)
     );
   }
 
-  protected addBook(): void {
-    if (this.bookForm.invalid) {
-      this.bookForm.markAllAsTouched();
-      return;
-    }
-    const value = this.bookForm.getRawValue();
-    this.run(
-      this.bookClient.createPriceBook(new CreatePriceBookCommand({ countryCode: value.countryCode, currencyCode: value.currencyCode.trim().toUpperCase() })),
-      $localize`:@@pricing.bookAdded:Price book added.`,
-      this.bookErrors,
-      () => this.bookForm.reset({ countryCode: '', currencyCode: '' })
-    );
+  protected editBook(book?: PriceBookDto): void {
+    this.openForm<PriceBookDialog, PriceBookDialogData>(PriceBookDialog, { book, countries: this.countries() });
   }
 
   protected deleteBook(book: PriceBookDto): void {
@@ -149,36 +86,46 @@ export class PricingPage {
       $localize`:@@pricing.deleteBookTitle:Delete this price book?`,
       `${book.countryCode} (${book.currencyCode})`,
       $localize`:@@pricing.deleteBookMessage:Schools in this country cannot be registered until a price book exists again.`,
-      () => this.run(this.bookClient.deletePriceBook(book.id), $localize`:@@pricing.bookDeleted:Price book deleted.`, this.bookErrors)
+      () => this.run(this.bookClient.deletePriceBook(book.id), $localize`:@@pricing.bookDeleted:Price book deleted.`)
     );
   }
 
-  protected setPrice(): void {
-    if (this.priceForm.invalid) {
-      this.priceForm.markAllAsTouched();
-      return;
-    }
-    const value = this.priceForm.getRawValue();
-    const isPlan = value.target === 'plan';
-    if (isPlan ? !value.planCode : !value.moduleCode) {
-      this.priceErrors.set([$localize`:@@pricing.chooseItem:Choose a plan or a module.`]);
-      return;
-    }
-    this.run(
-      this.bookClient.setPrice(
-        value.bookId,
-        new SetPriceCommand({
-          priceBookId: value.bookId,
-          planCode: isPlan ? value.planCode : undefined,
-          moduleCode: isPlan ? undefined : (value.moduleCode ?? undefined),
-          billingCycle: value.billingCycle,
-          price: value.price,
-        })
-      ),
-      $localize`:@@pricing.priceSaved:Price saved.`,
-      this.priceErrors,
-      () => this.priceForm.patchValue({ planCode: '', moduleCode: null, price: 0 })
+  protected setPrice(book: PriceBookDto, price?: PriceDto): void {
+    this.openForm<PriceDialog, PriceDialogData>(PriceDialog, { book, price, plans: this.plans() ?? [], paidModules: this.paidModules() });
+  }
+
+  protected removePrice(book: PriceBookDto, price: PriceDto): void {
+    this.confirm(
+      $localize`:@@pricing.removePriceTitle:Remove this price?`,
+      `${this.priceTargetName(price)} (${book.countryCode}, ${price.billingCycle})`,
+      $localize`:@@pricing.removePriceMessage:It can no longer be sold in this country on this billing cycle.`,
+      () =>
+        this.run(
+          this.bookClient.removePrice(book.id, price.planCode, price.moduleCode, price.billingCycle),
+          $localize`:@@pricing.priceRemoved:Price removed.`
+        )
     );
+  }
+
+  /** The accessible names of the row buttons, each with its record. */
+  protected editLabel(name: string): string {
+    return $localize`:@@pricing.editNamed:Edit ${name}:NAME:`;
+  }
+
+  protected deleteLabel(name: string): string {
+    return $localize`:@@pricing.deleteNamed:Delete ${name}:NAME:`;
+  }
+
+  protected bookName(book: PriceBookDto): string {
+    return $localize`:@@pricing.bookNamed:price book ${book.countryCode}:COUNTRY:`;
+  }
+
+  protected setPriceLabel(book: PriceBookDto): string {
+    return $localize`:@@pricing.setPriceIn:Set a price in ${book.countryCode}:COUNTRY:`;
+  }
+
+  protected priceName(book: PriceBookDto, price: PriceDto): string {
+    return `${this.priceTargetName(price)}, ${book.countryCode}, ${price.billingCycle}`;
   }
 
   /** The paid modules, the ones a price can be set for. */
@@ -219,19 +166,28 @@ export class PricingPage {
     return this.moduleName(price.moduleCode ?? '');
   }
 
-  private run(request: Observable<unknown>, done: string, errors: WritableSignal<readonly string[]>, onSuccess?: () => void): void {
+  private openForm<C, D>(form: ComponentType<C>, data: D): void {
+    this.dialog
+      .open<C, D, boolean>(form, { ...FORM_DIALOG, data })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.loadAll();
+        }
+      });
+  }
+
+  private run(request: Observable<unknown>, done: string): void {
     this.busy.set(true);
-    errors.set([]);
     request.subscribe({
       next: () => {
         this.busy.set(false);
-        onSuccess?.();
         this.toast.success(done);
         this.loadAll();
       },
       error: (error: unknown) => {
         this.busy.set(false);
-        errors.set(problemMessages(error));
+        this.toast.error(problemMessages(error)[0]);
       },
     });
   }
