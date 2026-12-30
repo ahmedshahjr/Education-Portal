@@ -1384,4 +1384,16 @@
   <data name="ClearanceRequirementExists" xml:space="preserve">
     <value>هذا التصريح مطلوب بالفعل لهذه المجموعة.</value>
   </data>
+  <data name="ApiTokenScopes" xml:space="preserve">
+    <value>يحتاج الرمز إلى صلاحية القراءة. كتابة المسودات غير متاحة بعد.</value>
+  </data>
+  <data name="ApiTokenMcpOff" xml:space="preserve">
+    <value>الوصول لأدوات الذكاء الاصطناعي متوقف لهذه المدرسة.</value>
+  </data>
+  <data name="ApiTokenWrongPassword" xml:space="preserve">
+    <value>كلمة المرور غير صحيحة.</value>
+  </data>
+  <data name="ApiTokenLimit" xml:space="preserve">
+    <value>تم بلوغ الحد الأقصى للرموز النشطة. ألغِ أحدها أولًا.</value>
+  </data>
 </root>

@@ -281,4 +281,13 @@ public enum SecurityAuditEventType
 
     /// <summary>The master tenant added or removed a clearance a country pack requires (EDP-53). Records the row's id.</summary>
     ClearanceRequirementChanged = 96,
+
+    /// <summary>An MCP access token was created (ADR-029). Records the token's id, never the token.</summary>
+    McpTokenCreated = 97,
+
+    /// <summary>An MCP access token was revoked (ADR-029). Records the token's id.</summary>
+    McpTokenRevoked = 98,
+
+    /// <summary>A switch for AI tool access was changed (ADR-029): the global one, a school's own, or a school's block.</summary>
+    McpSettingChanged = 99,
 }

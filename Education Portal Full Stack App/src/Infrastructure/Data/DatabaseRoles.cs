@@ -30,6 +30,7 @@ public static class DatabaseRoles
         [DatabaseSchemas.Communication] = FullTableRights,
         [DatabaseSchemas.Accounting] = FullTableRights,
         [DatabaseSchemas.Fees] = FullTableRights,
+        [DatabaseSchemas.Integrations] = FullTableRights,
         [DatabaseSchemas.Attendance] = FullTableRights,
         [DatabaseSchemas.Lms] = FullTableRights,
         [DatabaseSchemas.Exams] = FullTableRights,

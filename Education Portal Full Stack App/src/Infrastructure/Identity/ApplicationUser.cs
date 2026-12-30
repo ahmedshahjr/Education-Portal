@@ -27,4 +27,10 @@ public class ApplicationUser : IdentityUser
     /// person's own: the school administrator and the master tenant's accounts. One account per person in a school.
     /// </summary>
     public int? UserDetailsId { get; set; }
+
+    /// <summary>
+    /// Raised when something must end the account's access tokens: a password change or reset, a closed account, revoked
+    /// sessions (ADR-029). Signing out does not raise it, unlike the security stamp.
+    /// </summary>
+    public int ApiTokenVersion { get; set; }
 }

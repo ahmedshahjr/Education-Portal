@@ -154,6 +154,9 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
         { id: 'campuses', label: $localize`:@@nav.campuses:Campuses`, icon: 'map-pinned', route: '/campuses', access: 'school-user', module: MODULE_CODES.campus, right: AccessRight.View },
         { id: 'campus-codes', label: $localize`:@@nav.campusCodes:Campus codes`, icon: 'qr-code', route: '/settings/campus-codes', access: 'school-user', module: MODULE_CODES.campus, right: AccessRight.View },
       ]),
+      group('integrations', $localize`:@@nav.group.integrations:Integrations`, 'plug', [
+        { id: 'api-tokens', label: $localize`:@@nav.apiTokens:API tokens & MCP`, icon: 'plug-zap', route: '/settings/api-tokens', access: 'school-user', right: AccessRight.View },
+      ]),
       group('governance', $localize`:@@nav.group.governance:Governance and system`, 'shield', [
         { id: 'data-locks', label: $localize`:@@nav.dataLocks:Period data locks`, icon: 'lock', route: '/data-locks', access: 'school-user', module: MODULE_CODES.dataLocks, right: AccessRight.View },
         { id: 'audit', label: $localize`:@@nav.audit:Change history`, icon: 'clipboard-list', route: '/audit', access: 'school-member', right: AccessRight.ViewHistory },
@@ -175,7 +178,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'pricing', label: $localize`:@@nav.pricing:Plans and prices`, icon: 'tag', route: '/pricing', access: 'master-administrator' },
       { id: 'invoices', label: $localize`:@@nav.invoices:Invoices`, icon: 'file-clock', route: '/invoices', access: 'master-administrator' },
   ]),
-  section('master-tools', $localize`:@@nav.area.masterTools:Settings & Tools`, [{ id: 'portal-branding', label: $localize`:@@nav.branding:Branding`, icon: 'image', route: '/settings/branding', access: 'master-administrator' }, { id: 'development-data', label: $localize`:@@nav.developmentData:Development data`, icon: 'wrench', route: '/development-data', access: 'master-administrator' }]),
+  section('master-tools', $localize`:@@nav.area.masterTools:Settings & Tools`, [{ id: 'ai-access', label: $localize`:@@nav.aiAccess:AI tool access`, icon: 'bot', route: '/settings/ai-access', access: 'master-administrator' }, { id: 'portal-branding', label: $localize`:@@nav.branding:Branding`, icon: 'image', route: '/settings/branding', access: 'master-administrator' }, { id: 'development-data', label: $localize`:@@nav.developmentData:Development data`, icon: 'wrench', route: '/development-data', access: 'master-administrator' }]),
 ];
 
 /** The route of a menu item by its id, found at any depth (inside a group too). Used by the tests. */

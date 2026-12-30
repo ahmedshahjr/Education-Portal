@@ -47,6 +47,9 @@ public static class DependencyInjection
 
         builder.Services.AddScoped<EducationPortal.Application.Academics.Commands.PromoteStudents.PromotionSectionPlacement>();
 
+        builder.Services.AddScoped<EducationPortal.Application.Mcp.Common.IMcpSwitches, EducationPortal.Application.Mcp.Common.McpSwitches>();
+        builder.Services.AddScoped<EducationPortal.Application.Mcp.Common.IApiTokenOwnerRule, EducationPortal.Application.Mcp.Common.ApiTokenOwnerRule>();
+
         // Every use case is a plain service named ...Handler (ADR-025). Each is registered here so a controller can inject it.
         foreach (var type in Assembly.GetExecutingAssembly().GetTypes()
             .Where(t => t is { IsClass: true, IsAbstract: false } && t.Name.EndsWith("Handler", StringComparison.Ordinal)))

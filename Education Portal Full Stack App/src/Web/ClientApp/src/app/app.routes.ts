@@ -103,6 +103,21 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'settings/api-tokens',
+        loadComponent: () =>
+          import('./features/access-tokens/access-tokens.page').then(
+            (m) => m.AccessTokensPage,
+          ),
+      },
+      {
+        path: 'settings/ai-access',
+        canActivate: [masterAdministratorGuard],
+        loadComponent: () =>
+          import('./features/mcp-access/mcp-access.page').then(
+            (m) => m.McpAccessPage,
+          ),
+      },
+      {
         path: 'settings/campus-codes',
         canActivate: [moduleGuard(MODULE_CODES.campus), rightsGuard(MODULE_CODES.campus, AccessRight.View)],
         loadComponent: () =>
