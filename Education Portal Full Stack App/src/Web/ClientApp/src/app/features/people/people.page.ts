@@ -10,16 +10,12 @@ import { AppIconComponent } from '../../shared/components/app-icon/app-icon.comp
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { FilterOption, FilterPanelComponent } from '../../shared/components/filter-panel/filter-panel.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
-import { UserDetailsClient, UserDetailsDto, UserType } from '../../web-api-client';
-
-/** The type tabs: everyone, or one user type. */
-type TypeFilter = 'All' | UserType;
+import { UserDetailsClient, UserDetailsDto } from '../../web-api-client';
 
 /**
- * The users of the school (principals, teachers and other staff, the Staff module), as a table. The tabs filter by type.
+ * The users of the school (principals, teachers and other staff, the Staff module), as a table. The type column filters by type.
  * Add and edit open the person's own page (`/people/new`, `/people/:id`), since people are large entities (ADR-024). The
  * delete icon asks first. A deleted user is hidden everywhere, and a principal of a campus can be deleted only after
  * another principal is chosen there (the server refuses it, and the message is shown).
@@ -34,7 +30,6 @@ type TypeFilter = 'All' | UserType;
     StatusBadgeComponent,
     AppIconComponent,
     DataTableComponent,
-    FilterPanelComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './people.page.html',
@@ -51,22 +46,6 @@ export class PeoplePage {
   protected readonly busy = signal(false);
   protected readonly errors = signal<readonly string[]>([]);
 
-  /** The type tab chosen. */
-  protected readonly selectedType = signal<TypeFilter>('All');
-
-  protected readonly typeTabs: readonly FilterOption<TypeFilter>[] = [
-    { id: 'All', label: $localize`:@@people.all:All` },
-    { id: UserType.Principal, label: $localize`:@@people.principals:Principals` },
-    { id: UserType.Teacher, label: $localize`:@@people.teachers:Teachers` },
-    { id: UserType.Staff, label: $localize`:@@people.staff:Staff` },
-  ];
-
-  /** The people the type tab lets through. */
-  protected readonly visiblePeople = computed(() => {
-    const type = this.selectedType();
-    return (this.people() ?? []).filter((person) => type === 'All' || person.userType === type);
-  });
-
   private readonly nameCell = viewChild.required<TemplateRef<DataTableCellContext<UserDetailsDto>>>('nameCell');
   private readonly typeCell = viewChild.required<TemplateRef<DataTableCellContext<UserDetailsDto>>>('typeCell');
   private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<UserDetailsDto>>>('actionsCell');
@@ -78,7 +57,7 @@ export class PeoplePage {
       valueFn: (p) => this.fullName(p),
       cell: this.nameCell(),
     },
-    { key: 'type', header: $localize`:@@people.userType:Type`, valueFn: (p) => p.userType, cell: this.typeCell() },
+    { key: 'type', filter: true, header: $localize`:@@people.userType:Type`, valueFn: (p) => p.userType, cell: this.typeCell() },
     { key: 'phone', header: $localize`:@@people.phone:Phone`, valueFn: (p) => p.phone ?? '' },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, align: 'right', cell: this.actionsCell() },
   ]);

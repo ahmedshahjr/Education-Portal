@@ -35,4 +35,16 @@ public sealed class MasterPortalStepDefinitions(MasterPortalPage masterPortalPag
 
     [Then("the sign-in form is shown")]
     public Task ThenTheSignInFormIsShown() => masterPortalPage.AssertSignInFormVisible();
+
+    [When("the user ticks {string} in the filter of the {string} column")]
+    public Task WhenTheUserTicksInTheFilterOfTheColumn(string value, string column) => masterPortalPage.TickColumnFilter(column, value);
+
+    [When("the user clears the column filters")]
+    public Task WhenTheUserClearsTheColumnFilters() => masterPortalPage.ClearColumnFilters();
+
+    [Then("the list shows {string}")]
+    public Task ThenTheListShows(string text) => masterPortalPage.AssertListed(text);
+
+    [Then("the list does not show {string}")]
+    public Task ThenTheListDoesNotShow(string text) => masterPortalPage.AssertNotListed(text);
 }

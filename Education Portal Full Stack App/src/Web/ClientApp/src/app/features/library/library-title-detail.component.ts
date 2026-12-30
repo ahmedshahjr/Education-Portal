@@ -57,7 +57,7 @@ export class LibraryTitleDetailComponent {
 
   readonly copyColumns = computed<DataTableColumn<LibraryCopyDto>[]>(() => [
     { key: 'barcode', header: $localize`:@@library.column.barcode:Barcode`, valueFn: (c) => c.barcode },
-    { key: 'status', header: $localize`:@@library.column.copyStatus:Status`, valueFn: (c) => copyStatusLabel(c.status) },
+    { key: 'status', filter: true, header: $localize`:@@library.column.copyStatus:Status`, valueFn: (c) => copyStatusLabel(c.status) },
     { key: 'holder', header: $localize`:@@library.column.holder:Current holder`, valueFn: (c) => (c.holderName ? `${c.holderName} (${borrowerTypeLabel(c.holderType ?? LibraryBorrowerType.Student)})` : null) },
     { key: 'due', header: $localize`:@@library.column.due:Due`, valueFn: (c) => calendarDateText(c.dueDate) },
     { key: 'writeOff', header: $localize`:@@library.column.writeOffReason:Write-off reason`, valueFn: (c) => c.writeOffReason ?? null },

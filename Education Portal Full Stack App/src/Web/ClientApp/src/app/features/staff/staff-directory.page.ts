@@ -2,8 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, T
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatSelectModule } from '@angular/material/select';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { problemMessages } from '../../core/http/problem-details';
 import { RightsService } from '../../core/rights/rights.service';
 import { BadgeTone, StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
@@ -14,7 +12,6 @@ import {
   ModuleCode,
   NonTeachingDepartment,
   StaffComplianceStatus,
-  StaffContractType,
   StaffEmploymentStatus,
   StaffProfileListItemDto,
   StaffProfilesClient,
@@ -22,7 +19,7 @@ import {
   API_BASE_URL,
 } from '../../web-api-client';
 import { complianceLabel, contractLabel, departmentLabel, employmentStatusLabel, staffPhotoUrl, subjectLabel, trackLabel } from './staff.logic';
-import { filterStaff, initials, NO_STAFF_FILTERS, StaffFilters } from './staff-directory.logic';
+import { initials } from './staff-directory.logic';
 
 /** A row of the staff directory table. */
 interface StaffRow {
@@ -39,6 +36,8 @@ interface StaffRow {
   readonly campus: string;
   readonly contract: string;
   readonly detail: string;
+  /** The subjects or the department alone, for the filter of the column. */
+  readonly specialty: string;
   readonly compliance: string;
   readonly complianceTone: BadgeTone;
   readonly status: string;
@@ -66,7 +65,7 @@ const STATUS_TONES: Record<StaffEmploymentStatus, BadgeTone> = {
  */
 @Component({
   selector: 'app-staff-directory-page',
-  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, DataTableComponent, StatusBadgeComponent, PageHeaderComponent],
+  imports: [MatButtonModule, MatCardModule, DataTableComponent, StatusBadgeComponent, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './staff-directory.page.html',
   styleUrl: './staff.css',
@@ -77,29 +76,13 @@ export class StaffDirectoryPage implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  protected readonly tracks = [StaffTrack.Teaching, StaffTrack.NonTeaching];
-  protected readonly trackLabel = trackLabel;
-  protected readonly track = signal<StaffTrack | null>(null);
   protected readonly staff = signal<readonly StaffProfileListItemDto[]>([]);
   protected readonly loadError = signal<string | null>(null);
 
   private readonly rights = inject(RightsService);
 
-  protected readonly departments = Object.values(NonTeachingDepartment);
-  protected readonly contracts = Object.values(StaffContractType);
-  protected readonly statuses = Object.values(StaffEmploymentStatus);
-  protected readonly compliances = Object.values(StaffComplianceStatus);
-  protected readonly departmentLabel = departmentLabel;
-  protected readonly contractLabel = contractLabel;
-  protected readonly statusLabel = employmentStatusLabel;
-  protected readonly complianceLabel = complianceLabel;
-  protected readonly filters = signal<StaffFilters>(NO_STAFF_FILTERS);
-
-  /** The campuses that have staff in the loaded list. */
-  protected readonly campuses = computed(() => [...new Map(this.staff().map((s) => [s.campusId, s.campusName])).entries()]);
-
   protected readonly rows = computed<readonly StaffRow[]>(() =>
-    filterStaff(this.staff(), this.filters()).map((s) => ({
+    this.staff().map((s) => ({
       id: s.id,
       personId: s.personId,
       campusId: s.campusId,
@@ -113,6 +96,7 @@ export class StaffDirectoryPage implements OnInit {
       campus: s.campusName,
       contract: contractLabel(s.contractType),
       detail: this.detailOf(s),
+      specialty: this.specialtyOf(s),
       compliance: complianceLabel(s.compliance),
       complianceTone: COMPLIANCE_TONES[s.compliance],
       status: employmentStatusLabel(s.status),
@@ -131,12 +115,12 @@ export class StaffDirectoryPage implements OnInit {
     { key: 'code', header: $localize`:@@staff.colCode:Employee code`, valueFn: (r) => r.code },
     // The phone is part of the searched text, so staff can be found by it.
     { key: 'name', header: $localize`:@@staff.colName:Name`, valueFn: (r) => `${r.name} ${r.phone}`, cell: this.nameCell() },
-    { key: 'track', header: $localize`:@@staff.colTrack:Track`, valueFn: (r) => r.track, cell: this.trackCell() },
-    { key: 'campus', header: $localize`:@@staff.colCampus:Campus`, valueFn: (r) => r.campus },
-    { key: 'detail', header: $localize`:@@staff.colDepartmentSubjects:Department / Subjects`, valueFn: (r) => r.detail },
-    { key: 'contract', header: $localize`:@@staff.colContract:Contract`, valueFn: (r) => r.contract },
-    { key: 'compliance', header: $localize`:@@staff.colCompliance:Compliance`, valueFn: (r) => r.compliance, cell: this.complianceCell() },
-    { key: 'status', header: $localize`:@@staff.colStatus:Status`, valueFn: (r) => r.status, cell: this.statusCell() },
+    { key: 'track', filter: true, header: $localize`:@@staff.colTrack:Track`, valueFn: (r) => r.track, cell: this.trackCell() },
+    { key: 'campus', filter: true, header: $localize`:@@staff.colCampus:Campus`, valueFn: (r) => r.campus },
+    { key: 'detail', filter: (r) => r.specialty, header: $localize`:@@staff.colDepartmentSubjects:Department / Subjects`, valueFn: (r) => r.detail },
+    { key: 'contract', filter: true, header: $localize`:@@staff.colContract:Contract`, valueFn: (r) => r.contract },
+    { key: 'compliance', filter: true, header: $localize`:@@staff.colCompliance:Compliance`, valueFn: (r) => r.compliance, cell: this.complianceCell() },
+    { key: 'status', filter: true, header: $localize`:@@staff.colStatus:Status`, valueFn: (r) => r.status, cell: this.statusCell() },
     { key: 'actions', header: $localize`:@@staff.colActions:Actions`, valueFn: () => '', cell: this.actionsCell(), sortable: false },
   ]);
 
@@ -148,19 +132,23 @@ export class StaffDirectoryPage implements OnInit {
     return this.rights.can(ModuleCode.HrPayroll, AccessRight.Create);
   }
 
-  protected filterBy(change: Partial<StaffFilters>): void {
-    this.filters.update((current) => ({ ...current, ...change }));
-  }
-
-  /** A teacher's subjects (with their weekly periods), or the non-teaching department. */
-  private detailOf(s: StaffProfileListItemDto): string {
+  /** A teacher's subjects, or the non-teaching department. */
+  private specialtyOf(s: StaffProfileListItemDto): string {
     if (s.track !== StaffTrack.Teaching) {
       // NSwag types the nullable department as a generated class; the value on the wire is the enum's name.
       return s.department ? departmentLabel(s.department as unknown as NonTeachingDepartment) : '';
     }
-    const subjects = (s.subjectSpecialisations ?? []).map(subjectLabel).join(', ');
+    return (s.subjectSpecialisations ?? []).map(subjectLabel).join(', ');
+  }
+
+  /** The specialty as the table shows it: a teacher's has the weekly periods too. */
+  private detailOf(s: StaffProfileListItemDto): string {
+    const specialty = this.specialtyOf(s);
+    if (s.track !== StaffTrack.Teaching) {
+      return specialty;
+    }
     const periods = $localize`:@@staff.detailPeriods:${s.maxWeeklyPeriods ?? 0}:periods: periods a week`;
-    return subjects ? `${subjects} · ${periods}` : periods;
+    return specialty ? `${specialty} · ${periods}` : periods;
   }
 
   ngOnInit(): void {
@@ -169,15 +157,10 @@ export class StaffDirectoryPage implements OnInit {
 
   protected load(): void {
     this.loadError.set(null);
-    this.client.getStaffProfiles(this.track() ?? undefined, this.route.snapshot.queryParamMap.get('campusId') ?? undefined).subscribe({
+    this.client.getStaffProfiles(undefined, this.route.snapshot.queryParamMap.get('campusId') ?? undefined).subscribe({
       next: (list) => this.staff.set(list),
       error: (err: unknown) => this.loadError.set(problemMessages(err)[0] ?? ''),
     });
-  }
-
-  chooseTrack(track: StaffTrack | null): void {
-    this.track.set(track);
-    this.load();
   }
 
   protected open(row: StaffRow): void {

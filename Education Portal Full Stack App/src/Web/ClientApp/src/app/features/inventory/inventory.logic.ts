@@ -82,26 +82,6 @@ export function hrExitTone(blocksHrExit: boolean): BadgeTone {
   return blocksHrExit ? 'warning' : 'success';
 }
 
-/** The register filters: a status, a category and a custodian (the holder's public id). Null means no filter on that field. */
-export interface AssetRegisterFilter {
-  readonly status: InventoryStatus | null;
-  readonly category: string | null;
-  readonly holderId: string | null;
-}
-
-/** The assets that pass every filter that is set. The search box is applied by the table to the text of every column. */
-export function filterAssets<T extends { status: InventoryStatus; category: string; holderId?: string | null }>(
-  units: readonly T[],
-  filter: AssetRegisterFilter,
-): T[] {
-  return units.filter(
-    (unit) =>
-      (filter.status === null || unit.status === filter.status) &&
-      (filter.category === null || unit.category === filter.category) &&
-      (filter.holderId === null || unit.holderId === filter.holderId),
-  );
-}
-
 /** The server's limit for the reason of a disposal (InventoryUnit.RetirementReasonMaxLength). */
 export const RETIRE_REASON_MAX_LENGTH = 200;
 

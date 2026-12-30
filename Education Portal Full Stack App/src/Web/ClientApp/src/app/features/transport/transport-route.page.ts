@@ -84,7 +84,7 @@ export class TransportRoutePage implements OnInit {
 
   readonly seatColumns = computed<DataTableColumn<RouteAllocationDto>[]>(() => [
     { key: 'student', header: $localize`:@@transport.route.column.student:Student`, valueFn: (s) => s.studentName, sortable: true },
-    { key: 'stop', header: $localize`:@@transport.route.column.seatStop:Stop`, valueFn: (s) => s.stopName },
+    { key: 'stop', filter: true, header: $localize`:@@transport.route.column.seatStop:Stop`, valueFn: (s) => s.stopName },
     { key: 'since', header: $localize`:@@transport.route.column.since:Seat since`, valueFn: (s) => calendarDateText(s.startedOn) },
     { key: 'boarding', header: $localize`:@@transport.route.column.boarding:Today`, sortable: false, cell: this.boardingCell() },
     { key: 'end', header: $localize`:@@transport.route.column.seatAction:Seat`, sortable: false, cell: this.endSeatCell() },

@@ -28,6 +28,6 @@ export class LibraryLoansListComponent {
     { key: 'due', header: $localize`:@@library.column.due:Due`, valueFn: (l) => calendarDateText(l.dueDate) },
     { key: 'overdue', header: $localize`:@@library.column.overdue:Overdue days`, valueFn: (l) => l.overdueDays, align: 'right' },
     { key: 'fine', header: $localize`:@@library.column.fine:Fine so far`, valueFn: (l) => moneyText(l.accruedFine, this.catalog()), align: 'right' },
-    { key: 'status', header: $localize`:@@library.column.loanStatus:Status`, valueFn: (l) => loanStatusLabel(l.status), cell: this.loanStatusCell() },
+    { key: 'status', filter: true, header: $localize`:@@library.column.loanStatus:Status`, valueFn: (l) => loanStatusLabel(l.status), cell: this.loanStatusCell() },
   ]);
 }

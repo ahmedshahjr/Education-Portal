@@ -17,12 +17,6 @@
   flex: 1 1 20rem;
 }
 
-.fee-concessions__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
 .fee-concessions__decision-reason {
   width: 100%;
 }

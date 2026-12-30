@@ -24,6 +24,7 @@ Every example uses invented names and addresses (`Example School`, `ada.example@
 | 6 | [Create a role](create-a-role.md) | Roles and the rights they give per module |
 | 7 | [Create a user](create-a-user.md) | Add a person, optionally with a sign-in account, and assign campuses and roles |
 | 8 | [Whole-school items per campus](whole-school-items-per-campus.md) | Holidays, events and photos that apply to the whole school |
+| 9 | [Filter a list](filter-a-list.md) | Show only the rows with the values you tick on a column's header |
 
 The flow in one line: *school exists, then its modules, then campuses, then roles with their rights, then users, then the user signs in and checks.*
 

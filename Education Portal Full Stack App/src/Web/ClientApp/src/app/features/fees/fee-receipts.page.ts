@@ -20,7 +20,6 @@ import {
   CampusesClient,
   FeeReceiptDto,
   FeeReceiptsClient,
-  PaymentMethod,
   ReverseFeeReceiptCommand,
 } from '../../web-api-client';
 import { RECEIPT_SECTION_MAX_LENGTH, REVERSAL_REASON_MAX_LENGTH, utcDayStart } from './fee-receipts.logic';
@@ -70,12 +69,12 @@ export class FeeReceiptsPage {
     { key: 'number', header: $localize`:@@fees.receipts.number:Receipt`, valueFn: (r) => r.number, sortable: true },
     { key: 'invoice', header: $localize`:@@fees.receipts.invoice:Invoice`, valueFn: (r) => r.invoiceNumber },
     { key: 'amount', header: $localize`:@@fees.receipts.amount:Amount`, valueFn: (r) => String(r.amount), sortable: true },
-    { key: 'method', header: $localize`:@@fees.receipts.method:Method`, valueFn: (r) => paymentMethodLabel(r.method) },
+    { key: 'method', filter: true, header: $localize`:@@fees.receipts.method:Method`, valueFn: (r) => paymentMethodLabel(r.method) },
     { key: 'date', header: $localize`:@@fees.receipts.date:Received on`, valueFn: (r) => r.receivedOn.toISOString().slice(0, 10), sortable: true },
-    { key: 'status', header: $localize`:@@fees.receipts.status:Status`, valueFn: (r) => (r.reversed ? $localize`:@@fees.receipts.reversed:Reversed` : $localize`:@@fees.receipts.active:Active`) },
+    { key: 'status', filter: true, header: $localize`:@@fees.receipts.status:Status`, valueFn: (r) => (r.reversed ? $localize`:@@fees.receipts.reversed:Reversed` : $localize`:@@fees.receipts.active:Active`) },
     { key: 'student', header: $localize`:@@fees.receipts.student:Student`, valueFn: (r) => r.studentName ?? '', sortable: true },
     { key: 'section', header: $localize`:@@fees.receipts.section:Section`, valueFn: (r) => r.section ?? '', sortable: true },
-    { key: 'collectedBy', header: $localize`:@@fees.receipts.collectedBy:Collected by`, valueFn: (r) => r.collectedBy ?? '' },
+    { key: 'collectedBy', filter: true, header: $localize`:@@fees.receipts.collectedBy:Collected by`, valueFn: (r) => r.collectedBy ?? '' },
     { key: 'actions', header: $localize`:@@fees.receipts.actions:Actions`, sortable: false, stickyEnd: true, cell: this.actionsCell() },
   ]);
 
@@ -104,21 +103,9 @@ export class FeeReceiptsPage {
   /** The filters: the days received, the payment mode and the section. The server applies them, so the list reloads. */
   readonly fromDate = this.formBuilder.control<Date | null>(null);
   readonly toDate = this.formBuilder.control<Date | null>(null);
-  protected readonly methodFilter = signal<PaymentMethod | null>(null);
-  protected readonly paymentMethods = Object.values(PaymentMethod);
   readonly sectionFilter = this.formBuilder.nonNullable.control('', Validators.maxLength(RECEIPT_SECTION_MAX_LENGTH));
   protected readonly sectionName = signal<string | null>(null);
   protected readonly maxSectionFilter = RECEIPT_SECTION_MAX_LENGTH;
-
-  protected methodLabel(method: PaymentMethod): string {
-    return paymentMethodLabel(method);
-  }
-
-  /** Filters by payment mode. */
-  selectMethod(method: PaymentMethod | null): void {
-    this.methodFilter.set(method);
-    this.load();
-  }
 
   /** Applies the chosen days, from and to, inclusive. */
   selectDates(): void {
@@ -168,7 +155,7 @@ export class FeeReceiptsPage {
         campus,
         from ? utcDayStart(from) : undefined,
         to ? utcDayStart(to) : undefined,
-        this.methodFilter() ?? undefined,
+        undefined,
         this.sectionName() ?? undefined,
       )
       .subscribe({

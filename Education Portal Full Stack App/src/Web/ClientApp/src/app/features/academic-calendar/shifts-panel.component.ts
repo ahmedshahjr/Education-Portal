@@ -73,7 +73,7 @@ export class ShiftsPanelComponent {
   private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<ShiftRow>>>('actionsCell');
 
   protected readonly columns = computed<DataTableColumn<ShiftRow>[]>(() => [
-    { key: 'campus', header: $localize`:@@academicCalendar.colCampus:Campus`, valueFn: (s) => s.campusName },
+    { key: 'campus', filter: true, header: $localize`:@@academicCalendar.colCampus:Campus`, valueFn: (s) => s.campusName },
     { key: 'name', header: $localize`:@@academicCalendar.colShift:Shift`, valueFn: (s) => s.name },
     { key: 'start', header: $localize`:@@academicCalendar.colStarts:Starts`, valueFn: (s) => fromApiTime(s.startTime) },
     { key: 'end', header: $localize`:@@academicCalendar.colEnds:Ends`, valueFn: (s) => fromApiTime(s.endTime) },

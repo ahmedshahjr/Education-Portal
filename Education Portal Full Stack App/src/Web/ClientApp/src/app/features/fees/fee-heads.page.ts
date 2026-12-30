@@ -56,9 +56,9 @@ export class FeeHeadsPage {
   protected readonly columns = computed<DataTableColumn<FeeHeadDto>[]>(() => [
     { key: 'code', header: $localize`:@@fees.head.code:Code`, valueFn: (h) => h.code, sortable: true },
     { key: 'name', header: $localize`:@@fees.head.name:Name`, valueFn: (h) => h.name, sortable: true },
-    { key: 'tax', header: $localize`:@@fees.head.tax:Tax`, valueFn: (h) => taxClassificationLabel(h.taxClassification) },
-    { key: 'ledger', header: $localize`:@@fees.head.ledger:Linked GL account`, valueFn: (h) => h.ledgerAccountCode ?? '' },
-    { key: 'status', header: $localize`:@@fees.head.status:Status`, valueFn: (h) => this.statusLabel(h), sortable: true, cell: this.statusCell() },
+    { key: 'tax', filter: true, header: $localize`:@@fees.head.tax:Tax`, valueFn: (h) => taxClassificationLabel(h.taxClassification) },
+    { key: 'ledger', filter: true, header: $localize`:@@fees.head.ledger:Linked GL account`, valueFn: (h) => h.ledgerAccountCode ?? '' },
+    { key: 'status', filter: true, header: $localize`:@@fees.head.status:Status`, valueFn: (h) => this.statusLabel(h), sortable: true, cell: this.statusCell() },
     { key: 'actions', header: $localize`:@@fees.head.actions:Actions`, sortable: false, cell: this.actionsCell() },
   ]);
 

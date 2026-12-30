@@ -30,15 +30,6 @@
             }
           </mat-select>
         </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@fees.schedule.filterGrade">Grade</mat-label>
-          <mat-select [value]="gradeFilter()" (selectionChange)="gradeFilter.set($event.value)">
-            <mat-option [value]="null" i18n="@@fees.schedule.filterAll">All</mat-option>
-            @for (option of levelOptions; track option) {
-              <mat-option [value]="option">{{ option }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
         <button
           mat-stroked-button
           type="button"

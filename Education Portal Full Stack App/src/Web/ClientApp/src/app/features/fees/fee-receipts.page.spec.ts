@@ -3,10 +3,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PaymentMethod } from '../../web-api-client';
 import { buttonByText } from './fee-test-helpers';
 import { FeeReceiptsPage } from './fee-receipts.page';
 import { REVERSAL_REASON_MAX_LENGTH } from './fee-receipts.logic';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 /** The campus a dashboard drill-down names in the URL; null when none. Set by a test before the page is created. */
 let requestedCampus: string | null = null;
@@ -41,20 +41,36 @@ describe('FeeReceiptsPage (integration)', () => {
 
   afterEach(() => http.verify());
 
-  it('asks the server for the receipts of the chosen payment mode and section', async () => {
+  it('asks the server for the receipts of the chosen section', async () => {
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
     await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeReceipts')).flush(json([])));
 
-    fixture.componentInstance.selectMethod(PaymentMethod.Cash);
     fixture.componentInstance.sectionFilter.setValue('A');
     fixture.componentInstance.selectSection();
 
-    // Each filter reloads the list, so flush every open receipts request; the last one carries both filters.
     const requests = http.match((r) => r.url.startsWith('/api/FeeReceipts'));
     requests.forEach((r) => r.flush(json([])));
-    expect(requests.at(-1)?.request.urlWithParams).toContain('Method=Cash');
     expect(requests.at(-1)?.request.urlWithParams).toContain('Section=A');
+  });
+
+  it('shows only the receipts of the payment modes ticked on the column header', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    await vi.waitFor(() =>
+      http.expectOne((r) => r.url.startsWith('/api/FeeReceipts')).flush(json([receipt('1', false), { ...receipt('CHEQUE', false), method: 'Cheque' }])),
+    );
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelectorAll('tr.mat-mdc-row')).toHaveLength(2);
+    });
+
+    await filterColumn(fixture, 'Method', 'Cheque');
+
+    const rows = [...element.querySelectorAll('tr.mat-mdc-row')];
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain('RCP-CHEQUE');
   });
 
   it('refuses a section name longer than the server limit before any request is sent', async () => {

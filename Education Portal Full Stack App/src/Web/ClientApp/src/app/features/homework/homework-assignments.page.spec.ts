@@ -10,6 +10,7 @@ import { HomeworkAssignmentsPage } from './homework-assignments.page';
 import { HomeworkListComponent } from './homework-list.component';
 import { HomeworkPublishComponent } from './homework-publish.component';
 import { HomeworkRosterComponent } from './homework-roster.component';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -83,7 +84,6 @@ async function settle(fixture: { detectChanges(): void }, check: () => void) {
 function publishButton(element: HTMLElement): HTMLButtonElement {
   return [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Publish homework')) as HTMLButtonElement;
 }
-
 
 /** Picks files in the publish form's file input, the way the browser does. */
 async function chooseFiles(ctx: { fixture: { detectChanges(): void }; element: HTMLElement }, files: File[]): Promise<void> {
@@ -433,15 +433,15 @@ describe('HomeworkAssignmentsPage list filters and edit', () => {
   it('filters the list by status and by the due-date range', async () => {
     const closed = published({ id: '0190f3a0-0000-7000-8000-000000000021', title: 'Closed worksheet', isClosed: true, dueAt: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString() });
     const ctx = await renderListOf([published(), closed]);
-    const page = child<{ statusFilter: { set(v: string): void }; dueTo: { set(v: string): void } }>(ctx.fixture, HomeworkListComponent);
+    const page = child<{ dueTo: { set(v: string): void } }>(ctx.fixture, HomeworkListComponent);
 
-    page.statusFilter.set('open');
+    await filterColumn(ctx.fixture, 'Status', 'Open');
     await settle(ctx.fixture, () => {
       expect(ctx.element.textContent).toContain('Fractions worksheet');
       expect(ctx.element.textContent).not.toContain('Closed worksheet');
     });
 
-    page.statusFilter.set('all');
+    await filterColumn(ctx.fixture, 'Status');
     page.dueTo.set(TOMORROW.toISOString().slice(0, 10));
     await settle(ctx.fixture, () => {
       expect(ctx.element.textContent).toContain('Fractions worksheet');
@@ -452,27 +452,22 @@ describe('HomeworkAssignmentsPage list filters and edit', () => {
   it('filters the list by campus, grade and section, and subject', async () => {
     const other = published({ id: '0190f3a0-0000-7000-8000-000000000022', title: 'Science lab', courseName: 'Science', classLevel: 'Class2', sectionNames: 'C', campusName: 'North campus' });
     const ctx = await renderListOf([published(), other]);
-    const page = child<{
-      campusFilter: { set(v: string): void };
-      gradeSectionFilter: { set(v: string): void };
-      subjectFilter: { set(v: string): void };
-    }>(ctx.fixture, HomeworkListComponent);
 
-    page.campusFilter.set('North campus');
+    await filterColumn(ctx.fixture, 'Campus', 'North campus');
     await settle(ctx.fixture, () => {
       expect(ctx.element.textContent).toContain('Science lab');
       expect(ctx.element.textContent).not.toContain('Fractions worksheet');
     });
 
-    page.campusFilter.set('');
-    page.gradeSectionFilter.set('Class1 / A, B');
+    await filterColumn(ctx.fixture, 'Campus');
+    await filterColumn(ctx.fixture, 'Grade / Section', 'Class1 / A, B');
     await settle(ctx.fixture, () => {
       expect(ctx.element.textContent).toContain('Fractions worksheet');
       expect(ctx.element.textContent).not.toContain('Science lab');
     });
 
-    page.gradeSectionFilter.set('');
-    page.subjectFilter.set('Science');
+    await filterColumn(ctx.fixture, 'Grade / Section');
+    await filterColumn(ctx.fixture, 'Subject', 'Science');
     await settle(ctx.fixture, () => {
       expect(ctx.element.textContent).toContain('Science lab');
       expect(ctx.element.textContent).not.toContain('Fractions worksheet');

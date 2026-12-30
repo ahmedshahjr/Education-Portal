@@ -62,8 +62,8 @@ export class CoursesPanelComponent implements OnInit {
 
   protected readonly columns: DataTableColumn<CourseRow>[] = [
     { key: 'name', header: $localize`:@@academics.colCourse:Course`, valueFn: (c) => c.name },
-    { key: 'offering', header: $localize`:@@academics.colOffering:Class`, valueFn: (c) => c.offering },
-    { key: 'teacher', header: $localize`:@@academics.colTeacher:Teacher`, valueFn: (c) => c.teacher },
+    { key: 'offering', filter: true, header: $localize`:@@academics.colOffering:Class`, valueFn: (c) => c.offering },
+    { key: 'teacher', filter: true, header: $localize`:@@academics.colTeacher:Teacher`, valueFn: (c) => c.teacher },
   ];
 
   ngOnInit(): void {

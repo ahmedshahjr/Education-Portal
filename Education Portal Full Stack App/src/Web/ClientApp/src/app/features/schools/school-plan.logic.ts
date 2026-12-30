@@ -6,6 +6,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** How a school's plan shows in the master portal's table: its label (already translated) and badge colour. */
 export interface SchoolPlan {
   readonly label: string;
+  /** The plan without the days left, so every trial is one choice in the column's filter. */
+  readonly kind: string;
   readonly tone: BadgeTone;
 }
 
@@ -29,21 +31,27 @@ export function schoolPlan(
 
   switch (school.subscriptionStatus) {
     case SubscriptionStatus.Trial: {
+      const kind = $localize`:@@schools.planTrial:Trial`;
       const days = school.trialEndDate ? trialDaysLeft(school.trialEndDate, now) : 0;
       if (days === 0) {
-        return { label: $localize`:@@schools.planTrialEndsToday:Trial ends today`, tone: 'primary' };
+        return { label: $localize`:@@schools.planTrialEndsToday:Trial ends today`, kind, tone: 'primary' };
       }
       return days === 1
-        ? { label: $localize`:@@schools.planTrialOneDay:Trial (1 day left)`, tone: 'primary' }
-        : { label: $localize`:@@schools.planTrialDays:Trial (${days}:days: days left)`, tone: 'primary' };
+        ? { label: $localize`:@@schools.planTrialOneDay:Trial (1 day left)`, kind, tone: 'primary' }
+        : { label: $localize`:@@schools.planTrialDays:Trial (${days}:days: days left)`, kind, tone: 'primary' };
     }
     case SubscriptionStatus.Active:
-      return { label: $localize`:@@schools.planPaid:Paid`, tone: 'success' };
+      return fixedPlan($localize`:@@schools.planPaid:Paid`, 'success');
     case SubscriptionStatus.PastDue:
-      return { label: $localize`:@@schools.planPastDue:Payment overdue`, tone: 'warning' };
+      return fixedPlan($localize`:@@schools.planPastDue:Payment overdue`, 'warning');
     case SubscriptionStatus.Suspended:
-      return { label: $localize`:@@schools.planSuspended:Suspended`, tone: 'warning' };
+      return fixedPlan($localize`:@@schools.planSuspended:Suspended`, 'warning');
     default:
-      return { label: $localize`:@@schools.planNone:No plan`, tone: 'warning' };
+      return fixedPlan($localize`:@@schools.planNone:No plan`, 'warning');
   }
+}
+
+/** A plan whose label is the same for every school that has it. */
+function fixedPlan(label: string, tone: BadgeTone): SchoolPlan {
+  return { label, kind: label, tone };
 }

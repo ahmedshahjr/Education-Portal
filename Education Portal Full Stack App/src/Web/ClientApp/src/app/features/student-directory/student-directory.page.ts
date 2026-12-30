@@ -124,7 +124,7 @@ export class StudentDirectoryPage {
   protected readonly columns = computed<DataTableColumn<StudentRow>[]>(() => [
     { key: 'admissionNumber', header: $localize`:@@students.colAdmissionNumber:Admission #`, valueFn: (r) => r.admissionNumber },
     { key: 'name', header: $localize`:@@students.colName:Name`, valueFn: (r) => r.name },
-    { key: 'campusName', header: $localize`:@@students.colCampus:Campus`, valueFn: (r) => r.campusName },
+    { key: 'campusName', filter: true, header: $localize`:@@students.colCampus:Campus`, valueFn: (r) => r.campusName },
     { key: 'gradeSection', header: $localize`:@@students.colGradeSection:Grade / Section`, valueFn: (r) => r.gradeSection },
     { key: 'rollNumber', header: $localize`:@@students.colRoll:Roll #`, valueFn: (r) => r.rollNumber },
     { key: 'admissionDate', header: $localize`:@@students.colAdmitted:Admitted`, sortable: false, valueFn: (r) => r.admissionDate },

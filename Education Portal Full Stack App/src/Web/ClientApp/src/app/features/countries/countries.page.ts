@@ -71,8 +71,8 @@ export class CountriesPage {
 
   protected readonly columns = computed<DataTableColumn<CountryRow>[]>(() => [
     { key: 'name', header: $localize`:@@countries.country:Country`, valueFn: (r) => r.country.name },
-    { key: 'languages', header: $localize`:@@countries.languages:Languages`, valueFn: (r) => r.languageNames },
-    { key: 'default', header: $localize`:@@countries.defaultLanguage:Default language`, valueFn: (r) => r.defaultLanguageName },
+    { key: 'languages', filter: true, header: $localize`:@@countries.languages:Languages`, valueFn: (r) => r.languageNames },
+    { key: 'default', filter: true, header: $localize`:@@countries.defaultLanguage:Default language`, valueFn: (r) => r.defaultLanguageName },
     { key: 'region', header: $localize`:@@countries.region:Time zone and currency`, valueFn: (r) => `${r.country.timeZoneId} · ${r.country.currencyCode}` },
     { key: 'preview', header: $localize`:@@countries.preview:Example`, valueFn: (r) => r.preview, sortable: false },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, align: 'right', cell: this.actionsCell() },

@@ -4,9 +4,6 @@ import { ConflictResolution } from '../../web-api-client';
 /** The resolution note length the server allows. Mirrors DualPaymentConflict.ResolutionReasonMaxLength. */
 export const RESOLUTION_NOTE_MAX_LENGTH = 500;
 
-/** The two lists of the conflict inbox. */
-export type ConflictStatusFilter = 'open' | 'resolved';
-
 /**
  * The resolution of a conflict as the server sent it. The generated client types the field as an empty class (its OpenAPI
  * schema is a oneOf with null), but the value on the wire is the enum name, so the page narrows it here.

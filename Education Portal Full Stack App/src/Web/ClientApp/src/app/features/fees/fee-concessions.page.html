@@ -20,36 +20,6 @@
     } @else if (loadError(); as message) {
       <app-empty-state icon="alert-triangle" title="Concessions could not be loaded" i18n-title="@@fees.concession.loadError" [description]="message" />
     } @else {
-      <div class="fee-concessions__filters">
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@fees.concession.filterStatus">Status</mat-label>
-          <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
-            <mat-option [value]="null" i18n="@@fees.concession.filterAll">All</mat-option>
-            @for (option of statusOptions; track option) {
-              <mat-option [value]="option">{{ statusLabel(option) }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@fees.concession.filterYear">Academic year</mat-label>
-          <mat-select [value]="yearFilter()" (selectionChange)="yearFilter.set($event.value)">
-            <mat-option [value]="null" i18n="@@fees.concession.filterAll">All</mat-option>
-            @for (year of academicYears(); track year) {
-              <mat-option [value]="year">{{ year }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@fees.concession.filterKind">Concession type</mat-label>
-          <mat-select [value]="kindFilter()" (selectionChange)="kindFilter.set($event.value)">
-            <mat-option [value]="null" i18n="@@fees.concession.filterAll">All</mat-option>
-            @for (option of kindOptions; track option) {
-              <mat-option [value]="option">{{ kindLabel(option) }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-      </div>
-
       <mat-form-field appearance="outline" class="fee-concessions__decision-reason">
         <mat-label i18n="@@fees.concession.decisionReason">Reason for approval, rejection or revocation</mat-label>
         <input matInput [formControl]="decisionReason" [maxlength]="maxReason" required />
@@ -57,7 +27,7 @@
       </mat-form-field>
 
       <app-data-table
-        [data]="visibleRows()"
+        [data]="rows() ?? []"
         [columns]="columns()"
         [loading]="rows() === null"
         searchPlaceholder="Search concessions..."

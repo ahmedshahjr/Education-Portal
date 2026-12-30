@@ -74,28 +74,11 @@
       <div class="mm-ac__form">
         <mat-form-field appearance="outline">
           <mat-label i18n="@@examTerms.colCampus">Campus</mat-label>
-          <mat-select [value]="filter().campusId" (selectionChange)="narrow({ campusId: $event.value })">
+          <mat-select [value]="campusFilter()" (selectionChange)="campusFilter.set($event.value)">
             <mat-option value="" i18n="@@examReports.allCampuses">All campuses</mat-option>
             @for (campus of termCampuses(); track campus.id) {
               <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
             }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@examTerms.colYear">Academic year</mat-label>
-          <mat-select [value]="filter().academicYear" (selectionChange)="narrow({ academicYear: $event.value })">
-            <mat-option value="" i18n="@@examReports.allYears">All years</mat-option>
-            @for (year of years(); track year) {
-              <mat-option [value]="year">{{ year }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@examTerms.colStatus">Status</mat-label>
-          <mat-select [value]="filter().status" (selectionChange)="narrow({ status: $event.value })">
-            <mat-option value="" i18n="@@examTerms.allStatuses">All statuses</mat-option>
-            <mat-option value="published" i18n="@@examTerms.termPublished">Published</mat-option>
-            <mat-option value="unpublished" i18n="@@examTerms.termNotPublished">Not published</mat-option>
           </mat-select>
         </mat-form-field>
       </div>

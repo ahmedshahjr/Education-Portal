@@ -34,14 +34,6 @@
             }
           </mat-select>
         </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@examReports.colPassFail">Pass or fail</mat-label>
-          <mat-select [value]="resultFilter()" (selectionChange)="resultFilter.set($event.value)">
-            <mat-option value="all" i18n="@@examReports.resultAll">All students</mat-option>
-            <mat-option value="passed" i18n="@@examReports.resultPassed">Passed only</mat-option>
-            <mat-option value="failed" i18n="@@examReports.resultFailed">Not passed only</mat-option>
-          </mat-select>
-        </mat-form-field>
       </div>
       <app-data-table [data]="rows()" [columns]="columns()" />
     }

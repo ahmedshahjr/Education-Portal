@@ -11,14 +11,14 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/componen
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { CampusesClient, HostelBedAllocationDto, HostelBedEndReason, HostelBuildingDto, HostelClient, HostelRoomDto, HostelWardenDto, SchoolGenderPolicy, StudentsClient } from '../../web-api-client';
+import { CampusesClient, HostelBedAllocationDto, HostelBedEndReason, HostelBuildingDto, HostelClient, HostelRoomDto, HostelWardenDto, StudentsClient } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { moneyText } from '../../shared/regional/money-text';
 import { HostelBedData, HostelBedDialog, HostelStudentOption } from './hostel-bed.dialog';
 import { HostelFormData, HostelFormDialog } from './hostel-form.dialog';
 import { HostelRollCallComponent } from './hostel-roll-call.component';
 import { HostelWardenData, HostelWardenDialog } from './hostel-warden.dialog';
-import { GENDER_POLICIES, genderPolicyText } from './hostel.logic';
+import { genderPolicyText } from './hostel.logic';
 
 /** A room row with the number of beds in use, counted from its open allocations. */
 export interface HostelRoomRow {
@@ -87,21 +87,10 @@ export class HostelPage implements OnInit {
   readonly wardens = signal<readonly HostelWardenDto[]>([]);
   /** The names of each building's wardens, keyed by building id, for the buildings list. */
   readonly wardenNames = signal<Readonly<Record<string, string>>>({});
-  /** The gender policy the buildings list shows, or 'all'. */
-  readonly policyFilter = signal<SchoolGenderPolicy | 'all'>('all');
   /** The occupancy the rooms list shows. */
   readonly occupancyFilter = signal<'all' | 'free' | 'full'>('all');
-  readonly policyOptions = GENDER_POLICIES;
-  readonly policyText = genderPolicyText;
   readonly studentOptions = signal<readonly HostelStudentOption[]>([]);
   readonly loadError = signal<string | null>(null);
-
-  /** The building the room list shows, or null when none is picked. */
-  /** The buildings after the gender policy filter. */
-  readonly visibleBuildings = computed(() => {
-    const policy = this.policyFilter();
-    return policy === 'all' ? this.buildings() : this.buildings().filter((building) => building.genderPolicy === policy);
-  });
 
   /** The rooms after the occupancy filter: rooms with a free bed, or full ones. */
   readonly visibleRooms = computed(() => {
@@ -129,7 +118,7 @@ export class HostelPage implements OnInit {
   ngOnInit(): void {
     this.buildingColumns = [
       { key: 'name', header: $localize`:@@hostel.column.building:Building`, valueFn: (b) => b.name, sortable: true },
-      { key: 'policy', header: $localize`:@@hostel.column.genderPolicy:Gender policy`, valueFn: (b) => genderPolicyText(b.genderPolicy) },
+      { key: 'policy', filter: true, header: $localize`:@@hostel.column.genderPolicy:Gender policy`, valueFn: (b) => genderPolicyText(b.genderPolicy) },
       { key: 'mealRate', header: $localize`:@@hostel.column.mealRate:Monthly meal rate`, valueFn: (b) => (b.monthlyMessRate == null ? '' : moneyText(b.monthlyMessRate, b.currencyCode, b.currencyDecimals)), align: 'right' },
       { key: 'wardens', header: $localize`:@@hostel.column.wardens:Wardens`, valueFn: (b) => this.wardenNames()[b.id] ?? '' },
       { key: 'actions', header: '', cell: this.buildingActions() },
@@ -145,7 +134,7 @@ export class HostelPage implements OnInit {
       { key: 'student', header: $localize`:@@hostel.column.student:Student`, valueFn: (b) => b.studentName, sortable: true },
       { key: 'since', header: $localize`:@@hostel.column.since:Since`, valueFn: (b) => b.startedOn },
       { key: 'until', header: $localize`:@@hostel.column.endedOn:Ended on`, valueFn: (b) => b.endedOn ?? '' },
-      { key: 'status', header: $localize`:@@hostel.column.status:Status`, valueFn: (b) => bedStatusText(b) },
+      { key: 'status', filter: true, header: $localize`:@@hostel.column.status:Status`, valueFn: (b) => bedStatusText(b) },
       { key: 'actions', header: '', cell: this.bedActions() },
     ];
   }

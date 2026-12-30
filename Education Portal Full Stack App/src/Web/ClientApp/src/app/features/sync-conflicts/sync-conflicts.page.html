@@ -50,17 +50,10 @@
       <mat-card-content>
         <h2 class="sync-conflicts__heading" i18n="@@syncConflicts.inboxHeading">Conflict inbox</h2>
 
-        <mat-form-field appearance="outline" class="sync-conflicts__filter">
-          <mat-label i18n="@@syncConflicts.statusFilter">Status</mat-label>
-          <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
-            <mat-option value="open" i18n="@@syncConflicts.statusOpen">Open</mat-option>
-            <mat-option value="resolved" i18n="@@syncConflicts.statusResolved">Resolved</mat-option>
-          </mat-select>
-        </mat-form-field>
-
         <app-data-table
           [data]="rows()"
           [columns]="columns()"
+          [(columnFilters)]="columnFilters"
           [loading]="conflicts() === null"
           searchPlaceholder="Search conflicts..."
           i18n-searchPlaceholder="@@syncConflicts.searchConflicts"

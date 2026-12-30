@@ -102,7 +102,6 @@ export class FeeSchedulesPage {
 
   /** The filters above the table (EDP-39): null means all. Applied to the schedules already loaded for the campus. */
   readonly yearFilter = signal<string | null>(null);
-  readonly gradeFilter = signal<ClassLevel | null>(null);
 
   /** The schedule being edited, if any. Its fee head, year and grade never change; only the amounts and due day do. */
   protected readonly editing = signal<FeeScheduleDto | null>(null);
@@ -112,8 +111,7 @@ export class FeeSchedulesPage {
 
   protected readonly visibleRows = computed(() => {
     const year = this.yearFilter();
-    const grade = this.gradeFilter();
-    return (this.rows() ?? []).filter((s) => (year === null || s.academicYear === year) && (grade === null || s.level === grade));
+    return (this.rows() ?? []).filter((s) => year === null || s.academicYear === year);
   });
 
   private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<FeeScheduleDto>>>('actionsCell');
@@ -126,8 +124,8 @@ export class FeeSchedulesPage {
   protected readonly columns = computed<DataTableColumn<FeeScheduleDto>[]>(() => [
     { key: 'campus', header: $localize`:@@fees.schedule.colCampus:Campus`, valueFn: (s) => this.campusName(s.campusId), sortable: true },
     { key: 'year', header: $localize`:@@fees.schedule.colYear:Year`, valueFn: (s) => s.academicYear, sortable: true },
-    { key: 'grade', header: $localize`:@@fees.schedule.colGrade:Grade`, valueFn: (s) => s.level, sortable: true },
-    { key: 'head', header: $localize`:@@fees.schedule.colHead:Fee head`, valueFn: (s) => s.feeHeadCode, sortable: true },
+    { key: 'grade', filter: true, header: $localize`:@@fees.schedule.colGrade:Grade`, valueFn: (s) => s.level, sortable: true },
+    { key: 'head', filter: true, header: $localize`:@@fees.schedule.colHead:Fee head`, valueFn: (s) => s.feeHeadCode, sortable: true },
     { key: 'amount', header: $localize`:@@fees.schedule.colAmount:Amount`, valueFn: (s) => `${s.currencyCode} ${s.amount.toFixed(s.currencyDecimals)}`, sortable: true },
     { key: 'due', header: $localize`:@@fees.schedule.colDue:Due day`, valueFn: (s) => String(s.dueDay) },
     { key: 'lateFine', header: $localize`:@@fees.schedule.colLateFine:Late fine / cap`, valueFn: (s) => `${s.lateFeePerDay.toFixed(s.currencyDecimals)} / ${s.lateFeeCap.toFixed(s.currencyDecimals)}` },

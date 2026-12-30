@@ -67,12 +67,12 @@ export class EnquiryTableComponent {
   protected readonly columns = computed<DataTableColumn<EnquiryRow>[]>(() => [
     { key: 'code', header: $localize`:@@admissions.colCode:Enquiry code`, valueFn: (r) => r.code },
     { key: 'child', header: $localize`:@@admissions.colChild:Child`, valueFn: (r) => r.child },
-    { key: 'level', header: $localize`:@@admissions.colGrade:Grade`, valueFn: (r) => enquiryLevelLabel(r.enquiry.level) },
-    { key: 'campus', header: $localize`:@@admissions.colCampus:Campus`, valueFn: (r) => r.enquiry.campusName },
+    { key: 'level', filter: true, header: $localize`:@@admissions.colGrade:Grade`, valueFn: (r) => enquiryLevelLabel(r.enquiry.level) },
+    { key: 'campus', filter: true, header: $localize`:@@admissions.colCampus:Campus`, valueFn: (r) => r.enquiry.campusName },
     { key: 'parent', header: $localize`:@@admissions.colParentPhone:Parent and phone`, valueFn: (r) => `${r.parent} ${r.phone}`, cell: this.parentCell() },
-    { key: 'channel', header: $localize`:@@admissions.colChannel:Channel`, valueFn: (r) => r.channel },
-    { key: 'status', header: $localize`:@@admissions.colStatus:Status`, valueFn: (r) => r.status },
-    { key: 'officer', header: $localize`:@@admissions.colOfficer:Officer`, valueFn: (r) => r.enquiry.assignedOfficerName ?? '' },
+    { key: 'channel', filter: true, header: $localize`:@@admissions.colChannel:Channel`, valueFn: (r) => r.channel },
+    { key: 'status', filter: true, header: $localize`:@@admissions.colStatus:Status`, valueFn: (r) => r.status },
+    { key: 'officer', filter: true, header: $localize`:@@admissions.colOfficer:Officer`, valueFn: (r) => r.enquiry.assignedOfficerName ?? '' },
     { key: 'next', header: $localize`:@@admissions.colNextFollowUp:Next follow-up`, sortable: false, cell: this.nextCell() },
     { key: 'actions', header: $localize`:@@admissions.colActions:Actions`, sortable: false, cell: this.actionsCell() },
   ]);

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeeConcessionsPage } from './fee-concessions.page';
 import { CONCESSION_REASON_MAX_LENGTH } from './fee-concessions.logic';
 import { buttonByText } from './fee-test-helpers';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -119,8 +120,7 @@ describe('FeeConcessionsPage (integration)', () => {
 
   it('filters the concessions by academic year', async () => {
     const element = await loadCampus([concession, { ...concession, id: 'concession-2', academicYear: '2025-26', reason: 'Last year' }]);
-    fixture.componentInstance.yearFilter.set('2025-26');
-    fixture.detectChanges();
+    await filterColumn(fixture, 'Academic year', '2025-26');
     expect(element.textContent).toContain('Last year');
     expect(element.textContent).not.toContain('Second child');
   });
@@ -199,8 +199,7 @@ describe('FeeConcessionsPage (integration)', () => {
 
   it('filters the rows by status without a request', async () => {
     const element = await loadCampus([concession, { ...concession, id: 'concession-2', status: 'Approved', reason: 'Scholarship' }]);
-    fixture.componentInstance.statusFilter.set('Approved' as never);
-    fixture.detectChanges();
+    await filterColumn(fixture, 'Status', 'Approved');
 
     expect(element.textContent).toContain('Scholarship');
     expect(element.textContent).not.toContain('Second child');
@@ -243,8 +242,7 @@ describe('FeeConcessionsPage (integration)', () => {
       expect(element.querySelector('.fee-concessions__status--expired')?.textContent).toContain('Expired');
     });
 
-    fixture.componentInstance.statusFilter.set('Expired');
-    fixture.detectChanges();
+    await filterColumn(fixture, 'Status', 'Expired');
     expect(element.textContent).toContain('Ali Khan (ADM-7)');
   });
 });

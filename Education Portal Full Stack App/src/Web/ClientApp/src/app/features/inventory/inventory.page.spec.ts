@@ -9,10 +9,9 @@ import { DataTableComponent } from '../../shared/components/data-table/data-tabl
 import { InventoryPage } from './inventory.page';
 import { AssetCustodyFormsComponent } from './asset-custody-forms.component';
 import { AssetRegisterFormComponent } from './asset-register-form.component';
-import { AssetRegisterListComponent } from './asset-register-list.component';
 import { AssetServiceFormsComponent } from './asset-service-forms.component';
 import { PURCHASE_COST_MAX, SERIAL_NUMBER_MAX_LENGTH, WRITE_OFF_REASON_MAX_LENGTH } from './inventory.logic';
-import { InventoryStatus } from '../../web-api-client';
+import { columnFilterChoices, filterColumn } from '../../shared/testing/column-filter';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const UNITS_URL = '/api/Inventory/units?campusId=campus-1';
@@ -132,7 +131,6 @@ describe('InventoryPage (integration)', () => {
 
     expect(child(fixture, AssetServiceFormsComponent).retirable()).toEqual([]);
   });
-
 
   it('shows the HR exit impact of each held asset as a badge, marked when it blocks the exit', async () => {
     await openCampus(fixture, http);
@@ -270,34 +268,29 @@ describe('InventoryPage (integration)', () => {
   it('filters the register by status, category and custodian, shows the campus, and clears the filters', async () => {
     await openRegister(fixture, http, REGISTER_UNITS);
 
-    const page = child(fixture, AssetRegisterListComponent);
     const element = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(element.textContent).toContain('North');
       expect(element.textContent).toContain('PRJ-1');
     });
+    const tags = () => [...element.querySelectorAll('app-asset-register-list tr.mat-mdc-row td:first-child')].map((td) => td.textContent?.trim());
 
-    page.statusFilter.set(InventoryStatus.Issued);
-    fixture.detectChanges();
-    expect(page.filteredUnits().map((u) => u.serialNumber)).toEqual(['CAM-1']);
-    expect(element.textContent).toContain('CAM-1');
-    expect(element.textContent).not.toContain('LAP-001');
+    await filterColumn(fixture, 'Status', 'Issued');
+    expect(tags()).toEqual(['CAM-1']);
 
-    page.statusFilter.set(null);
-    page.categoryFilter.set('AV');
-    fixture.detectChanges();
-    expect(page.filteredUnits().map((u) => u.serialNumber)).toEqual(['PRJ-1']);
+    await filterColumn(fixture, 'Status');
+    await filterColumn(fixture, 'Category', 'AV');
+    expect(tags()).toEqual(['PRJ-1']);
 
-    page.categoryFilter.set(null);
-    page.holderFilter.set('person-2');
-    fixture.detectChanges();
-    expect(page.filteredUnits().map((u) => u.serialNumber)).toEqual(['CAM-1']);
+    await filterColumn(fixture, 'Category');
+    expect(await columnFilterChoices(fixture, 'Current custodian')).toEqual(['None', 'Ali Khan']);
+    await filterColumn(fixture, 'Current custodian', 'Ali Khan');
+    expect(tags()).toEqual(['CAM-1']);
 
-    page.clearFilters();
-    fixture.detectChanges();
-    expect(page.filteredUnits().length).toBe(3);
-    expect(page.custodians().map((c) => c.name)).toEqual(['Ali Khan']);
+    [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Clear filters')!.click();
+    await fixture.whenStable();
+    expect(tags()).toHaveLength(3);
   });
 
   it('lists the assets staff hold now with the days held and whether they block the HR exit', async () => {

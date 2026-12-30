@@ -50,7 +50,6 @@ import {
   canSplitInvoice,
   canVoidInvoice,
   canWaiveLateFine,
-  INVOICE_STATUSES,
   invoiceStatusLabel,
 } from './fee-invoices.logic';
 import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
@@ -91,9 +90,6 @@ export class FeeInvoicesPage {
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
   readonly billingPeriod = signal<string | null>(null);
-  /** The status filter: null shows every status (EDP-41). The server filters by it. */
-  protected readonly statusFilter = signal<FeeInvoiceStatus | null>(null);
-  protected readonly statusOptions = INVOICE_STATUSES;
   /** The overdue-only filter: when on, the server lists only the overdue invoices (EDP-41). */
   protected readonly overdueOnly = signal(false);
   /** The billing period filter, YYYY-MM. Empty lists every period. The form mirrors the server's pattern. */
@@ -122,7 +118,7 @@ export class FeeInvoicesPage {
     { key: 'paid', header: $localize`:@@fees.column.paid:Paid`, valueFn: (i) => i.paid.toFixed(i.currencyDecimals), sortable: true },
     { key: 'lateFine', header: $localize`:@@fees.column.lateFine:Late fine`, valueFn: (i) => i.lateFine.toFixed(i.currencyDecimals) },
     { key: 'balance', header: $localize`:@@fees.column.balance:Balance`, valueFn: (i) => i.balance.toFixed(i.currencyDecimals), sortable: true },
-    { key: 'status', header: $localize`:@@fees.column.status:Status`, valueFn: (i) => invoiceStatusLabel(i.status), sortable: true },
+    { key: 'status', filter: true, header: $localize`:@@fees.column.status:Status`, valueFn: (i) => invoiceStatusLabel(i.status), sortable: true },
     { key: 'actions', header: $localize`:@@fees.actions.column:Actions`, sortable: false, stickyEnd: true, cell: this.actionsCell() },
   ]);
 
@@ -143,12 +139,6 @@ export class FeeInvoicesPage {
 
   protected statusLabel(status: FeeInvoiceStatus): string {
     return invoiceStatusLabel(status);
-  }
-
-  /** Filters the list by status. The server applies the filter, so the list reloads. */
-  selectStatus(status: FeeInvoiceStatus | null): void {
-    this.statusFilter.set(status);
-    this.load();
   }
 
   /** Filters the list by billing period once the typed period is valid (empty shows every period). */
@@ -208,7 +198,7 @@ export class FeeInvoicesPage {
     }
 
     this.loadError.set(null);
-    this.invoices.getFeeInvoices(campus, this.billingPeriod() ?? undefined, this.statusFilter() ?? undefined, this.overdueOnly() || undefined, this.gradeFilter() ?? undefined, this.sectionName() ?? undefined).subscribe({
+    this.invoices.getFeeInvoices(campus, this.billingPeriod() ?? undefined, undefined, this.overdueOnly() || undefined, this.gradeFilter() ?? undefined, this.sectionName() ?? undefined).subscribe({
       next: (list) => this.rows.set(list),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
@@ -332,7 +322,7 @@ export class FeeInvoicesPage {
     { key: 'number', header: $localize`:@@fees.receipt.number:Receipt`, valueFn: (r) => r.number, sortable: true },
     { key: 'date', header: $localize`:@@fees.receipt.date:Date`, valueFn: (r) => r.receivedOn.toISOString().slice(0, 10), sortable: true },
     { key: 'amount', header: $localize`:@@fees.receipt.amount:Amount`, valueFn: (r) => this.money(r.amount), sortable: true },
-    { key: 'method', header: $localize`:@@fees.receipt.method:Method`, valueFn: (r) => paymentMethodLabel(r.method), sortable: true },
+    { key: 'method', filter: true, header: $localize`:@@fees.receipt.method:Method`, valueFn: (r) => paymentMethodLabel(r.method), sortable: true },
     { key: 'reference', header: $localize`:@@fees.receipt.reference:Reference`, valueFn: (r) => r.reference ?? '' },
     { key: 'collectedBy', header: $localize`:@@fees.receipt.collectedBy:Collected by`, valueFn: (r) => r.collectedBy },
   ];

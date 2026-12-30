@@ -76,14 +76,6 @@ export class SchoolsPage {
   protected readonly createErrors = signal<readonly string[]>([]);
 
   /** The country the table is limited to, or null for every country. */
-  protected readonly countryFilter = signal<string | null>(null);
-
-  /** The schools the country filter lets through. */
-  protected readonly visibleSchools = computed(() => {
-    const country = this.countryFilter();
-    return (this.schools() ?? []).filter((school) => country === null || school.countryId === country);
-  });
-
   private readonly countryCell = viewChild.required<TemplateRef<DataTableCellContext<SchoolSummaryDto>>>('countryCell');
   private readonly nameCell = viewChild.required<TemplateRef<DataTableCellContext<SchoolSummaryDto>>>('nameCell');
   private readonly planCell = viewChild.required<TemplateRef<DataTableCellContext<SchoolSummaryDto>>>('planCell');
@@ -92,9 +84,9 @@ export class SchoolsPage {
   protected readonly columns = computed<DataTableColumn<SchoolSummaryDto>[]>(() => [
     { key: 'name', header: $localize`:@@schools.school:School`, valueFn: (s) => s.name, cell: this.nameCell() },
     { key: 'domain', header: $localize`:@@schools.domain:Domain`, valueFn: (s) => s.domain },
-    { key: 'plan', header: $localize`:@@schools.plan:Plan`, valueFn: (s) => this.plan(s)?.label ?? '', cell: this.planCell() },
-    { key: 'country', header: $localize`:@@schools.country:Country`, valueFn: (s) => this.countryName(s.countryId), cell: this.countryCell(), sortable: false },
-    { key: 'pack', header: $localize`:@@schools.countryPack:Country pack`, valueFn: (s) => this.pack(s) },
+    { key: 'plan', filter: (s) => this.plan(s)?.kind ?? '', header: $localize`:@@schools.plan:Plan`, valueFn: (s) => this.plan(s)?.label ?? '', cell: this.planCell() },
+    { key: 'country', filter: true, header: $localize`:@@schools.country:Country`, valueFn: (s) => this.countryName(s.countryId), cell: this.countryCell(), sortable: false },
+    { key: 'pack', filter: true, header: $localize`:@@schools.countryPack:Country pack`, valueFn: (s) => this.pack(s) },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, align: 'right', cell: this.actionsCell() },
   ]);
 
@@ -176,10 +168,6 @@ export class SchoolsPage {
         this.load();
       },
     });
-  }
-
-  protected changeCountryFilter(countryId: string | null): void {
-    this.countryFilter.set(countryId);
   }
 
   /** Asks first: a deleted school disappears everywhere, but its rows are kept. */

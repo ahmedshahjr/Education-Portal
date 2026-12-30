@@ -115,11 +115,11 @@ export class ClassOfferingsPage {
 
   protected readonly columns = computed<DataTableColumn<OfferingRow>[]>(() => [
     { key: 'campus', header: $localize`:@@classOfferings.colCampus:Campus`, valueFn: (o) => o.campusName },
-    { key: 'level', header: $localize`:@@classOfferings.colLevel:Class`, valueFn: (o) => classLevelLabel(o.level) },
-    { key: 'year', header: $localize`:@@classOfferings.colYear:Academic year`, valueFn: (o) => o.academicYear },
+    { key: 'level', filter: true, header: $localize`:@@classOfferings.colLevel:Class`, valueFn: (o) => classLevelLabel(o.level) },
+    { key: 'year', filter: true, header: $localize`:@@classOfferings.colYear:Academic year`, valueFn: (o) => o.academicYear },
     { key: 'fee', header: $localize`:@@classOfferings.colFee:Monthly fee`, valueFn: (o) => `${o.currencyCode} ${o.monthlyFee}` },
     { key: 'seats', header: $localize`:@@classOfferings.colSeats:Seats left`, valueFn: (o) => `${o.seatsAvailable} / ${o.seatsTotal}` },
-    { key: 'status', header: $localize`:@@classOfferings.colStatus:Admissions`, valueFn: (o) => admissionStatusLabel(o.status) },
+    { key: 'status', filter: true, header: $localize`:@@classOfferings.colStatus:Admissions`, valueFn: (o) => admissionStatusLabel(o.status) },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, align: 'right', cell: this.actionsCell() },
   ]);
 

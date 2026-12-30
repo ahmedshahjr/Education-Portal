@@ -3,8 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AllocationState, API_BASE_URL, DriverCompliance } from '../../web-api-client';
+import { API_BASE_URL } from '../../web-api-client';
 import { TransportPage } from './transport.page';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -136,8 +137,7 @@ describe('TransportPage', () => {
       { ...vehicle, id: '0190f3a0-0000-7000-8000-000000000031', plateNumber: 'EXP-2', driverStatus: 'Expired' },
     ]);
 
-    fixture.componentInstance.selectCompliance(DriverCompliance.Expired);
-    fixture.detectChanges();
+    await filterColumn(fixture, 'Driver clearance', 'Clearance expired: blocked');
 
     const rows = [...element.querySelectorAll('table')[0].querySelectorAll('tbody tr')];
     expect(rows.length).toBe(1);
@@ -162,13 +162,21 @@ describe('TransportPage', () => {
     expect(seatRows[0].textContent).toContain('Active');
   });
 
-  it('asks the server for the ended seats when the state filter changes', async () => {
-    const { fixture, http } = await render();
+  it('loads every seat of the campus and filters the ended ones on the column header', async () => {
+    const seat = { studentName: 'Hira Malik', routeName: 'North loop', stopName: 'Gate', monthlyFee: 150, currencyDecimals: 2, startedOn: '2027-01-10' };
+    const { fixture, element } = await render([vehicle], [route], [
+      { ...seat, id: SEAT, isActive: true },
+      { ...seat, id: '0190f3a0-0000-7000-8000-000000000099', studentName: 'Omar Said', isActive: false },
+    ]);
+    const students = () => [...element.querySelectorAll('section[aria-labelledby="transport-seats"] tbody tr td:first-child')].map((td) => td.textContent?.trim());
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(students()).toHaveLength(2);
+    });
 
-    fixture.componentInstance.selectSeatState(AllocationState.Ended);
+    await filterColumn(fixture, 'Status', 'Ended');
 
-    const request = http.expectOne((r) => r.urlWithParams.includes('/api/Transport/allocations') && r.urlWithParams.includes('state=Ended'));
-    request.flush(blob([]));
+    expect(students()).toEqual(['Omar Said']);
   });
 
   it('shows the empty messages when the campus has no vehicles or routes', async () => {
