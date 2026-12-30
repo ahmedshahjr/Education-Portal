@@ -9,7 +9,7 @@ public sealed class StudentAdmissionStepDefinitions(
 {
     private const string AdministratorPassword = "Admission-Scenario-Only-2026!";
 
-    [BeforeScenario("StudentAdmission or PeopleIdentity")]
+    [BeforeScenario("StudentAdmission", "PeopleIdentity")]
     public static async Task BeforeStudentAdmissionScenario(IObjectContainer container)
     {
         // A fresh browser context per scenario: each school has its own administrator and session.

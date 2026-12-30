@@ -13,7 +13,8 @@ public class PlaywrightSetup
     [OneTimeSetUp]
     public async Task OneTimeSetUp()
     {
-        Assertions.SetDefaultExpectTimeout(10_000);
+        // The first page load waits for the Angular dev server to compile.
+        Assertions.SetDefaultExpectTimeout(60_000);
 
         _playwright = await Playwright.CreateAsync();
 
