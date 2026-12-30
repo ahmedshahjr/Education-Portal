@@ -2,9 +2,13 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
-import { API_BASE_URL } from '../../web-api-client';
+import { closeDialogs } from '../../shared/testing/confirm-question';
+import { provideRights } from '../../shared/testing/form-test-helpers';
+import { buttonWithText, until } from '../../shared/testing/http-test-helpers';
+import { openedDialog, pickOption, typeInto } from '../../shared/testing/render-dialog';
+import { AccessRight, API_BASE_URL } from '../../web-api-client';
 import { HouseholdProfilePage } from './household-profile.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -41,6 +45,8 @@ const setup = (id = 'hh-1') => {
 };
 
 describe('HouseholdProfilePage', () => {
+  afterEach(closeDialogs);
+
   it('shows the household code, the guardian and the students', async () => {
     const { fixture, http, element } = setup('hh-1');
     fixture.detectChanges();
@@ -112,13 +118,15 @@ describe('HouseholdProfilePage', () => {
     ];
 
     /** Renders the household with its students and the school's students answered. */
-    const loaded = async () => {
-      const { fixture, http } = setup('hh-1');
+    const loaded = async (rights: AccessRight[] = [AccessRight.View, AccessRight.Edit]) => {
+      TestBed.configureTestingModule({ providers: [provideRights(...rights)] });
+      const { fixture, http, element } = setup('hh-1');
       fixture.detectChanges();
       http.expectOne((r) => r.url === '/api/Households/hh-1').flush(json(profile));
       http.expectOne((r) => r.url.startsWith('/api/Students')).flush(json(directory));
       await vi.waitFor(() => expect(fixture.componentInstance['candidates']().map((s) => s.id)).toEqual(['s-2']));
-      return { page: fixture.componentInstance, http };
+      await until(fixture, () => expect(element.textContent).toContain('Class 1'));
+      return { page: fixture.componentInstance, http, element };
     };
 
     /** Answers the household and the student list that a successful change reloads. */
@@ -127,40 +135,44 @@ describe('HouseholdProfilePage', () => {
       http.expectOne((r) => r.url.startsWith('/api/Students')).flush(json(directory));
     };
 
-    it('adds a student with a reason and reloads the household', async () => {
-      const { page, http } = await loaded();
+    it('opens the add form with the students who are not in the household, and reloads after a save', async () => {
+      const { element, http } = await loaded();
 
-      page['addForm'].patchValue({ studentId: 's-2', reason: '  Same family  ' });
-      page['addStudent']();
+      buttonWithText(element, 'Add student')!.click();
+      const dialog = await openedDialog('app-add-household-student-dialog');
+      await pickOption(dialog, 'studentId', 'Sara Khan (Class 3)');
+      typeInto(dialog, 'reason', '  Same family  ');
+      dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 
       const put = http.expectOne({ method: 'PUT', url: '/api/Households/hh-1/students/s-2' });
-      expect(JSON.parse(put.request.body as string)).toMatchObject({ householdId: 'hh-1', studentId: 's-2', reason: 'Same family' });
+      expect(JSON.parse(put.request.body as string)).toEqual({ householdId: 'hh-1', studentId: 's-2', reason: 'Same family' });
       put.flush(null);
-      answerReload(http);
+      await vi.waitFor(() => answerReload(http));
       http.verify();
     });
 
-    it('sends nothing to add a student without a reason', async () => {
-      const { page, http } = await loaded();
+    it('removes the student of the row and reloads after a save', async () => {
+      const { element, http } = await loaded();
 
-      page['addForm'].patchValue({ studentId: 's-2' });
-      page['addStudent']();
-
-      expect(page['addForm'].controls.reason.hasError('required')).toBe(true);
-      http.expectNone({ method: 'PUT' });
-    });
-
-    it('removes a student with a reason and reloads the household', async () => {
-      const { page, http } = await loaded();
-
-      page['removeForm'].patchValue({ studentId: 's-1', reason: 'Moved to another family' });
-      page['removeStudent']();
+      element.querySelector<HTMLButtonElement>('button[aria-label="Remove Ali Khan from the household"]')!.click();
+      const dialog = await openedDialog('app-remove-household-student-dialog');
+      expect(dialog.textContent).toContain('Ali Khan');
+      typeInto(dialog, 'reason', 'Moved to another family');
+      dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 
       const post = http.expectOne({ method: 'POST', url: '/api/Households/hh-1/students/s-1/unlink' });
-      expect(JSON.parse(post.request.body as string)).toMatchObject({ householdId: 'hh-1', studentId: 's-1', reason: 'Moved to another family' });
+      expect(JSON.parse(post.request.body as string)).toEqual({ householdId: 'hh-1', studentId: 's-1', reason: 'Moved to another family' });
       post.flush(null);
-      answerReload(http);
+      await vi.waitFor(() => answerReload(http));
       http.verify();
+    });
+
+    it('shows no student actions without the Edit right, and no authority action to someone who is not an administrator', async () => {
+      const { element } = await loaded([AccessRight.View]);
+
+      expect(buttonWithText(element, 'Add student')).toBeFalsy();
+      expect(buttonWithText(element, 'Find siblings')).toBeFalsy();
+      expect(element.querySelector('button[aria-label^="Remove"], button[aria-label^="Change what"]')).toBeNull();
     });
 
     it('links a student to the sibling household that the automatic match finds', async () => {

@@ -1,10 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemMessages } from '../../core/http/problem-details';
@@ -12,7 +9,8 @@ import { RightsService } from '../../core/rights/rights.service';
 import { MODULE_CODES } from '../../core/modules/modules.service';
 import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
-import { GuardianAuthorityFormComponent } from './guardian-authority-form.component';
+import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
@@ -23,14 +21,12 @@ import {
   HouseholdProfileDto,
   HouseholdSiblingDto,
   HouseholdsClient,
-  LinkStudentToHouseholdCommand,
   StudentDirectoryItemDto,
   StudentsClient,
-  UnlinkStudentFromHouseholdCommand,
 } from '../../web-api-client';
-
-/** The longest reason for linking or unlinking a student. Mirrors `StudentProfile.HouseholdLinkReasonMaxLength` on the server. */
-const HOUSEHOLD_REASON_MAX_LENGTH = 500;
+import { AddHouseholdStudentData, AddHouseholdStudentDialog } from './add-household-student.dialog';
+import { GuardianAuthorityDialog } from './guardian-authority.dialog';
+import { RemoveHouseholdStudentData, RemoveHouseholdStudentDialog } from './remove-household-student.dialog';
 
 /**
  * One household's profile (Students module, EDP-31): each guardian's link to each student with the four authority flags, and
@@ -38,7 +34,7 @@ const HOUSEHOLD_REASON_MAX_LENGTH = 500;
  */
 @Component({
   selector: 'app-household-profile-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent, GuardianAuthorityFormComponent, StatusBadgeComponent],
+  imports: [MatButtonModule, MatCardModule, AppIconComponent, DataTableComponent, PageHeaderComponent, StatusBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './household-profile.page.html',
   styleUrl: './households.css',
@@ -49,6 +45,7 @@ export class HouseholdProfilePage implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly rights = inject(RightsService);
+  private readonly dialog = inject(MatDialog);
   private readonly confirmation = inject(ConfirmationService);
   private readonly router = inject(Router);
 
@@ -63,12 +60,14 @@ export class HouseholdProfilePage implements OnInit {
   protected readonly directory = signal<readonly StudentDirectoryItemDto[]>([]);
   protected readonly busy = signal(false);
   protected readonly actionErrors = signal<string[]>([]);
-  protected readonly reasonMax = HOUSEHOLD_REASON_MAX_LENGTH;
 
   /** Only an empty household can be deleted, by someone with the Students Delete right. */
   protected readonly canDelete = computed(
     () => this.profile()?.siblings?.length === 0 && this.rights.can(MODULE_CODES.students, AccessRight.Delete),
   );
+
+  /** Adding, removing and matching a student need the Students Edit right, as on the server. */
+  protected readonly canEdit = computed(() => this.rights.can(MODULE_CODES.students, AccessRight.Edit));
 
   /** Students of the school who are not in this household yet. */
   protected readonly candidates = computed(() => {
@@ -76,17 +75,8 @@ export class HouseholdProfilePage implements OnInit {
     return this.directory().filter((s) => !inHousehold.has(s.id));
   });
 
-  protected readonly addForm = inject(FormBuilder).nonNullable.group({
-    studentId: ['', Validators.required],
-    reason: ['', [Validators.required, Validators.maxLength(HOUSEHOLD_REASON_MAX_LENGTH)]],
-  });
-
-  protected readonly removeForm = inject(FormBuilder).nonNullable.group({
-    studentId: ['', Validators.required],
-    reason: ['', [Validators.required, Validators.maxLength(HOUSEHOLD_REASON_MAX_LENGTH)]],
-  });
-
-  private readonly findCell = viewChild.required<TemplateRef<{ $implicit: HouseholdSiblingDto }>>('findCell');
+  private readonly studentActionsCell = viewChild.required<TemplateRef<{ $implicit: HouseholdSiblingDto }>>('studentActionsCell');
+  private readonly guardianActionsCell = viewChild.required<TemplateRef<{ $implicit: HouseholdGuardianDto }>>('guardianActionsCell');
 
   private readonly custodyCell = viewChild.required<TemplateRef<{ $implicit: HouseholdGuardianDto }>>('custodyCell');
   private readonly pickupCell = viewChild.required<TemplateRef<{ $implicit: HouseholdGuardianDto }>>('pickupCell');
@@ -100,6 +90,9 @@ export class HouseholdProfilePage implements OnInit {
     { key: 'pickup', filter: true, header: $localize`:@@households.gColPickup:Can collect`, sortable: false, valueFn: (g) => this.yesNo(g.canCollectStudent), cell: this.pickupCell() },
     { key: 'academic', filter: true, header: $localize`:@@households.gColAcademic:Academic notices`, sortable: false, valueFn: (g) => this.yesNo(g.receivesAcademicNotices), cell: this.academicCell() },
     { key: 'financial', filter: true, header: $localize`:@@households.gColFinancial:Financial notices`, sortable: false, valueFn: (g) => this.yesNo(g.receivesFinancialNotices), cell: this.financialCell() },
+    ...(this.isAdministrator()
+      ? [{ key: 'actions', header: $localize`:@@households.colActions:Actions`, sortable: false, valueFn: () => '', cell: this.guardianActionsCell() }]
+      : []),
   ]);
 
   protected readonly siblingColumns = computed<DataTableColumn<HouseholdSiblingDto>[]>(() => [
@@ -109,11 +102,17 @@ export class HouseholdProfilePage implements OnInit {
     { key: 'section', header: $localize`:@@households.sColSection:Section`, valueFn: (s) => s.section ?? '' },
     { key: 'status', filter: true, header: $localize`:@@households.sColStatus:Status`, valueFn: (s) => String(s.status) },
     { key: 'campuses', header: $localize`:@@households.sColCampuses:Campuses`, sortable: false, valueFn: (s) => s.campuses.join(', ') },
-    { key: 'find', header: $localize`:@@households.sColFind:Siblings`, sortable: false, valueFn: () => '', cell: this.findCell() },
+    ...(this.canEdit()
+      ? [{ key: 'actions', header: $localize`:@@households.colActions:Actions`, sortable: false, valueFn: () => '', cell: this.studentActionsCell() }]
+      : []),
   ]);
 
   ngOnInit(): void {
     this.load();
+    this.loadDirectory();
+  }
+
+  private loadDirectory(): void {
     this.students.getDirectory(undefined, undefined, undefined, undefined, undefined, undefined, undefined).subscribe({
       next: (list) => this.directory.set(list),
       error: (err) => this.actionErrors.set(problemMessages(err)),
@@ -127,46 +126,44 @@ export class HouseholdProfilePage implements OnInit {
     });
   }
 
-  /** Places a student in this household with the reason given. The server refuses a student already in another household. */
+  /** Places a student in this household, with a reason. */
   protected addStudent(): void {
-    if (this.addForm.invalid) {
-      this.addForm.markAllAsTouched();
-      return;
-    }
-
-    const value = this.addForm.getRawValue();
-    this.run(
-      this.client.placeStudentInHousehold(
-        this.id(),
-        value.studentId,
-        new LinkStudentToHouseholdCommand({ householdId: this.id(), studentId: value.studentId, reason: value.reason.trim() }),
-      ),
-      () => {
-        this.addForm.reset();
-        this.toast.success($localize`:@@households.studentAdded:Student added to the household.`);
-      },
-    );
+    const data: AddHouseholdStudentData = { householdId: this.id(), candidates: this.candidates() };
+    this.dialog.open<AddHouseholdStudentDialog, AddHouseholdStudentData, boolean>(AddHouseholdStudentDialog, { ...FORM_DIALOG, data }).afterClosed().subscribe((saved) => this.reloadAfter(saved));
   }
 
-  /** Takes a student out of this household with the reason given. The record stays in the audit trail. */
-  protected removeStudent(): void {
-    if (this.removeForm.invalid) {
-      this.removeForm.markAllAsTouched();
-      return;
-    }
+  /** Takes a student out of this household, with a reason. */
+  protected removeStudent(student: HouseholdSiblingDto): void {
+    const data: RemoveHouseholdStudentData = { householdId: this.id(), studentId: student.studentId, studentName: this.nameOf(student) };
+    this.dialog.open<RemoveHouseholdStudentDialog, RemoveHouseholdStudentData, boolean>(RemoveHouseholdStudentDialog, { ...FORM_DIALOG, data }).afterClosed().subscribe((saved) => this.reloadAfter(saved));
+  }
 
-    const value = this.removeForm.getRawValue();
-    this.run(
-      this.client.unlinkStudentFromHousehold(
-        this.id(),
-        value.studentId,
-        new UnlinkStudentFromHouseholdCommand({ householdId: this.id(), studentId: value.studentId, reason: value.reason.trim() }),
-      ),
-      () => {
-        this.removeForm.reset();
-        this.toast.success($localize`:@@households.studentRemoved:Student removed from the household.`);
-      },
-    );
+  /** Changes what a guardian may do for one student. */
+  protected changeAuthority(link: HouseholdGuardianDto): void {
+    this.dialog.open<GuardianAuthorityDialog, HouseholdGuardianDto, boolean>(GuardianAuthorityDialog, { ...FORM_DIALOG, data: link }).afterClosed().subscribe((saved) => {
+      if (saved) {
+        this.load();
+      }
+    });
+  }
+
+  protected authorityLabel(link: HouseholdGuardianDto): string {
+    return $localize`:@@households.authorityLabel:Change what ${link.guardianName}:guardian: may do for ${link.studentName}:student:`;
+  }
+
+  protected removeLabel(student: HouseholdSiblingDto): string {
+    return $localize`:@@households.removeLabel:Remove ${this.nameOf(student)}:name: from the household`;
+  }
+
+  private nameOf(student: HouseholdSiblingDto): string {
+    return `${student.firstName} ${student.lastName}`;
+  }
+
+  private reloadAfter(saved: boolean | undefined): void {
+    if (saved) {
+      this.load();
+      this.loadDirectory();
+    }
   }
 
   /** Links the student to the household of a sibling who shares a guardian phone, when exactly one such household exists. */
@@ -216,23 +213,6 @@ export class HouseholdProfilePage implements OnInit {
         this.busy.set(false);
         this.toast.success($localize`:@@households.deleted:Household deleted.`);
         void this.router.navigate(['/households']);
-      },
-      error: (err) => {
-        this.busy.set(false);
-        this.actionErrors.set(problemMessages(err));
-      },
-    });
-  }
-
-  private run(request: ReturnType<HouseholdsClient['placeStudentInHousehold']>, onDone: () => void): void {
-    this.busy.set(true);
-    this.actionErrors.set([]);
-    request.subscribe({
-      next: () => {
-        this.busy.set(false);
-        onDone();
-        this.load();
-        this.students.getDirectory(undefined, undefined, undefined, undefined, undefined, undefined, undefined).subscribe((list) => this.directory.set(list));
       },
       error: (err) => {
         this.busy.set(false);

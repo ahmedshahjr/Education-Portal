@@ -3,15 +3,17 @@ import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog } from '@angular/material/dialog';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
 import { MODULE_CODES } from '../../core/modules/modules.service';
 import { RightsService } from '../../core/rights/rights.service';
 import { problemMessages } from '../../core/http/problem-details';
-import { NewHouseholdFormComponent } from './new-household-form.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { SearchInputComponent } from '../../shared/components/search-input/search-input.component';
 import { AccessRight, HouseholdListItemDto, HouseholdsClient } from '../../web-api-client';
+import { NewHouseholdDialog } from './new-household.dialog';
 
 /** A row of the households table. */
 interface HouseholdRow {
@@ -25,11 +27,11 @@ interface HouseholdRow {
 
 /**
  * The school's households (Students module, EDP-31). Staff find a family by its code, a guardian's name or phone, and open
- * the household to see its guardians and their authority. Read only: the server decides what the user may see.
+ * the household to see its guardians and their authority. The server decides what the user may see.
  */
 @Component({
   selector: 'app-households-page',
-  imports: [MatButtonModule, MatCardModule, MatCheckboxModule, DataTableComponent, PageHeaderComponent, SearchInputComponent, NewHouseholdFormComponent],
+  imports: [MatButtonModule, MatCardModule, MatCheckboxModule, DataTableComponent, PageHeaderComponent, SearchInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './households.page.html',
   styleUrl: './households.css',
@@ -37,6 +39,7 @@ interface HouseholdRow {
 export class HouseholdsPage {
   private readonly client = inject(HouseholdsClient);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
   private readonly rights = inject(RightsService);
   protected readonly canCreate = computed(() => this.rights.can(MODULE_CODES.students, AccessRight.Create));
   protected readonly campusScope = inject(CampusScopeService);
@@ -96,8 +99,13 @@ export class HouseholdsPage {
     });
   }
 
-  protected openCreated(id: string): void {
-    void this.router.navigate(['/households', id]);
+  /** Creates a household, then opens it to add its students. */
+  protected create(): void {
+    this.dialog.open<NewHouseholdDialog, undefined, string>(NewHouseholdDialog, FORM_DIALOG).afterClosed().subscribe((id) => {
+      if (id) {
+        void this.router.navigate(['/households', id]);
+      }
+    });
   }
 
   protected open(row: HouseholdRow): void {
