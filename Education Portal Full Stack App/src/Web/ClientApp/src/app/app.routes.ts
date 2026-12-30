@@ -635,6 +635,18 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'class-offerings/new',
+        canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/class-offerings/class-offering-form.page').then((m) => m.ClassOfferingFormPage),
+      },
+      {
+        path: 'class-offerings/:offeringId/edit',
+        canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/class-offerings/class-offering-form.page').then((m) => m.ClassOfferingFormPage),
+      },
+      {
         path: 'school-page',
         canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.View)],
         loadComponent: () =>
@@ -732,6 +744,12 @@ export const routes: Routes = [
         ],
         loadComponent: () =>
           import('./features/exams/exams.page').then((m) => m.ExamsPage),
+      },
+      {
+        path: 'exams/grading-scales/new',
+        canActivate: [moduleGuard(MODULE_CODES.exams), rightsGuard(MODULE_CODES.exams, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/exams/grading-scale-form.page').then((m) => m.GradingScaleFormPage),
       },
       {
         path: 'year-end-promotions',
