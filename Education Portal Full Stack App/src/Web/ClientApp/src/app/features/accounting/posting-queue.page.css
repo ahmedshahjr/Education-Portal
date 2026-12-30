@@ -48,6 +48,10 @@
   font-weight: 500;
 }
 
+.posting-queue-page__link {
+  color: var(--mm-primary);
+}
+
 .posting-queue-page__facts dd {
   margin: 0;
 }
