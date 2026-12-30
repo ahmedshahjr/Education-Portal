@@ -10,7 +10,7 @@ public class ClassOfferingsPage(IPage page) : BasePage(page)
     /// <summary>Adds a class in the selected campus with the given academic year, currency and seats. Level stays at its default.</summary>
     public async Task AddClassOffering(string academicYear, string currencyCode, int seats)
     {
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Add class offering", Exact = true }).ClickAsync();
+        await Page.GetByRole(AriaRole.Link, new() { Name = "Add class offering", Exact = true }).ClickAsync();
         await Page.GetByLabel("Academic year", new() { Exact = true }).FillAsync(academicYear);
         await Page.GetByLabel("Currency", new() { Exact = true }).FillAsync(currencyCode);
         await Page.GetByLabel("Seats in total", new() { Exact = true }).FillAsync(seats.ToString());

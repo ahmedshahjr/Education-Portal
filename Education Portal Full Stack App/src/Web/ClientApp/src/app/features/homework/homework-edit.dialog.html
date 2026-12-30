@@ -1,0 +1,22 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Edit homework" i18n-heading="@@homework.editHeading" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@homework.colTitle">Title</mat-label>
+      <input matInput formControlName="title" [maxlength]="titleMax" />
+      <mat-error i18n="@@homework.required">This field is required.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@homework.colInstructions">Instructions</mat-label>
+      <textarea matInput formControlName="instructions" rows="4" [maxlength]="instructionsMax"></textarea>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@homework.colDue">Due</mat-label>
+      <input matInput type="datetime-local" formControlName="dueAt" dir="ltr" />
+      @if (form.controls.dueAt.hasError('dueBeforePublished')) {
+        <mat-error i18n="@@homework.dueBeforePublished">The due date cannot be before the time the homework was published.</mat-error>
+      } @else {
+        <mat-error i18n="@@homework.required">This field is required.</mat-error>
+      }
+    </mat-form-field>
+  </app-form-dialog>
+</form>

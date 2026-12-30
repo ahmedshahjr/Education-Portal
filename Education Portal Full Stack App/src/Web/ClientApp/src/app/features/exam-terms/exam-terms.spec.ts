@@ -3,6 +3,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
+import { FormGroup } from '@angular/forms';
+import { MatDialog } from '@angular/material/dialog';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
@@ -12,6 +14,7 @@ import { ExamTermDetailPage } from './exam-term-detail.page';
 import { ExamTermsPage } from './exam-terms.page';
 import { MarkSheetPage } from './mark-sheet.page';
 import { columnFilterChoices, filterColumn } from '../../shared/testing/column-filter';
+import { answerQuestion, openedDialog } from '../../shared/testing/form-test-helpers';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -76,6 +79,10 @@ function answerSheetReread(http: HttpTestingController) {
   );
 }
 
+const openForm = () => (TestBed.inject(MatDialog).openDialogs[0].componentInstance as { form: FormGroup }).form;
+const pressSave = (dialog: HTMLElement) => dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+const pressButton = (element: HTMLElement, text: string) => [...element.querySelectorAll('button')].find((b) => b.textContent?.includes(text))!.click();
+
 function typeInto(element: HTMLElement, selector: string, value: string) {
   const input = element.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)!;
   input.value = value;
@@ -83,8 +90,9 @@ function typeInto(element: HTMLElement, selector: string, value: string) {
 }
 
 describe('ExamTermsPage', () => {
-  async function render() {
+  async function render(rights: readonly AccessRight[] = []) {
     configure();
+    vi.spyOn(TestBed.inject(RightsService), 'can').mockImplementation((_module, right) => rights.includes(right));
     const fixture = TestBed.createComponent(ExamTermsPage);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
@@ -134,14 +142,18 @@ describe('ExamTermsPage', () => {
     expect(element.textContent).not.toContain('New exam term');
   });
 
-  it('does not send a new term while a required field is empty', async () => {
-    const { fixture, http } = await render();
-    const page = fixture.componentInstance as unknown as { startAdd(): void; save(): void };
-    page.startAdd();
-    fixture.detectChanges();
-    page.save();
+  it('adds a term from the dialog, which offers the campuses and scales read here, and reads the terms again', async () => {
+    const { http, element } = await render([AccessRight.Create]);
+    pressButton(element, 'New exam term');
+    const dialog = await openedDialog('app-exam-term-form-dialog');
+    openForm().setValue({ name: 'Final', academicYear: '2026-2027', campusId: CAMPUS, gradingScaleId: SCALE });
+    expect(dialog.querySelector('mat-select')).not.toBeNull();
+    await vi.waitFor(() => expect(dialog.textContent).toContain('Main campus'));
 
-    http.expectNone({ method: 'POST', url: '/api/ExamTerms' });
+    pressSave(dialog);
+
+    http.expectOne({ method: 'POST', url: '/api/ExamTerms' }).flush(blob(TERM));
+    await vi.waitFor(() => http.expectOne({ method: 'GET', url: '/api/ExamTerms' }));
   });
 });
 
@@ -162,18 +174,29 @@ describe('ExamTermDetailPage', () => {
     return { fixture, http, element };
   }
 
-  it('refuses a passing mark above the maximum before any request is sent', async () => {
-    const { fixture, http, element } = await render();
-    const page = fixture.componentInstance as unknown as { startAdd(): void; addPaper(): void };
-    page.startAdd();
-    fixture.detectChanges();
-    typeInto(element, 'input[formControlName="passingMarks"]', '150');
-    fixture.detectChanges();
-    page.addPaper();
-    fixture.detectChanges();
+  it('adds a paper from the dialog and reads the term again', async () => {
+    const { http, element } = await render(false, [AccessRight.Create]);
+    pressButton(element, 'Add paper');
+    const dialog = await openedDialog('app-exam-paper-form-dialog');
+    openForm().patchValue({ courseId: COURSE, paperDate: new Date(2026, 11, 10) });
 
-    http.expectNone(`/api/ExamTerms/papers`);
-    expect(element.textContent).toContain('The passing marks must be from 0 up to the maximum marks.');
+    pressSave(dialog);
+
+    const request = http.expectOne({ method: 'POST', url: '/api/ExamTerms/papers' });
+    expect(request.request.body).toMatchObject({ examTermId: TERM, courseId: COURSE, paperDate: '2026-12-10' });
+    request.flush(PAPER);
+    await vi.waitFor(() => http.expectOne('/api/ExamTerms'));
+  });
+
+  it('publishes the results only after the question that names the term', async () => {
+    const { http, element } = await render(false, [AccessRight.Approve]);
+    pressButton(element, 'Publish results');
+    http.expectNone((r) => r.method === 'POST');
+
+    await answerQuestion('Mid-term', 'Publish results');
+
+    http.expectOne({ method: 'POST', url: `/api/ExamTerms/${TERM}/publish` }).flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => http.expectOne('/api/ExamTerms'));
   });
 
   it('offers publishing and adding papers only while the results are not out', async () => {
@@ -186,22 +209,20 @@ describe('ExamTermDetailPage', () => {
   });
 
   it('takes published results back only with a reason, then reads the term again', async () => {
-    const { fixture, http, element } = await render(true, [AccessRight.Approve, AccessRight.Create]);
+    const { http, element } = await render(true, [AccessRight.Approve, AccessRight.Create]);
     expect(element.querySelector('app-status-badge')?.textContent).toContain('Published');
     expect(element.textContent).not.toContain('Publish results');
     expect(element.textContent).not.toContain('Add paper');
 
-    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Take results back'))!.click();
-    fixture.detectChanges();
-    const form = element.querySelector('app-exam-reason-form form')!;
-    typeInto(element, 'textarea[formControlName="reason"]', '   ');
-    form.dispatchEvent(new Event('submit'));
-    fixture.detectChanges();
+    pressButton(element, 'Take results back');
+    const dialog = await openedDialog('app-exam-reason-dialog');
+    typeInto(dialog, 'textarea', '   ');
+    pressSave(dialog);
     http.expectNone(`/api/ExamTerms/${TERM}/unpublish`);
-    expect(element.textContent).toContain('Enter the reason.');
+    await vi.waitFor(() => expect(dialog.textContent).toContain('Enter the reason.'));
 
-    typeInto(element, 'textarea[formControlName="reason"]', ' A mark is wrong ');
-    form.dispatchEvent(new Event('submit'));
+    typeInto(dialog, 'textarea', ' A mark is wrong ');
+    pressSave(dialog);
     const request = http.expectOne(`/api/ExamTerms/${TERM}/unpublish`);
     expect(JSON.parse(request.request.body)).toEqual({ examTermId: TERM, reason: 'A mark is wrong' });
     request.flush(blob(null), { status: 204, statusText: 'No Content' });
@@ -272,15 +293,32 @@ describe('MarkSheetPage', () => {
   });
 
   it('reopens an approved sheet with a reason', async () => {
-    const { fixture, element, http } = await render({ status: 'Approved' }, [AccessRight.Approve]);
+    const { element, http } = await render({ status: 'Approved' }, [AccessRight.Approve]);
 
-    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Reopen for correction'))!.click();
-    fixture.detectChanges();
-    typeInto(element, 'textarea[formControlName="reason"]', 'Wrong total');
-    element.querySelector('app-exam-reason-form form')!.dispatchEvent(new Event('submit'));
+    pressButton(element, 'Reopen for correction');
+    const dialog = await openedDialog('app-exam-reason-dialog');
+    typeInto(dialog, 'textarea', 'Wrong total');
+    pressSave(dialog);
 
     const request = http.expectOne('/api/MarkSheets/reopen');
     expect(JSON.parse(request.request.body)).toEqual({ examPaperId: PAPER, reason: 'Wrong total' });
+  });
+
+  it('sends a submitted sheet back with remarks for the teacher, and reads the sheet again', async () => {
+    const { element, http } = await render({}, [AccessRight.Approve]);
+
+    pressButton(element, 'Send back');
+    const dialog = await openedDialog('app-exam-reason-dialog');
+    pressSave(dialog);
+    http.expectNone('/api/MarkSheets/return');
+    await vi.waitFor(() => expect(dialog.textContent).toContain('Say what must be corrected.'));
+    typeInto(dialog, 'textarea', ' Check question 4 ');
+    pressSave(dialog);
+
+    const request = http.expectOne('/api/MarkSheets/return');
+    expect(JSON.parse(request.request.body)).toEqual({ examPaperId: PAPER, remarks: 'Check question 4' });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => http.expectOne(`/api/MarkSheets/${PAPER}`));
   });
 
   it.each([

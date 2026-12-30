@@ -1,0 +1,9 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog [heading]="data.heading" [hint]="data.hint" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label>{{ data.label }}</mat-label>
+      <textarea matInput formControlName="reason" rows="3" [maxlength]="reasonMax"></textarea>
+      <mat-error>{{ data.required }}</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

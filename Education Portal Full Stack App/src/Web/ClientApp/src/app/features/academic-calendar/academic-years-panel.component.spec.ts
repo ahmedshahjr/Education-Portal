@@ -2,11 +2,18 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDialog } from '@angular/material/dialog';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AcademicYearStatus } from '../../web-api-client';
+import { answerQuestion, openedDialog, provideRights } from '../../shared/testing/form-test-helpers';
+import { buttonWithText, json } from '../../shared/testing/http-test-helpers';
+import { AccessRight } from '../../web-api-client';
 import { AcademicYearsPanelComponent } from './academic-years-panel.component';
 
-const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+function type(dialog: HTMLElement, name: string, value: string) {
+  const input = dialog.querySelector<HTMLInputElement>(`input[formcontrolname="${name}"]`)!;
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+}
 
 const YEAR = '0190f3a0-0000-7000-8000-000000000101';
 const year = {
@@ -22,10 +29,10 @@ const year = {
   ],
 };
 
-async function render() {
+async function render(rights: readonly AccessRight[] = Object.values(AccessRight)) {
   TestBed.configureTestingModule({
     imports: [AcademicYearsPanelComponent],
-    providers: [provideHttpClient(), provideHttpClientTesting(), provideNativeDateAdapter()],
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideNativeDateAdapter(), provideRights(...rights)],
   });
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(AcademicYearsPanelComponent);
@@ -63,79 +70,53 @@ describe('AcademicYearsPanelComponent', () => {
     expect(element.textContent).toContain('Terms of 2026-2027');
   });
 
-  it('adds a year with its dates as calendar days', async () => {
-    const { fixture, http } = await render();
-    const panel = fixture.componentInstance;
+  it('opens the add form, and reads the years again once it is saved', async () => {
+    const { http, element } = await render();
+    buttonWithText(element, 'Add academic year')!.click();
+    const dialog = await openedDialog('app-academic-year-form-dialog');
+    type(dialog, 'name', '2027-2028');
+    TestBed.inject(MatDialog).openDialogs[0].componentInstance['form'].patchValue({ startDate: new Date(2027, 7, 1), endDate: new Date(2028, 5, 30) });
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 
-    panel.startAddYear();
-    panel.yearForm.patchValue({ name: ' 2027-2028 ', startDate: new Date(2027, 7, 1), endDate: new Date(2028, 5, 30), isCurrent: false });
-    panel.saveYear();
+    http.expectOne({ method: 'POST', url: '/api/AcademicYears' }).flush(json(YEAR));
 
-    const request = http.expectOne({ method: 'POST', url: '/api/AcademicYears' });
-    expect(JSON.parse(request.request.body as string)).toEqual({ name: '2027-2028', startDate: '2027-08-01', endDate: '2028-06-30', isCurrent: false });
-    request.flush(json(YEAR));
     await vi.waitFor(() => http.expectOne('/api/AcademicYears').flush(json([year])));
-    expect(panel.editingYear()).toBeNull();
   });
 
-  it('does not send a year without dates', async () => {
-    const { fixture, http } = await render();
-    const panel = fixture.componentInstance;
+  it('opens a year and a term with their saved values', async () => {
+    const { fixture, element } = await render();
+    element.querySelector<HTMLButtonElement>('button[aria-label="Edit 2026-2027"]')!.click();
+    const yearForm = await openedDialog('app-academic-year-form-dialog');
+    expect(yearForm.querySelector<HTMLInputElement>('input[formcontrolname="name"]')!.value).toBe('2026-2027');
+    TestBed.inject(MatDialog).closeAll();
 
-    panel.startAddYear();
-    panel.yearForm.patchValue({ name: '2027-2028' });
-    panel.saveYear();
-
-    http.expectNone({ method: 'POST', url: '/api/AcademicYears' });
+    fixture.componentInstance.selectYear(fixture.componentInstance.years()![0]);
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('button[aria-label="Edit Spring"]')!.click();
+    const termForm = await openedDialog('app-term-form-dialog');
+    expect(termForm.querySelector<HTMLInputElement>('input[formcontrolname="name"]')!.value).toBe('Spring');
   });
 
-  it('changes the status of an existing year and shows the server message when it refuses', async () => {
+  it('deletes a term only after the question that names it', async () => {
     const { fixture, http, element } = await render();
-    const panel = fixture.componentInstance;
+    fixture.componentInstance.selectYear(fixture.componentInstance.years()![0]);
+    fixture.detectChanges();
 
-    panel.startEditYear(panel.years()![0]);
-    panel.yearForm.patchValue({ status: AcademicYearStatus.Closed });
-    panel.saveYear();
+    element.querySelector<HTMLButtonElement>('button[aria-label="Delete Autumn"]')!.click();
+    await answerQuestion('Autumn', 'Delete');
 
-    const request = http.expectOne({ method: 'PUT', url: `/api/AcademicYears/${YEAR}` });
-    expect((JSON.parse(request.request.body as string) as { status: string }).status).toBe('Closed');
-    request.flush(json({ errors: { EndDate: ['The academic year overlaps another year.'] } }), { status: 400, statusText: 'Bad Request' });
-
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('The academic year overlaps another year.');
-    });
+    http.expectOne({ method: 'DELETE', url: '/api/AcademicYears/terms/t1' }).flush(null);
+    await vi.waitFor(() => http.expectOne('/api/AcademicYears').flush(json([year])));
   });
 
-  it('accepts a year of 730 days from its first day, refuses 731, and refuses an end before the start', async () => {
-    const { fixture } = await render();
-    const panel = fixture.componentInstance;
-    const start = new Date(2027, 0, 1);
-    const after = (days: number) => {
-      const d = new Date(start);
-      d.setDate(d.getDate() + days);
-      return d;
-    };
+  it('shows no add, edit or delete button to a user who may only view', async () => {
+    const { fixture, element } = await render([AccessRight.View]);
+    fixture.componentInstance.selectYear(fixture.componentInstance.years()![0]);
+    fixture.detectChanges();
 
-    panel.startAddYear();
-    panel.yearForm.patchValue({ name: '2027', startDate: start, endDate: after(730) });
-    expect(panel.yearForm.valid).toBe(true);
-
-    panel.yearForm.patchValue({ endDate: after(731) });
-    expect(panel.yearForm.invalid).toBe(true);
-
-    panel.yearForm.patchValue({ endDate: new Date(2026, 11, 31) });
-    expect(panel.yearForm.invalid).toBe(true);
-  });
-
-  it('refuses a term whose end is before its start', async () => {
-    const { fixture } = await render();
-    const panel = fixture.componentInstance;
-
-    panel.startAddYear();
-    panel.termForm.patchValue({ name: 'Autumn', sequence: 1, startDate: new Date(2026, 8, 1), endDate: new Date(2026, 7, 31) });
-    expect(panel.termForm.invalid).toBe(true);
-    panel.termForm.patchValue({ endDate: new Date(2026, 11, 20) });
-    expect(panel.termForm.valid).toBe(true);
+    expect(element.textContent).toContain('Terms of 2026-2027');
+    expect(buttonWithText(element, 'Add academic year')).toBeUndefined();
+    expect(buttonWithText(element, 'Add term')).toBeUndefined();
+    expect(element.querySelectorAll('.mm-crud-actions button')).toHaveLength(0);
   });
 });

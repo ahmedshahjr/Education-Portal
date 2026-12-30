@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal, TemplateRef, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal, TemplateRef, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -6,32 +6,55 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatSelectModule } from '@angular/material/select';
+import { RouterLink } from '@angular/router';
+import { RightsService } from '../../core/rights/rights.service';
+import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
-import { AssignmentDto } from '../../web-api-client';
+import { AccessRight, AssignmentDto, CourseDto, ModuleCode } from '../../web-api-client';
 import { filterByDueDate } from './homework-assignments.logic';
 import { homeworkModeLabel } from './homework-mode-label';
 
 /** The homework published to a course, with its due-date range and row actions (EDP-61). */
 @Component({
   selector: 'app-homework-list',
-  imports: [MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatMenuModule, DataTableComponent],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatCardModule,
+    MatDatepickerModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatMenuModule,
+    MatSelectModule,
+    AppIconComponent,
+    DataTableComponent,
+  ],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './homework-list.component.html',
   styleUrls: ['../academics/academics.css', './homework-assignments.page.css'],
 })
 export class HomeworkListComponent {
+  private readonly rights = inject(RightsService);
+
   /** The homework listed, or null while it is loading. */
   readonly list = input.required<readonly AssignmentDto[] | null>();
   readonly error = input.required<string | null>();
-  /** True when no course is chosen, so the list holds only the newest homework of every course. */
-  readonly allCourses = input.required<boolean>();
+  /** The courses the list can be narrowed to. */
+  readonly courses = input.required<readonly CourseDto[]>();
+  /** The course listed, or empty when the list holds only the newest homework of every course. */
+  readonly courseId = input.required<string>();
 
+  readonly courseChosen = output<string>();
   readonly gradingRequested = output<AssignmentDto>();
   readonly editRequested = output<AssignmentDto>();
   readonly closeRequested = output<AssignmentDto>();
   readonly archiveRequested = output<AssignmentDto>();
+
+  protected readonly canPublish = computed(() => this.rights.can(ModuleCode.Lms, AccessRight.Create));
+  protected readonly canEdit = computed(() => this.rights.can(ModuleCode.Lms, AccessRight.Edit));
 
   /** The due-date range, applied to the loaded list. */
   protected readonly dueFrom = signal('');
@@ -57,4 +80,8 @@ export class HomeworkListComponent {
     { key: 'status', filter: true, header: $localize`:@@homework.colStatus:Status`, valueFn: (a) => (a.isClosed ? $localize`:@@homework.statusClosed:Closed` : $localize`:@@homework.statusOpen:Open`), stickyEnd: true },
     { key: 'actions', header: $localize`:@@homework.colActions:Actions`, sortable: false, stickyEnd: true, cell: this.actionsCell() },
   ]);
+
+  protected editAria(assignment: AssignmentDto): string {
+    return $localize`:@@homework.editOf:Edit ${assignment.title}:title:`;
+  }
 }

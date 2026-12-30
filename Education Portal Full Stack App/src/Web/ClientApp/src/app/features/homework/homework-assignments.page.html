@@ -5,12 +5,12 @@
   i18n-subtitle="@@homework.pageSubtitle"
 ></app-page-header>
 
-<app-homework-publish (courseChosen)="chooseCourse($event)" (published)="showPublished($event.courseId, $event.id)" />
-
 <app-homework-list
   [list]="list()"
   [error]="listError()"
-  [allCourses]="!courseId()"
+  [courses]="lookups.courses()"
+  [courseId]="courseId()"
+  (courseChosen)="chooseCourse($event)"
   (gradingRequested)="openGrading($event)"
   (editRequested)="openEdit($event)"
   (closeRequested)="closeHomework($event)"
@@ -18,10 +18,6 @@
 />
 
 <!-- Tracked by the opening, so choosing the same homework again starts its panel afresh. -->
-@for (edit of editing() ? [editing()!] : []; track edit) {
-  <app-homework-edit [assignment]="edit.assignment" (saved)="editSaved()" (cancelled)="editing.set(null)" />
-}
-
 @for (grading of graded() ? [graded()!] : []; track grading) {
   <app-homework-grading [assignment]="grading.assignment" />
 }
