@@ -9,12 +9,13 @@ using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 
 namespace EducationPortal.Application.HrPayroll.Commands.ApprovePayrollRun;
 
 /// <summary>
-/// A second person approves a draft payroll run (EDP-59). Approval makes the run immutable and marks its loan instalments
-/// recovered, in the same save. The person who prepared the run is refused, even an administrator. Needs the Approve right
+/// A second person approves a draft payroll run (EDP-59). Approval makes the run immutable, marks its loan instalments
+/// recovered and closes the campus's payroll period, in the same save. The person who prepared the run is refused, even an administrator. Needs the Approve right
 /// on HR &amp; Payroll and the run's campus.
 /// </summary>
 [Authorize(Module = ModuleCode.HrPayroll, Right = AccessRight.Approve)]
@@ -43,9 +44,11 @@ public class ApprovePayrollRunCommandHandler
     private readonly IUser _user;
     private readonly TimeProvider _clock;
     private readonly IIdentityService _identity;
+    private readonly ISecurityAuditLog _auditLog;
 
-    public ApprovePayrollRunCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, IUser user, TimeProvider clock, IIdentityService identity)
+    public ApprovePayrollRunCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, IUser user, TimeProvider clock, IIdentityService identity, ISecurityAuditLog auditLog)
     {
+        _auditLog = auditLog;
         _identity = identity;
         _campusAccess = campusAccess;
         _context = context;
@@ -110,6 +113,16 @@ public class ApprovePayrollRunCommandHandler
         // The ledger entry is queued in the same save as the approval (EDP-59); the ledger job posts it later.
         _context.PayrollPostings.Add(PayrollPosting.Queue(run));
         await PayslipNotifications.QueueAsync(_context, _identity, run, _clock.GetUtcNow(), cancellationToken);
+        var closedPeriod = await PayrollPeriodClose.ApplyAsync(_context, _clock, run, approver, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
+
+        if (closedPeriod is not null)
+        {
+            await _auditLog.WriteAsync(
+                SecurityAuditEventType.PeriodLockChanged,
+                SecurityAuditOutcome.Success,
+                targetType: nameof(PeriodLock),
+                targetId: closedPeriod.Id.ToString(CultureInfo.InvariantCulture));
+        }
     }
 }
