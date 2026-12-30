@@ -61,6 +61,7 @@ describe('LibraryBookFormPage', () => {
 
     submit();
 
+    expect(form.get('isbn')!.hasError('maxlength')).toBe(true);
     http.expectNone(URL);
   });
 

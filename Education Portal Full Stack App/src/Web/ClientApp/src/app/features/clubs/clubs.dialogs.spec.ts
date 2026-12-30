@@ -95,6 +95,7 @@ describe('LogAchievementDialog', () => {
 
     submit();
 
+    expect(form.get('remarks')!.hasError('maxlength')).toBe(true);
     http.expectNone(URL);
   });
 
