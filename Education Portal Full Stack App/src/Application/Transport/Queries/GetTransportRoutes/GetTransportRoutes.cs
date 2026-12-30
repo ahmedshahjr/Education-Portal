@@ -49,7 +49,7 @@ public class GetTransportRoutesQueryHandler
             .Where(r => allowed == null || allowed.Contains(r.CampusId))
             .Join(_context.Campuses, r => r.CampusId, k => k.Id, (r, k) => new { Route = r, CampusPublicId = k.PublicId })
             .OrderBy(x => x.Route.Name)
-            .Select(x => new TransportRouteDto(x.Route.PublicId, x.CampusPublicId, x.Route.Name, _context.RouteStops.Count(s => s.RouteId == x.Route.Id)))
+            .Select(x => new TransportRouteDto(x.Route.PublicId, x.CampusPublicId, x.Route.Name, _context.RouteStops.Count(s => s.RouteId == x.Route.Id), x.Route.PendingSince != null))
             .ToListAsync(cancellationToken);
     }
 }

@@ -21,6 +21,9 @@ public class TransportRouteConfiguration : IEntityTypeConfiguration<TransportRou
     public void Configure(EntityTypeBuilder<TransportRoute> builder)
     {
         builder.Property(r => r.Name).HasMaxLength(TransportRoute.NameMaxLength);
+        builder.Property(r => r.ApprovedBy).HasMaxLength(450);
+        // An approval made while the route was being changed is refused (EDP-90).
+        builder.Property(r => r.ChangeNumber).IsConcurrencyToken();
         builder.HasOne<Campus>().WithMany().HasForeignKey(r => r.CampusId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Vehicle>().WithMany().HasForeignKey(r => r.VehicleId).OnDelete(DeleteBehavior.Restrict);
 

@@ -100,6 +100,11 @@ export class TransportPage {
   readonly routeColumns: DataTableColumn<TransportRouteDto>[] = [
     { key: 'name', header: $localize`:@@transport.column.routeName:Route`, valueFn: (r) => r.name, sortable: true },
     { key: 'stops', header: $localize`:@@transport.column.stopCount:Stops`, valueFn: (r) => r.stopCount, align: 'right' },
+    {
+      key: 'approval',
+      header: $localize`:@@transport.column.approval:Approval`,
+      valueFn: (r) => (r.pendingApproval ? $localize`:@@transport.approval.waiting:Waiting for approval` : ''),
+    },
   ];
 
   constructor() {

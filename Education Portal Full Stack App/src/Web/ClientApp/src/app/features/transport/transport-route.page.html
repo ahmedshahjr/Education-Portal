@@ -7,6 +7,10 @@
     <mat-card-content>
       <h2 class="transport-route__title">{{ detail.name }}</h2>
 
+      @if (detail.approval; as approval) {
+        <app-route-approval [routeId]="detail.id" [campusId]="detail.campusId" [approval]="approval" (changed)="load()" />
+      }
+
       @if (vehicle(); as bus) {
         <section class="transport-route__section" aria-labelledby="transport-route-vehicle">
           <h3 id="transport-route-vehicle" i18n="@@transport.route.vehicleHeading">Vehicle</h3>

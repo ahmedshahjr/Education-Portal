@@ -825,6 +825,12 @@
   <data name="VoucherAttachmentLimit" xml:space="preserve">
     <value>ایک واؤچر پر زیادہ سے زیادہ 5 منسلکات ہو سکتے ہیں۔</value>
   </data>
+  <data name="TransportRouteChanged" xml:space="preserve">
+    <value>یہ روٹ اس دوران تبدیل ہو گیا۔ دوبارہ لوڈ کر کے کوشش کریں۔</value>
+  </data>
+  <data name="TransportNothingToApprove" xml:space="preserve">
+    <value>اس روٹ کی کوئی تبدیلی منظوری کی منتظر نہیں۔</value>
+  </data>
   <data name="StatementPeriodInvalid" xml:space="preserve">
     <value>تاریخ اختتام تاریخ آغاز کے برابر یا بعد کا ہونا چاہیے۔</value>
   </data>

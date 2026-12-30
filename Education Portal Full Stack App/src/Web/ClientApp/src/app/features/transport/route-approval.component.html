@@ -1,0 +1,14 @@
+@if (approval().pendingSince; as since) {
+<div class="route-approval" role="status">
+  <p i18n="@@transport.approval.pending">Changes are waiting for approval since {{ since | localDate }}.</p>
+  @if (mayApprove()) {
+  @if (approval().changedByMe) {
+  <p class="route-approval__hint" i18n="@@transport.approval.own">You made some of these changes, so someone else must approve them.</p>
+  } @else {
+  <button mat-flat-button type="button" [disabled]="saving()" (click)="approve()" i18n="@@transport.approval.approve">Approve changes</button>
+  }
+  }
+</div>
+} @else if (approval().approvedAt; as approvedAt) {
+<p class="route-approval__hint" i18n="@@transport.approval.approvedOn">Changes approved on {{ approvedAt | localDate }}.</p>
+}
