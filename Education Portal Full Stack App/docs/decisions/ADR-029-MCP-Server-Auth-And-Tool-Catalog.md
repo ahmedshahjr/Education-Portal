@@ -41,7 +41,8 @@ and header validation on an internet-facing, authenticated endpoint, and follow 
 
 ### 2. v1 authentication: scoped personal access tokens
 
-- **Format:** `ep_mcp_<prefix>_<secret>`. `prefix` is 12 lower-case hex characters (random, not secret, unique, indexed).
+- **Format:** `ep_mcp_<school>_<prefix>_<secret>`. `school` is the school's public id as 32 hex characters; it only
+  locates a school without a domain (section 4) and grants nothing. `prefix` is 12 lower-case hex characters (random, not secret, unique, indexed).
   `secret` is 64 lower-case hex characters (32 random bytes from `RandomNumberGenerator`). Hex keeps `_` unambiguous.
   It is an opaque random key: it encodes no claims, is not signed and uses no custom cryptography.
 - **Storage:** only `SHA-256(secret)`; a high-entropy random secret needs no slow password hash. Compare with
@@ -88,15 +89,17 @@ and header validation on an internet-facing, authenticated endpoint, and follow 
 
 ### 4. Tenant resolution
 
-The host still decides the school; the token never chooses it, and no header or argument names a school or tenant.
+The host decides the school. Only on the master domain does the school id inside the token select a school, and only one
+that has no domain. No header or argument names a school or tenant.
 
 - **School with its own domain:** `UseTenantResolution` sets the school. The token is looked up inside that school
   (query filter and RLS), so a token of another school is simply not found: 401 (SEC-AUTHZ-06/10).
-- **School without a domain (ADR-020):** its token is used on the master tenant's domain. When the prefix is not found
-  there, the token handler reads it inside `ITenantSystemScope` (a new, named use, SEC-AUTHZ-14), verifies the hash, then
-  requires `ResolveSchoolWithoutDomainAsync(schoolId)` to succeed and calls `ActAsSchoolWithoutDomain`, the same path a
-  hosted browser session takes. Nothing else is read in the system scope. A school that later gets a domain stops being
-  served here.
+- **School without a domain (ADR-020):** its token is used on the master tenant's domain. The handler reads the school id
+  from the token, requires `ResolveSchoolWithoutDomainAsync` to succeed for it (the school exists, is active and has no
+  domain), calls `ActAsSchoolWithoutDomain`, the same path a hosted browser session takes, and only then looks the prefix
+  up inside that school and verifies the hash. A wrong or forged school id finds no token: 401. No `ITenantSystemScope`
+  and no master bypass is used. A school that later gets a domain stops being served here.
+- **On a school's own domain** the school id in the token must equal the host's school, else 401.
 - **Master tenant:** has no tokens. No token ever gets the master bypass.
 - **Unknown host:** 404, before anything else.
 
