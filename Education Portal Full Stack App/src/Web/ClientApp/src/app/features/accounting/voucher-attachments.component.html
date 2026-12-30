@@ -16,7 +16,7 @@
   }
 
   @if (canAdd() && files().length < maxFiles) {
-  <input #picker type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp" (change)="choose($event)" />
+  <input #picker type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp" aria-label="Add a document" i18n-aria-label="@@vouchers.attachments.add" (change)="choose($event)" />
   <button mat-stroked-button type="button" [disabled]="uploading()" (click)="picker.click()" i18n="@@vouchers.attachments.add">Add a document</button>
   <p class="voucher-attachments__hint" i18n="@@vouchers.attachments.help">PDF, PNG, JPEG or WebP, up to 10 MB. A document cannot be removed once added.</p>
   }
