@@ -1,0 +1,32 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog
+    heading="Resolve conflict"
+    i18n-heading="@@syncConflicts.resolve"
+    [hint]="conflict.invoiceNumber"
+    [form]="form"
+    [busy]="busy()"
+    [errors]="errors()"
+  >
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@syncConflicts.resolutionLabel">Resolution</mat-label>
+      <mat-select formControlName="resolution">
+        @for (option of resolutions; track option) {
+          <mat-option [value]="option">{{ resolutionText(option) }}</mat-option>
+        }
+      </mat-select>
+      @if (form.controls.resolution.hasError('required')) {
+        <mat-error i18n="@@syncConflicts.resolutionRequired">Choose a resolution.</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@syncConflicts.noteLabel">Resolution note (required)</mat-label>
+      <textarea matInput formControlName="note" rows="3" [attr.maxlength]="maxNote"></textarea>
+      @if (form.controls.note.hasError('required')) {
+        <mat-error i18n="@@syncConflicts.noteRequired">Write a note for this resolution.</mat-error>
+      }
+      @if (form.controls.note.hasError('maxlength')) {
+        <mat-error i18n="@@syncConflicts.noteTooLong">The note is longer than 500 characters.</mat-error>
+      }
+    </mat-form-field>
+  </app-form-dialog>
+</form>

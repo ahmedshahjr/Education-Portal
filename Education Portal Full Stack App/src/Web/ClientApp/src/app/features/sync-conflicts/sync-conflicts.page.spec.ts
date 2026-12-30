@@ -1,18 +1,17 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
-import { ConflictResolution } from '../../web-api-client';
-import { RESOLUTION_NOTE_MAX_LENGTH } from './sync-conflicts.logic';
 import { SyncConflictsPage } from './sync-conflicts.page';
 import { filterColumn } from '../../shared/testing/column-filter';
+import { openedDialog } from '../../shared/testing/form-test-helpers';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const campuses = [{ id: 'campus-1', name: 'North' }];
 const CONFLICTS_URL = '/api/Sync/conflicts?CampusId=campus-1';
 const RIGHTS_URL = '/api/Users/me/rights';
-const RESOLVE_URL = '/api/Sync/conflicts/c-1/resolution';
 
 /** The signed-in user's rights in the OfflineSync module, on every campus. */
 function rightsFor(rights: string[]) {
@@ -34,12 +33,6 @@ function conflict(overrides: Record<string, unknown> = {}) {
     resolvedAt: null,
     ...overrides,
   };
-}
-
-/** The request body as the server receives it (the generated client sends JSON text). */
-function bodyOf(request: TestRequest): Record<string, unknown> {
-  const body = request.request.body;
-  return typeof body === 'string' ? (JSON.parse(body) as Record<string, unknown>) : (body as Record<string, unknown>);
 }
 
 function buttonWithText(root: HTMLElement, text: string): HTMLButtonElement {
@@ -121,13 +114,13 @@ describe('SyncConflictsPage', () => {
     expect(element.textContent).toContain('online receipt is not part of the conflict record yet');
   });
 
-  it('hides the resolve form from a user without the Approve right on the campus', async () => {
+  it('offers no Resolve button to a user without the Approve right on the campus', async () => {
     const { fixture, element } = await render(['View']);
 
     buttonWithText(element, 'Open').click();
     fixture.detectChanges();
 
-    expect(element.querySelector('form')).toBeNull();
+    expect(element.textContent).not.toContain('Resolve conflict');
     expect(element.textContent).toContain('You need the Approve right in Offline sync');
   });
 
@@ -151,97 +144,17 @@ describe('SyncConflictsPage', () => {
     http.verify();
   });
 
-  describe('resolving a conflict', () => {
-    async function openConflictForm(rights: string[] = ['View', 'Approve']) {
-      const rendered = await render(rights);
-      buttonWithText(rendered.element, 'Open').click();
-      rendered.fixture.detectChanges();
-      return rendered;
-    }
+  it('opens the resolve form for the open conflict, then reads the inbox again', async () => {
+    const { fixture, element, http } = await render();
+    buttonWithText(element, 'Open').click();
+    fixture.detectChanges();
 
-    function submit(element: HTMLElement) {
-      const form = element.querySelector('form');
-      if (!form) {
-        throw new Error('no resolve form');
-      }
-      form.dispatchEvent(new Event('submit'));
-    }
+    buttonWithText(element, 'Resolve conflict').click();
+    const dialog = await openedDialog('app-resolve-conflict-dialog');
+    expect(dialog.textContent).toContain('INV-2026-0001');
 
-    it('refuses an empty note: no request is sent and the field says why', async () => {
-      const { fixture, element, http } = await openConflictForm();
-      fixture.componentInstance.resolveForm.patchValue({ resolution: ConflictResolution.MarkResolved, note: '' });
-
-      submit(element);
-      fixture.detectChanges();
-
-      http.expectNone((request) => request.method === 'POST');
-      expect(element.textContent).toContain('Write a note for this resolution.');
-    });
-
-    it('refuses a note that is only spaces', async () => {
-      const { fixture, element, http } = await openConflictForm();
-      fixture.componentInstance.resolveForm.patchValue({ resolution: ConflictResolution.MarkResolved, note: '    ' });
-
-      submit(element);
-
-      http.expectNone((request) => request.method === 'POST');
-    });
-
-    it('refuses a note longer than the server allows', async () => {
-      const { fixture, element, http } = await openConflictForm();
-      fixture.componentInstance.resolveForm.patchValue({
-        resolution: ConflictResolution.MarkResolved,
-        note: 'x'.repeat(RESOLUTION_NOTE_MAX_LENGTH + 1),
-      });
-
-      submit(element);
-      fixture.detectChanges();
-
-      http.expectNone((request) => request.method === 'POST');
-      expect(element.textContent).toContain('The note is longer than 500 characters.');
-    });
-
-    it('refuses to send without a chosen resolution', async () => {
-      const { fixture, element, http } = await openConflictForm();
-      fixture.componentInstance.resolveForm.patchValue({ note: 'Checked both receipts' });
-
-      submit(element);
-
-      http.expectNone((request) => request.method === 'POST');
-    });
-
-    it('sends the resolution with the trimmed note, then reloads the inbox', async () => {
-      const { fixture, element, http } = await openConflictForm();
-      fixture.componentInstance.resolveForm.patchValue({
-        resolution: ConflictResolution.MarkResolved,
-        note: '  Checked both receipts  ',
-      });
-
-      submit(element);
-
-      const post = http.expectOne(RESOLVE_URL);
-      expect(post.request.method).toBe('POST');
-      expect(bodyOf(post)).toMatchObject({ resolution: 'MarkResolved', reason: 'Checked both receipts' });
-      post.flush(null, { status: 204, statusText: 'No Content' });
-
-      http.expectOne(CONFLICTS_URL).flush(json([conflict({ resolution: 'MarkResolved', resolvedAt: '2026-01-11T09:00:00Z' })]));
-    });
-
-    it('shows the server refusal and keeps the form', async () => {
-      const { fixture, element, http } = await openConflictForm();
-      fixture.componentInstance.resolveForm.patchValue({ resolution: ConflictResolution.MarkResolved, note: 'Checked' });
-
-      submit(element);
-      http
-        .expectOne(RESOLVE_URL)
-        .flush(json({ title: 'Forbidden', status: 403, detail: 'Not allowed' }), { status: 403, statusText: 'Forbidden' });
-
-      await vi.waitFor(() => {
-        fixture.detectChanges();
-        expect(element.querySelector('[role="alert"]')).not.toBeNull();
-      });
-      expect(element.querySelector('form')).not.toBeNull();
-    });
+    TestBed.inject(MatDialog).openDialogs[0].close(true);
+    await vi.waitFor(() => http.expectOne(CONFLICTS_URL).flush(json([])));
   });
 
   it('keeps the layout and the text right to left when the page is shown in an RTL language', async () => {

@@ -1,15 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { AbstractControl, FormBuilder, FormGroupDirective, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { Router } from '@angular/router';
 import { problemMessages } from '../../core/http/problem-details';
 import { MODULE_CODES } from '../../core/modules/modules.service';
-import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { readyToSave } from '../../shared/components/entity-form/form-checks';
+import { FormPageComponent } from '../../shared/components/entity-form/form-page.component';
+import { FormSectionComponent } from '../../shared/components/entity-form/form-section.component';
+import { HasUnsavedChanges } from '../../shared/components/entity-form/unsaved-changes.guard';
 import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { ToastService } from '../../shared/services/toast.service';
 import { ageOn, dayNumber } from '../../shared/validation/date-validators';
@@ -83,14 +86,14 @@ export function genderLabel(gender: Gender): string {
   selector: 'app-student-admission-page',
   imports: [
     ReactiveFormsModule,
+    FormPageComponent,
+    FormSectionComponent,
     HasRightDirective,
     MatButtonModule,
-    MatCardModule,
     MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
-    PageHeaderComponent,
     RegionalIdentityFieldsComponent,
   ],
   providers: [provideNativeDateAdapter()],
@@ -98,10 +101,13 @@ export function genderLabel(gender: Gender): string {
   templateUrl: './student-admission.page.html',
   styleUrl: './academics.css',
 })
-export class StudentAdmissionPage {
+export class StudentAdmissionPage implements HasUnsavedChanges {
   private readonly client = inject(StudentAdmissionsClient);
   private readonly packs = inject(CountryPacksClient);
   private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly formDirective = viewChild.required(FormGroupDirective);
 
   protected readonly genders = Object.values(Gender);
   protected readonly genderLabel = genderLabel;
@@ -152,9 +158,16 @@ export class StudentAdmissionPage {
     });
   }
 
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
+  }
+
+  protected back(): void {
+    void this.router.navigate(['/students']);
+  }
+
   protected save(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+    if (this.busy() || !readyToSave(this.form, this.host)) {
       return;
     }
 
@@ -187,12 +200,15 @@ export class StudentAdmissionPage {
       next: (id) => {
         this.busy.set(false);
         this.toast.success($localize`:@@admission.saved:Student admitted.`);
-        this.form.reset({ admissionDate: new Date() });
+        // Resets the submitted state too, so the empty form for the next student shows no errors.
+        this.formDirective().resetForm({ admissionDate: new Date() });
+        this.host.scrollIntoView?.({ block: 'start' });
         this.showMaskedIdentity(id);
       },
       error: (error: unknown) => {
         this.busy.set(false);
         this.errors.set(problemMessages(error));
+        this.host.scrollIntoView?.({ block: 'start' });
       },
     });
   }

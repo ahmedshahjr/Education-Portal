@@ -1,15 +1,17 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL, EventAudience, OutboxChannel } from '../../web-api-client';
+import { AccessRight, API_BASE_URL, OutboxChannel } from '../../web-api-client';
+import { provideRights } from '../../shared/testing/form-test-helpers';
 import { CommunicationPage } from './communication.page';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
-async function render() {
+async function render(...rights: AccessRight[]) {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }, provideRouter([]), provideRights(...rights)],
   });
   const fixture = TestBed.createComponent(CommunicationPage);
   const http = TestBed.inject(HttpTestingController);
@@ -49,7 +51,6 @@ async function render() {
         },
       ]
     );
-  http.expectOne((r) => r.url.startsWith('/api/Broadcasts/recipient-count')).flush(blob(3));
   http.expectOne((r) => r.method === 'GET' && r.url === '/api/Broadcasts').flush(blob(pastBroadcasts));
   http.expectOne((r) => r.method === 'GET' && r.url === '/api/Campuses').flush(blob([{ id: 'c1', name: 'Main campus' }]));
   const element = fixture.nativeElement as HTMLElement;
@@ -57,7 +58,6 @@ async function render() {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(element.textContent).toContain('Exam week');
-    expect(element.textContent).toContain('This reaches 3 people.');
     expect(element.textContent).toContain('Sent 10 · Waiting 1');
   });
   return { fixture, http, element };
@@ -200,58 +200,10 @@ describe('CommunicationPage', () => {
     expect(retry).toHaveLength(1);
   });
 
-  it('refuses an empty subject before any request is sent', async () => {
-    const { fixture, http } = await render();
-
-    const host = fixture.componentInstance as unknown as { form: { controls: { title: { setValue(v: string): void } } }; send(): void };
-    host.send();
-    fixture.detectChanges();
-
-    expect(http.match((r) => r.url.startsWith('/api/Broadcasts'))).toHaveLength(0);
-  });
-
-  it('sends a broadcast and reloads the log', async () => {
-    const { fixture, http } = await render();
-    http.match((r) => r.url.startsWith('/api/DeliveryLogs')).forEach((r) => r.flush([]));
-
-    const host = fixture.componentInstance as unknown as { form: { setValue(v: unknown): void }; send(): void };
-    host.form.setValue({ title: 'Exam week', body: 'Exams start on Monday.', audience: 'All', campusId: '', grade: null, roleId: '', sectionId: '' });
-    host.send();
-
-    const send = http.expectOne((r) => r.method === 'POST' && r.url === '/api/Broadcasts');
-    expect(send.request.method).toBe('POST');
-    expect(JSON.parse(send.request.body as string)).toEqual({ title: 'Exam week', body: 'Exams start on Monday.', audience: 'All' });
-    send.flush(blob(1));
-    // The response is read asynchronously, so the reload is waited for.
-    await vi.waitFor(() => {
-      http.expectOne((r) => r.method === 'GET' && r.url === '/api/Broadcasts').flush(blob([]));
-      http.expectOne((r) => r.url.startsWith('/api/DeliveryLogs')).flush([]);
-    });
-  });
-
-  it('shows how many people the chosen audience reaches, and recounts when the audience changes', async () => {
-    const { fixture, http, element } = await render();
-    expect(element.textContent).toContain('This reaches 3 people.');
-
-    fixture.componentInstance.form.controls.audience.setValue(EventAudience.Parents);
-    const count = http.expectOne((r) => r.url.startsWith('/api/Broadcasts/recipient-count'));
-    expect(count.request.urlWithParams.toLowerCase()).toContain('audience=parents');
-    count.flush(blob(12));
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('This reaches 12 people.');
-    });
-  });
-
-  it('narrows the count and the send by campus, class level and role', async () => {
-    const { fixture, http } = await render();
-    http.match((r) => r.url.startsWith('/api/Broadcasts/recipient-count')).forEach((r) => r.flush(blob(3)));
-
-    const form = fixture.componentInstance.form;
-    form.patchValue({ campusId: 'c1', grade: 'Prep' as never, roleId: 'r1' });
-    const count = http.expectOne((r) => r.url.startsWith('/api/Broadcasts/recipient-count') && r.urlWithParams.toLowerCase().includes('campusid=c1'));
-    expect(count.request.urlWithParams.toLowerCase()).toContain('roleid=r1');
-    expect(count.request.urlWithParams.toLowerCase()).toContain('grade=prep');
-    count.flush(blob(1));
+  it('offers a new message only to someone who may send one', async () => {
+    const link = (element: HTMLElement) => element.querySelector('a[href="/communication/new"]');
+    expect(link((await render(AccessRight.View)).element)).toBeNull();
+    TestBed.resetTestingModule();
+    expect(link((await render(AccessRight.View, AccessRight.Create)).element)?.textContent).toContain('New message');
   });
 });

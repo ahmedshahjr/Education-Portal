@@ -1,49 +1,54 @@
-<app-page-header
-  title="School details"
-  i18n-title="@@schoolDetails.title"
-  subtitle="Your school's registration and contact details. Campus details are kept on each campus."
-  i18n-subtitle="@@schoolDetails.subtitle"
-></app-page-header>
-
-@if (loadError(); as message) {
-  <app-empty-state
-    icon="alert-triangle"
-    title="School details could not be loaded"
-    i18n-title="@@schoolDetails.loadError"
-    [description]="message"
-    actionLabel="Try again"
-    i18n-actionLabel="@@common.tryAgain"
-    (action)="load()"
-  />
-} @else if (!loaded()) {
-  <app-loading-state [rows]="4" />
+@if (!loaded()) {
+  <app-page-header
+    title="School details"
+    i18n-title="@@schoolDetails.title"
+    subtitle="Your school's registration and contact details. Campus details are kept on each campus."
+    i18n-subtitle="@@schoolDetails.subtitle"
+  ></app-page-header>
+  @if (loadError(); as message) {
+    <app-empty-state
+      icon="alert-triangle"
+      title="School details could not be loaded"
+      i18n-title="@@schoolDetails.loadError"
+      [description]="message"
+      actionLabel="Try again"
+      i18n-actionLabel="@@common.tryAgain"
+      (action)="load()"
+    />
+  } @else {
+    <app-loading-state [rows]="4" />
+  }
 } @else {
-  <mat-card class="mm-card mm-elevated">
-    <mat-card-content>
-      <form class="mm-school-details__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-        <h2 class="mm-school-details__heading" i18n="@@schoolDetails.registrationHeading">Registration</h2>
-
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <app-form-page
+      heading="School details"
+      i18n-heading="@@schoolDetails.title"
+      subtitle="Your school's registration and contact details. Campus details are kept on each campus."
+      i18n-subtitle="@@schoolDetails.subtitle"
+      [form]="form"
+      [busy]="busy()"
+      [errors]="errors()"
+      [editable]="canEdit"
+      (cancelled)="back()"
+    >
+      <app-form-section heading="Registration" i18n-heading="@@schoolDetails.registrationHeading">
         <mat-form-field appearance="outline">
           <mat-label i18n="@@schoolDetails.localName">Name in the local language</mat-label>
           <input matInput formControlName="localName" maxlength="200" autocomplete="off" dir="auto" />
         </mat-form-field>
-
         <mat-form-field appearance="outline">
           <mat-label i18n="@@schoolDetails.registrationNumber">Registration number</mat-label>
           <input matInput formControlName="registrationNumber" maxlength="50" autocomplete="off" />
         </mat-form-field>
-
         <mat-form-field appearance="outline">
           <mat-label i18n="@@schoolDetails.registrationAuthority">Registered with</mat-label>
           <input matInput formControlName="registrationAuthority" maxlength="200" autocomplete="off" />
           <mat-hint i18n="@@schoolDetails.registrationAuthorityHint">The board or ministry the school is registered with.</mat-hint>
         </mat-form-field>
-
         <mat-form-field appearance="outline">
           <mat-label i18n="@@schoolDetails.taxNumber">Tax number</mat-label>
           <input matInput formControlName="taxNumber" maxlength="50" autocomplete="off" />
         </mat-form-field>
-
         <mat-form-field appearance="outline">
           <mat-label i18n="@@schoolDetails.academicYearStartMonth">Academic year usually starts in</mat-label>
           <mat-select formControlName="academicYearStartMonth">
@@ -52,14 +57,13 @@
             }
           </mat-select>
         </mat-form-field>
+      </app-form-section>
 
-        <h2 class="mm-school-details__heading" i18n="@@schoolDetails.contactHeading">Head office</h2>
-
-        <mat-form-field appearance="outline" class="mm-school-details__wide">
+      <app-form-section heading="Head office" i18n-heading="@@schoolDetails.contactHeading">
+        <mat-form-field appearance="outline" class="mm-form-wide">
           <mat-label i18n="@@schoolDetails.address">Address</mat-label>
           <input matInput formControlName="address" maxlength="300" autocomplete="off" />
         </mat-form-field>
-
         <mat-form-field appearance="outline">
           <mat-label i18n="@@schoolDetails.state">State or province</mat-label>
           <mat-select formControlName="stateId" (selectionChange)="onStateChange()">
@@ -69,7 +73,6 @@
             }
           </mat-select>
         </mat-form-field>
-
         <mat-form-field appearance="outline">
           <mat-label i18n="@@schoolDetails.city">City</mat-label>
           <mat-select formControlName="cityId">
@@ -79,7 +82,6 @@
             }
           </mat-select>
         </mat-form-field>
-
         <mat-form-field appearance="outline">
           <mat-label i18n="@@schoolDetails.phone">Phone</mat-label>
           <input matInput formControlName="phone" maxlength="30" autocomplete="off" dir="ltr" />
@@ -87,7 +89,6 @@
             <mat-error i18n="@@schoolDetails.phoneInvalid">Use digits with an optional leading +, spaces, hyphens or brackets: 7 to 15 digits.</mat-error>
           }
         </mat-form-field>
-
         <mat-form-field appearance="outline">
           <mat-label i18n="@@schoolDetails.email">Email</mat-label>
           <input matInput type="email" formControlName="email" maxlength="254" autocomplete="off" dir="ltr" />
@@ -95,7 +96,6 @@
             <mat-error i18n="@@schoolDetails.emailInvalid">Enter a valid email address.</mat-error>
           }
         </mat-form-field>
-
         <mat-form-field appearance="outline">
           <mat-label i18n="@@schoolDetails.website">Website</mat-label>
           <input matInput formControlName="website" maxlength="2048" autocomplete="off" dir="ltr" />
@@ -103,15 +103,7 @@
             <mat-error i18n="@@schoolDetails.websiteInvalid">Enter a full web address that starts with http:// or https://.</mat-error>
           }
         </mat-form-field>
-
-        @for (message of errors(); track message) {
-          <p class="mm-school-details__error" role="alert">{{ message }}</p>
-        }
-
-        <div class="mm-school-details__actions">
-          <button *appHasRight="[schoolModule, rightEdit]" mat-flat-button type="submit" [disabled]="busy() || form.invalid || form.pristine" i18n="@@schoolDetails.save">Save</button>
-        </div>
-      </form>
-    </mat-card-content>
-  </mat-card>
+      </app-form-section>
+    </app-form-page>
+  </form>
 }

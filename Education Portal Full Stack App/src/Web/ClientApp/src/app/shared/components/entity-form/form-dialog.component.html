@@ -19,7 +19,7 @@
     @if (busy()) {
       <ng-container i18n="@@form.saving">Saving...</ng-container>
     } @else {
-      <ng-container i18n="@@form.save">Save</ng-container>
+      {{ saveLabel() }}
     }
   </button>
 </mat-dialog-actions>

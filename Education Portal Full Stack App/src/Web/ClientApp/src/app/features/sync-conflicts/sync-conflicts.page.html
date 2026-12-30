@@ -93,41 +93,10 @@
 
           @if (!isResolvedConflict(conflict)) {
             @if (canResolve()) {
-              <form class="sync-conflicts__form" [formGroup]="resolveForm" (ngSubmit)="submitResolution()" novalidate>
-                <mat-form-field appearance="outline">
-                  <mat-label i18n="@@syncConflicts.resolutionLabel">Resolution</mat-label>
-                  <mat-select formControlName="resolution">
-                    @for (option of resolutions; track option) {
-                      <mat-option [value]="option">{{ resolutionText(option) }}</mat-option>
-                    }
-                  </mat-select>
-                  @if (resolveForm.controls.resolution.hasError('required')) {
-                    <mat-error i18n="@@syncConflicts.resolutionRequired">Choose a resolution.</mat-error>
-                  }
-                </mat-form-field>
-
-                <mat-form-field appearance="outline">
-                  <mat-label i18n="@@syncConflicts.noteLabel">Resolution note (required)</mat-label>
-                  <textarea matInput formControlName="note" rows="3" [attr.maxlength]="maxNote"></textarea>
-                  @if (resolveForm.controls.note.hasError('required')) {
-                    <mat-error i18n="@@syncConflicts.noteRequired">Write a note for this resolution.</mat-error>
-                  }
-                  @if (resolveForm.controls.note.hasError('maxlength')) {
-                    <mat-error i18n="@@syncConflicts.noteTooLong">The note is longer than 500 characters.</mat-error>
-                  }
-                </mat-form-field>
-
-                <div class="sync-conflicts__actions">
-                  <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@syncConflicts.resolve">Resolve conflict</button>
-                </div>
-              </form>
+              <button mat-flat-button type="button" (click)="resolve(conflict)" i18n="@@syncConflicts.resolve">Resolve conflict</button>
             } @else {
               <p i18n="@@syncConflicts.approveRequired">You need the Approve right in Offline sync on this campus to resolve a conflict.</p>
             }
-          }
-
-          @for (message of errors(); track message) {
-            <p class="sync-conflicts__error" role="alert">{{ message }}</p>
           }
         </mat-card-content>
       </mat-card>

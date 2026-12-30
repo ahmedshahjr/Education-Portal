@@ -23,6 +23,10 @@ export class FormPageComponent {
   readonly breadcrumbs = input<readonly BreadcrumbItem[]>([]);
   readonly form = input.required<AbstractControl>();
   readonly busy = input(false);
+  /** The words on the button that sends the form, for a form that does more than save. */
+  readonly saveLabel = input($localize`:@@form.save:Save`);
+  /** False hides the Save bar, for someone who may only read the values. */
+  readonly editable = input(true);
   /** The server's messages, already translated. */
   readonly errors = input<readonly string[]>([]);
   readonly cancelled = output<void>();

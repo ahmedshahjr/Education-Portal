@@ -649,6 +649,7 @@ export const routes: Routes = [
       {
         path: 'settings/school-details',
         canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.View)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/school-details/school-details.page').then(
             (m) => m.SchoolDetailsPage,
@@ -755,6 +756,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'school-page/edit',
+        canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/school-page/school-profile-form.page').then((m) => m.SchoolProfileFormPage),
+      },
+      {
         path: 'academics',
         canActivate: [
           rightsGuard(MODULE_CODES.academicSetup, AccessRight.View),
@@ -810,6 +817,7 @@ export const routes: Routes = [
       {
         path: 'student-admissions',
         canActivate: [moduleGuard(MODULE_CODES.students), rightsGuard(MODULE_CODES.students, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/academics/student-admission.page').then(
             (m) => m.StudentAdmissionPage,
@@ -1014,6 +1022,12 @@ export const routes: Routes = [
         path: 'communication',
         canActivate: [rightsGuard(MODULE_CODES.parentCommunication, AccessRight.View), moduleGuard(MODULE_CODES.parentCommunication)],
         loadComponent: () => import('./features/communication/communication.page').then((m) => m.CommunicationPage),
+      },
+      {
+        path: 'communication/new',
+        canActivate: [rightsGuard(MODULE_CODES.parentCommunication, AccessRight.Create), moduleGuard(MODULE_CODES.parentCommunication)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/communication/broadcast-form.page').then((m) => m.BroadcastFormPage),
       },
       {
         path: 'school-requests',

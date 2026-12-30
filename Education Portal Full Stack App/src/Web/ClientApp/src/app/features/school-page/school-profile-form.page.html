@@ -1,0 +1,62 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-page
+    heading="Edit the public page"
+    i18n-heading="@@schoolPage.editHeading"
+    [breadcrumbs]="breadcrumbs"
+    [form]="form"
+    [busy]="busy()"
+    [errors]="errors()"
+    (cancelled)="back()"
+  >
+    @if (loaded()) {
+      <app-form-section heading="About the school" i18n-heading="@@schoolPage.about">
+        <mat-form-field appearance="outline" class="mm-form-wide">
+          <mat-label i18n="@@schoolPage.tagline">Tagline</mat-label>
+          <input matInput formControlName="tagline" [maxlength]="taglineMax" autocomplete="off" />
+          @if (form.controls.tagline.hasError('required')) {
+            <mat-error i18n="@@schoolPage.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="mm-form-wide">
+          <mat-label i18n="@@schoolPage.about">About the school</mat-label>
+          <textarea matInput formControlName="about" rows="6" [maxlength]="aboutMax"></textarea>
+          @if (form.controls.about.hasError('required')) {
+            <mat-error i18n="@@schoolPage.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@schoolPage.establishedYear">Year opened</mat-label>
+          <input matInput type="number" formControlName="establishedYear" dir="ltr" />
+          @if (form.controls.establishedYear.invalid) {
+            <mat-error i18n="@@schoolPage.yearInvalid">Enter a year from 1800 to this year.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@schoolPage.genderPolicy">Students</mat-label>
+          <mat-select formControlName="genderPolicy">
+            @for (policy of policies; track policy) {
+              <mat-option [value]="policy">{{ policyLabel(policy) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </app-form-section>
+
+      <app-form-section heading="Visits and fees" i18n-heading="@@schoolPage.sectionVisits">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@schoolPage.visitingHours">Visiting hours</mat-label>
+          <input matInput formControlName="visitingHours" [maxlength]="hoursMax" autocomplete="off" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@schoolPage.virtualTour">Virtual tour link</mat-label>
+          <input matInput type="url" formControlName="virtualTourUrl" dir="ltr" autocomplete="off" />
+          @if (form.controls.virtualTourUrl.invalid) {
+            <mat-error i18n="@@schoolDetails.websiteInvalid">Enter a full web address that starts with http:// or https://.</mat-error>
+          }
+        </mat-form-field>
+        <mat-checkbox class="mm-form-wide" formControlName="showFeeOnPublicPage">
+          <span i18n="@@schoolPage.showFees">Show class fees on the public page</span>
+        </mat-checkbox>
+      </app-form-section>
+    }
+  </app-form-page>
+</form>
