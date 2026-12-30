@@ -1,0 +1,39 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Request leave" i18n-heading="@@leaveRequest.heading" [hint]="hint" [form]="form" [busy]="busy()" [errors]="errors()">
+    @if (data.types.length > 0) {
+      <mat-form-field appearance="outline" class="mm-form-wide">
+        <mat-label i18n="@@leaveRequest.type">Leave type</mat-label>
+        <mat-select formControlName="type">
+          @for (type of data.types; track type) {
+            <mat-option [value]="type">{{ typeLabel(type) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@leaveRequest.start">First day</mat-label>
+      <input matInput [matDatepicker]="startPicker" [formControl]="pickerControl(form.controls.startDate)" [errorStateMatcher]="pickerErrorState(form.controls.startDate)" required dir="ltr" />
+      <mat-datepicker-toggle matIconSuffix [for]="startPicker" />
+      <mat-datepicker #startPicker />
+      <mat-error i18n="@@leaveRequest.dayRequired">Choose a day.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@leaveRequest.end">Last day</mat-label>
+      <input matInput [matDatepicker]="endPicker" [formControl]="pickerControl(form.controls.endDate)" [errorStateMatcher]="pickerErrorState(form.controls.endDate)" required dir="ltr" />
+      <mat-datepicker-toggle matIconSuffix [for]="endPicker" />
+      <mat-datepicker #endPicker />
+      <mat-error>
+        @if (form.controls.endDate.hasError('endsBeforeStart')) {
+          <ng-container i18n="@@leaveRequest.endBeforeStart">The last day cannot be before the first day.</ng-container>
+        } @else {
+          <ng-container i18n="@@leaveRequest.dayRequired">Choose a day.</ng-container>
+        }
+      </mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@leaveRequest.reason">Reason</mat-label>
+      <textarea matInput formControlName="reason" rows="3" [maxlength]="maxLength"></textarea>
+      <mat-error i18n="@@leaveRequest.reasonRule">Give a reason of at most 500 characters.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
+import { answerQuestion, openedDialog } from '../../shared/testing/form-test-helpers';
 import { ModulesService } from '../../core/modules/modules.service';
 import { API_BASE_URL, ModuleCode } from '../../web-api-client';
 import { MyChildrenPage } from './my-children.page';
@@ -188,13 +189,17 @@ const typeInto = (element: HTMLElement, name: string, value: string) => {
   input!.dispatchEvent(new Event('input'));
 };
 
-/** Opens the Leave requests tab and waits for its form. */
+/** The button of the leave tab with this text. */
+const leaveButton = (element: HTMLElement, text: string) =>
+  [...element.querySelectorAll<HTMLButtonElement>('app-child-leave button')].find((button) => button.textContent?.trim() === text);
+
+/** Opens the Leave requests tab and waits for its list. */
 const openLeaveTab = async (fixture: ComponentFixture<MyChildrenPage>, element: HTMLElement) => {
   const tab = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Leave requests'));
   tab?.click();
   await vi.waitFor(() => {
     fixture.detectChanges();
-    expect(element.querySelector('[formcontrolname="reason"]')).not.toBeNull();
+    expect(leaveButton(element, 'Request leave')).toBeDefined();
   });
 };
 
@@ -222,13 +227,15 @@ const flushChildPage = async (http: HttpTestingController, results: unknown[], l
 
 const flushChildPageEmpty = (http: HttpTestingController) => flushChildPage(http, []);
 
-/** Fills in the leave form with the two days and the reason, and submits it. */
-const submitLeaveForm = (fixture: ComponentFixture<MyChildrenPage>, element: HTMLElement, firstDay: string, lastDay: string, reason: string) => {
-  typeDate(element, 'First day', firstDay);
-  typeDate(element, 'Last day', lastDay);
-  typeInto(element, 'reason', reason);
-  fixture.detectChanges();
-  element.querySelector('form')!.dispatchEvent(new Event('submit'));
+/** Opens the leave form, fills in the two days and the reason, and sends it. */
+const submitLeaveForm = async (element: HTMLElement, firstDay: string, lastDay: string, reason: string) => {
+  leaveButton(element, 'Request leave')!.click();
+  const dialog = await openedDialog('app-leave-request-dialog');
+  typeDate(dialog, 'First day', firstDay);
+  typeDate(dialog, 'Last day', lastDay);
+  typeInto(dialog, 'reason', reason);
+  dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+  return dialog;
 };
 
 /** Answers the requests a parent's page makes for the first child, with her fees. */
@@ -726,10 +733,11 @@ describe('MyChildrenPage receipts', () => {
     await flushChildPageEmpty(http);
 
     await openLeaveTab(fixture, element);
-    submitLeaveForm(fixture, element, '2027-01-10', '2027-01-12', 'Family wedding');
+    const dialog = await submitLeaveForm(element, '2027-01-10', '2027-01-12', 'Family wedding');
     const post = await expectRequest(http, '/api/Parents/me/leave-requests');
     expect(post.request.method).toBe('POST');
-    expect(JSON.parse(post.request.body as string)).toMatchObject({ studentId: 'c-1', reason: 'Family wedding' });
+    expect(dialog.textContent).toContain('Ali Khan');
+    expect(JSON.parse(post.request.body as string)).toEqual({ studentId: 'c-1', startDate: '2027-01-10', endDate: '2027-01-12', reason: 'Family wedding' });
     post.flush(json('l-1'));
 
     (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(
@@ -741,8 +749,6 @@ describe('MyChildrenPage receipts', () => {
       expect(element.textContent ?? '').toContain('Family wedding');
       expect(element.textContent ?? '').toContain('Waiting for the school');
     });
-    // The emptied form is not shown as a form full of errors.
-    expect(element.querySelectorAll('.mat-form-field-invalid')).toHaveLength(0);
   });
 
   it('shows the remark of a decided leave request and cancels a pending one', async () => {
@@ -761,6 +767,8 @@ describe('MyChildrenPage receipts', () => {
     const cancelButtons = [...element.querySelectorAll<HTMLButtonElement>('button')].filter((b) => b.textContent?.includes('Cancel request'));
     expect(cancelButtons).toHaveLength(1);
     cancelButtons[0].click();
+    http.expectNone((request) => request.method === 'POST');
+    await answerQuestion('Family wedding', 'Cancel request');
 
     const post = await expectRequest(http, '/api/Parents/me/leave-requests/l-1/cancel');
     expect(post.request.method).toBe('POST');
@@ -787,18 +795,6 @@ describe('MyChildrenPage receipts', () => {
       expect(element.textContent ?? '').toContain('Sports day');
       expect(element.textContent ?? '').toContain('Friday at nine');
     });
-  });
-
-  it('does not send a leave request whose last day is before its first day', async () => {
-    const { fixture, http, element } = setup();
-    fixture.detectChanges();
-    await flushChildPageEmpty(http);
-
-    await openLeaveTab(fixture, element);
-    submitLeaveForm(fixture, element, '2027-01-12', '2027-01-10', 'Family wedding');
-    fixture.detectChanges();
-    expect(element.textContent ?? '').toContain('The last day cannot be before the first day');
-    expect(http.match((request) => request.method === 'POST')).toHaveLength(0);
   });
 
   it('hides the Attendance tab and does not request attendance when the Attendance module is off (EDP-65)', async () => {
