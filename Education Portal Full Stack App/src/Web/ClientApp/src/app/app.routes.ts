@@ -561,7 +561,7 @@ export const routes: Routes = [
         loadComponent: () => import('./features/academic-calendar/holiday-form.page').then((m) => m.HolidayFormPage),
       },
       {
-        path: 'academic-calendar/holidays/:holidayId/edit',
+        path: 'academic-calendar/holidays/:entryId/edit',
         canActivate: [moduleGuard(MODULE_CODES.academicSetup), rightsGuard(MODULE_CODES.academicSetup, AccessRight.Edit)],
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./features/academic-calendar/holiday-form.page').then((m) => m.HolidayFormPage),
@@ -573,7 +573,7 @@ export const routes: Routes = [
         loadComponent: () => import('./features/academic-calendar/calendar-event-form.page').then((m) => m.CalendarEventFormPage),
       },
       {
-        path: 'academic-calendar/events/:eventId/edit',
+        path: 'academic-calendar/events/:entryId/edit',
         canActivate: [moduleGuard(MODULE_CODES.academicSetup), rightsGuard(MODULE_CODES.academicSetup, AccessRight.Edit)],
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./features/academic-calendar/calendar-event-form.page').then((m) => m.CalendarEventFormPage),
