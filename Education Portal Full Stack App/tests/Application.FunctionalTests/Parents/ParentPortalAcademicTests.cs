@@ -1,3 +1,4 @@
+using EducationPortal.Application.Homework.Commands.UploadWorksheet;
 using EducationPortal.Application.Parents.Queries.GetMyChildLeaveRequests;
 using EducationPortal.Application.Parents.Queries.GetMyChildSummaries;
 using EducationPortal.Application.Attendance.Common;
@@ -13,6 +14,7 @@ using EducationPortal.Application.Parents.Queries.GetMyChildAttendance;
 using EducationPortal.Application.Parents.Queries.GetMyChildHomework;
 using EducationPortal.Application.Parents.Queries.GetMyChildHomeworkFile;
 using EducationPortal.Application.Parents.Queries.GetMyChildHomeworkFiles;
+using EducationPortal.Application.Parents.Queries.GetMyChildHomeworkWorksheet;
 using EducationPortal.Application.StudentPortal.Commands.SubmitMyHomework;
 using EducationPortal.Application.StudentPortal.Commands.UploadMyHomeworkFile;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
@@ -186,6 +188,27 @@ public class ParentPortalAcademicTests : TestBase
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
         await Should.ThrowAsync<ForbiddenAccessException>(() =>
             TestApp.SendAsync<IReadOnlyList<HomeworkFileInfoDto>>(new GetMyChildHomeworkFilesQuery { StudentId = setUp.ZaraId, AssignmentId = assignmentId }));
+    }
+
+    [Test]
+    public async Task ShouldShowTheTeachersWorksheetsAndLetTheParentDownloadOne()
+    {
+        var setUp = await ParentFixtures.SetUpAsync("Parent Worksheet", "parent-worksheet.localhost");
+        var assignmentId = await PublishEssayAsync(setUp);
+        await TestApp.SendAsync(new UploadWorksheetCommand { AssignmentId = assignmentId, FileName = "sheet.pdf", Content = PdfBytes });
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        var homework = await TestApp.SendAsync<IReadOnlyList<ChildHomeworkDto>>(new GetMyChildHomeworkQuery { StudentId = setUp.AliId });
+        var sheet = homework.Single(h => h.Id == assignmentId).Worksheets.ShouldHaveSingleItem();
+        sheet.FileName.ShouldBe("sheet.pdf");
+
+        var file = await TestApp.SendAsync<HomeworkFileDto>(new GetMyChildHomeworkWorksheetQuery { StudentId = setUp.AliId, AssignmentId = assignmentId, WorksheetId = sheet.Id });
+        file.Content.ShouldBe(PdfBytes);
+
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<HomeworkFileDto>(new GetMyChildHomeworkWorksheetQuery { StudentId = setUp.AliId, AssignmentId = assignmentId, WorksheetId = Guid.NewGuid() }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<HomeworkFileDto>(new GetMyChildHomeworkWorksheetQuery { StudentId = setUp.ZaraId, AssignmentId = assignmentId, WorksheetId = sheet.Id }));
     }
 
     private static readonly byte[] PdfBytes = [.. "%PDF-1.4\n%parent homework\n"u8];

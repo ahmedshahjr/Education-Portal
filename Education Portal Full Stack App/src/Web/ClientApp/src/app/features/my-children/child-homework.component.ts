@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
-import { ChildHomeworkDto, HomeworkCompletion } from '../../web-api-client';
+import { ChildHomeworkDto, HomeworkCompletion, HomeworkFileInfoDto } from '../../web-api-client';
 
 /** The selected child's homework with the teacher's verdicts (EDP-61, EDP-64). */
 @Component({
@@ -18,6 +18,7 @@ export class ChildHomeworkComponent {
   readonly records = input.required<readonly ChildHomeworkDto[] | null>();
   readonly error = input.required<string | null>();
   readonly download = output<ChildHomeworkDto>();
+  readonly downloadWorksheet = output<{ readonly item: ChildHomeworkDto; readonly sheet: HomeworkFileInfoDto }>();
 
   /** The teacher's verdict on the child's work (EDP-61), or "Not marked yet" until the teacher records one. */
   protected homeworkVerdictLabel(item: ChildHomeworkDto): string {

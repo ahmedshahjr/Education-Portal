@@ -2983,6 +2983,7 @@
     "myChildren.downloadReceipt": "تنزيل الإيصال PDF",
     "myChildren.downloadResult": "تنزيل بطاقة التقرير PDF",
     "myChildren.downloadHomeworkFile": "تنزيل ملف الواجب",
+    "myChildren.downloadWorksheet": "ورقة العمل: {$INTERPOLATION}",
     "myChildren.homeworkFileEmpty": "لم يتم رفع أي ملف لهذا الواجب.",
     "myChildren.receiptError": "تعذر فتح الإيصال",
     "myChildren.receiptDetailHeading": "الإيصال {$INTERPOLATION}",
