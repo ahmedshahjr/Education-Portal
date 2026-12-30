@@ -141,6 +141,10 @@
             <span i18n="@@apiTokens.allowFinance">Let the tool read fee totals</span>
           </mat-checkbox>
 
+          <mat-checkbox formControlName="writeDrafts">
+            <span i18n="@@apiTokens.allowWrite">Let the tool create admission enquiries</span>
+          </mat-checkbox>
+
           <mat-form-field appearance="outline">
             <mat-label i18n="@@apiTokens.password">Your password</mat-label>
             <input matInput type="password" formControlName="currentPassword" [maxlength]="passwordMaxLength" autocomplete="current-password" />

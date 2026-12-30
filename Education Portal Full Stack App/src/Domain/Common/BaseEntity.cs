@@ -18,8 +18,9 @@ public abstract class BaseEntity
     /// <summary>
     /// The identity the API exposes. Version 7 (time-ordered) so the unique index stays compact as rows are added. Set
     /// once when the object is created and never changed.
+    /// A factory may choose it to make a retried request find the row it already made.
     /// </summary>
-    public Guid PublicId { get; private set; } = Guid.CreateVersion7();
+    public Guid PublicId { get; protected init; } = Guid.CreateVersion7();
 
     private readonly List<BaseEvent> _domainEvents = new();
 

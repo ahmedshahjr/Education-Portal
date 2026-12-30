@@ -1385,7 +1385,7 @@
     <value>This clearance is already required for that group.</value>
   </data>
   <data name="ApiTokenScopes" xml:space="preserve">
-    <value>A token needs the read scope. Draft writing is not available yet.</value>
+    <value>A token needs the read scope.</value>
   </data>
   <data name="ApiTokenMcpOff" xml:space="preserve">
     <value>AI tool access is off for this school.</value>

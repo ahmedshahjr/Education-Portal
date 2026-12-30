@@ -121,8 +121,8 @@ public class McpAccessTokenTests : TestBase
     }
 
     [TestCase(McpScope.StudentsRead)]
-    [TestCase(McpScope.Read, McpScope.WriteDraft)]
-    public async Task ShouldRefuseScopesThatVersionOneDoesNotOffer(params McpScope[] scopes)
+    [TestCase(McpScope.WriteDraft)]
+    public async Task ShouldRefuseATokenWithoutTheReadScope(params McpScope[] scopes)
     {
         await McpFixtures.OpenSchoolAsync("Token Scopes", "token-scopes.localhost");
 

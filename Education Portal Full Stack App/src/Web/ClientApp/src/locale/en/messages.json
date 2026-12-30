@@ -4528,6 +4528,8 @@
     "apiTokens.allCampuses": "All campuses",
     "apiTokens.scopeRead": "Read",
     "apiTokens.scopeStudents": "Read students",
+    "apiTokens.allowWrite": "Let the tool create admission enquiries",
+    "apiTokens.scopeWrite": "Create enquiries",
     "apiTokens.scopeFinance": "Read finance totals",
     "apiTokens.allowStudents": "Let the tool read student records",
     "apiTokens.allowFinance": "Let the tool read fee totals",

@@ -4528,6 +4528,8 @@
     "apiTokens.allCampuses": "تمام کیمپس",
     "apiTokens.scopeRead": "پڑھنا",
     "apiTokens.scopeStudents": "طلبہ کا ریکارڈ پڑھنا",
+    "apiTokens.allowWrite": "ٹول کو داخلہ استفسار بنانے کی اجازت دیں",
+    "apiTokens.scopeWrite": "استفسار بنانا",
     "apiTokens.scopeFinance": "مالی مجموعے پڑھنا",
     "apiTokens.allowStudents": "ٹول کو طلبہ کا ریکارڈ پڑھنے دیں",
     "apiTokens.allowFinance": "ٹول کو فیس کے مجموعے پڑھنے دیں",

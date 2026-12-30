@@ -52,7 +52,8 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
         string? email,
         string? message,
         DateTimeOffset? consentGivenAt,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        Guid? publicId = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
@@ -102,6 +103,7 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
 
         return new AdmissionEnquiry
         {
+            PublicId = publicId ?? Guid.CreateVersion7(),
             SchoolId = schoolId,
             CampusId = campusId,
             Code = code,

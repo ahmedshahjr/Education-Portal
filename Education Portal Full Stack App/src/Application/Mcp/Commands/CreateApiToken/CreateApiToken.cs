@@ -40,7 +40,7 @@ public class CreateApiTokenCommandValidator : AbstractValidator<CreateApiTokenCo
         RuleFor(c => c.CampusIds.Count).LessThanOrEqualTo(MaxCampuses).When(c => c.CampusIds is not null);
         RuleForEach(c => c.CampusIds).NotEmpty();
         RuleFor(c => c.Scopes)
-            .Must(scopes => scopes is not null && scopes.Contains(McpScope.Read) && !scopes.Contains(McpScope.WriteDraft))
+            .Must(scopes => scopes is not null && scopes.Contains(McpScope.Read))
             .WithMessage(_ => ValidationMessages.ApiTokenScopes);
         RuleForEach(c => c.Scopes).IsInEnum();
         RuleFor(c => c.CurrentPassword).NotEmpty().MaximumLength(MaxPasswordLength);

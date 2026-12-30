@@ -57,8 +57,19 @@ Every tool needs `mcp:read`; extra scopes are listed. `?` marks an optional prop
 misses. `GetStudentDirectoryQuery` gains a flag, set by the tool and never bound from a request (like `CampusRight`), and a
 test searches for a phone fragment and expects nothing.
 
-Period data locks limit writes, not reads, so they change nothing here. A query that takes no campus argument but returns
+Period data locks limit writes, not reads, so they change nothing here except for `create_draft_enquiry`, which runs the enquiry use case and so its data lock. A query that takes no campus argument but returns
 rows of several campuses must still respect the token's campuses, and each tool has a test for that.
+
+## 3a. Write tool (EDP-105, amends the v1 catalog)
+
+| Tool | Extra scope | Module, right | Request | Input | Output |
+|---|---|---|---|---|---|
+| `create_draft_enquiry` | `mcp:write:draft` | Admissions, Create | `CreateAdmissionEnquiryCommand` with `RetryId` | `{ idempotencyKey (8 to 100 characters), campusId, channel (Phone or InPerson), dateOfBirth, childName, parentName, phone, level?, email?, message? }` | `{ id, status: "New" }` |
+
+The same `idempotencyKey` with the same child and phone returns the first enquiry and makes no second row; the same key with
+other details is refused (`VALIDATION_FAILED` on `idempotencyKey`). The key is hashed with the token and the tool name, so
+two tokens never share one. Its input is the enquiry's own personal data, which the client sends on purpose; the output holds
+no personal data. Destructive, fee-settlement, payroll and role tools stay out of v1.
 
 ## 4. Tests each tool needs
 
