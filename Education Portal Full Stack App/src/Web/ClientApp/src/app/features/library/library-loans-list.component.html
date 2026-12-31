@@ -14,3 +14,8 @@
 <ng-template #loanStatusCell let-row>
   <span class="library__status" [class.library__status--overdue]="row.status === overdueStatus">{{ loanStatusLabel(row.status) }}</span>
 </ng-template>
+
+<ng-template #loanActionsCell let-row>
+  <button *appHasRight="[moduleLibrary, rightEdit]" mat-button type="button" (click)="returned.emit(row.barcode)" i18n="@@library.return">Return</button>
+  <button *appHasRight="[moduleLibrary, rightApprove]" mat-button type="button" (click)="lost.emit(row.barcode)" i18n="@@library.closeLost">Write off as lost</button>
+</ng-template>

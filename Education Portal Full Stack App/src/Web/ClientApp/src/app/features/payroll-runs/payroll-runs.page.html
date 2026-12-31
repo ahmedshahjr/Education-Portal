@@ -3,7 +3,11 @@
   i18n-title="@@payrollRuns.title"
   subtitle="Monthly payroll of a campus. A person prepares a run, a second person approves it, and then it is final."
   i18n-subtitle="@@payrollRuns.subtitle"
-></app-page-header>
+>
+  @if (canPrepare() && campuses().length > 0) {
+    <button mat-flat-button type="button" (click)="prepare()" i18n="@@payrollRuns.prepareHeading">Prepare a payroll run</button>
+  }
+</app-page-header>
 
 @if (loadError(); as message) {
   <app-empty-state
@@ -13,36 +17,6 @@
     [description]="message"
   />
 } @else {
-  @if (canPrepare() && campuses().length > 0) {
-    <mat-card class="mm-card mm-elevated">
-      <mat-card-content>
-        <h2 class="mm-payroll__heading" i18n="@@payrollRuns.prepareHeading">Prepare a payroll run</h2>
-        <form class="mm-payroll__form" [formGroup]="prepareForm" #prepareDirective="ngForm" (ngSubmit)="prepare(prepareDirective)">
-          <mat-form-field>
-            <mat-label i18n="@@payrollRuns.form.campus">Campus</mat-label>
-            <mat-select formControlName="campusId">
-              @for (campus of campusOptions(); track campus.id) {
-                <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-
-          <mat-form-field>
-            <mat-label i18n="@@payrollRuns.form.billingMonth">Billing month</mat-label>
-            <input matInput [matDatepicker]="monthPicker" formControlName="billingMonth" />
-            <mat-datepicker-toggle matIconSuffix [for]="monthPicker" />
-            <mat-datepicker #monthPicker />
-            @if (prepareForm.controls.billingMonth.hasError('required')) {
-              <mat-error i18n="@@payrollRuns.form.billingMonthRequired">Choose the billing month.</mat-error>
-            }
-          </mat-form-field>
-
-          <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@payrollRuns.form.prepare">Prepare run</button>
-        </form>
-      </mat-card-content>
-    </mat-card>
-  }
-
   <div class="mm-payroll__filters">
     <mat-form-field class="mm-payroll__campus">
       <mat-label i18n="@@payrollRuns.filter.campus">Campus</mat-label>
@@ -61,17 +35,7 @@
         <mat-datepicker #filterMonthPicker />
       </mat-form-field>
 
-      <mat-form-field>
-        <mat-label i18n="@@payrollRuns.filter.status">Status</mat-label>
-        <mat-select formControlName="status">
-          <mat-option [value]="null" i18n="@@payrollRuns.filter.allStatuses">All statuses</mat-option>
-          @for (status of statusOptions; track status) {
-            <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      <button mat-stroked-button type="button" (click)="clearFilters()" i18n="@@payrollRuns.filter.clear">Clear filters</button>
+      <button mat-stroked-button type="button" (click)="clearFilters()" i18n="@@payrollRuns.filter.clearMonth">Clear month</button>
     </form>
   </div>
 
@@ -88,64 +52,11 @@
       <mat-card class="mm-card mm-elevated mm-payroll">
         <mat-card-content>
           <div class="mm-payroll__scroll">
-            <div class="mm-table-scroll">
-              <table mat-table [dataSource]="list" class="mm-mat-table mm-payroll__table">
-                <caption class="mm-payroll__caption" i18n="@@payrollRuns.listCaption">Payroll runs of the selected campus</caption>
-                <ng-container matColumnDef="month">
-                  <th mat-header-cell *matHeaderCellDef i18n="@@payrollRuns.column.month">Billing month</th>
-                  <td mat-cell *matCellDef="let run">{{ monthOf(run) | calendarDate: 'monthYear' }}</td>
-                </ng-container>
-                <ng-container matColumnDef="campus">
-                  <th mat-header-cell *matHeaderCellDef i18n="@@payrollRuns.column.campus">Campus</th>
-                  <td mat-cell *matCellDef="let run">{{ campusName(run.campusId) }}</td>
-                </ng-container>
-                <ng-container matColumnDef="employees">
-                  <th mat-header-cell *matHeaderCellDef class="mm-payroll__amount" i18n="@@payrollRuns.column.employees">Employee count</th>
-                  <td mat-cell *matCellDef="let run" class="mm-payroll__amount">{{ run.employeeCount }}</td>
-                </ng-container>
-                <ng-container matColumnDef="gross">
-                  <th mat-header-cell *matHeaderCellDef class="mm-payroll__amount" i18n="@@payrollRuns.column.gross">Total gross</th>
-                  <td mat-cell *matCellDef="let run" class="mm-payroll__amount">{{ run.totalGross | number: '1.2-2' }}</td>
-                </ng-container>
-                <ng-container matColumnDef="deductions">
-                  <th mat-header-cell *matHeaderCellDef class="mm-payroll__amount" i18n="@@payrollRuns.column.deductions">Total deductions</th>
-                  <td mat-cell *matCellDef="let run" class="mm-payroll__amount">{{ run.totalDeductions | number: '1.2-2' }}</td>
-                </ng-container>
-                <ng-container matColumnDef="net">
-                  <th mat-header-cell *matHeaderCellDef class="mm-payroll__amount" i18n="@@payrollRuns.column.net">Total net</th>
-                  <td mat-cell *matCellDef="let run" class="mm-payroll__amount">{{ run.totalNet | number: '1.2-2' }}</td>
-                </ng-container>
-                <ng-container matColumnDef="preparedBy">
-                  <th mat-header-cell *matHeaderCellDef i18n="@@payrollRuns.column.preparedBy">Prepared by</th>
-                  <td mat-cell *matCellDef="let run">{{ run.preparedByName ?? noStaffRecord }}</td>
-                </ng-container>
-                <ng-container matColumnDef="approvedBy">
-                  <th mat-header-cell *matHeaderCellDef i18n="@@payrollRuns.column.approvedBy">Approved by</th>
-                  <td mat-cell *matCellDef="let run">
-                      @if (run.approvedAt) {
-                        {{ run.approvedByName ?? noStaffRecord }}
-                      } @else {
-                        <span class="mm-payroll__hint" i18n="@@payrollRuns.notApproved">Not approved yet</span>
-                      }
-                    </td>
-                </ng-container>
-                <ng-container matColumnDef="status">
-                  <th mat-header-cell *matHeaderCellDef i18n="@@payrollRuns.column.status">Status</th>
-                  <td mat-cell *matCellDef="let run"><span [class.mm-payroll__status--disbursed]="run.status === disbursed">{{ statusLabel(run.status) }}</span></td>
-                </ng-container>
-                <ng-container matColumnDef="actions">
-                  <th mat-header-cell *matHeaderCellDef i18n="@@payrollRuns.column.actions">Actions</th>
-                  <td mat-cell *matCellDef="let run">
-                      <div class="mm-payroll__actions">
-                        <a mat-stroked-button [routerLink]="['/payroll-runs', run.id]" i18n="@@payrollRuns.view">View</a>
-                        <app-payroll-run-actions [run]="run" (changed)="load()" />
-                      </div>
-                    </td>
-                </ng-container>
-                <tr mat-header-row *matHeaderRowDef="['month', 'campus', 'employees', 'gross', 'deductions', 'net', 'preparedBy', 'approvedBy', 'status', 'actions']"></tr>
-                <tr mat-row *matRowDef="let run; columns: ['month', 'campus', 'employees', 'gross', 'deductions', 'net', 'preparedBy', 'approvedBy', 'status', 'actions']"></tr>
-              </table>
-            </div>
+            <app-data-table
+              [dense]="true"
+              [data]="list"
+              [columns]="columns()"
+            />
           </div>
         </mat-card-content>
       </mat-card>
@@ -154,3 +65,28 @@
     <app-loading-state />
   }
 }
+
+<ng-template #monthCell let-run>{{ monthOf(run) | calendarDate: 'monthYear' }}</ng-template>
+
+<ng-template #grossCell let-run>{{ run.totalGross | number: '1.2-2' }}</ng-template>
+
+<ng-template #deductionsCell let-run>{{ run.totalDeductions | number: '1.2-2' }}</ng-template>
+
+<ng-template #netCell let-run>{{ run.totalNet | number: '1.2-2' }}</ng-template>
+
+<ng-template #approvedByCell let-run>
+  @if (run.approvedAt) {
+    {{ run.approvedByName ?? noStaffRecord }}
+  } @else {
+    <span class="mm-payroll__hint" i18n="@@payrollRuns.notApproved">Not approved yet</span>
+  }
+</ng-template>
+
+<ng-template #statusCell let-run><span [class.mm-payroll__status--disbursed]="run.status === disbursed">{{ statusLabel(run.status) }}</span></ng-template>
+
+<ng-template #actionsCell let-run>
+  <div class="mm-payroll__actions">
+    <a mat-stroked-button [routerLink]="['/payroll-runs', run.id]" i18n="@@payrollRuns.view">View</a>
+    <app-payroll-run-actions [run]="run" (changed)="load()" />
+  </div>
+</ng-template>

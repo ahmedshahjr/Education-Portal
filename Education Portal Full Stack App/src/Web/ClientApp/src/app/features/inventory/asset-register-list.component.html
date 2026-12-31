@@ -4,49 +4,31 @@
 
 <ng-template #openCell let-unit>
   <a mat-stroked-button [routerLink]="['/inventory', unit.id]" i18n="@@inventory.open">Details</a>
+  @switch (unit.status) {
+    @case (status.Available) {
+      <button *appHasRight="[moduleInventory, rightEdit]" mat-button type="button" (click)="handOver.emit(unit)" i18n="@@inventory.issue">Hand over</button>
+    }
+    @case (status.Issued) {
+      <button *appHasRight="[moduleInventory, rightEdit]" mat-button type="button" (click)="takeBack.emit(unit)" i18n="@@inventory.return">Take back</button>
+      <button *appHasRight="[moduleInventory, rightApprove]" mat-button type="button" (click)="retire.emit(unit)" i18n="@@inventory.writeOff">Write off</button>
+    }
+    @case (status.Maintenance) {
+      <button *appHasRight="[moduleInventory, rightEdit]" mat-button type="button" (click)="repaired.emit(unit)" i18n="@@inventory.markRepaired">Mark as repaired</button>
+    }
+  }
+  @if (unit.status === status.Available || unit.status === status.Maintenance) {
+    <button *appHasRight="[moduleInventory, rightApprove]" mat-button type="button" (click)="retire.emit(unit)" i18n="@@inventory.retire">Retire</button>
+  }
 </ng-template>
 
-<div class="inventory__filters">
-  <mat-form-field appearance="outline">
-    <mat-label i18n="@@inventory.filter.status">Status</mat-label>
-    <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
-      <mat-option [value]="null" i18n="@@inventory.filter.all">All</mat-option>
-      @for (status of statuses; track status) {
-        <mat-option [value]="status">{{ statusText(status) }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-  <mat-form-field appearance="outline">
-    <mat-label i18n="@@inventory.filter.category">Category</mat-label>
-    <mat-select [value]="categoryFilter()" (selectionChange)="categoryFilter.set($event.value)">
-      <mat-option [value]="null" i18n="@@inventory.filter.all">All</mat-option>
-      @for (category of categories(); track category) {
-        <mat-option [value]="category">{{ category }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-  <mat-form-field appearance="outline">
-    <mat-label i18n="@@inventory.filter.custodian">Custodian</mat-label>
-    <mat-select [value]="holderFilter()" (selectionChange)="holderFilter.set($event.value)">
-      <mat-option [value]="null" i18n="@@inventory.filter.all">All</mat-option>
-      @for (custodian of custodians(); track custodian.id) {
-        <mat-option [value]="custodian.id">{{ custodian.name }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-  @if (anyFilter()) {
-    <button mat-button type="button" (click)="clearFilters()" i18n="@@inventory.filter.clear">Clear filters</button>
-  }
-</div>
-
 <app-data-table
-  [data]="filteredUnits()"
+  [data]="units() ?? []"
   [columns]="columns()"
   [loading]="units() === null"
   searchPlaceholder="Search assets..."
   i18n-searchPlaceholder="@@inventory.search"
   emptyTitle="No assets"
   i18n-emptyTitle="@@inventory.noAssets"
-  emptyDescription="Register the first asset of this campus below."
-  i18n-emptyDescription="@@inventory.noAssetsDescription"
+  emptyDescription="Assets registered on this campus appear here."
+  i18n-emptyDescription="@@inventory.noAssetsYet"
 />

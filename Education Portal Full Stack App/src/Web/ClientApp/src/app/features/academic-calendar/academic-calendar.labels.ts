@@ -1,3 +1,4 @@
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import {
   AcademicYearStatus,
   CalendarEventAudience,
@@ -59,4 +60,21 @@ export function eventAudienceOptions(): readonly LabelledOption<CalendarEventAud
 /** The label of a value from one of the lists above; an unknown value (a newer server) shows as it came. */
 export function labelOf<T>(options: readonly LabelledOption<T>[], value: T | undefined): string {
   return options.find((option) => option.value === value)?.label ?? String(value ?? '');
+}
+
+/** What the calendar asks before a holiday or an event is deleted. */
+export function deleteEntryQuestion(kind: 'holiday' | 'event', title: string): ConfirmDialogData {
+  return {
+    kind: 'delete',
+    title:
+      kind === 'holiday'
+        ? $localize`:@@academicCalendar.deleteHolidayTitle:Delete this holiday?`
+        : $localize`:@@academicCalendar.deleteEventTitle:Delete this event?`,
+    item: title,
+    message:
+      kind === 'holiday'
+        ? $localize`:@@academicCalendar.deleteHolidayMessage:The holiday is removed from the calendar.`
+        : $localize`:@@academicCalendar.deleteEventMessage:The event is removed from the calendar.`,
+    confirmLabel: $localize`:@@academicCalendar.delete:Delete`,
+  };
 }

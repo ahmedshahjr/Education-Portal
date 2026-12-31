@@ -1,87 +1,36 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { ToastService } from '../../shared/services/toast.service';
-import { problemMessages } from '../../core/http/problem-details';
-import { SchoolsClient, SchoolSummaryDto, UpdateSchoolCommand } from '../../web-api-client';
+import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
+import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { SchoolSummaryDto } from '../../web-api-client';
+import { SchoolProfileDialog } from './school-profile.dialog';
 
-/** A host name such as school1.com or localhost, the same shape the server accepts (School.IsValidDomain). */
-const HOST_NAME = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/i;
-
-/**
- * Master portal: a school's name and the domain it is reached on. The domain of the master tenant cannot change, so its
- * field is locked. The server checks the domain is free and refuses a bad one; its messages are shown here.
- */
+/** Master portal: a school's name and the domain it is reached on. Edit opens them in a dialog. */
 @Component({
   selector: 'app-school-profile',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [MatButtonModule, MatCardModule, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './school-profile.component.html',
   styleUrl: './school-profile.component.css',
 })
 export class SchoolProfileComponent {
-  private readonly schools = inject(SchoolsClient);
-  private readonly formBuilder = inject(FormBuilder);
-  private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
 
   readonly school = input.required<SchoolSummaryDto>();
 
   /** Raised with the school as the server now holds it, after a save. */
   readonly saved = output<SchoolSummaryDto>();
 
-  protected readonly busy = signal(false);
-  protected readonly errors = signal<readonly string[]>([]);
-
-  protected readonly form = this.formBuilder.nonNullable.group({
-    name: ['', [Validators.required, Validators.maxLength(200)]],
-    domain: ['', [Validators.required, Validators.maxLength(253), Validators.pattern(HOST_NAME)]],
-  });
-
-  constructor() {
-    effect(() => {
-      const school = this.school();
-      this.reset(school);
-      if (school.isMaster) {
-        this.form.controls.domain.disable();
-      } else {
-        this.form.controls.domain.enable();
-      }
-    });
-  }
-
-  protected save(): void {
-    if (this.form.invalid) {
-      return;
-    }
-    const value = this.form.getRawValue();
-    const name = value.name.trim();
-    const domain = value.domain.trim().toLowerCase();
-
-    this.busy.set(true);
-    this.errors.set([]);
-    this.schools.updateSchool(this.school().id, new UpdateSchoolCommand({ name, domain })).subscribe({
-      next: () => {
-        this.busy.set(false);
-        const updated = new SchoolSummaryDto({ ...this.school(), name, domain });
-        this.toast.success($localize`:@@profile.saved:School saved.`);
-        this.saved.emit(updated);
-      },
-      error: (error: unknown) => {
-        this.busy.set(false);
-        this.errors.set(problemMessages(error));
-      },
-    });
-  }
-
-  /** Puts back the values the school has now. */
-  protected cancel(): void {
-    this.errors.set([]);
-    this.reset(this.school());
-  }
-
-  private reset(school: SchoolSummaryDto): void {
-    this.form.reset({ name: school.name, domain: school.domain });
+  protected edit(): void {
+    this.dialog
+      .open<SchoolProfileDialog, SchoolSummaryDto, SchoolSummaryDto>(SchoolProfileDialog, { ...FORM_DIALOG, data: this.school() })
+      .afterClosed()
+      .subscribe((school) => {
+        if (school) {
+          this.saved.emit(school);
+        }
+      });
   }
 }

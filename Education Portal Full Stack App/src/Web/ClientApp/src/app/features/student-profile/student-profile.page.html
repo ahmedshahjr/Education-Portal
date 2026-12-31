@@ -43,7 +43,9 @@
             }
           </dl>
 
-          <app-student-profile-edit [profile]="p" (saved)="reload()" />
+          @if (canEdit()) {
+            <a mat-stroked-button class="mm-students__edit" [routerLink]="['/students', p.id, 'edit']" i18n="@@students.editProfile">Edit details</a>
+          }
       @if (isAdministrator()) {
         <mat-card class="mm-card mm-elevated">
           <mat-card-content>

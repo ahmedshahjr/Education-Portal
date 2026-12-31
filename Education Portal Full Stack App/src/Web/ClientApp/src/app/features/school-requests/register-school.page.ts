@@ -11,7 +11,7 @@ import { LanguageMenuComponent } from '../../shared/components/language-menu/lan
 import { ToastService } from '../../shared/services/toast.service';
 import { RegisterSchoolCommand, RegistrationCountryDto, SchoolRegistrationsClient } from '../../web-api-client';
 import { passwordsMatch } from '../account/change-password.page';
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, SCHOOL_NAME_MAX_LENGTH } from '../schools/school-form.component';
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, SCHOOL_NAME_MAX_LENGTH } from '../schools/school-limits';
 
 /**
  * The public "Register school" form on the master tenant's domain. It creates the school and its administrator at once, with

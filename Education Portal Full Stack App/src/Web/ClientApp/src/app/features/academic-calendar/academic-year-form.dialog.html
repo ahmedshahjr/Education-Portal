@@ -1,0 +1,40 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog [heading]="heading" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@academicCalendar.yearName">Name</mat-label>
+      <input matInput formControlName="name" maxlength="20" autocomplete="off" placeholder="2026-2027" />
+      <mat-hint i18n="@@academicCalendar.yearNameHint">For example 2026-2027.</mat-hint>
+      <mat-error i18n="@@academicCalendar.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@academicCalendar.dates">Start and end</mat-label>
+      <mat-date-range-input [rangePicker]="yearPicker" required>
+        <input matStartDate formControlName="startDate" placeholder="Start" i18n-placeholder="@@academicCalendar.start" aria-label="Start date" i18n-aria-label="@@academicCalendar.startDate" />
+        <input matEndDate formControlName="endDate" placeholder="End" i18n-placeholder="@@academicCalendar.end" aria-label="End date" i18n-aria-label="@@academicCalendar.endDate" />
+      </mat-date-range-input>
+      <mat-datepicker-toggle matIconSuffix [for]="yearPicker" />
+      <mat-date-range-picker #yearPicker />
+      <mat-error i18n="@@academicCalendar.datesRequired">Choose a start and an end date.</mat-error>
+    </mat-form-field>
+    @if (form.hasError('endsBeforeStart')) {
+      <p class="mm-form-alert mm-form-wide" role="alert" i18n="@@academicCalendar.endBeforeStart">The end date cannot be before the start date.</p>
+    } @else if (form.hasError('spanTooLong')) {
+      <p class="mm-form-alert mm-form-wide" role="alert" i18n="@@academicCalendar.yearTooLong">An academic year must be under two years long.</p>
+    }
+
+    @if (year) {
+      <mat-form-field appearance="outline" class="mm-form-wide">
+        <mat-label i18n="@@academicCalendar.colStatus">Status</mat-label>
+        <mat-select formControlName="status">
+          @for (status of statuses; track status.value) {
+            <mat-option [value]="status.value">{{ status.label }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint i18n="@@academicCalendar.closedHint">A closed year can no longer be changed.</mat-hint>
+      </mat-form-field>
+    } @else {
+      <mat-checkbox formControlName="isCurrent" class="mm-form-wide" i18n="@@academicCalendar.makeCurrent">Make this the current year</mat-checkbox>
+    }
+  </app-form-dialog>
+</form>

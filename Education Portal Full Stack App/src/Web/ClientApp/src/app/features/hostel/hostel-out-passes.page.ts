@@ -8,9 +8,11 @@ import { Observable } from 'rxjs';
 import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { LocaleService } from '../../core/i18n/locale.service';
 import { formatLocalDate } from '../../core/i18n/local-date.pipe';
 import { MODULE_CODES } from '../../core/modules/modules.service';
@@ -45,6 +47,7 @@ export class HostelOutPassesPage implements OnInit {
   private readonly campusesClient = inject(CampusesClient);
   private readonly students = inject(StudentsClient);
   private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly toast = inject(ToastService);
   private readonly locale = inject(LocaleService);
 
@@ -73,7 +76,7 @@ export class HostelOutPassesPage implements OnInit {
   ngOnInit(): void {
     this.columns = [
       { key: 'student', header: $localize`:@@hostel.outPass.column.student:Boarder`, valueFn: (p) => p.studentName, sortable: true },
-      { key: 'room', header: $localize`:@@hostel.outPass.column.room:Room`, valueFn: (p) => p.room ?? null },
+      { key: 'room', filter: true, header: $localize`:@@hostel.outPass.column.room:Room`, valueFn: (p) => p.room ?? null },
       { key: 'guardian', header: $localize`:@@hostel.outPass.column.guardian:Guardian`, valueFn: (p) => p.guardianName },
       { key: 'reason', header: $localize`:@@hostel.outPass.column.reason:Reason`, valueFn: (p) => p.reason },
       { key: 'outAt', header: $localize`:@@hostel.outPass.column.outAt:Leaves`, valueFn: (p) => this.dateTime(p.outAt) },
@@ -105,7 +108,7 @@ export class HostelOutPassesPage implements OnInit {
     }
     const data: HostelOutPassData = { campusId, students: this.studentOptions() };
     this.dialog
-      .open(HostelOutPassDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
+      .open(HostelOutPassDialog, { ...FORM_DIALOG, data })
       .afterClosed()
       .subscribe((saved: boolean | undefined) => {
         if (saved) {
@@ -117,6 +120,7 @@ export class HostelOutPassesPage implements OnInit {
   authorize(pass: HostelOutPassDto): void {
     this.confirm(
       $localize`:@@hostel.outPass.authorize.title:Authorize the out-pass?`,
+      pass.studentName,
       $localize`:@@hostel.outPass.authorize.message:Confirm that the guardian has consented. The guardian gets a notice that the boarder may leave.`,
       $localize`:@@hostel.outPass.authorize.confirm:Authorize`,
       () => this.hostel.authorizeOutPass(undefined, pass.id, new AuthorizeHostelOutPassCommand({ consentGiven: true })),
@@ -126,25 +130,23 @@ export class HostelOutPassesPage implements OnInit {
   markReturned(pass: HostelOutPassDto): void {
     this.confirm(
       $localize`:@@hostel.outPass.return.title:Mark the boarder as back?`,
+      pass.studentName,
       $localize`:@@hostel.outPass.return.message:The out-pass is closed with the time of return.`,
       $localize`:@@hostel.outPass.return.confirm:Mark back`,
       () => this.hostel.returnOutPass(undefined, pass.id),
     );
   }
 
-  private confirm(title: string, message: string, confirmLabel: string, run: () => Observable<unknown>): void {
-    const data: ConfirmDialogData = { title, message, confirmLabel };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed === true) {
-          run().subscribe({
-            next: () => this.loadPasses(),
-            error: (error: unknown) => this.toast.error(error),
-          });
-        }
-      });
+  private confirm(title: string, item: string, message: string, confirmLabel: string, run: () => Observable<unknown>): void {
+    const data: ConfirmDialogData = { kind: 'question', title, item, message, confirmLabel };
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed === true) {
+        run().subscribe({
+          next: () => this.loadPasses(),
+          error: (error: unknown) => this.toast.error(error),
+        });
+      }
+    });
   }
 
   private dateTime(value: Date): string {

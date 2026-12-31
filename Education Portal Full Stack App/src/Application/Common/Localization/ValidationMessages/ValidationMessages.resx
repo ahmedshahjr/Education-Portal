@@ -1060,6 +1060,9 @@
   <data name="TransportNoSeatsLeft" xml:space="preserve">
     <value>This route has no free seats left.</value>
   </data>
+  <data name="TransportSeatsInUse" xml:space="preserve">
+    <value>The vehicle cannot have fewer seats than its students hold now.</value>
+  </data>
   <data name="TransportStudentAlreadyAllocated" xml:space="preserve">
     <value>The student already has an open transport allocation.</value>
   </data>

@@ -1,0 +1,39 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog i18n-heading="@@events.addHeading" heading="Add an event" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@events.colTitle">Event</mat-label>
+      <input matInput formControlName="title" [maxlength]="titleMax" autocomplete="off" />
+      <mat-error i18n="@@events.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@events.description">Description</mat-label>
+      <textarea matInput formControlName="description" rows="3" [maxlength]="descriptionMax"></textarea>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@events.colStarts">Starts</mat-label>
+      <input matInput type="datetime-local" formControlName="startsAt" dir="ltr" />
+      <mat-error i18n="@@events.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@events.colEnds">Ends</mat-label>
+      <input matInput type="datetime-local" formControlName="endsAt" dir="ltr" />
+      <mat-error i18n="@@events.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    @if (form.hasError('endsBeforeStart')) {
+      <p class="mm-form-alert mm-form-wide" role="alert" i18n="@@events.endsBeforeStart">The event must end after it starts.</p>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@events.colAudience">For</mat-label>
+      <mat-select formControlName="audience">
+        @for (audience of audiences; track audience) {
+          <mat-option [value]="audience">{{ audienceLabel(audience) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

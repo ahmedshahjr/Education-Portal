@@ -1,0 +1,9 @@
+<section class="mm-form-section" [attr.aria-label]="heading()">
+  <div>
+    <h2 class="mm-form-section__heading">{{ heading() }}</h2>
+    @if (hint()) {
+      <p class="mm-form-section__hint">{{ hint() }}</p>
+    }
+  </div>
+  <div class="mm-form-grid"><ng-content /></div>
+</section>

@@ -35,3 +35,7 @@
   display: inline-block;
   margin-inline-end: var(--mm-space-3, 12px);
 }
+
+.mm-students__edit {
+  margin-block-start: var(--mm-space-3, 12px);
+}

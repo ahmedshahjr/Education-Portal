@@ -9,17 +9,17 @@ public class ClubsPage(IPage page) : BasePage(page)
 
     public async Task AddClub(string name, string description)
     {
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Add club", Exact = true }).ClickAsync();
+        await Page.GetByRole(AriaRole.Link, new() { Name = "Add club", Exact = true }).ClickAsync();
         await Page.GetByLabel("Club name", new() { Exact = true }).FillAsync(name);
         await Page.GetByLabel("Description", new() { Exact = true }).FillAsync(description);
-        await Page.Locator("form.mm-clubs__form").GetByRole(AriaRole.Combobox, new() { Name = "Campus" }).ClickAsync();
+        await Page.GetByRole(AriaRole.Combobox, new() { Name = "Campus" }).ClickAsync();
         await Page.GetByRole(AriaRole.Option, new() { Name = "Main campus", Exact = true }).ClickAsync();
         await Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
     }
 
     public async Task TryToAddClub(string name)
     {
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Add club", Exact = true }).ClickAsync();
+        await Page.GetByRole(AriaRole.Link, new() { Name = "Add club", Exact = true }).ClickAsync();
         await Page.GetByLabel("Club name", new() { Exact = true }).FillAsync(name);
         await Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
     }

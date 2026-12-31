@@ -2,8 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormGroup } from '@angular/forms';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL } from '../../web-api-client';
+import { expectFormRoute, openedDialog, provideRights } from '../../shared/testing/form-test-helpers';
+import { AccessRight, API_BASE_URL, ModuleCode } from '../../web-api-client';
 import { CoursesPanelComponent } from './courses-panel.component';
 import { EnrolmentsPanelComponent } from './enrolments-panel.component';
 import { StudentAdmissionPage } from './student-admission.page';
@@ -26,15 +28,15 @@ async function settled(fixture: { componentInstance: unknown }): Promise<void> {
   await vi.waitFor(() => expect((fixture.componentInstance as { busy(): boolean }).busy()).toBe(false));
 }
 
-function configure() {
+function configure(rights: readonly AccessRight[] = Object.values(AccessRight)) {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }, provideRights(...rights)],
   });
 }
 
 describe('CoursesPanelComponent', () => {
-  async function render() {
-    configure();
+  async function render(rights?: readonly AccessRight[]) {
+    configure(rights);
     const fixture = TestBed.createComponent(CoursesPanelComponent);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
@@ -98,35 +100,28 @@ describe('CoursesPanelComponent', () => {
     expect(request.request.urlWithParams).toContain('userType=Teacher');
   });
 
-  it('adds a course with its class and teacher', async () => {
-    const { fixture, http, element } = await render();
+  it('adds a course from the dialog and reads the courses again', async () => {
+    const { http, element } = await render();
     [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Add course'))!.click();
-    fixture.detectChanges();
-    (fixture.componentInstance as unknown as FormHost).form.setValue({ classOfferingId: OFFERING, name: 'Science', teacherId: TEACHER });
-    fixture.detectChanges();
+    const dialog = await openedDialog('app-course-form-dialog');
+    (TestBed.inject(MatDialog).openDialogs[0].componentInstance as FormHost).form.setValue({ classOfferingId: OFFERING, name: 'Science', teacherId: TEACHER });
 
-    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 
-    const request = http.expectOne((r) => r.url.startsWith('/api/Courses') && r.method === 'POST');
-    expect(JSON.parse(request.request.body as string)).toMatchObject({ classOfferingId: OFFERING, name: 'Science', teacherId: TEACHER });
-    request.flush(blob('c2'), { status: 200, statusText: 'OK' });
-    await settled(fixture);
+    http.expectOne((r) => r.url.startsWith('/api/Courses') && r.method === 'POST').flush(blob('c2'));
+    await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/Courses') && r.method === 'GET').flush(blob([])));
   });
 
-  it('sends nothing without a name', async () => {
-    const { fixture, http, element } = await render();
-    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Add course'))!.click();
-    fixture.detectChanges();
+  it('hides Add course from a user who may only view', async () => {
+    const { element } = await render([AccessRight.View]);
 
-    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
-
-    http.expectNone((r) => r.method === 'POST');
+    expect(element.textContent).not.toContain('Add course');
   });
 });
 
 describe('EnrolmentsPanelComponent', () => {
-  async function render() {
-    configure();
+  async function render(rights?: readonly AccessRight[]) {
+    configure(rights);
     const fixture = TestBed.createComponent(EnrolmentsPanelComponent);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
@@ -139,25 +134,28 @@ describe('EnrolmentsPanelComponent', () => {
     return { fixture, http, element: fixture.nativeElement as HTMLElement };
   }
 
-  it('sends nothing until a student and a class are chosen', async () => {
+  it('enrols a student from the dialog, and starts the next one with the same class', async () => {
     const { http, element } = await render();
+    const enrol = () => [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Enrol a student'))!.click();
+    const openForm = () => (TestBed.inject(MatDialog).openDialogs[0].componentInstance as FormHost).form;
+    enrol();
+    const dialog = await openedDialog('app-enrol-student-dialog');
+    openForm().setValue({ studentId: STUDENT, classOfferingId: OFFERING });
 
-    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 
-    http.expectNone((r) => r.method === 'POST');
+    http.expectOne((r) => r.url.startsWith('/api/Enrolments') && r.method === 'POST').flush(blob('e1'));
+    await vi.waitFor(() => expect(TestBed.inject(MatDialog).openDialogs).toHaveLength(0));
+    enrol();
+    await openedDialog('app-enrol-student-dialog');
+    expect(openForm().value).toEqual({ studentId: '', classOfferingId: OFFERING });
   });
 
-  it('enrols the student in the class offering', async () => {
-    const { fixture, http, element } = await render();
-    (fixture.componentInstance as unknown as FormHost).form.setValue({ studentId: STUDENT, classOfferingId: OFFERING });
-    fixture.detectChanges();
+  it('hides Enrol a student from a user who may only view', async () => {
+    const { element } = await render([AccessRight.View]);
 
-    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
-
-    const request = http.expectOne((r) => r.url.startsWith('/api/Enrolments') && r.method === 'POST');
-    expect(JSON.parse(request.request.body as string)).toEqual({ studentId: STUDENT, classOfferingId: OFFERING });
-    request.flush(blob('e1'), { status: 200, statusText: 'OK' });
-    await settled(fixture);
+    expect(element.textContent).toContain('Roll numbers');
+    expect(element.textContent).not.toContain('Enrol a student');
   });
 
   it('shows the roll number of each student in the chosen class and saves an edited one', async () => {
@@ -208,6 +206,11 @@ describe('StudentAdmissionPage', () => {
     fixture.detectChanges();
 
     http.expectNone((r) => r.method === 'POST');
+    expect(element.textContent).toContain('This field is required.');
+  });
+
+  it('needs the Students module and the Create right, and asks before typed changes are lost', async () => {
+    await expectFormRoute('student-admissions', ModuleCode.Students, AccessRight.Create);
   });
 
   it('admits the student with date-only dates', async () => {
@@ -240,6 +243,10 @@ describe('StudentAdmissionPage', () => {
     });
     request.flush(blob('s1'), { status: 200, statusText: 'OK' });
     await settled(fixture);
+    // The form is ready for the next student: empty, and with no errors shown.
+    fixture.detectChanges();
+    expect((fixture.componentInstance as unknown as FormHost).form.getRawValue().firstName).toBeNull();
+    expect(element.querySelectorAll('mat-error')).toHaveLength(0);
   });
 
   it('refuses a birth date in the future, and an admission date before the birth date', () => {

@@ -1,5 +1,4 @@
 import { provideHttpClient } from '@angular/common/http';
-import { Type } from '@angular/core';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -7,12 +6,10 @@ import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { InventoryPage } from './inventory.page';
-import { AssetCustodyFormsComponent } from './asset-custody-forms.component';
-import { AssetRegisterFormComponent } from './asset-register-form.component';
-import { AssetRegisterListComponent } from './asset-register-list.component';
-import { AssetServiceFormsComponent } from './asset-service-forms.component';
-import { PURCHASE_COST_MAX, SERIAL_NUMBER_MAX_LENGTH, WRITE_OFF_REASON_MAX_LENGTH } from './inventory.logic';
-import { InventoryStatus } from '../../web-api-client';
+import { AccessRight } from '../../web-api-client';
+import { answerQuestion, openedDialog, provideRights } from '../../shared/testing/form-test-helpers';
+import { buttonWithText, until } from '../../shared/testing/http-test-helpers';
+import { columnFilterChoices, filterColumn } from '../../shared/testing/column-filter';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const UNITS_URL = '/api/Inventory/units?campusId=campus-1';
@@ -36,10 +33,9 @@ const REGISTER_UNITS = [
   { ...laptop, id: 'unit-3', serialNumber: 'PRJ-1', name: 'Projector', category: 'AV', status: 'Maintenance' },
 ];
 
-/** Opens the register on its only campus and answers the first loads: the staff, the campuses, the assets and the custody (none). */
+/** Opens the register on its only campus and answers the first loads: the campuses, the assets and the custody (none). */
 async function openCampus(fixture: ComponentFixture<InventoryPage>, http: HttpTestingController): Promise<void> {
   fixture.detectChanges();
-  http.expectOne('/api/UserDetails').flush(json([]));
   http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
   await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
 }
@@ -50,12 +46,6 @@ async function openRegister(fixture: ComponentFixture<InventoryPage>, http: Http
   http.expectOne(CUSTODY_URL).flush(json([]));
 }
 
-/** The part of the page that holds a form or the register filters, once the campus is loaded. */
-function child<T>(fixture: ComponentFixture<InventoryPage>, component: Type<T>): T {
-  fixture.detectChanges();
-  return fixture.debugElement.query(By.directive(component)).componentInstance as T;
-}
-
 describe('InventoryPage (integration)', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<InventoryPage>;
@@ -63,13 +53,16 @@ describe('InventoryPage (integration)', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [InventoryPage],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideRights(...Object.values(AccessRight))],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(InventoryPage);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    document.querySelectorAll('.cdk-overlay-container').forEach((overlay) => overlay.replaceChildren());
+  });
 
   it('links each asset to its own page', async () => {
     await openRegister(fixture, http, [laptop]);
@@ -91,48 +84,6 @@ describe('InventoryPage (integration)', () => {
       expect(element.textContent).toContain('Available');
     });
   });
-
-  it('refuses a serial number longer than the server limit before any request is sent', async () => {
-    await openRegister(fixture, http, []);
-
-    const page = child(fixture, AssetRegisterFormComponent);
-    page.registerForm.controls.serialNumber.setValue('X'.repeat(SERIAL_NUMBER_MAX_LENGTH + 1));
-    page.registerForm.controls.name.setValue('Projector');
-    page.registerForm.controls.category.setValue('AV');
-
-    expect(page.registerForm.controls.serialNumber.hasError('maxlength')).toBe(true);
-    page.register();
-    http.expectNone((request) => request.method === 'POST');
-  });
-  it('marks an asset in maintenance repaired and retires another, each as one request', async () => {
-    await openRegister(fixture, http, [{ ...laptop, id: 'unit-2', status: 'Maintenance' }]);
-
-    const page = child(fixture, AssetServiceFormsComponent);
-    page.maintenanceForm.controls.unitId.setValue('unit-2');
-    page.finishMaintenance();
-    http.expectOne({ method: 'POST', url: '/api/Inventory/units/unit-2/maintenance-finished' }).flush(null);
-    http.expectOne(UNITS_URL).flush(json([{ ...laptop, id: 'unit-2', status: 'Available' }]));
-    http.expectOne(CUSTODY_URL).flush(json([]));
-
-    page.retireForm.controls.unitId.setValue('unit-2');
-    page.retire();
-    http.expectNone({ method: 'POST', url: '/api/Inventory/units/unit-2/retire' });
-
-    page.retireForm.controls.reason.setValue('Beyond repair');
-    page.retire();
-    const retired = http.expectOne({ method: 'POST', url: '/api/Inventory/units/unit-2/retire' });
-    expect(JSON.parse(String(retired.request.body))).toMatchObject({ reason: 'Beyond repair' });
-    retired.flush(null);
-    http.expectOne(UNITS_URL).flush(json([{ ...laptop, id: 'unit-2', status: 'Retired' }]));
-    http.expectOne(CUSTODY_URL).flush(json([]));
-  });
-
-  it('does not offer an issued asset for retirement', async () => {
-    await openRegister(fixture, http, [{ ...laptop, id: 'unit-3', status: 'Issued', holderName: 'Sara Ahmed' }]);
-
-    expect(child(fixture, AssetServiceFormsComponent).retirable()).toEqual([]);
-  });
-
 
   it('shows the HR exit impact of each held asset as a badge, marked when it blocks the exit', async () => {
     await openCampus(fixture, http);
@@ -160,144 +111,32 @@ describe('InventoryPage (integration)', () => {
     });
   });
 
-  it('lists the school staff in the hand-over form and sends the chosen person', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/UserDetails').flush(json([{ id: 'person-1', firstName: 'Sara', middleName: null, lastName: 'Khan', userType: 'Teacher', phone: null }]));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
-    http.expectOne(UNITS_URL).flush(json([{ ...laptop, status: 'Available' }]));
-    http.expectOne(CUSTODY_URL).flush(json([]));
-
-    expect(fixture.componentInstance.people().map((p) => p.id)).toEqual(['person-1']);
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(fixture.debugElement.query(By.directive(AssetCustodyFormsComponent))).not.toBeNull();
-    });
-    const page = child(fixture, AssetCustodyFormsComponent);
-    page.issueForm.controls.unitId.setValue('unit-1');
-    page.issueForm.controls.holderId.setValue('person-1');
-    page.issueForm.controls.issueCondition.setValue('Good');
-    page.issue();
-    const sent = http.expectOne((request) => request.method === 'POST' && request.url === '/api/Inventory/units/unit-1/custody');
-    expect(JSON.parse(String(sent.request.body)).holderId).toBe('person-1');
-    sent.flush(json({}));
-    await vi.waitFor(() => expect(page.issueForm.controls.holderId.value).toBe(''));
-    http.match(UNITS_URL).forEach((reload) => reload.flush(json([])));
-    http.match(CUSTODY_URL).forEach((custodyReload) => custodyReload.flush(json([])));
-  });
-
-  it('refuses a write-off without a reason before any request, and sends the reason with the asset', async () => {
-    await openRegister(fixture, http, [{ ...laptop, id: 'unit-2', serialNumber: 'LAP-002', status: 'Issued', holderId: 'person-1', holderName: 'Sara Ahmed' }]);
-
-    const page = child(fixture, AssetCustodyFormsComponent);
-    page.writeOffForm.controls.unitId.setValue('unit-2');
-    page.writeOffForm.controls.reason.setValue('   ');
-    expect(page.writeOffForm.controls.reason.hasError('pattern')).toBe(true);
-    page.writeOff();
-    http.expectNone((request) => request.method === 'POST');
-
-    page.writeOffForm.controls.reason.setValue('Lost on the bus');
-    page.writeOff();
-    const sent = http.expectOne((request) => request.method === 'POST' && request.url === '/api/Inventory/units/unit-2/write-off');
-    expect(JSON.parse(String(sent.request.body)).reason).toBe('Lost on the bus');
-    sent.flush(null);
-    await vi.waitFor(() => http.expectOne(UNITS_URL).flush(json([])));
-    await vi.waitFor(() => http.expectOne(CUSTODY_URL).flush(json([])));
-  });
-
-  it('refuses a write-off reason longer than the server limit before any request', async () => {
-    await openRegister(fixture, http, []);
-
-    const page = child(fixture, AssetCustodyFormsComponent);
-    page.writeOffForm.controls.unitId.setValue('unit-2');
-    page.writeOffForm.controls.reason.setValue('x'.repeat(WRITE_OFF_REASON_MAX_LENGTH + 1));
-    expect(page.writeOffForm.controls.reason.hasError('maxlength')).toBe(true);
-    page.writeOff();
-    http.expectNone((request) => request.method === 'POST');
-  });
-
-  it('refuses a warranty that ends before the purchase, and sends the purchase cost and dates with the asset', async () => {
-    await openRegister(fixture, http, []);
-
-    const page = child(fixture, AssetRegisterFormComponent);
-    page.registerForm.setValue({
-      serialNumber: 'LAP-009',
-      name: 'Laptop',
-      category: 'IT',
-      purchaseCost: 900,
-      purchasedOn: new Date(2026, 2, 1),
-      warrantyExpiresOn: new Date(2026, 1, 28),
-    });
-    expect(page.registerForm.controls.warrantyExpiresOn.hasError('warrantyBeforePurchase')).toBe(true);
-    page.register();
-    http.expectNone((request) => request.method === 'POST');
-
-    page.registerForm.controls.warrantyExpiresOn.setValue(new Date(2029, 2, 1));
-    page.register();
-    const sent = http.expectOne((request) => request.method === 'POST' && request.url === '/api/Inventory/units');
-    const body = JSON.parse(String(sent.request.body));
-    expect(body.purchaseCost).toBe(900);
-    expect(body.purchasedOn).toBe('2026-03-01');
-    expect(body.warrantyExpiresOn).toBe('2029-03-01');
-    sent.flush(json('00000000-0000-0000-0000-000000000001'));
-    await vi.waitFor(() => http.expectOne(UNITS_URL).flush(json([])));
-    await vi.waitFor(() => http.expectOne(CUSTODY_URL).flush(json([])));
-  });
-
-  it('refuses a negative purchase cost before any request', async () => {
-    await openRegister(fixture, http, []);
-
-    const page = child(fixture, AssetRegisterFormComponent);
-    page.registerForm.patchValue({ serialNumber: 'LAP-010', name: 'Laptop', category: 'IT', purchaseCost: -5 });
-    expect(page.registerForm.controls.purchaseCost.hasError('min')).toBe(true);
-    page.register();
-    http.expectNone((request) => request.method === 'POST');
-  });
-
-  it('accepts a purchase cost at the limit and refuses one cent more, before any request', async () => {
-    await openRegister(fixture, http, []);
-
-    const page = child(fixture, AssetRegisterFormComponent);
-    page.registerForm.patchValue({ serialNumber: 'LAP-LIM', name: 'Server', category: 'IT', purchaseCost: PURCHASE_COST_MAX });
-    expect(page.registerForm.controls.purchaseCost.valid).toBe(true);
-
-    page.registerForm.controls.purchaseCost.setValue(PURCHASE_COST_MAX + 0.01);
-    expect(page.registerForm.controls.purchaseCost.hasError('max')).toBe(true);
-    page.register();
-    http.expectNone((request) => request.method === 'POST');
-  });
-
   it('filters the register by status, category and custodian, shows the campus, and clears the filters', async () => {
     await openRegister(fixture, http, REGISTER_UNITS);
 
-    const page = child(fixture, AssetRegisterListComponent);
     const element = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(element.textContent).toContain('North');
       expect(element.textContent).toContain('PRJ-1');
     });
+    const tags = () => [...element.querySelectorAll('app-asset-register-list tr.mat-mdc-row td:first-child')].map((td) => td.textContent?.trim());
 
-    page.statusFilter.set(InventoryStatus.Issued);
-    fixture.detectChanges();
-    expect(page.filteredUnits().map((u) => u.serialNumber)).toEqual(['CAM-1']);
-    expect(element.textContent).toContain('CAM-1');
-    expect(element.textContent).not.toContain('LAP-001');
+    await filterColumn(fixture, 'Status', 'Issued');
+    expect(tags()).toEqual(['CAM-1']);
 
-    page.statusFilter.set(null);
-    page.categoryFilter.set('AV');
-    fixture.detectChanges();
-    expect(page.filteredUnits().map((u) => u.serialNumber)).toEqual(['PRJ-1']);
+    await filterColumn(fixture, 'Status');
+    await filterColumn(fixture, 'Category', 'AV');
+    expect(tags()).toEqual(['PRJ-1']);
 
-    page.categoryFilter.set(null);
-    page.holderFilter.set('person-2');
-    fixture.detectChanges();
-    expect(page.filteredUnits().map((u) => u.serialNumber)).toEqual(['CAM-1']);
+    await filterColumn(fixture, 'Category');
+    expect(await columnFilterChoices(fixture, 'Current custodian')).toEqual(['None', 'Ali Khan']);
+    await filterColumn(fixture, 'Current custodian', 'Ali Khan');
+    expect(tags()).toEqual(['CAM-1']);
 
-    page.clearFilters();
-    fixture.detectChanges();
-    expect(page.filteredUnits().length).toBe(3);
-    expect(page.custodians().map((c) => c.name)).toEqual(['Ali Khan']);
+    [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Clear filters')!.click();
+    await fixture.whenStable();
+    expect(tags()).toHaveLength(3);
   });
 
   it('lists the assets staff hold now with the days held and whether they block the HR exit', async () => {
@@ -414,5 +253,77 @@ describe('InventoryPage (integration)', () => {
     const cells = [...custodyTable.querySelectorAll('tbody tr td')].map((td) => td.textContent?.trim() ?? '');
     expect(cells).toEqual(expect.arrayContaining(['Accounts', 'Blocks HR exit']));
     expect(custodyTable.querySelector('.inventory__badge')?.textContent?.trim()).toBe('Blocks HR exit');
+  });
+
+  /** Opens the register and waits until its rows are drawn. */
+  const openRows = async (units: unknown[]) => {
+    await openRegister(fixture, http, units);
+    const element = fixture.nativeElement as HTMLElement;
+    await until(fixture, () => expect(element.querySelector('a[href^="/inventory/unit"]')).not.toBeNull());
+    return element;
+  };
+  const answerReload = () =>
+    vi.waitFor(() => {
+      http.expectOne(UNITS_URL).flush(json([]));
+      http.expectOne(CUSTODY_URL).flush(json([]));
+    });
+
+  it.each([
+    ['Available', 'Hand over', 'app-hand-over-asset-dialog'],
+    ['Available', 'Retire', 'app-retire-asset-dialog'],
+    ['Issued', 'Take back', 'app-take-back-asset-dialog'],
+    ['Issued', 'Write off', 'app-retire-asset-dialog'],
+    ['Maintenance', 'Retire', 'app-retire-asset-dialog'],
+  ])('opens a dialog that names the asset: %s, %s', async (status, button, selector) => {
+    const element = await openRows([{ ...laptop, status }]);
+
+    buttonWithText(element, button)!.click();
+
+    expect((await openedDialog(selector)).textContent).toContain('LAP-001 · Laptop');
+    http.match('/api/UserDetails');
+  });
+
+  it('reads the register again when an asset was taken back', async () => {
+    const element = await openRows([{ ...laptop, status: 'Issued', holderName: 'Sara Ahmed' }]);
+    buttonWithText(element, 'Take back')!.click();
+    const dialog = await openedDialog('app-take-back-asset-dialog');
+
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+    http.expectOne({ method: 'POST', url: '/api/Inventory/units/unit-1/return' }).flush(null);
+    await answerReload();
+  });
+
+  it('puts a repaired asset back into service only after the question', async () => {
+    const element = await openRows([{ ...laptop, status: 'Maintenance' }]);
+    const url = '/api/Inventory/units/unit-1/maintenance-finished';
+
+    buttonWithText(element, 'Mark as repaired')!.click();
+    http.expectNone(url);
+    await answerQuestion('LAP-001', 'Mark as repaired');
+
+    http.expectOne({ method: 'POST', url }).flush(null);
+    await answerReload();
+  });
+});
+
+describe('InventoryPage by right', () => {
+  const buttons = ['Register an asset', 'Hand over', 'Take back', 'Mark as repaired', 'Write off', 'Retire'];
+
+  it.each([
+    [AccessRight.Create, ['Register an asset']],
+    [AccessRight.Edit, ['Hand over', 'Take back', 'Mark as repaired']],
+    [AccessRight.Approve, ['Retire', 'Write off', 'Retire']],
+    [AccessRight.Delete, []],
+  ])('shows only what the right %s allows', async (right, expected) => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideRights(AccessRight.View, right)] });
+    const fixture = TestBed.createComponent(InventoryPage);
+    await openRegister(fixture, TestBed.inject(HttpTestingController), REGISTER_UNITS);
+    const element = fixture.nativeElement as HTMLElement;
+    await until(fixture, () => expect(element.textContent).toContain('PRJ-1'));
+
+    const shown = [...element.querySelectorAll('button, a')].map((node) => node.textContent!.trim());
+
+    expect(shown.filter((text) => buttons.includes(text))).toEqual(expected);
   });
 });

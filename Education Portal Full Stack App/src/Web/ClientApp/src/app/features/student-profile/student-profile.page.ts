@@ -6,13 +6,14 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
+import { MODULE_CODES } from '../../core/modules/modules.service';
+import { RightsService } from '../../core/rights/rights.service';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { EnrolmentStatus, StudentDocumentDto, StudentEnrolmentDto, StudentGuardianDto, StudentProfileDto, StudentStatus, StudentsClient } from '../../web-api-client';
+import { AccessRight, EnrolmentStatus, StudentDocumentDto, StudentEnrolmentDto, StudentGuardianDto, StudentProfileDto, StudentStatus, StudentsClient } from '../../web-api-client';
 import { fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { achievementCategoryLabel } from '../clubs/clubs.logic';
 import { StudentLoginComponent } from '../student-directory/student-login/student-login.component';
-import { StudentProfileEditComponent } from '../student-directory/student-profile-edit/student-profile-edit.component';
 import { StudentTransferCertificatesComponent } from '../student-directory/student-transfer-certificates/student-transfer-certificates.component';
 import { StudentTransferComponent } from '../student-directory/student-transfer/student-transfer.component';
 import { fullName, studentStatusLabel } from './student-labels';
@@ -42,7 +43,6 @@ export type ProfileAction = 'transfer' | 'withdraw';
     StudentTransferCertificatesComponent,
     StudentTransferComponent,
     StudentLoginComponent,
-    StudentProfileEditComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './student-profile.page.html',
@@ -52,6 +52,8 @@ export class StudentProfilePage {
   private readonly client = inject(StudentsClient);
   /** Only an administrator may give a student a login (the server refuses anyone else). */
   protected readonly isAdministrator = inject(AuthService).isAdministrator;
+  private readonly rights = inject(RightsService);
+  protected readonly canEdit = computed(() => this.rights.can(MODULE_CODES.students, AccessRight.Edit));
 
   /** The student's public id, from the route. */
   readonly id = input.required<string>();
@@ -83,12 +85,12 @@ export class StudentProfilePage {
   protected readonly documentColumns: DataTableColumn<StudentDocumentDto>[] = [
     { key: 'name', header: $localize`:@@students.colDocument:Document`, valueFn: (d) => d.name },
     {
-      key: 'requirement',
+      key: 'requirement', filter: true,
       header: $localize`:@@students.colRequirement:Requirement`,
       valueFn: (d) => (d.isCritical ? $localize`:@@students.requirementCritical:Required` : $localize`:@@students.requirementOptional:Optional`),
     },
     {
-      key: 'status',
+      key: 'status', filter: true,
       header: $localize`:@@students.colDocumentStatus:Status`,
       valueFn: (d) => (d.receivedAt ? $localize`:@@students.documentReceived:Received` : $localize`:@@students.documentMissing:Missing`),
     },

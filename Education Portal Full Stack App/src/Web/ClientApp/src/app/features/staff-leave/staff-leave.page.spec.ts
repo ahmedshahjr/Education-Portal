@@ -1,12 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { expectRequestEventually, settle } from '../../shared/testing/http-test-helpers';
-import { describe, expect, it } from 'vitest';
+import { buttonWithText, expectRequestEventually, settle } from '../../shared/testing/http-test-helpers';
+import { afterEach, describe, expect, it } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { StaffLeavePage } from './staff-leave.page';
 import { answerWhenRequested } from '../../shared/testing/hr-page-test-helpers';
+import { closeDialogs } from '../../shared/testing/confirm-question';
+import { openedDialog, pickOption, typeInto } from '../../shared/testing/render-dialog';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const CAMPUS = 'campus-1';
@@ -49,6 +52,8 @@ async function render(grants: string[], rows: unknown[] = [leave]) {
   return { fixture, http };
 }
 
+afterEach(closeDialogs);
+
 describe('StaffLeavePage (integration)', () => {
   it('shows the leave applications of the campus with their days and status', async () => {
     const { fixture, http } = await render(['View']);
@@ -60,11 +65,11 @@ describe('StaffLeavePage (integration)', () => {
     http.verify();
   });
 
-  it('hides the apply form and the decision column from a user with View only', async () => {
+  it('offers no application and no decision column from a user with View only', async () => {
     const { fixture, http } = await render(['View']);
 
-    expect(fixture.nativeElement.querySelectorAll('form').length).toBe(2);
-    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).map((b) => b.textContent?.trim());
+    expect(fixture.nativeElement.textContent).not.toContain('Apply for leave');
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('td button') as NodeListOf<HTMLButtonElement>).map((b) => b.textContent?.trim());
     expect(buttons).toEqual(['Details']);
     http.verify();
   });
@@ -72,27 +77,33 @@ describe('StaffLeavePage (integration)', () => {
   it('shows approve and reject only for a pending application to a user with Approve', async () => {
     const { fixture, http } = await render(['View', 'Approve'], [leave, { ...leave, id: 'leave-2', status: 'Approved' }]);
 
-    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).map((b) => b.textContent?.trim());
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('td button') as NodeListOf<HTMLButtonElement>).map((b) => b.textContent?.trim());
     expect(buttons.filter((text) => text === 'Approve' || text === 'Reject')).toEqual(['Approve', 'Reject']);
     http.verify();
   });
 
-  it('sends the status and type filters with the list request', async () => {
-    const { fixture, http } = await render(['View']);
-    fixture.componentInstance['filters'].patchValue({ status: 'Approved', type: 'Sick', track: 'NonTeaching' });
+  it('filters the loaded leave by status and type from the column headers, and asks the server only for other dates', async () => {
+    const annual = { ...leave, id: 'leave-2', staffName: 'Sara Malik', type: 'Annual', status: 'Approved' };
+    const { fixture, http } = await render(['View'], [leave, annual]);
+    const rows = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')].map((row) => row.textContent ?? '');
 
-    const filtered = http.expectOne((r) => r.url.split('?')[0] === '/api/Leave' && r.url.includes('status=Approved'));
-    expect(filtered.request.url).toContain('type=Sick');
-    expect(filtered.request.url).toContain('track=NonTeaching');
-    filtered.flush(json([]));
+    await filterColumn(fixture, 'Status', 'Approved');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toContain('Sara Malik');
+    await filterColumn(fixture, 'Type', 'Sick');
+    expect(rows()).toHaveLength(0);
     http.verify();
-    expect(fixture.componentInstance).toBeTruthy();
+
+    fixture.componentInstance['filters'].patchValue({ from: '2026-12-01' });
+    const byDate = http.expectOne((r) => r.url.split('?')[0] === '/api/Leave');
+    expect(byDate.request.urlWithParams).toContain('2026-12-01');
+    byDate.flush(json([]));
+    http.verify();
   });
 
-  it('opens the detail of a leave with its day breakdown, and cancels an approved leave only with a reason', async () => {
+  it('opens the detail of a leave with its day breakdown, and cancels an approved leave from there', async () => {
     const approved = { ...leave, id: 'leave-2', status: 'Approved', decisionRemarks: 'Covered.', track: undefined, unpaidDays: 0 } as never;
     const { fixture, http } = await render(['View', 'Approve'], [approved]);
-    const page = fixture.componentInstance as unknown as { cancelReason: { setValue(v: string): void }; cancel(row: unknown): void };
 
     fixture.componentInstance['openDetail'](approved);
     const detail = await expectRequestEventually(http, (r) => r.url === '/api/Leave/leave-2');
@@ -102,14 +113,12 @@ describe('StaffLeavePage (integration)', () => {
     expect(fixture.nativeElement.textContent).toContain('Unpaid days');
     expect(fixture.nativeElement.textContent).toContain('Decided by');
     expect(fixture.nativeElement.textContent).toContain('Paid days left this year');
-    expect(Array.from(fixture.nativeElement.querySelectorAll('.staff-leave__table th') as NodeListOf<HTMLElement>, (th) => th.textContent?.trim())).toContain('Campus');
+    expect(Array.from(fixture.nativeElement.querySelectorAll('.mm-data-table th') as NodeListOf<HTMLElement>, (th) => th.textContent?.trim())).toContain('Campus');
 
-    page.cancelReason.setValue('   ');
-    page.cancel(approved);
-    http.expectNone((r) => r.url.includes('/cancel'));
-
-    page.cancelReason.setValue('Returned early.');
-    page.cancel(approved);
+    buttonWithText(fixture.nativeElement, 'Cancel leave')!.click();
+    const dialog = await openedDialog('app-staff-leave-answer-dialog');
+    typeInto(dialog, 'text', 'Returned early.');
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     const cancel = http.expectOne({ method: 'POST', url: '/api/Leave/leave-2/cancel' });
     expect(JSON.parse(cancel.request.body as string)).toMatchObject({ leaveId: 'leave-2', reason: 'Returned early.' });
     cancel.flush(null);
@@ -118,44 +127,37 @@ describe('StaffLeavePage (integration)', () => {
     http.verify();
   });
 
-  it('does not send an application whose last day is before its first day', async () => {
+  it('opens the application dialog for the campus and reloads the list after it is saved', async () => {
     const { fixture, http } = await render(['View', 'Create']);
-    fixture.componentInstance['form'].setValue({ staffId: STAFF, type: 'Sick' as never, startDate: '2026-12-22', endDate: '2026-12-20', reason: 'Fever' });
 
-    fixture.componentInstance['apply']();
-
-    http.expectNone({ method: 'POST', url: '/api/Leave' });
-    expect(fixture.componentInstance['form'].hasError('endsBeforeStart')).toBe(true);
-    http.verify();
-  });
-
-  it('sends the application to the server and reloads the list', async () => {
-    const { fixture, http } = await render(['View', 'Create']);
-    fixture.componentInstance['form'].setValue({ staffId: STAFF, type: 'Sick' as never, startDate: '2026-12-21', endDate: '2026-12-22', reason: ' Fever ' });
-
-    fixture.componentInstance['apply']();
+    buttonWithText(fixture.nativeElement, 'Apply for leave')!.click();
+    const dialog = await openedDialog('app-staff-leave-apply-dialog');
+    await pickOption(dialog, 'staffId', 'Ali Khan');
+    typeInto(dialog, 'reason', 'Fever');
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 
     const create = http.expectOne({ method: 'POST', url: '/api/Leave' });
-    expect(JSON.parse(create.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, type: 'Sick', reason: 'Fever' });
+    expect(JSON.parse(create.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, reason: 'Fever' });
     create.flush(json('leave-2'));
     (await expectRequestEventually(http, (r) => r.url.startsWith('/api/Leave'))).flush(json([leave]));
     http.verify();
   });
 
-  it('sends an approval with the remarks typed for a pending application', async () => {
+  it('asks for the remarks when a pending application is approved, and reloads the list', async () => {
     const { fixture, http } = await render(['View', 'Approve']);
-    fixture.componentInstance['remarks'].setValue('Covered by the deputy');
-    const row = fixture.componentInstance['applications']()[0];
 
-    fixture.componentInstance['decide'](row, true);
+    buttonWithText(fixture.nativeElement, 'Approve')!.click();
+    const dialog = await openedDialog('app-staff-leave-answer-dialog');
+    http.expectNone('/api/Leave/leave-1/decision');
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 
     const decide = http.expectOne({ method: 'POST', url: '/api/Leave/leave-1/decision' });
-    expect(JSON.parse(decide.request.body as string)).toMatchObject({ leaveId: 'leave-1', approve: true, remarks: 'Covered by the deputy' });
+    expect(JSON.parse(decide.request.body as string)).toMatchObject({ leaveId: 'leave-1', approve: true });
     decide.flush(null);
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    http.expectOne((r) => r.url.startsWith('/api/Leave')).flush(json([]));
+    (await expectRequestEventually(http, (r) => r.url.startsWith('/api/Leave'))).flush(json([]));
     http.verify();
   });
+
   it('shows the leave balance of the staff member picked, by leave type', async () => {
     const { fixture, http } = await render(['View']);
 
@@ -181,12 +183,10 @@ describe('StaffLeavePage (integration)', () => {
     await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave?'), json([leave]));
     await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave/balance'), json([]));
     await settle(fixture);
-    fixture.componentInstance.allowanceForm.controls.days.setValue(25);
-    await settle(fixture);
-
-    const save = [...fixture.nativeElement.querySelectorAll('button')].find((b) => (b as HTMLElement).textContent?.includes('Save allowance')) as HTMLButtonElement;
-    save.click();
-    await settle(fixture);
+    buttonWithText(fixture.nativeElement, 'Set allowance')!.click();
+    const dialog = await openedDialog('app-staff-leave-allowance-dialog');
+    typeInto(dialog, 'days', '25');
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     const put = http.expectOne((r) => r.url.startsWith('/api/Leave/allowance'));
     expect(put.request.method).toBe('PUT');
     expect(JSON.parse(put.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, type: 'Annual', days: 25 });
@@ -197,7 +197,7 @@ describe('StaffLeavePage (integration)', () => {
     http.verify();
   });
 
-  it('hides the allowance form from a user without the Edit right', async () => {
+  it('hides the allowance button from a user without the Edit right', async () => {
     const { fixture, http } = await render(['View']);
 
     fixture.componentInstance.view.controls.staffId.setValue(STAFF);
@@ -205,7 +205,7 @@ describe('StaffLeavePage (integration)', () => {
     await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave/balance'), json([]));
     await settle(fixture);
 
-    expect(fixture.nativeElement.textContent).not.toContain('Save allowance');
+    expect(fixture.nativeElement.textContent).not.toContain('Set allowance');
     http.verify();
   });
 });

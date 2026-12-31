@@ -2,14 +2,15 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CampusScopeService } from '../../../core/campus/campus-scope.service';
 import { RightsService } from '../../../core/rights/rights.service';
-import { ToastService } from '../../../shared/services/toast.service';
+import { closeDialogs } from '../../../shared/testing/confirm-question';
+import { json, until } from '../../../shared/testing/http-test-helpers';
+import { openedDialog, pickOption, renderDialog } from '../../../shared/testing/render-dialog';
 import { API_BASE_URL, AccessRight, ClassLevel, EnrolmentStatus } from '../../../web-api-client';
 import { StudentTransferComponent } from './student-transfer.component';
-
-const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+import { StudentTransferDialog } from './student-transfer.dialog';
 
 const active = {
   enrolmentId: 'enr-1',
@@ -37,100 +38,110 @@ const campuses = [
 ];
 
 /** Gives the user the Academic setup Edit right on the campuses listed; with no list, on none. */
+const editRights = (editable: readonly string[]) => ({
+  provide: RightsService,
+  useValue: { can: (_module: unknown, right: AccessRight, campusId?: string) => right === AccessRight.Edit && (campusId === undefined ? editable.length > 0 : editable.includes(campusId)) },
+});
+
 const setup = (enrolments: unknown[] = [active], editable: readonly string[] = ['campus-1', 'campus-2']) => {
-  const toast = { success: vi.fn(), error: vi.fn() };
-  const rights = { can: vi.fn((_module: unknown, right: AccessRight, campusId?: string) => right === AccessRight.Edit && (campusId === undefined ? editable.length > 0 : editable.includes(campusId))) };
   TestBed.configureTestingModule({
-    imports: [StudentTransferComponent],
-    providers: [
-      provideHttpClient(),
-      provideHttpClientTesting(),
-      { provide: API_BASE_URL, useValue: '' },
-      { provide: ToastService, useValue: toast },
-      { provide: RightsService, useValue: rights },
-      { provide: CampusScopeService, useValue: { campuses: signal(campuses) } },
-    ],
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }, editRights(editable), { provide: CampusScopeService, useValue: { campuses: signal(campuses) } }],
   });
   const fixture = TestBed.createComponent(StudentTransferComponent);
   fixture.componentRef.setInput('studentEnrolments', enrolments);
-  const http = TestBed.inject(HttpTestingController);
-  http.expectOne((r) => r.url === '/api/ClassOfferings').flush(json(offerings));
   fixture.detectChanges();
-  return { fixture, http, toast };
+  return { fixture, element: fixture.nativeElement as HTMLElement, http: TestBed.inject(HttpTestingController) };
 };
+
+afterEach(closeDialogs);
 
 describe('StudentTransferComponent', () => {
   it('says there is nothing to transfer when no enrolment is in class', () => {
-    const { fixture } = setup([{ ...active, status: EnrolmentStatus.Completed }]);
+    const { element } = setup([{ ...active, status: EnrolmentStatus.Completed }]);
 
-    expect(fixture.nativeElement.textContent).toContain('There is no active enrolment to transfer.');
+    expect(element.textContent).toContain('There is no active enrolment to transfer.');
+    expect(element.querySelector('button')).toBeNull();
   });
 
   it('hides the transfer action from a user without the Academic setup Edit right', () => {
-    const { fixture } = setup([active], []);
+    const { element } = setup([active], []);
 
-    expect(fixture.nativeElement.querySelector('button')).toBeNull();
-    expect(fixture.nativeElement.textContent).not.toContain('Transfer to another class');
+    expect(element.querySelector('button')).toBeNull();
+    expect(element.textContent).not.toContain('Transfer to another class');
   });
 
+  it('opens the dialog with the class the student is in, and tells the page after the transfer', async () => {
+    const { fixture, element, http } = setup();
+    const transferred = vi.fn();
+    fixture.componentInstance.transferred.subscribe(transferred);
+
+    element.querySelector('button')!.click();
+    const dialog = await openedDialog('app-student-transfer-dialog');
+    http.expectOne((r) => r.url === '/api/ClassOfferings').flush(json(offerings));
+    await pickOption(dialog, 'classOfferingId', 'Class 2 · 2026-27 · Main');
+    expect(transferred).not.toHaveBeenCalled();
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    http.expectOne({ method: 'POST', url: '/api/Enrolments/transfers' }).flush(json('enr-2'));
+
+    await vi.waitFor(() => expect(transferred).toHaveBeenCalledOnce());
+  });
+});
+
+describe('StudentTransferDialog', () => {
+  const second = { ...active, enrolmentId: 'enr-9', classOfferingId: 'co-9' };
+  const render = (editable: readonly string[] = ['campus-1', 'campus-2'], enrolments: unknown[] = [active]) => {
+    const dialog = renderDialog(StudentTransferDialog, { enrolments }, [editRights(editable), { provide: CampusScopeService, useValue: { campuses: signal(campuses) } }]);
+    dialog.http.expectOne((r) => r.url === '/api/ClassOfferings').flush(json(offerings));
+    return dialog;
+  };
+
   it('offers the other classes on every campus the user may edit, and not the class the student is in', async () => {
-    const { fixture } = setup();
-    const component = fixture.componentInstance;
+    const { fixture } = render();
+
     // The generated client reads the offerings as a blob, so they arrive after a few ticks.
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      component['form'].controls.enrolmentId.setValue('enr-1');
-      expect(component['targets']().map((o) => o.id)).toEqual(['co-2', 'co-3']);
-    });
+    await until(fixture, () => expect(fixture.componentInstance['targets']().map((o) => o.id)).toEqual(['co-2', 'co-3']));
   });
 
   it('offers no class on a campus the user may not edit', async () => {
-    const { fixture } = setup([active], ['campus-1']);
-    const component = fixture.componentInstance;
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      component['form'].controls.enrolmentId.setValue('enr-1');
-      expect(component['targets']().map((o) => o.id)).toEqual(['co-2']);
-    });
+    const { fixture } = render(['campus-1']);
+
+    await until(fixture, () => expect(fixture.componentInstance['targets']().map((o) => o.id)).toEqual(['co-2']));
   });
 
-  it('sends the transfer to the server and reports success', async () => {
-    const { fixture, http, toast } = setup();
-    const component = fixture.componentInstance;
-    const transferred = vi.fn();
-    component.transferred.subscribe(transferred);
-    component['form'].setValue({ enrolmentId: 'enr-1', classOfferingId: 'co-2' });
+  it('sends the transfer to the server, then closes', async () => {
+    const { fixture, http, close, submit } = render();
+    fixture.componentInstance['form'].setValue({ enrolmentId: 'enr-1', classOfferingId: 'co-2' });
 
-    component['transfer']();
-    const request = http.expectOne((r) => r.url === '/api/Enrolments/transfers' && r.method === 'POST');
+    submit();
+    const request = http.expectOne({ method: 'POST', url: '/api/Enrolments/transfers' });
     expect(JSON.parse(request.request.body as string)).toEqual({ enrolmentId: 'enr-1', classOfferingId: 'co-2' });
     request.flush(json('enr-2'));
 
-    await vi.waitFor(() => expect(toast.success).toHaveBeenCalled());
-    expect(transferred).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(close).toHaveBeenCalledWith(true));
   });
 
   it('shows the server refusal and keeps the form when the transfer is refused', async () => {
-    const { fixture, http, toast } = setup();
-    const component = fixture.componentInstance;
-    component['form'].setValue({ enrolmentId: 'enr-1', classOfferingId: 'co-2' });
+    const { fixture, element, http, close, submit } = render();
+    fixture.componentInstance['form'].setValue({ enrolmentId: 'enr-1', classOfferingId: 'co-2' });
 
-    component['transfer']();
+    submit();
     http
       .expectOne((r) => r.url === '/api/Enrolments/transfers')
-      .flush(json({ title: 'No seat', detail: 'The class is full.', status: 400 }), { status: 400, statusText: 'Bad Request' });
+      .flush(json({ errors: { classOfferingId: ['The class is full.'] } }), { status: 400, statusText: 'Bad Request' });
 
-    await vi.waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(component['form'].getRawValue().classOfferingId).toBe('co-2');
+    await until(fixture, () => expect(element.textContent).toContain('The class is full.'));
+    expect(fixture.componentInstance['form'].getRawValue().classOfferingId).toBe('co-2');
+    expect(close).not.toHaveBeenCalled();
     http.verify();
   });
 
   it('does not send a transfer until both classes are chosen', () => {
-    const { fixture, http } = setup();
+    const { fixture, element, http, submit } = render(undefined, [active, second]);
+    expect(fixture.componentInstance['form'].getRawValue()).toEqual({ enrolmentId: '', classOfferingId: '' });
 
-    fixture.componentInstance['transfer']();
+    submit();
 
+    expect(element.querySelectorAll('mat-error').length).toBe(2);
     http.expectNone((r) => r.url === '/api/Enrolments/transfers');
-    expect(fixture.componentInstance['form'].touched).toBe(true);
   });
 });

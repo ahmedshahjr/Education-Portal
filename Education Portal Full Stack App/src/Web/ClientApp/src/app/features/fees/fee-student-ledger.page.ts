@@ -29,7 +29,7 @@ export class FeeStudentLedgerPage {
 
   protected readonly columns: DataTableColumn<FeeLedgerEntryDto>[] = [
     { key: 'date', header: $localize`:@@fees.ledger.date:Date`, valueFn: (e) => e.date.toISOString().slice(0, 10), sortable: true },
-    { key: 'kind', header: $localize`:@@fees.ledger.kind:Entry`, valueFn: (e) => ledgerKindLabel(e.kind) },
+    { key: 'kind', filter: true, header: $localize`:@@fees.ledger.kind:Entry`, valueFn: (e) => ledgerKindLabel(e.kind) },
     { key: 'reference', header: $localize`:@@fees.ledger.reference:Number`, valueFn: (e) => e.reference, sortable: true },
     { key: 'debit', header: $localize`:@@fees.ledger.debit:Debit`, valueFn: (e) => this.money(e.debit), sortable: true, align: 'right' },
     { key: 'credit', header: $localize`:@@fees.ledger.credit:Credit`, valueFn: (e) => this.money(e.credit), sortable: true, align: 'right' },

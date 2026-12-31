@@ -1,4 +1,9 @@
-<h2 class="mm-staff__section" i18n="@@staff.secureHeading">Staff ID and bank account</h2>
+<div class="mm-staff__heading">
+  <h2 class="mm-staff__section" i18n="@@staff.secureHeading">Staff ID and bank account</h2>
+  @if (canEdit()) {
+    <button mat-stroked-button type="button" (click)="change()" i18n="@@staff.secureChange">Change ID or bank account</button>
+  }
+</div>
 
 @if (error(); as message) {
   <p class="mm-staff__error" role="alert">{{ message }}</p>
@@ -31,30 +36,10 @@
         <span>{{ statusLabel(change.status) }}</span>
         <span>{{ change.requestedAt | calendarDate }}</span>
         @if (change.status === pending && canDecide()) {
-          <button mat-button type="button" (click)="decide(change, true)" i18n="@@staff.ibanApprove">Approve</button>
-          <button mat-button type="button" (click)="decide(change, false)" i18n="@@staff.ibanReject">Reject</button>
+          <button mat-button type="button" (click)="confirmDecision(change, true)" i18n="@@staff.ibanApprove">Approve</button>
+          <button mat-button type="button" (click)="confirmDecision(change, false)" i18n="@@staff.ibanReject">Reject</button>
         }
       </li>
     }
   </ul>
-}
-
-@if (canEdit()) {
-  <form class="mm-staff__form" (submit)="$event.preventDefault(); save()">
-    <mat-form-field>
-      <mat-label i18n="@@staff.regionalStaffId">Regional staff ID</mat-label>
-      <input matInput [formControl]="regionalStaffIdControl" maxlength="30" autocomplete="off" />
-      @if (regionalStaffIdControl.invalid && regionalStaffIdControl.touched) {
-        <mat-error i18n="@@staff.regionalStaffIdInvalid">Use letters, digits and dashes, up to 30 characters.</mat-error>
-      }
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label i18n="@@staff.iban">Bank account (IBAN)</mat-label>
-      <input matInput [formControl]="ibanControl" autocomplete="off" />
-      @if (ibanControl.invalid && ibanControl.touched) {
-        <mat-error i18n="@@staff.ibanInvalid">Enter a valid IBAN, 15 to 34 characters.</mat-error>
-      }
-    </mat-form-field>
-    <button mat-flat-button type="submit" i18n="@@staff.secureSave">Save</button>
-  </form>
 }

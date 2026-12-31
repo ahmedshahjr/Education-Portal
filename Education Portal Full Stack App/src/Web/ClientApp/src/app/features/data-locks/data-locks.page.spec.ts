@@ -2,11 +2,13 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DataLockGroup } from '../../web-api-client';
-import { toDateKey } from './data-locks.logic';
+import { openedDialog, provideRights } from '../../shared/testing/form-test-helpers';
+import { buttonWithText, json } from '../../shared/testing/http-test-helpers';
+import { typeInto } from '../../shared/testing/render-dialog';
+import { AccessRight } from '../../web-api-client';
 import { DataLocksPage } from './data-locks.page';
+import { filterColumn } from '../../shared/testing/column-filter';
 
-const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const campuses = [{ id: 'campus-1', name: 'North' }];
 const LOCKS_URL = '/api/DataLocks?campusId=campus-1';
 const HISTORY_URL = '/api/DataLocks/history?campusId=campus-1';
@@ -53,10 +55,10 @@ async function waitForRequests(http: HttpTestingController, url: string): Promis
 }
 
 /** Renders the page with one campus chosen, its locks and history loaded. */
-async function render(cutoff: string | null = '2026-01-10', unlocked = false, updatedBy: string | null = null) {
+async function render(cutoff: string | null = '2026-01-10', unlocked = false, updatedBy: string | null = null, rights: readonly AccessRight[] = Object.values(AccessRight)) {
   TestBed.configureTestingModule({
     imports: [DataLocksPage],
-    providers: [provideHttpClient(), provideHttpClientTesting()],
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRights(...rights)],
   });
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(DataLocksPage);
@@ -74,26 +76,9 @@ async function render(cutoff: string | null = '2026-01-10', unlocked = false, up
   return { fixture, http, element, page };
 }
 
-const yesterday = toDateKey(new Date(Date.now() - 24 * 60 * 60 * 1000));
-const tomorrow = toDateKey(new Date(Date.now() + 24 * 60 * 60 * 1000));
-
 describe('DataLocksPage', () => {
   beforeEach(() => TestBed.resetTestingModule());
   afterEach(() => TestBed.inject(HttpTestingController).verify());
-
-  it('locks every section of a module group to one date with the group form', async () => {
-    const { fixture, http, page } = await render('2026-01-10');
-
-    page.groupForm.patchValue({ group: DataLockGroup.Fees, cutoffDate: yesterday, reason: '' });
-    fixture.detectChanges();
-    page.lockGroup();
-    const request = http.expectOne((r) => r.url === '/api/DataLocks/cutoff/group');
-    expect(request.request.method).toBe('PUT');
-    expect(bodyOf(request)).toMatchObject({ campusId: 'campus-1', group: 'Fees', cutoffDate: yesterday });
-    request.flush(json(3));
-    await answerReload(http, yesterday);
-    await vi.waitFor(() => expect(page.groupForm.getRawValue().group).toBe(''));
-  });
 
   it('shows the campus and who last changed each section, and when', async () => {
     const { element } = await render('2026-01-10', false, 'user-42');
@@ -105,17 +90,14 @@ describe('DataLocksPage', () => {
   });
 
   it('filters the list by module group and by state, and shows when a temporary unlock ends', async () => {
-    const { fixture, page, element } = await render('2026-01-10', true);
-    const controls = page as unknown as { groupFilter: { set(v: string | null): void }; stateFilter: { set(v: string): void } };
+    const { fixture, element } = await render('2026-01-10', true);
 
-    controls.groupFilter.set('Admissions');
-    fixture.detectChanges();
+    await filterColumn(fixture, 'Module group', 'Admissions');
     expect(element.textContent).toContain('Admissions: enquiries and follow-ups');
     expect(element.textContent).not.toContain('Fees: schedules and invoices');
 
-    controls.groupFilter.set(null);
-    controls.stateFilter.set('open');
-    fixture.detectChanges();
+    await filterColumn(fixture, 'Module group');
+    await filterColumn(fixture, 'Status', 'Temp unlocked');
     expect(element.textContent).toContain('Temp unlocked until');
     expect(element.textContent).not.toContain('Students: admission and joining date');
   });
@@ -139,64 +121,60 @@ describe('DataLocksPage', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Choose a campus');
   });
 
-  it('refuses a cutoff date in the future and sends nothing', async () => {
-    const { page, http } = await render();
-    page.startCutoff(page.rows()[1]);
-    page.cutoffForm.patchValue({ cutoffDate: tomorrow });
-    page.saveCutoff();
-    expect(page.cutoffForm.controls.cutoffDate.hasError('future')).toBe(true);
-    http.expectNone((r) => r.url === '/api/DataLocks/cutoff');
-  });
+  /** Presses a row or list button, fills the dialog it opens and saves. */
+  async function fillAndSave(element: HTMLElement, button: string, selector: string, reason: string) {
+    buttonWithText(element, button).click();
+    const dialog = await openedDialog(selector);
+    typeInto(dialog, 'reason', reason);
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+  }
 
-  it('needs a reason to move a cutoff backward, and sends it when given', async () => {
-    const { page, http } = await render('2026-01-10');
-    page.startCutoff(page.rows()[0]);
-    page.cutoffForm.patchValue({ cutoffDate: '2025-12-01', reason: '  ' });
-    page.saveCutoff();
-    expect(page.cutoffForm.controls.reason.hasError('required')).toBe(true);
-    http.expectNone((r) => r.url === '/api/DataLocks/cutoff');
+  it('saves the cutoff of the row it was opened from, then reads the locks again', async () => {
+    const { http, element } = await render('2026-01-10');
 
-    page.cutoffForm.patchValue({ reason: 'Parent appeal on a closed term' });
-    page.saveCutoff();
-    const request = http.expectOne((r) => r.url === '/api/DataLocks/cutoff' && r.method === 'PUT');
-    expect(bodyOf(request)).toMatchObject({ campusId: 'campus-1', section: 'AdmissionsEnquiries', reason: 'Parent appeal on a closed term' });
+    await fillAndSave(element, 'Set cutoff', 'app-data-lock-cutoff-dialog', 'Term closed');
+
+    const request = http.expectOne({ method: 'PUT', url: '/api/DataLocks/cutoff' });
+    expect(bodyOf(request)).toEqual({ campusId: 'campus-1', section: 'AdmissionsEnquiries', cutoffDate: '2026-01-10', reason: 'Term closed' });
     request.flush(null);
-    await answerReload(http, '2025-12-01');
+    await answerReload(http, '2026-01-10');
   });
 
-  it('saves a forward cutoff without a reason', async () => {
-    const { page, http } = await render(null);
-    page.startCutoff(page.rows()[0]);
-    page.cutoffForm.patchValue({ cutoffDate: yesterday });
-    page.saveCutoff();
-    const request = http.expectOne((r) => r.url === '/api/DataLocks/cutoff' && r.method === 'PUT');
-    expect(bodyOf(request)).toMatchObject({ campusId: 'campus-1', section: 'AdmissionsEnquiries' });
-    expect(bodyOf(request).reason).toBeUndefined();
-    request.flush(null);
-    await answerReload(http, yesterday);
-  });
+  it('opens the section of the row for a time, then reads the locks again', async () => {
+    const { http, element } = await render();
 
-  it('refuses an unlock without a reason or outside 1 to 72 hours', async () => {
-    const { page, http } = await render();
-    page.startUnlock(page.rows()[0]);
-    page.unlockForm.patchValue({ reason: '', hours: 24 });
-    page.saveUnlock();
-    expect(page.unlockForm.controls.reason.hasError('required')).toBe(true);
+    await fillAndSave(element, 'Open for a time', 'app-data-lock-unlock-dialog', 'Wrong invoice amount');
 
-    page.unlockForm.patchValue({ reason: 'Correction', hours: 73 });
-    page.saveUnlock();
-    expect(page.unlockForm.controls.hours.hasError('max')).toBe(true);
-    http.expectNone((r) => r.url === '/api/DataLocks/unlock');
-  });
-
-  it('opens a section for 24 hours by default and sends the reason', async () => {
-    const { page, http } = await render();
-    page.startUnlock(page.rows()[0]);
-    page.unlockForm.patchValue({ reason: 'Wrong invoice amount' });
-    page.saveUnlock();
-    const request = http.expectOne((r) => r.url === '/api/DataLocks/unlock' && r.method === 'POST');
-    expect(bodyOf(request)).toMatchObject({ campusId: 'campus-1', section: 'AdmissionsEnquiries', reason: 'Wrong invoice amount', durationHours: 24 });
+    const request = http.expectOne({ method: 'POST', url: '/api/DataLocks/unlock' });
+    expect(bodyOf(request)).toEqual({ campusId: 'campus-1', section: 'AdmissionsEnquiries', reason: 'Wrong invoice amount', durationHours: 24 });
     request.flush(json('2099-01-01T00:00:00Z'));
     await answerReload(http, '2026-01-10', true);
+  });
+
+  it('opens the group form without a section', async () => {
+    const { element } = await render();
+    buttonWithText(element, 'Lock group').click();
+
+    expect((await openedDialog('app-data-lock-cutoff-dialog')).textContent).toContain('Module group');
+  });
+
+  it('closes an open section again, and says so when the server refuses', async () => {
+    const { http, element } = await render('2026-01-10', true);
+    buttonWithText(element, 'Close again').click();
+
+    http.expectOne({ method: 'POST', url: '/api/DataLocks/relock' }).flush(json({ status: 403 }), { status: 403, statusText: 'Forbidden' });
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain('You do not have permission to do this.'));
+  });
+
+  it.each([
+    ['only View', [AccessRight.View], []],
+    ['Edit', [AccessRight.View, AccessRight.Edit], ['Lock group', 'Set cutoff']],
+    ['Approve', [AccessRight.View, AccessRight.Approve], ['Open for a time', 'Close again']],
+  ])('offers a user with %s what the server allows them', async (_, rights, offered) => {
+    const { element } = await render('2026-01-10', true, null, rights);
+    const buttons = new Set([...element.querySelectorAll('button')].map((button) => button.textContent!.trim()));
+
+    expect(['Lock group', 'Set cutoff', 'Open for a time', 'Close again'].filter((text) => buttons.has(text))).toEqual(offered);
   });
 });

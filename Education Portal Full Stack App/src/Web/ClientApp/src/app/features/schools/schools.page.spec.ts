@@ -1,11 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
-import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
-import { MatSelectHarness } from '@angular/material/select/testing';
+import { Router } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL } from '../../web-api-client';
+import { answerConfirm, removeOverlays } from '../../shared/testing/open-dialog';
 import { SchoolsPage } from './schools.page';
+import { columnFilterChoices, filterColumn } from '../../shared/testing/column-filter';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -69,7 +70,10 @@ function type(element: HTMLElement, text: string) {
 }
 
 describe('SchoolsPage', () => {
-  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+    removeOverlays();
+  });
 
   it('shows the country pack each school is bound to, and nothing before it is bound', async () => {
     const { element } = await render();
@@ -123,15 +127,16 @@ describe('SchoolsPage', () => {
       expect(plans[3]).toContain('Payment overdue');
       expect(plans[4]).toContain('No plan');
     });
+
+    // The days left differ from school to school, so the column's filter offers one choice for every trial.
+    const choices = await columnFilterChoices(fixture, 'Plan');
+    expect(choices.filter((choice) => choice.startsWith('Trial'))).toEqual(['Trial']);
   });
 
   it('limits the table to one country on the page', async () => {
     const { fixture, element } = await render();
-    const loader = TestbedHarnessEnvironment.loader(fixture);
-    const filter = await loader.getHarness(MatSelectHarness.with({ selector: '.mm-schools__country-filter mat-select' }));
 
-    await filter.open();
-    await filter.clickOptions({ text: 'Pakistan' });
+    await filterColumn(fixture, 'Country', 'Pakistan');
 
     await rowsShouldBe(fixture, ['Alpha Academy']);
     expect(element.querySelector('input[type="search"]')).not.toBeNull();
@@ -152,62 +157,25 @@ describe('SchoolsPage', () => {
     expect(element.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('');
   });
 
-  it('adds a school with its first administrator and then shows it', async () => {
-    const { fixture, http, element } = await render();
+  it('opens the page that adds a school, and shows no form in the list', async () => {
+    const { element } = await render();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Add school')!.click();
-    await fixture.whenStable();
-    fillField(element, 'name', 'New School');
-    fillField(element, 'domain', 'new.localhost');
-    fillField(element, 'administratorEmail', 'head@new.local');
-    fillField(element, 'administratorPassword', 'violet harbour lantern 47');
-    element.querySelector<HTMLButtonElement>('app-school-form button[type="submit"]')!.click();
 
-    const create = http.expectOne((r) => r.method === 'POST' && r.url === '/api/Schools');
-    expect(JSON.parse(create.request.body as string)).toEqual({
-      name: 'New School',
-      domain: 'new.localhost',
-      administratorEmail: 'head@new.local',
-      administratorPassword: 'violet harbour lantern 47',
-    });
-    create.flush(blob('0190f3a0-0000-7000-8000-000000000009'), { status: 201, statusText: 'Created' });
-
-    // Saving reloads the whole list, so the new school is in it.
-    const request = await nextSchoolsRequest(http);
-    expect(request.request.urlWithParams).toBe('/api/Schools?pageNumber=1&pageSize=100');
-    request.flush(pageOf([{ id: '0190f3a0-0000-7000-8000-000000000009', name: 'New School' }]));
-
-    await rowsShouldBe(fixture, ['New School']);
-    expect(element.querySelector('app-school-form')).toBeNull();
+    expect(navigate).toHaveBeenCalledWith(['/schools', 'new']);
+    expect(element.querySelector('form')).toBeNull();
   });
 
-  it('keeps the form open and shows the server\'s message when the school is refused', async () => {
-    const { fixture, http, element } = await render();
+  it('deletes a school only after the question names it, then reads the list again', async () => {
+    const { http, element } = await render();
 
-    [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Add school')!.click();
-    await fixture.whenStable();
-    fillField(element, 'name', 'Copy');
-    fillField(element, 'domain', 'alphaacademy.localhost');
-    fillField(element, 'administratorEmail', 'head@new.local');
-    fillField(element, 'administratorPassword', 'violet harbour lantern 47');
-    element.querySelector<HTMLButtonElement>('app-school-form button[type="submit"]')!.click();
+    element.querySelector<HTMLButtonElement>('[aria-label="Delete Alpha Academy"]')!.click();
+    await answerConfirm('Alpha Academy', true);
 
-    http
-      .expectOne((r) => r.method === 'POST' && r.url === '/api/Schools')
-      .flush(blob({ status: 400, title: 'Bad Request', errors: { Domain: ['Another school already uses this domain.'] } }), {
-        status: 400,
-        statusText: 'Bad Request',
-      });
-
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      expect(element.querySelector('app-school-form')?.textContent).toContain('Another school already uses this domain.');
-    });
+    const request = await vi.waitFor(() => http.expectOne((r) => r.method === 'DELETE'));
+    expect(request.request.url).toBe('/api/Schools/0190f3a0-0000-7000-8000-000000000007');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    (await nextSchoolsRequest(http)).flush(pageOf([]));
   });
 });
-
-function fillField(element: HTMLElement, name: string, value: string) {
-  const input = element.querySelector<HTMLInputElement>(`app-school-form input[formcontrolname="${name}"]`)!;
-  input.value = value;
-  input.dispatchEvent(new Event('input'));
-}

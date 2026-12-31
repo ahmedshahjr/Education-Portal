@@ -1,10 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
-import { of } from 'rxjs';
-import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL, ClearanceType, NonTeachingDepartment, StaffTrack } from '../../web-api-client';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { answerConfirm, dialogClosed, dialogErrors, openedDialog, removeOverlays, saveDialog } from '../../shared/testing/open-dialog';
+import { API_BASE_URL } from '../../web-api-client';
 import { ClearanceRequirementsComponent } from './clearance-requirements.component';
 
 const URL = '/api/CountryPacks/AE/clearance-requirements';
@@ -18,14 +19,13 @@ const settle = async (fixture: ComponentFixture<unknown>) => {
   fixture.detectChanges();
 };
 
-const setup = async (rows: unknown[] = [workPermit], confirmed = true) => {
+const setup = async (rows: unknown[] = [workPermit]) => {
   TestBed.configureTestingModule({
     imports: [ClearanceRequirementsComponent],
     providers: [
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: API_BASE_URL, useValue: '' },
-      { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(confirmed) }) } },
     ],
   });
   const fixture = TestBed.createComponent(ClearanceRequirementsComponent);
@@ -38,6 +38,8 @@ const setup = async (rows: unknown[] = [workPermit], confirmed = true) => {
 };
 
 describe('ClearanceRequirementsComponent', () => {
+  afterEach(removeOverlays);
+
   it('lists the requirements with translated labels', async () => {
     const { element } = await setup();
 
@@ -46,60 +48,41 @@ describe('ClearanceRequirementsComponent', () => {
     expect(element.textContent).toContain('Transport');
   });
 
-  it('adds a requirement for all staff and reloads the list', async () => {
-    const { fixture, http, component } = await setup([]);
-    component.form.patchValue({ type: ClearanceType.MedicalFitness });
-    await settle(fixture);
+  it('opens the add form in a dialog that knows what is required now, and reads the list again after a save', async () => {
+    const { fixture, http, element } = await setup([]);
+    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Add requirement'))!.click();
+    await openedDialog();
+    saveDialog();
+    expect(dialogErrors()).toBe('Choose a clearance.');
 
-    (fixture.nativeElement as HTMLElement).querySelector('form')!.dispatchEvent(new Event('submit'));
+    const type = (await TestbedHarnessEnvironment.documentRootLoader(fixture).getAllHarnesses(MatSelectHarness.with({ ancestor: 'mat-dialog-container' })))[0];
+    await type.open();
+    await type.clickOptions({ text: 'Medical fitness certificate' });
+    saveDialog();
 
     const request = http.expectOne((r) => r.method === 'POST' && r.url === URL);
     expect(JSON.parse(request.request.body as string)).toEqual({ type: 'MedicalFitness' });
     request.flush(blob('r2'));
-    await settle(fixture);
-    http.expectOne(URL).flush(blob([]));
-  });
-
-  it('allows a department only for non-teaching staff', async () => {
-    const { fixture, component } = await setup([]);
-    expect(component.form.controls.department.enabled).toBe(false);
-
-    component.form.patchValue({ track: StaffTrack.NonTeaching });
-    await settle(fixture);
-    expect(component.form.controls.department.enabled).toBe(true);
-    component.form.patchValue({ department: NonTeachingDepartment.Library });
-
-    component.form.patchValue({ track: StaffTrack.Teaching });
-    await settle(fixture);
-    expect(component.form.controls.department.enabled).toBe(false);
-    expect(component.form.getRawValue().department).toBe('');
-  });
-
-  it('refuses the same clearance twice before anything is sent', async () => {
-    const { fixture, component, element } = await setup();
-    component.form.patchValue({ type: ClearanceType.WorkPermit, track: StaffTrack.NonTeaching });
-    await settle(fixture);
-    component.form.patchValue({ department: NonTeachingDepartment.Transport });
-    await settle(fixture);
-
-    expect(component.form.hasError('duplicate')).toBe(true);
-    expect(element.textContent).toContain('already required');
+    await vi.waitFor(() => http.expectOne(URL).flush(blob([])));
   });
 
   it('removes a requirement after the confirmation', async () => {
     const { fixture, http, element } = await setup();
 
     element.querySelector<HTMLButtonElement>('button[aria-label="Remove Work permit"]')!.click();
+    await answerConfirm('Work permit', true);
 
-    http.expectOne((r) => r.method === 'DELETE' && r.url === `${URL}/r1`).flush(blob(null));
+    (await vi.waitFor(() => http.expectOne((r) => r.method === 'DELETE' && r.url === `${URL}/r1`))).flush(blob(null));
     await settle(fixture);
     http.expectOne(URL).flush(blob([]));
   });
 
   it('keeps the requirement when the confirmation is cancelled', async () => {
-    const { http, element } = await setup([workPermit], false);
+    const { http, element } = await setup();
 
     element.querySelector<HTMLButtonElement>('button[aria-label="Remove Work permit"]')!.click();
+    await answerConfirm('Work permit', false);
+    await dialogClosed();
 
     expect(() => http.verify()).not.toThrow();
   });

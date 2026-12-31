@@ -9,15 +9,9 @@
   emptyDescription="Record an enquiry taken by phone or in person."
   i18n-emptyDescription="@@admissions.emptyDescription"
 >
-  <div table-actions>
-    @if (canRecord()) {
-      <button mat-flat-button type="button" (click)="recordRequested.emit()" i18n="@@admissions.add">Record enquiry</button>
-    }
-    @if (canDecide()) {
-      <button mat-stroked-button type="button" (click)="enrolRequested.emit()" i18n="@@admissions.enrol">Approve and enrol</button>
-      <button mat-stroked-button type="button" (click)="closeRequested.emit()" i18n="@@admissions.reject">Close or reject</button>
-    }
-  </div>
+  @if (canRecord()) {
+    <a table-actions mat-flat-button routerLink="/admissions/new" i18n="@@admissions.add">Record enquiry</a>
+  }
 </app-data-table>
 
 <ng-template #parentCell let-row>
@@ -36,6 +30,12 @@
     <a mat-stroked-button [routerLink]="['/admissions', row.id]" i18n="@@admissions.openDetail">Details</a>
     @if (isEnrolled(row)) {
       <button mat-stroked-button type="button" (click)="downloadOfferLetter(row)" i18n="@@admissions.offerLetter">Offer letter</button>
+    }
+    @if (canEnrol(row)) {
+      <a mat-icon-button [routerLink]="['/admissions', row.id, 'enrol']" [attr.aria-label]="enrolLabel(row)"><app-icon name="graduation-cap" [size]="16" /></a>
+    }
+    @if (canClose(row)) {
+      <button mat-icon-button type="button" [attr.aria-label]="closeLabel(row)" (click)="closeRequested.emit(row.enquiry)"><app-icon name="archive" [size]="16" /></button>
     }
   </div>
 </ng-template>

@@ -5,12 +5,7 @@
   align-items: start;
 }
 
-.staff-leave__remarks {
-  width: 100%;
-  margin-bottom: 8px;
-}
-
-/* The detail card is a column flex box; without this the button stretches to the card's width. */
-.staff-leave__cancel {
+/* A card is a column flex box; without this the button stretches to the card's width. */
+.staff-leave__action {
   align-self: flex-start;
 }

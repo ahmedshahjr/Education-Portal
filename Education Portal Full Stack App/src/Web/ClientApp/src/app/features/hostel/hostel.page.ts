@@ -7,18 +7,22 @@ import { MatSelectModule } from '@angular/material/select';
 import { forkJoin, Observable, of } from 'rxjs';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { HasRightDirective } from '../../shared/directives/has-right.directive';
+import { MODULE_CODES } from '../../core/modules/modules.service';
 import { ToastService } from '../../shared/services/toast.service';
-import { CampusesClient, HostelBedAllocationDto, HostelBedEndReason, HostelBuildingDto, HostelClient, HostelRoomDto, HostelWardenDto, SchoolGenderPolicy, StudentsClient } from '../../web-api-client';
+import { AccessRight, CampusesClient, HostelBedAllocationDto, HostelBedEndReason, HostelBuildingDto, HostelClient, HostelRoomDto, HostelWardenDto, StudentsClient } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { moneyText } from '../../shared/regional/money-text';
 import { HostelBedData, HostelBedDialog, HostelStudentOption } from './hostel-bed.dialog';
 import { HostelFormData, HostelFormDialog } from './hostel-form.dialog';
 import { HostelRollCallComponent } from './hostel-roll-call.component';
 import { HostelWardenData, HostelWardenDialog } from './hostel-warden.dialog';
-import { GENDER_POLICIES, genderPolicyText } from './hostel.logic';
+import { genderPolicyText } from './hostel.logic';
 
 /** A room row with the number of beds in use, counted from its open allocations. */
 export interface HostelRoomRow {
@@ -64,7 +68,7 @@ export interface HostelBedRow {
  */
 @Component({
   selector: 'app-hostel-page',
-  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, DataTableComponent, EmptyStateComponent, HostelRollCallComponent],
+  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, DataTableComponent, EmptyStateComponent, HasRightDirective, HostelRollCallComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hostel.page.html',
   styleUrl: './hostel.page.css',
@@ -73,8 +77,14 @@ export class HostelPage implements OnInit {
   private readonly hostel = inject(HostelClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly toast = inject(ToastService);
   private readonly students = inject(StudentsClient);
+
+  protected readonly moduleHostel = MODULE_CODES.hostel;
+  protected readonly rightCreate = AccessRight.Create;
+  protected readonly rightEdit = AccessRight.Edit;
+  protected readonly rightDelete = AccessRight.Delete;
 
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
@@ -87,21 +97,10 @@ export class HostelPage implements OnInit {
   readonly wardens = signal<readonly HostelWardenDto[]>([]);
   /** The names of each building's wardens, keyed by building id, for the buildings list. */
   readonly wardenNames = signal<Readonly<Record<string, string>>>({});
-  /** The gender policy the buildings list shows, or 'all'. */
-  readonly policyFilter = signal<SchoolGenderPolicy | 'all'>('all');
   /** The occupancy the rooms list shows. */
   readonly occupancyFilter = signal<'all' | 'free' | 'full'>('all');
-  readonly policyOptions = GENDER_POLICIES;
-  readonly policyText = genderPolicyText;
   readonly studentOptions = signal<readonly HostelStudentOption[]>([]);
   readonly loadError = signal<string | null>(null);
-
-  /** The building the room list shows, or null when none is picked. */
-  /** The buildings after the gender policy filter. */
-  readonly visibleBuildings = computed(() => {
-    const policy = this.policyFilter();
-    return policy === 'all' ? this.buildings() : this.buildings().filter((building) => building.genderPolicy === policy);
-  });
 
   /** The rooms after the occupancy filter: rooms with a free bed, or full ones. */
   readonly visibleRooms = computed(() => {
@@ -129,7 +128,7 @@ export class HostelPage implements OnInit {
   ngOnInit(): void {
     this.buildingColumns = [
       { key: 'name', header: $localize`:@@hostel.column.building:Building`, valueFn: (b) => b.name, sortable: true },
-      { key: 'policy', header: $localize`:@@hostel.column.genderPolicy:Gender policy`, valueFn: (b) => genderPolicyText(b.genderPolicy) },
+      { key: 'policy', filter: true, header: $localize`:@@hostel.column.genderPolicy:Gender policy`, valueFn: (b) => genderPolicyText(b.genderPolicy) },
       { key: 'mealRate', header: $localize`:@@hostel.column.mealRate:Monthly meal rate`, valueFn: (b) => (b.monthlyMessRate == null ? '' : moneyText(b.monthlyMessRate, b.currencyCode, b.currencyDecimals)), align: 'right' },
       { key: 'wardens', header: $localize`:@@hostel.column.wardens:Wardens`, valueFn: (b) => this.wardenNames()[b.id] ?? '' },
       { key: 'actions', header: '', cell: this.buildingActions() },
@@ -145,7 +144,7 @@ export class HostelPage implements OnInit {
       { key: 'student', header: $localize`:@@hostel.column.student:Student`, valueFn: (b) => b.studentName, sortable: true },
       { key: 'since', header: $localize`:@@hostel.column.since:Since`, valueFn: (b) => b.startedOn },
       { key: 'until', header: $localize`:@@hostel.column.endedOn:Ended on`, valueFn: (b) => b.endedOn ?? '' },
-      { key: 'status', header: $localize`:@@hostel.column.status:Status`, valueFn: (b) => bedStatusText(b) },
+      { key: 'status', filter: true, header: $localize`:@@hostel.column.status:Status`, valueFn: (b) => bedStatusText(b) },
       { key: 'actions', header: '', cell: this.bedActions() },
     ];
   }
@@ -183,7 +182,7 @@ export class HostelPage implements OnInit {
       studentId,
     };
     this.dialog
-      .open(HostelBedDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
+      .open(HostelBedDialog, { ...FORM_DIALOG, data })
       .afterClosed()
       .subscribe((saved: boolean | undefined) => {
         if (saved) {
@@ -208,7 +207,7 @@ export class HostelPage implements OnInit {
     }
     const data: HostelWardenData = { buildingId, campusId };
     this.dialog
-      .open(HostelWardenDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
+      .open(HostelWardenDialog, { ...FORM_DIALOG, data })
       .afterClosed()
       .subscribe((saved: boolean | undefined) => {
         if (saved) {
@@ -260,7 +259,8 @@ export class HostelPage implements OnInit {
 
   deleteBuilding(building: HostelBuildingDto): void {
     this.confirm(
-      $localize`:@@hostel.deleteBuilding.title:Delete building?`,
+      $localize`:@@hostel.deleteBuilding.title:Delete this building?`,
+      building.name,
       $localize`:@@hostel.deleteBuilding.message:The building and its rooms are removed. This is refused if any room has ever had a boarder.`,
       () => this.hostel.deleteBuilding(undefined, building.id),
       () => {
@@ -273,7 +273,8 @@ export class HostelPage implements OnInit {
 
   deleteRoom(room: HostelRoomRow): void {
     this.confirm(
-      $localize`:@@hostel.deleteRoom.title:Delete room?`,
+      $localize`:@@hostel.deleteRoom.title:Delete this room?`,
+      room.roomNumber,
       $localize`:@@hostel.deleteRoom.message:This is refused if the room has ever had a boarder.`,
       () => this.hostel.deleteRoom(undefined, room.id),
       () => this.loadRooms(),
@@ -282,7 +283,7 @@ export class HostelPage implements OnInit {
 
   private openForm(data: HostelFormData): void {
     this.dialog
-      .open(HostelFormDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
+      .open(HostelFormDialog, { ...FORM_DIALOG, data })
       .afterClosed()
       .subscribe((saved: boolean | undefined) => {
         if (saved) {
@@ -292,19 +293,16 @@ export class HostelPage implements OnInit {
       });
   }
 
-  private confirm(title: string, message: string, run: () => Observable<unknown>, done: () => void): void {
-    const data: ConfirmDialogData = { title, message, confirmLabel: $localize`:@@hostel.delete.confirm:Delete` };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed === true) {
-          run().subscribe({
-            next: () => done(),
-            error: (error: unknown) => this.toast.error(error),
-          });
-        }
-      });
+  private confirm(title: string, item: string, message: string, run: () => Observable<unknown>, done: () => void): void {
+    const data: ConfirmDialogData = { kind: 'delete', title, item, message, confirmLabel: $localize`:@@hostel.delete.confirm:Delete` };
+    this.confirmation.ask(data).subscribe((confirmed) => {
+      if (confirmed === true) {
+        run().subscribe({
+          next: () => done(),
+          error: (error: unknown) => this.toast.error(error),
+        });
+      }
+    });
   }
 
   private loadStudents(campusId: string): void {

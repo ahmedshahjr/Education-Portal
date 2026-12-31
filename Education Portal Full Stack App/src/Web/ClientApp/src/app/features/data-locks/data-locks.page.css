@@ -7,27 +7,6 @@
   font-size: 1.125rem;
 }
 
-.data-locks__form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  align-items: flex-start;
-}
-
-.data-locks__form mat-form-field {
-  min-inline-size: 14rem;
-}
-
-.data-locks__actions {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.data-locks__error {
-  color: var(--mat-sys-error);
-}
-
 .data-locks__history {
   display: grid;
   gap: 0.5rem;
@@ -40,8 +19,3 @@
   gap: 0.75rem;
 }
 
-.data-locks__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mm-space-3);
-}

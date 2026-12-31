@@ -63,9 +63,9 @@ public sealed class StudentAdmissionStepDefinitions(
     public Task ThenTheIdentityNumberShowsTheFormatError()
         => studentAdmissionPage.AssertNumberFormatErrorShown();
 
-    [Then("the admit student button is disabled")]
-    public Task ThenTheAdmitStudentButtonIsDisabled()
-        => studentAdmissionPage.AssertAdmitButtonDisabled();
+    [Then("the student cannot be admitted while the number is wrong")]
+    public Task ThenTheStudentCannotBeAdmittedWhileTheNumberIsWrong()
+        => studentAdmissionPage.AssertAdmitRefused();
 
     [When("the school administrator opens the add person form")]
     public Task WhenTheSchoolAdministratorOpensTheAddPersonForm()

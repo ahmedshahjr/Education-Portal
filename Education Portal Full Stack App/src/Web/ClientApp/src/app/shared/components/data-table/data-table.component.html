@@ -4,15 +4,24 @@
       <div class="mm-table-toolbar__search">
         <app-search-input [value]="searchTerm()" (valueChange)="searchTerm.set($event)" [placeholder]="searchPlaceholder()" />
       </div>
+      <ng-container [ngTemplateOutlet]="clearButton" />
       <div class="mm-table-toolbar__extra">
         <ng-content select="[table-actions]" />
       </div>
     </div>
+  } @else {
+    <ng-container [ngTemplateOutlet]="clearButton" />
   }
+
+  <ng-template #clearButton>
+    @if (filtering()) {
+      <button mat-button type="button" class="mm-table-clear" (click)="clearFilters()" i18n="@@dataTable.clearFilters">Clear filters</button>
+    }
+  </ng-template>
 
   @if (loading()) {
     <app-loading-state [rows]="5" />
-  } @else if (dataSource.data.length === 0) {
+  } @else if (dataSource.data.length === 0 && !filtering()) {
     <app-empty-state
       [title]="emptyTitle()"
       [description]="emptyDescription()"
@@ -24,14 +33,32 @@
       <table mat-table [dataSource]="dataSource" matSort class="mm-data-table" [class.mm-data-table--dense]="dense()">
         @for (col of columns(); track col.key) {
           <ng-container [matColumnDef]="col.key" [stickyEnd]="col.stickyEnd === true">
-            <th
-              mat-header-cell
-              *matHeaderCellDef
-              [mat-sort-header]="col.sortable === false ? '' : col.key"
-              [disabled]="col.sortable === false"
-              [class.text-right]="col.align === 'right'"
-            >
-              {{ col.header }}
+            <th mat-header-cell *matHeaderCellDef [class.text-right]="col.align === 'right'">
+              <div class="mm-table-head" [class.mm-table-head--filter]="col.filter">
+                <span [mat-sort-header]="col.sortable === false ? '' : col.key" [disabled]="col.sortable === false">{{ col.header }}</span>
+                @if (col.filter) {
+                  <mat-select
+                    multiple
+                    panelWidth=""
+                    class="mm-table-filter"
+                    [class.mm-table-filter--on]="chosen(col.key).length > 0"
+                    [aria-label]="filterLabel(col)"
+                    [value]="chosen(col.key)"
+                    (selectionChange)="choose(col.key, $event.value)"
+                  >
+                    <mat-select-trigger>{{ chosen(col.key).length }}</mat-select-trigger>
+                    @for (option of filterOptions()[col.key]; track option) {
+                      <mat-option [value]="option">
+                        @if (option === '') {
+                          <ng-container i18n="@@dataTable.noValue">None</ng-container>
+                        } @else {
+                          {{ option }}
+                        }
+                      </mat-option>
+                    }
+                  </mat-select>
+                }
+              </div>
             </th>
             <td mat-cell *matCellDef="let row" [class.text-right]="col.align === 'right'" (click)="rowClick.emit(row)">
               @if (col.cell) {
@@ -46,6 +73,17 @@
         <tr mat-header-row *matHeaderRowDef="displayedColumnKeys()"></tr>
         <tr mat-row *matRowDef="let row; columns: displayedColumnKeys()" class="mm-data-table__row"></tr>
       </table>
+      @if (dataSource.data.length === 0) {
+        <app-empty-state
+          title="No matching rows"
+          i18n-title="@@dataTable.empty"
+          description="Change or clear the filters to see more."
+          i18n-description="@@dataTable.filterHint"
+          actionLabel="Clear filters"
+          i18n-actionLabel="@@dataTable.clearFilters"
+          (action)="clearFiltersAndSearch()"
+        />
+      }
     </div>
 
     @if (paginated()) {

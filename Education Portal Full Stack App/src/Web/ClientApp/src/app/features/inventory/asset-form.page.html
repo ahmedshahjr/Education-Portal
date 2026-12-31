@@ -1,0 +1,63 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-page
+    heading="Register an asset"
+    i18n-heading="@@inventory.registerHeading"
+    [breadcrumbs]="breadcrumbs"
+    [form]="form"
+    [busy]="busy()"
+    [errors]="errors()"
+    saveLabel="Register"
+    i18n-saveLabel="@@inventory.register"
+    (cancelled)="back()"
+  >
+    <app-form-section heading="Asset" i18n-heading="@@inventory.profileTitle">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@inventory.campus">Campus</mat-label>
+        <mat-select formControlName="campusId" required>
+          @for (campus of campuses(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error i18n="@@inventory.chooseCampus">Choose a campus</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@inventory.serialNumber">Serial number</mat-label>
+        <input matInput formControlName="serialNumber" [maxlength]="limits.serial" required autocomplete="off" />
+        <mat-error i18n="@@inventory.fieldRequired">Enter a value up to the length limit.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@inventory.name">Item</mat-label>
+        <input matInput formControlName="name" [maxlength]="limits.name" required autocomplete="off" />
+        <mat-error i18n="@@inventory.fieldRequired">Enter a value up to the length limit.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@inventory.category">Category</mat-label>
+        <input matInput formControlName="category" [maxlength]="limits.category" required autocomplete="off" />
+        <mat-error i18n="@@inventory.fieldRequired">Enter a value up to the length limit.</mat-error>
+      </mat-form-field>
+    </app-form-section>
+
+    <app-form-section heading="Purchase and warranty" i18n-heading="@@inventory.purchaseSection">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@inventory.purchaseCost">Purchase cost</mat-label>
+        <input matInput type="number" min="0" [max]="limits.cost" step="0.01" formControlName="purchaseCost" />
+        <mat-error i18n="@@inventory.purchaseCostInvalid">Enter an amount of zero or more.</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@inventory.purchasedOn">Purchase date</mat-label>
+        <input matInput [matDatepicker]="purchasedPicker" formControlName="purchasedOn" />
+        <mat-datepicker-toggle matIconSuffix [for]="purchasedPicker" />
+        <mat-datepicker #purchasedPicker />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@inventory.warrantyExpiresOn">Warranty until</mat-label>
+        <input matInput [matDatepicker]="warrantyPicker" formControlName="warrantyExpiresOn" />
+        <mat-datepicker-toggle matIconSuffix [for]="warrantyPicker" />
+        <mat-datepicker #warrantyPicker />
+        @if (form.controls.warrantyExpiresOn.hasError('warrantyBeforePurchase')) {
+          <mat-error i18n="@@inventory.warrantyBeforePurchase">The warranty cannot end before the purchase.</mat-error>
+        }
+      </mat-form-field>
+    </app-form-section>
+  </app-form-page>
+</form>

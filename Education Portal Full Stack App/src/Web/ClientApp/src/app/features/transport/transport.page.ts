@@ -4,20 +4,22 @@ import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
+import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { RightsService } from '../../core/rights/rights.service';
 import { ToastService } from '../../shared/services/toast.service';
-import { AllocationState, CampusesClient, ClassLevel, DriverCompliance, TransportAllocationDto, TransportClient, TransportRouteDto, VehicleDto } from '../../web-api-client';
+import { AccessRight, AllocationState, CampusesClient, ClassLevel, ModuleCode, TransportAllocationDto, TransportClient, TransportRouteDto, VehicleDto } from '../../web-api-client';
 import { moneyText } from '../../shared/regional/money-text';
 import { classLevelLabel } from '../school-page/school-page.labels';
-import { TransportDriverData, TransportDriverDialog } from './transport-driver.dialog';
 import { TransportFormData, TransportFormDialog } from './transport-form.dialog';
-import { calendarDateText, conductorStatusText, driverStatusText, seatStateText, TransportFormKind } from './transport.logic';
+import { calendarDateText, conductorStatusText, deleteVehicleQuestion, driverStatusText, seatStateText, TransportFormKind } from './transport.logic';
 
 /**
  * The transport screen (EDP-71): the vehicles and the routes of a campus, with the forms the server supports. A route is chosen in
@@ -25,7 +27,7 @@ import { calendarDateText, conductorStatusText, driverStatusText, seatStateText,
  */
 @Component({
   selector: 'app-transport-page',
-  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, DataTableComponent, EmptyStateComponent],
+  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, RouterLink, AppIconComponent, DataTableComponent, EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './transport.page.html',
   styleUrl: './transport.page.css',
@@ -34,8 +36,15 @@ export class TransportPage {
   private readonly transport = inject(TransportClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+
+  private readonly rights = inject(RightsService);
+  /** What the user may do with vehicles; the server checks it again. */
+  protected readonly canAdd = computed(() => this.rights.can(ModuleCode.Transport, AccessRight.Create));
+  protected readonly canEdit = computed(() => this.rights.can(ModuleCode.Transport, AccessRight.Edit));
+  protected readonly canDelete = computed(() => this.rights.can(ModuleCode.Transport, AccessRight.Delete));
 
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
@@ -45,35 +54,15 @@ export class TransportPage {
   readonly loadError = signal<string | null>(null);
   readonly loading = signal(false);
 
-  /** The compliance filter of the vehicle list; null shows every vehicle (EDP-71). */
-  readonly complianceFilter = signal<DriverCompliance | null>(null);
-  readonly complianceOptions: readonly { value: DriverCompliance; label: string }[] = [
-    { value: DriverCompliance.NoDriver, label: $localize`:@@transport.compliance.noDriver:No driver set` },
-    { value: DriverCompliance.Cleared, label: $localize`:@@transport.compliance.cleared:Cleared` },
-    { value: DriverCompliance.ExpiringSoon, label: $localize`:@@transport.compliance.expiringSoon:Expiring soon` },
-    { value: DriverCompliance.Expired, label: $localize`:@@transport.compliance.expired:Clearance expired` },
-  ];
-  readonly filteredVehicles = computed(() => {
-    const status = this.complianceFilter();
-    return status === null ? this.vehicles() : this.vehicles().filter((vehicle) => vehicle.driverStatus === status);
-  });
-
-  /** The student seats list and its filters: route, vehicle and state (EDP-71). */
+  /** The student seats list and its vehicle filter (EDP-71). */
   readonly seats = signal<readonly TransportAllocationDto[]>([]);
-  readonly seatRouteFilter = signal<string | null>(null);
   readonly seatVehicleFilter = signal<string | null>(null);
-  readonly seatState = signal<AllocationState>(AllocationState.All);
-  readonly seatStateOptions: readonly { value: AllocationState; label: string }[] = [
-    { value: AllocationState.All, label: $localize`:@@transport.seat.all:All seats` },
-    { value: AllocationState.Active, label: $localize`:@@transport.seat.activeOption:Active seats` },
-    { value: AllocationState.Ended, label: $localize`:@@transport.seat.endedOption:Ended seats` },
-  ];
 
   /** The route the stop, vehicle and delay forms act on, or null when none is chosen. */
   readonly selectedRoute = computed(() => this.routes().find((route) => route.id === this.routeId()) ?? null);
 
-  /** The delete button of a vehicle row. Its template is read after the view is created, so the vehicle columns are computed. */
-  private readonly removeVehicleCell = viewChild<TemplateRef<DataTableCellContext<VehicleDto>>>('removeVehicleCell');
+  /** The edit and delete buttons of a vehicle row. Its template is read after the view is created, so the vehicle columns are computed. */
+  private readonly vehicleActionsCell = viewChild<TemplateRef<DataTableCellContext<VehicleDto>>>('vehicleActionsCell');
 
   readonly vehicleColumns = computed<DataTableColumn<VehicleDto>[]>(() => [
     { key: 'plate', header: $localize`:@@transport.column.plate:Plate number`, valueFn: (v) => v.plateNumber, sortable: true },
@@ -82,18 +71,18 @@ export class TransportPage {
     { key: 'insurance', header: $localize`:@@transport.column.insurance:Insurance expiry`, valueFn: (v) => calendarDateText(v.insuranceExpiry) },
     { key: 'routes', header: $localize`:@@transport.column.vehicleRoutes:Routes`, valueFn: (v) => v.routeNames ?? '' },
     { key: 'driverName', header: $localize`:@@transport.column.driverName:Driver`, valueFn: (v) => v.driverName ?? '' },
-    { key: 'driver', header: $localize`:@@transport.column.driver:Driver clearance`, valueFn: (v) => driverStatusText(v.driverStatus) },
-    { key: 'conductor', header: $localize`:@@transport.column.conductor:Conductor clearance`, valueFn: (v) => conductorStatusText(v.conductorStatus) },
-    { key: 'actions', header: $localize`:@@transport.column.actions:Actions`, valueFn: () => null, cell: this.removeVehicleCell() },
+    { key: 'driver', filter: true, header: $localize`:@@transport.column.driver:Driver clearance`, valueFn: (v) => driverStatusText(v.driverStatus) },
+    { key: 'conductor', filter: true, header: $localize`:@@transport.column.conductor:Conductor clearance`, valueFn: (v) => conductorStatusText(v.conductorStatus) },
+    { key: 'actions', header: $localize`:@@transport.column.actions:Actions`, valueFn: () => null, sortable: false, align: 'right', cell: this.vehicleActionsCell() },
   ]);
 
   readonly seatColumns: DataTableColumn<TransportAllocationDto>[] = [
     { key: 'student', header: $localize`:@@transport.column.student:Student`, valueFn: (s) => s.studentName, sortable: true },
-    { key: 'class', header: $localize`:@@transport.column.class:Class / section`, valueFn: (s) => (s.level ? [classLevelLabel(s.level as unknown as ClassLevel), s.sectionName].filter(Boolean).join(' / ') : '') },
-    { key: 'seatRoute', header: $localize`:@@transport.column.seatRoute:Route`, valueFn: (s) => s.routeName },
-    { key: 'seatStop', header: $localize`:@@transport.column.stop:Stop`, valueFn: (s) => s.stopName },
+    { key: 'class', filter: true, header: $localize`:@@transport.column.class:Class / section`, valueFn: (s) => (s.level ? [classLevelLabel(s.level as unknown as ClassLevel), s.sectionName].filter(Boolean).join(' / ') : '') },
+    { key: 'seatRoute', filter: true, header: $localize`:@@transport.column.seatRoute:Route`, valueFn: (s) => s.routeName },
+    { key: 'seatStop', filter: true, header: $localize`:@@transport.column.stop:Stop`, valueFn: (s) => s.stopName },
     { key: 'fee', header: $localize`:@@transport.column.monthlyFee:Monthly fee`, valueFn: (s) => moneyText(s.monthlyFee, s.currencyCode, s.currencyDecimals), align: 'right' },
-    { key: 'seatStatus', header: $localize`:@@transport.column.seatStatus:Status`, valueFn: (s) => seatStateText(s.isActive) },
+    { key: 'seatStatus', filter: true, header: $localize`:@@transport.column.seatStatus:Status`, valueFn: (s) => seatStateText(s.isActive) },
     { key: 'started', header: $localize`:@@transport.column.started:Started`, valueFn: (s) => calendarDateText(s.startedOn) },
   ];
 
@@ -101,14 +90,14 @@ export class TransportPage {
     { key: 'name', header: $localize`:@@transport.column.routeName:Route`, valueFn: (r) => r.name, sortable: true },
     { key: 'stops', header: $localize`:@@transport.column.stopCount:Stops`, valueFn: (r) => r.stopCount, align: 'right' },
     {
-      key: 'approval',
+      key: 'approval', filter: true,
       header: $localize`:@@transport.column.approval:Approval`,
       valueFn: (r) => (r.pendingApproval ? $localize`:@@transport.approval.waiting:Waiting for approval` : ''),
     },
   ];
 
   constructor() {
-    loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
+    loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id), inject(ActivatedRoute).snapshot.queryParamMap.get('campusId'));
   }
 
   selectCampus(id: string): void {
@@ -137,7 +126,7 @@ export class TransportPage {
       vehicles: this.vehicles(),
     };
     this.dialog
-      .open(TransportFormDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
+      .open(TransportFormDialog, { ...FORM_DIALOG, data })
       .afterClosed()
       .subscribe((saved: boolean | undefined) => {
         if (saved) {
@@ -146,54 +135,27 @@ export class TransportPage {
       });
   }
 
-  /** Opens the driver or conductor dialog for the campus's vehicles (EDP-71). */
-  openDriverDialog(role: 'driver' | 'conductor' = 'driver'): void {
-    const campusId = this.campusId();
-    if (campusId === null) {
-      return;
-    }
-    const data: TransportDriverData = { campusId, vehicles: this.vehicles(), role };
-    this.dialog
-      .open(TransportDriverDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
-      .afterClosed()
-      .subscribe((saved: boolean | undefined) => {
-        if (saved) {
-          this.load();
-        }
-      });
+  protected editLabel(vehicle: VehicleDto): string {
+    return $localize`:@@transport.editVehicleLabel:Edit ${vehicle.plateNumber}:plate:`;
+  }
+
+  protected deleteLabel(vehicle: VehicleDto): string {
+    return $localize`:@@transport.deleteVehicleLabel:Delete ${vehicle.plateNumber}:plate:`;
   }
 
   /** Asks first, then deletes a vehicle. The server refuses a vehicle that is on a route. */
   confirmRemove(vehicle: VehicleDto): void {
-    const data: ConfirmDialogData = {
-      title: $localize`:@@transport.removeVehicleTitle:Delete the vehicle?`,
-      message: $localize`:@@transport.removeVehicleMessage:The vehicle ${vehicle.plateNumber}:plate: is deleted. A vehicle that is on a route cannot be deleted.`,
-      confirmLabel: $localize`:@@transport.removeVehicle:Delete`,
-    };
-    this.dialog
-      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
-      .afterClosed()
-      .subscribe((confirmed: boolean | undefined) => {
-        if (confirmed) {
-          this.transport.deleteVehicle(undefined, vehicle.id).subscribe({
-            next: () => {
-              this.toast.success($localize`:@@transport.vehicleRemoved:The vehicle is deleted.`);
-              this.load();
-            },
-            error: (error: unknown) => this.toast.error(error),
-          });
-        }
-      });
-  }
-
-  /** Changes the compliance filter of the vehicle list. */
-  selectCompliance(status: DriverCompliance | null): void {
-    this.complianceFilter.set(status);
-  }
-
-  selectSeatRoute(routeId: string | null): void {
-    this.seatRouteFilter.set(routeId);
-    this.loadSeats();
+    this.confirmation.ask(deleteVehicleQuestion(vehicle.plateNumber)).subscribe((confirmed) => {
+      if (confirmed) {
+        this.transport.deleteVehicle(undefined, vehicle.id).subscribe({
+          next: () => {
+            this.toast.success($localize`:@@transport.vehicleRemoved:The vehicle is deleted.`);
+            this.load();
+          },
+          error: (error: unknown) => this.toast.error(error),
+        });
+      }
+    });
   }
 
   selectSeatVehicle(vehicleId: string | null): void {
@@ -201,19 +163,14 @@ export class TransportPage {
     this.loadSeats();
   }
 
-  selectSeatState(state: AllocationState): void {
-    this.seatState.set(state);
-    this.loadSeats();
-  }
-
-  /** Loads the student seats of the campus with the current filters (EDP-71). */
+  /** Loads the student seats of the campus running and ended (EDP-71). */
   private loadSeats(): void {
     const campusId = this.campusId();
     if (campusId === null) {
       return;
     }
     this.transport
-      .getAllocations2(undefined, campusId, this.seatRouteFilter() ?? undefined, this.seatVehicleFilter() ?? undefined, this.seatState())
+      .getAllocations2(undefined, campusId, undefined, this.seatVehicleFilter() ?? undefined, AllocationState.All)
       .subscribe({
         next: (seats) => this.seats.set(seats),
         error: (error: unknown) => this.toast.error(error),

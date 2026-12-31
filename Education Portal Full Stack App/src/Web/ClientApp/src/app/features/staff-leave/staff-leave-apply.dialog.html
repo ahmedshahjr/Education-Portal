@@ -1,0 +1,44 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Apply for leave" i18n-heading="@@staffLeave.form.apply" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@staffLeave.form.staff">Staff member</mat-label>
+      <mat-select formControlName="staffId">
+        @for (p of data.staff; track p.id) {
+          <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@staffLeave.form.staffRequired">Choose a staff member.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@staffLeave.form.type">Leave type</mat-label>
+      <mat-select formControlName="type">
+        @for (t of types; track t) {
+          <mat-option [value]="t">{{ typeLabel(t) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@staffLeave.form.start">First day</mat-label>
+      <input matInput [matDatepicker]="startPicker" [formControl]="pickerControl(form.controls.startDate)" [errorStateMatcher]="pickerErrorState(form.controls.startDate)" />
+      <mat-datepicker-toggle matIconSuffix [for]="startPicker" />
+      <mat-datepicker #startPicker />
+      <mat-error i18n="@@staffLeave.form.dayRequired">Choose a day.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@staffLeave.form.end">Last day</mat-label>
+      <input matInput [matDatepicker]="endPicker" [formControl]="pickerControl(form.controls.endDate)" [errorStateMatcher]="pickerErrorState(form.controls.endDate)" />
+      <mat-datepicker-toggle matIconSuffix [for]="endPicker" />
+      <mat-datepicker #endPicker />
+      @if (form.controls.endDate.hasError('required')) {
+        <mat-error i18n="@@staffLeave.form.dayRequired">Choose a day.</mat-error>
+      } @else {
+        <mat-error i18n="@@staffLeave.form.endBeforeStart">The last day cannot be before the first day.</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@staffLeave.form.reason">Reason</mat-label>
+      <input matInput formControlName="reason" [maxlength]="maxLength" autocomplete="off" />
+      <mat-error i18n="@@staffLeave.form.reasonRequired">Enter the reason.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

@@ -3,9 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL, MarkSheetStatus } from '../../web-api-client';
-import { MarkSheetFilter } from './mark-sheets.logic';
+import { API_BASE_URL } from '../../web-api-client';
 import { MarkSheetsPage } from './mark-sheets.page';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const TERM = '0190f3a0-0000-7000-8000-000000000301';
@@ -41,8 +41,7 @@ describe('MarkSheetsPage', () => {
       fixture.detectChanges();
       expect(element.textContent).toContain('Mathematics');
     });
-    const page = fixture.componentInstance as unknown as { narrow(change: Partial<MarkSheetFilter>): void; filter(): MarkSheetFilter };
-    return { fixture, element, page };
+    return { fixture, element };
   }
 
   const bodyText = (element: HTMLElement) => element.querySelector('tbody')?.textContent ?? '';
@@ -69,21 +68,19 @@ describe('MarkSheetsPage', () => {
     expect(rows.find((row) => row.includes('Mathematics'))).not.toContain('Administrator');
   });
 
-  it('narrows the list by status, and clears the term when the campus changes', async () => {
-    const { fixture, element, page } = await render([
+  it('narrows the list by the statuses and the campuses ticked on the column headers', async () => {
+    const { fixture, element } = await render([
       sheet({}),
       sheet({ paperId: '0190f3a0-0000-7000-8000-000000000304', courseName: 'Physics', status: 'Approved' }),
+      sheet({ paperId: '0190f3a0-0000-7000-8000-000000000305', courseName: 'Biology', status: 'Approved', campusName: 'North campus' }),
     ]);
 
-    page.narrow({ examTermId: TERM });
-    page.narrow({ status: MarkSheetStatus.Approved });
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(bodyText(element)).not.toContain('Mathematics');
-    });
+    await filterColumn(fixture, 'Status', 'Approved');
+    expect(bodyText(element)).not.toContain('Mathematics');
     expect(bodyText(element)).toContain('Physics');
 
-    page.narrow({ campusId: '' });
-    expect(page.filter().examTermId).toBe('');
+    await filterColumn(fixture, 'Campus', 'North campus');
+    expect(bodyText(element)).not.toContain('Physics');
+    expect(bodyText(element)).toContain('Biology');
   });
 });

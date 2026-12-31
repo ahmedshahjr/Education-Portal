@@ -69,14 +69,14 @@ export class MasterOverviewComponent {
   );
 
   protected readonly columns: DataTableColumn<SchoolCampusRow>[] = [
-    { key: 'schoolName', header: $localize`:@@overview.colSchool:School`, valueFn: (r) => r.schoolName },
+    { key: 'schoolName', filter: true, header: $localize`:@@overview.colSchool:School`, valueFn: (r) => r.schoolName },
     { key: 'domain', header: $localize`:@@overview.colDomain:Domain`, valueFn: (r) => r.domain },
-    { key: 'country', header: $localize`:@@overview.colCountry:Country`, valueFn: (r) => r.country },
+    { key: 'country', filter: true, header: $localize`:@@overview.colCountry:Country`, valueFn: (r) => r.country },
     { key: 'campusName', header: $localize`:@@overview.colCampus:Campus`, valueFn: (r) => r.campusName },
     { key: 'code', header: $localize`:@@overview.colCode:Code`, valueFn: (r) => r.code },
-    { key: 'kind', header: $localize`:@@overview.colType:Type`, valueFn: (r) => r.kind },
-    { key: 'province', header: $localize`:@@overview.colProvince:State or province`, valueFn: (r) => r.province },
-    { key: 'city', header: $localize`:@@overview.colCity:City`, valueFn: (r) => r.city },
+    { key: 'kind', filter: true, header: $localize`:@@overview.colType:Type`, valueFn: (r) => r.kind },
+    { key: 'province', filter: true, header: $localize`:@@overview.colProvince:State or province`, valueFn: (r) => r.province },
+    { key: 'city', filter: true, header: $localize`:@@overview.colCity:City`, valueFn: (r) => r.city },
   ];
 
   constructor() {

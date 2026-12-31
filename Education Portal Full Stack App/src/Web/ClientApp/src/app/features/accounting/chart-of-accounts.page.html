@@ -1,15 +1,12 @@
 <section class="chart-page">
   <header class="chart-page__header">
     <h1 i18n="@@accounting.title">Chart of accounts</h1>
-    <button
-      mat-stroked-button
-      type="button"
-      [disabled]="saving()"
-      (click)="seedStandardChart()"
-      i18n="@@accounting.seed"
-    >
-      Add standard chart
-    </button>
+    <div class="chart-page__detail-actions">
+      @if (canAdd()) {
+      <button mat-stroked-button type="button" [disabled]="saving()" (click)="seedStandardChart()" i18n="@@accounting.seed">Add standard chart</button>
+      <button mat-flat-button type="button" (click)="add()" i18n="@@accounting.add">Add account</button>
+      }
+    </div>
   </header>
 
   @if (errors().length) {
@@ -126,9 +123,11 @@
           </th>
           <td mat-cell *matCellDef="let account">
             <button mat-button type="button" (click)="showDetails(account)" i18n="@@accounting.details">Details</button>
-            <button mat-button type="button" (click)="showDetails(account)" i18n="@@accounting.edit">Edit</button>
-            <button mat-button type="button" (click)="addChild(account)" i18n="@@accounting.addChild">Add child</button>
+            @if (canAdd()) {
+            <button mat-button type="button" (click)="add(account.id)" i18n="@@accounting.addChild">Add child</button>
+            }
             <a mat-button [routerLink]="['/financial-reports']" [queryParams]="{ account: account.id }" i18n="@@accounting.viewLedger">View ledger</a>
+            @if (canEdit()) {
             <button
               mat-button
               type="button"
@@ -141,6 +140,10 @@
               <span i18n="@@accounting.activate">Activate</span>
               }
             </button>
+            <button mat-icon-button type="button" (click)="edit(account)" [attr.aria-label]="editLabel(account)">
+              <app-icon name="edit-3" [size]="16" />
+            </button>
+            }
           </td>
         </ng-container>
         <tr mat-header-row *matHeaderRowDef="['code', 'name', 'type', 'tier', 'leaf', 'balance', 'status', 'actions']"></tr>
@@ -186,83 +189,10 @@
       <dd>{{ formatBalance(account.balance) }}</dd>
     </dl>
     <p class="chart-page__hint" i18n="@@accounting.detail.balanceNote">The balance is debits minus credits over the posted vouchers you can view.</p>
-    <app-account-rename-form [account]="account" (renamed)="applyRename(account, $event)" />
     <div class="chart-page__detail-actions">
       <a mat-stroked-button [routerLink]="['/financial-reports']" [queryParams]="{ account: account.id }" i18n="@@accounting.viewLedger">View ledger</a>
       <button mat-button type="button" (click)="closeDetails()" i18n="@@accounting.closeDetails">Close</button>
     </div>
   </mat-card>
   }
-
-  <mat-card appearance="outlined" class="chart-page__card">
-    <h2 i18n="@@accounting.addTitle">Add an account</h2>
-    <form [formGroup]="form" (ngSubmit)="add()" class="chart-page__form">
-      <mat-form-field>
-        <mat-label i18n="@@accounting.field.parent">Parent account</mat-label>
-        <mat-select formControlName="parentId">
-          <mat-option value="" i18n="@@accounting.field.parentNone"
-            >None (top level)</mat-option
-          >
-          @for (account of accounts(); track account.id) {
-          <mat-option [value]="account.id"
-            >{{ account.code }} {{ account.name }}</mat-option
-          >
-          }
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field>
-        <mat-label i18n="@@accounting.field.code">Number</mat-label>
-        <input
-          matInput
-          formControlName="code"
-          inputmode="numeric"
-          [attr.maxlength]="8"
-        />
-        @if (form.controls.code.hasError('required') &&
-        form.controls.code.touched) {
-        <mat-error i18n="@@accounting.error.codeRequired"
-          >Enter the account number.</mat-error
-        >
-        } @else if (form.controls.code.hasError('pattern')) {
-        <mat-error i18n="@@accounting.error.codeFormat"
-          >An account number has 4 to 8 digits.</mat-error
-        >
-        }
-      </mat-form-field>
-
-      <mat-form-field>
-        <mat-label i18n="@@accounting.field.name">Name</mat-label>
-        <input
-          matInput
-          formControlName="name"
-          [attr.maxlength]="nameMaxLength"
-        />
-        @if ((form.controls.name.hasError('required') || form.controls.name.hasError('pattern')) &&
-        form.controls.name.touched) {
-        <mat-error i18n="@@accounting.error.nameRequired"
-          >Enter a name.</mat-error
-        >
-        }
-      </mat-form-field>
-
-      <mat-form-field>
-        <mat-label i18n="@@accounting.field.type">Type</mat-label>
-        <mat-select formControlName="type">
-          @for (type of accountTypes; track type) {
-          <mat-option [value]="type">{{ type }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      <button
-        mat-flat-button
-        type="submit"
-        [disabled]="saving() || form.invalid"
-        i18n="@@accounting.add"
-      >
-        Add account
-      </button>
-    </form>
-  </mat-card>
 </section>

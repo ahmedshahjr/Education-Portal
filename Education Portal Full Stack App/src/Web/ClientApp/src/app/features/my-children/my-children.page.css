@@ -38,10 +38,13 @@
   font-weight: 400;
 }
 
-.mm-my-children__leave {
-  display: grid;
-  gap: 0.25rem;
-  max-inline-size: 36rem;
+.mm-my-children__leave-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-end: 0.5rem;
 }
 
 .mm-my-children__heading {
@@ -50,10 +53,6 @@
 
 .mm-my-children__error {
   color: var(--mm-error);
-}
-
-.mm-my-children__sent {
-  color: var(--mm-primary);
 }
 
 .mm-my-children__summary {

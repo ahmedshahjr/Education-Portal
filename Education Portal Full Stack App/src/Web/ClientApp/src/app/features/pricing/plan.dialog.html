@@ -1,0 +1,35 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog [heading]="heading" [form]="form" [busy]="busy()" [errors]="errors()">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n="@@pricing.planCode">Code</mat-label>
+      <input matInput formControlName="code" maxlength="50" autocomplete="off" dir="ltr" />
+      <mat-hint i18n="@@pricing.codeHint">Upper case letters, digits and underscores, for example FULL.</mat-hint>
+      <mat-error i18n="@@pricing.codeError">Enter upper case letters, digits and underscores, starting with a letter.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n="@@pricing.planName">Name</mat-label>
+      <input matInput formControlName="name" maxlength="100" autocomplete="off" />
+      <mat-error i18n="@@pricing.nameError">Enter a name of at most 100 characters.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-form-wide">
+      <mat-label i18n="@@pricing.planDescription">Description</mat-label>
+      <input matInput formControlName="description" maxlength="500" autocomplete="off" />
+      <mat-error i18n="@@pricing.descriptionError">Enter at most 500 characters.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-form-wide">
+      <mat-label i18n="@@pricing.planModules">Paid modules in the plan</mat-label>
+      <mat-select formControlName="modules" multiple>
+        @for (module of data.paidModules; track module.code) {
+          <mat-option [value]="module.code">{{ module.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (data.plan) {
+      <mat-slide-toggle formControlName="isActive" class="mm-form-wide" i18n="@@pricing.planActive">Can be chosen for new subscriptions</mat-slide-toggle>
+    }
+  </app-form-dialog>
+</form>

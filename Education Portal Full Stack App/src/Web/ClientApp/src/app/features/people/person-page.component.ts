@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
 import { MODULE_CODES } from '../../core/modules/modules.service';
@@ -12,10 +12,15 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
+import { readyToSave } from '../../shared/components/entity-form/form-checks';
+import { FormPageComponent } from '../../shared/components/entity-form/form-page.component';
+import { FormSectionComponent } from '../../shared/components/entity-form/form-section.component';
+import { HasUnsavedChanges } from '../../shared/components/entity-form/unsaved-changes.guard';
 import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { phoneValidator } from '../../shared/validation/contact-validators';
 import { identityNumberValidator } from '../../shared/validation/identity-number-validators';
 import { RegionalIdentityFieldsComponent } from '../../shared/components/regional-identity-fields/regional-identity-fields.component';
+import { BreadcrumbItem } from '../../shared/models/navigation.models';
 import { ToastService } from '../../shared/services/toast.service';
 import { AccessRight, CountryPacksClient, IdentityDocumentType, ModuleCode, UserDetailsClient, UserDetailsDto, UserType } from '../../web-api-client';
 import { buildPersonChanges, needsAdmissionDetails } from './person-changes';
@@ -34,12 +39,12 @@ import { PersonSaverService } from './person-saver.service';
  */
 @Component({
   selector: 'app-person-page',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, RegionalIdentityFieldsComponent, HasRightDirective, LocalDatePipe],
+  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, FormPageComponent, FormSectionComponent, RegionalIdentityFieldsComponent, HasRightDirective, LocalDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './person-page.component.html',
   styleUrl: './person-page.component.css',
 })
-export class PersonPageComponent {
+export class PersonPageComponent implements HasUnsavedChanges {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly peopleClient = inject(UserDetailsClient);
@@ -50,7 +55,12 @@ export class PersonPageComponent {
   private readonly packs = inject(CountryPacksClient);
   private readonly auth = inject(AuthService);
   private readonly rights = inject(RightsService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
+  /** The person to edit, or null to add one. */
+  private readonly id = this.route.snapshot.paramMap.get('id');
+  protected readonly heading = this.id ? $localize`:@@people.dialogEditTitle:Edit user` : $localize`:@@people.dialogAddTitle:Add a user`;
+  protected readonly breadcrumbs: readonly BreadcrumbItem[] = [{ label: $localize`:@@people.title:Users`, route: '/people' }, { label: this.heading }];
   protected readonly types = [UserType.Principal, UserType.Teacher, UserType.Staff, UserType.Student, UserType.Parent];
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
@@ -91,14 +101,13 @@ export class PersonPageComponent {
       error: (error: unknown) => this.errors.set(problemMessages(error)),
     });
 
-    const id = this.route.snapshot.paramMap.get('id');
-    if (id === null || id === 'new') {
+    if (this.id === null) {
       this.start(null);
     } else {
       this.peopleClient
         .getUserDetails(undefined)
         .pipe(
-          map((people) => people.find((p) => p.id === id) ?? null),
+          map((people) => people.find((p) => p.id === this.id) ?? null),
           switchMap((person) => (person ? this.dataService.load(person) : of(null)))
         )
         .subscribe({
@@ -116,6 +125,18 @@ export class PersonPageComponent {
           },
         });
     }
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
+  }
+
+  protected subtitle(): string {
+    return this.person ? `${this.person.firstName} ${this.person.lastName}` : $localize`:@@form.requiredHint:Fields marked * are required.`;
+  }
+
+  protected back(): void {
+    void this.router.navigate(['/people']);
   }
 
   /** Starts the form from the loaded data. A new person starts with an empty form and the school's choices. */
@@ -274,8 +295,7 @@ export class PersonPageComponent {
   }
 
   protected save(): void {
-    if (this.form.invalid || this.data === null) {
-      this.form.markAllAsTouched();
+    if (this.busy() || this.data === null || !readyToSave(this.form, this.host)) {
       return;
     }
 
@@ -293,14 +313,15 @@ export class PersonPageComponent {
     this.errors.set([]);
     this.saver.save(this.person, result, this.data).subscribe({
       next: () => {
-        this.busy.set(false);
+        this.form.markAsPristine();
         this.toast.success(this.person ? $localize`:@@people.updated:User saved.` : $localize`:@@people.added:User added.`);
-        this.router.navigate(['/people']);
+        this.back();
       },
       error: (error: unknown) => {
         this.busy.set(false);
         // The person may have been saved before the roles, campuses or children failed; the list shows the truth.
         this.errors.set(problemMessages(error));
+        this.host.scrollIntoView?.({ block: 'start' });
       },
     });
   }

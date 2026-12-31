@@ -77,8 +77,7 @@
   padding-block: var(--mm-space-1);
 }
 
-.mm-invoices__actions,
-.mm-invoices__payment {
+.mm-invoices__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

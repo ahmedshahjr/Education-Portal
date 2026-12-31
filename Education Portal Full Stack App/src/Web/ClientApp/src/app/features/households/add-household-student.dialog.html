@@ -1,0 +1,18 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Add a student to this household" i18n-heading="@@households.addStudent" [form]="form" [busy]="busy()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@households.pickStudent">Student</mat-label>
+      <mat-select formControlName="studentId">
+        @for (student of data.candidates; track student.id) {
+          <mat-option [value]="student.id">{{ student.firstName }} {{ student.lastName }} ({{ student.classApplied }})</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@households.linkReason">Reason</mat-label>
+      <input matInput formControlName="reason" [maxlength]="reasonMax" autocomplete="off" />
+      <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

@@ -1,0 +1,48 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Set a price" i18n-heading="@@pricing.setPriceHeading" [hint]="hint" [form]="form" [busy]="busy()" [errors]="errors()">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n="@@pricing.target">Price of</mat-label>
+      <mat-select formControlName="target">
+        <mat-option value="plan" i18n="@@pricing.targetPlan">A plan</mat-option>
+        <mat-option value="module" i18n="@@pricing.targetModule">A paid module</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    @if (isPlan()) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@pricing.planPick">Plan</mat-label>
+        <mat-select formControlName="planCode">
+          @for (plan of data.plans; track plan.id) {
+            <mat-option [value]="plan.code">{{ plan.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error i18n="@@pricing.chooseItem">Choose a plan or a module.</mat-error>
+      </mat-form-field>
+    } @else {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@pricing.modulePick">Module</mat-label>
+        <mat-select formControlName="moduleCode">
+          @for (module of data.paidModules; track module.code) {
+            <mat-option [value]="module.code">{{ module.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error i18n="@@pricing.chooseItem">Choose a plan or a module.</mat-error>
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n="@@pricing.cycle">Billing cycle</mat-label>
+      <mat-select formControlName="billingCycle">
+        @for (cycle of cycles; track cycle) {
+          <mat-option [value]="cycle">{{ cycle }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label i18n="@@pricing.amount">Price</mat-label>
+      <input matInput type="number" formControlName="price" min="0" dir="ltr" />
+      <mat-error i18n="@@pricing.priceInvalid">A price is zero or more, with at most two decimal places and at most 9,999,999,999,999,999.99.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

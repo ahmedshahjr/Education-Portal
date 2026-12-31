@@ -1,16 +1,19 @@
 import { formatDate } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, LOCALE_ID, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, LOCALE_ID, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { Router } from '@angular/router';
 import { problemMessages } from '../../core/http/problem-details';
+import { RightsService } from '../../core/rights/rights.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { readyToSave } from '../../shared/components/entity-form/form-checks';
+import { FormPageComponent } from '../../shared/components/entity-form/form-page.component';
+import { FormSectionComponent } from '../../shared/components/entity-form/form-section.component';
+import { HasUnsavedChanges } from '../../shared/components/entity-form/unsaved-changes.guard';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { ToastService } from '../../shared/services/toast.service';
 import { phoneValidator } from '../../shared/validation/contact-validators';
 import { emailValidator } from '../../shared/validation/email-validators';
@@ -34,9 +37,8 @@ import {
   selector: 'app-school-details-page',
   imports: [
     ReactiveFormsModule,
-    HasRightDirective,
-    MatButtonModule,
-    MatCardModule,
+    FormPageComponent,
+    FormSectionComponent,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -46,17 +48,18 @@ import {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './school-details.page.html',
-  styleUrl: './school-details.page.css',
 })
-export class SchoolDetailsPage {
+export class SchoolDetailsPage implements HasUnsavedChanges {
   private readonly client = inject(SchoolDetailsClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
   private readonly locale = inject(LOCALE_ID);
+  private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  protected readonly schoolModule = ModuleCode.School;
-  protected readonly rightEdit = AccessRight.Edit;
+  /** Without the Edit right the page only shows the details; the server checks again. */
+  protected readonly canEdit = inject(RightsService).can(ModuleCode.School, AccessRight.Edit);
   protected readonly loaded = signal(false);
   protected readonly loadError = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -112,9 +115,16 @@ export class SchoolDetailsPage {
     this.form.controls.cityId.setValue('');
   }
 
+  hasUnsavedChanges(): boolean {
+    return this.canEdit && this.form.dirty;
+  }
+
+  protected back(): void {
+    void this.router.navigate(['/']);
+  }
+
   save(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+    if (this.busy() || !this.canEdit || !readyToSave(this.form, this.host)) {
       return;
     }
     const value = this.form.getRawValue();
@@ -142,6 +152,7 @@ export class SchoolDetailsPage {
       error: (error: unknown) => {
         this.busy.set(false);
         this.errors.set(problemMessages(error));
+        this.host.scrollIntoView?.({ block: 'start' });
       },
     });
   }

@@ -19,7 +19,7 @@
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>
       <app-data-table
-        [data]="visiblePeople()"
+        [data]="people() ?? []"
         [columns]="columns()"
         [loading]="people() === null"
         searchPlaceholder="Search users..."
@@ -30,14 +30,9 @@
         i18n-emptyDescription="@@people.emptyDescription"
       >
         <div table-actions class="mm-people__toolbar">
-          <app-filter-panel
-            [options]="typeTabs"
-            [selected]="selectedType()"
-            (selectedChange)="selectedType.set($event)"
-            ariaLabel="Show"
-            i18n-ariaLabel="@@people.filterLabel"
-          />
-          <button mat-flat-button type="button" (click)="openDialog(null)" [disabled]="busy()" i18n="@@people.addButton">Add user</button>
+          @if (isAdministrator()) {
+            <a mat-flat-button routerLink="/people/new" i18n="@@people.addButton">Add user</a>
+          }
         </div>
       </app-data-table>
     </mat-card-content>
@@ -61,11 +56,13 @@
 
 <ng-template #actionsCell let-person>
   <span class="mm-crud-actions">
-    <button mat-icon-button type="button" [disabled]="busy()" [attr.aria-label]="editUserAria(fullName(person))" (click)="$event.stopPropagation(); openDialog(person)">
-      <app-icon name="edit-3" [size]="16" />
-    </button>
-    <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy()" [attr.aria-label]="deleteUserAria(fullName(person))" (click)="$event.stopPropagation(); confirmDelete(person)">
-      <app-icon name="trash-2" [size]="16" />
-    </button>
+    @if (canOpen()) {
+      <a mat-icon-button [routerLink]="['/people', person.id]" [attr.aria-label]="editUserAria(fullName(person))"><app-icon name="edit-3" [size]="16" /></a>
+    }
+    @if (isAdministrator()) {
+      <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy()" [attr.aria-label]="deleteUserAria(fullName(person))" (click)="confirmDelete(person)">
+        <app-icon name="trash-2" [size]="16" />
+      </button>
+    }
   </span>
 </ng-template>

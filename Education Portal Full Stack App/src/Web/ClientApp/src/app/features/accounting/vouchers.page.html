@@ -11,160 +11,18 @@
   </div>
   }
 
-  <mat-card appearance="outlined" class="vouchers-page__card">
-    <h2 i18n="@@vouchers.postTitle">Post a voucher</h2>
-    <form [formGroup]="form" (ngSubmit)="post()" class="vouchers-page__form">
-      <mat-form-field>
-        <mat-label i18n="@@vouchers.type">Type</mat-label>
-        <mat-select formControlName="type">
-          @for (type of voucherTypes; track type) {
-          <mat-option [value]="type">{{ type }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field>
-        <mat-label i18n="@@vouchers.campus">Campus</mat-label>
-        <mat-select formControlName="campusId">
-          @for (campus of campuses(); track campus.id) {
-          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field>
-        <mat-label i18n="@@vouchers.date">Date</mat-label>
-        <input
-          matInput
-          [matDatepicker]="entryPicker"
-          formControlName="entryDate"
-        />
-        <mat-datepicker-toggle matIconSuffix [for]="entryPicker" />
-        <mat-datepicker #entryPicker />
-      </mat-form-field>
-
-      <mat-form-field class="vouchers-page__narration">
-        <mat-label i18n="@@vouchers.narration">Narration</mat-label>
-        <input matInput formControlName="narration" maxlength="250" />
-        @if (form.controls.narration.hasError('required') || form.controls.narration.hasError('pattern')) {
-          <mat-error i18n="@@vouchers.narrationBlank">Enter a narration.</mat-error>
-        }
-      </mat-form-field>
-
-      <div formArrayName="lines" class="vouchers-page__lines">
-        @for (line of lines.controls; track $index; let i = $index) {
-        <div class="vouchers-page__line" [formGroupName]="i">
-          <mat-form-field>
-            <mat-label i18n="@@vouchers.account">Account</mat-label>
-            <mat-select formControlName="accountId">
-              @for (account of postingAccounts(); track account.id) {
-              <mat-option [value]="account.id"
-                >{{ account.code }} {{ account.name }}</mat-option
-              >
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label i18n="@@vouchers.debit">Debit</mat-label>
-            <input
-              matInput
-              type="number"
-              min="0"
-              step="0.01"
-              formControlName="debit"
-            />
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label i18n="@@vouchers.credit">Credit</mat-label>
-            <input
-              matInput
-              type="number"
-              min="0"
-              step="0.01"
-              formControlName="credit"
-            />
-          </mat-form-field>
-          <button
-            mat-button
-            type="button"
-            [disabled]="lines.length <= 2"
-            (click)="removeLine(i)"
-            i18n="@@vouchers.removeLine"
-          >
-            Remove line
-          </button>
-        </div>
-        }
-      </div>
-
-      <div class="vouchers-page__actions">
-        <button
-          mat-stroked-button
-          type="button"
-          (click)="addLine()"
-          i18n="@@vouchers.addLine"
-        >
-          Add line
-        </button>
-        <button
-          mat-flat-button
-          type="submit"
-          [disabled]="saving()"
-          i18n="@@vouchers.post"
-        >
-          Post voucher
-        </button>
-      </div>
-    </form>
-  </mat-card>
-
   <mat-card appearance="outlined" class="vouchers-page__card vouchers-page__list">
     <div class="vouchers-page__listHead">
       <h2 i18n="@@vouchers.listTitle">Vouchers</h2>
-      <button mat-button type="button" class="vouchers-page__print" (click)="print()" i18n="@@vouchers.print">Print</button>
+      <div class="vouchers-page__actions">
+        <button mat-button type="button" class="vouchers-page__print" (click)="print()" i18n="@@vouchers.print">Print</button>
+        @if (canPost()) {
+        <a mat-flat-button routerLink="/journal-vouchers/new" i18n="@@vouchers.postTitle">Post a voucher</a>
+        }
+      </div>
     </div>
 
     <div class="vouchers-page__filters">
-      <mat-form-field>
-        <mat-label i18n="@@vouchers.filter.search">Search number or narration</mat-label>
-        <input matInput [value]="search()" (input)="search.set($any($event.target).value)" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@vouchers.filter.type">Type</mat-label>
-        <mat-select [value]="typeFilter()" (valueChange)="typeFilter.set($event)">
-          <mat-option [value]="null" i18n="@@vouchers.filter.all">All</mat-option>
-          @for (type of voucherTypes; track type) {
-          <mat-option [value]="type">{{ type }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@vouchers.filter.status">Status</mat-label>
-        <mat-select [value]="statusFilter()" (valueChange)="statusFilter.set($event)">
-          <mat-option [value]="null" i18n="@@vouchers.filter.all">All</mat-option>
-          @for (status of statuses; track status) {
-          <mat-option [value]="status">{{ status }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@vouchers.filter.source">Source</mat-label>
-        <mat-select [value]="sourceFilter()" (valueChange)="sourceFilter.set($event)">
-          <mat-option [value]="null" i18n="@@vouchers.filter.all">All</mat-option>
-          @for (source of sources; track source) {
-          <mat-option [value]="source">{{ source }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label i18n="@@vouchers.filter.campus">Campus</mat-label>
-        <mat-select [value]="campusFilter()" (valueChange)="campusFilter.set($event)">
-          <mat-option [value]="null" i18n="@@vouchers.filter.all">All</mat-option>
-          @for (campus of campuses(); track campus.id) {
-          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
       <mat-form-field>
         <mat-label i18n="@@vouchers.filter.from">From</mat-label>
         <input matInput [matDatepicker]="fromPicker" [value]="toPickerDate(fromDate())" (dateChange)="fromDate.set(fromPickerDate($event.value))" />
@@ -181,86 +39,12 @@
 
     @if (vouchers().length === 0) {
     <p class="vouchers-page__hint" i18n="@@vouchers.empty">No vouchers yet.</p>
-    } @else if (shownVouchers().length === 0) {
-    <p class="vouchers-page__hint" i18n="@@vouchers.noMatch">No vouchers match these filters.</p>
     } @else {
-    <div class="mm-table-scroll">
-      <table mat-table [dataSource]="shownVouchers()" class="mm-mat-table vouchers-page__table">
-        <ng-container matColumnDef="number">
-          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.number">Number</th>
-          <td mat-cell *matCellDef="let voucher">{{ voucher.number }}</td>
-        </ng-container>
-        <ng-container matColumnDef="date">
-          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.date">Date</th>
-          <td mat-cell *matCellDef="let voucher">{{ dateText(voucher.entryDate) }}</td>
-        </ng-container>
-        <ng-container matColumnDef="type">
-          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.type">Type</th>
-          <td mat-cell *matCellDef="let voucher">{{ voucher.type }}</td>
-        </ng-container>
-        <ng-container matColumnDef="source">
-          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.source">Source</th>
-          <td mat-cell *matCellDef="let voucher">{{ voucher.source }}</td>
-        </ng-container>
-        <ng-container matColumnDef="campus">
-          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.campus">Campus</th>
-          <td mat-cell *matCellDef="let voucher">{{ campusName(voucher.campusId) }}</td>
-        </ng-container>
-        <ng-container matColumnDef="narration">
-          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.narration">Narration</th>
-          <td mat-cell *matCellDef="let voucher">{{ voucher.narration }}</td>
-        </ng-container>
-        <ng-container matColumnDef="amount">
-          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.amount">Amount</th>
-          <td mat-cell *matCellDef="let voucher">{{ voucher.amount | number: '1.2-2' }}</td>
-        </ng-container>
-        <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.status">Status</th>
-          <td mat-cell *matCellDef="let voucher">{{ voucher.status }}</td>
-        </ng-container>
-        <ng-container matColumnDef="approval">
-          <th mat-header-cell *matHeaderCellDef i18n="@@vouchers.col.approval">Approval</th>
-          <td mat-cell *matCellDef="let voucher">
-            @if (voucher.approvedAt) {
-            <span i18n="@@vouchers.approval.approved">Approved</span>
-            } @else {
-            <span i18n="@@vouchers.approval.none">Not approved</span>
-            }
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="actions">
-          <th mat-header-cell *matHeaderCellDef>
-            <span class="visually-hidden" i18n="@@vouchers.col.actions">Actions</span>
-          </th>
-          <td mat-cell *matCellDef="let voucher">
-            <div class="vouchers-page__reverse">
-              <button mat-button type="button" (click)="open(voucher)" i18n="@@vouchers.details">Details</button>
-              @if (voucher.status === posted) {
-              <input
-                matInput
-                class="vouchers-page__reason"
-                aria-label="Reason for the reversal"
-                i18n-aria-label="@@vouchers.reasonLabel"
-                [value]="reasons()[voucher.id] ?? ''"
-                (input)="setReason(voucher.id, $any($event.target).value)"
-              />
-              <button
-                mat-button
-                type="button"
-                [disabled]="saving()"
-                (click)="reverse(voucher)"
-                i18n="@@vouchers.reverse"
-              >
-                Reverse
-              </button>
-              }
-            </div>
-          </td>
-        </ng-container>
-        <tr mat-header-row *matHeaderRowDef="['number', 'date', 'type', 'source', 'campus', 'narration', 'amount', 'status', 'approval', 'actions']"></tr>
-        <tr mat-row *matRowDef="let voucher; columns: ['number', 'date', 'type', 'source', 'campus', 'narration', 'amount', 'status', 'approval', 'actions']"></tr>
-      </table>
-    </div>
+    <app-data-table
+      [dense]="true"
+      [data]="shownVouchers()"
+      [columns]="columns()"
+    />
     }
 
     @if (detail(); as d) {
@@ -304,7 +88,7 @@
         }
       </dl>
       @if (canApprove(d)) {
-      <button mat-flat-button type="button" class="vouchers-page__approve" [disabled]="saving()" (click)="approve(d.voucher.id)" i18n="@@vouchers.approve">Approve voucher</button>
+      <button mat-flat-button type="button" class="vouchers-page__approve" [disabled]="saving()" (click)="approve(d.voucher)" i18n="@@vouchers.approve">Approve voucher</button>
       }
       <div class="mm-table-scroll">
         <table mat-table [dataSource]="d.lines" class="mm-mat-table vouchers-page__table">
@@ -333,3 +117,22 @@
     }
   </mat-card>
 </section>
+
+<ng-template #amountCell let-voucher>{{ voucher.amount | number: '1.2-2' }}</ng-template>
+
+<ng-template #approvalCell let-voucher>
+  @if (voucher.approvedAt) {
+  <span i18n="@@vouchers.approval.approved">Approved</span>
+  } @else {
+  <span i18n="@@vouchers.approval.none">Not approved</span>
+  }
+</ng-template>
+
+<ng-template #actionsCell let-voucher>
+  <div class="vouchers-page__actions">
+    <button mat-button type="button" (click)="open(voucher)" i18n="@@vouchers.details">Details</button>
+    @if (canReverse(voucher)) {
+    <button mat-button type="button" (click)="reverse(voucher)" i18n="@@vouchers.reverse">Reverse</button>
+    }
+  </div>
+</ng-template>

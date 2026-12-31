@@ -20,17 +20,26 @@
   <app-status-badge [tone]="row.receivesFinancialNotices ? 'success' : 'warning'">{{ yesNo(row.receivesFinancialNotices) }}</app-status-badge>
 </ng-template>
 
-<ng-template #findCell let-row>
-  <button mat-stroked-button type="button" [disabled]="busy()" (click)="findSiblings(row.studentId)" i18n="@@households.findSiblingsButton">Find siblings</button>
+<ng-template #guardianActionsCell let-row>
+  <button mat-icon-button type="button" [attr.aria-label]="authorityLabel(row)" [disabled]="busy()" (click)="changeAuthority(row)"><app-icon name="edit-3" [size]="16" /></button>
+</ng-template>
+
+<ng-template #studentActionsCell let-row>
+  <span class="mm-crud-actions">
+    <button mat-stroked-button type="button" [disabled]="busy()" (click)="findSiblings(row.studentId)" i18n="@@households.findSiblingsButton">Find siblings</button>
+    <button mat-icon-button type="button" class="mm-delete-btn" [attr.aria-label]="removeLabel(row)" [disabled]="busy()" (click)="removeStudent(row)"><app-icon name="trash-2" [size]="16" /></button>
+  </span>
 </ng-template>
 
 @if (profile(); as p) {
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>
-      <h2 class="mm-households__heading">{{ p.code }}</h2>
-      @if (canDelete()) {
-        <button mat-stroked-button type="button" [disabled]="busy()" (click)="confirmDelete()" i18n="@@households.deleteButton">Delete household</button>
-      }
+      <div class="mm-households__head">
+        <h2 class="mm-households__heading">{{ p.code }}</h2>
+        @if (canDelete()) {
+          <button mat-stroked-button type="button" class="mm-btn-danger-outline" [disabled]="busy()" (click)="confirmDelete()" i18n="@@households.deleteButton">Delete household</button>
+        }
+      </div>
 
       <h3 class="mm-households__subheading" i18n="@@households.guardians">Guardians</h3>
       <app-data-table
@@ -44,12 +53,12 @@
         i18n-emptyDescription="@@households.noGuardiansDescription"
       />
 
-      @if (isAdministrator() && p.guardians.length) {
-        <h3 class="mm-households__subheading" i18n="@@households.authorityHeading">Change what a guardian may do</h3>
-        <app-guardian-authority-form [guardians]="p.guardians" (saved)="load()" />
-      }
-
-      <h3 class="mm-households__subheading" i18n="@@households.students">Students</h3>
+      <div class="mm-households__head">
+        <h3 class="mm-households__subheading" i18n="@@households.students">Students</h3>
+        @if (canEdit()) {
+          <button mat-flat-button type="button" [disabled]="busy()" (click)="addStudent()" i18n="@@households.addStudentButton">Add student</button>
+        }
+      </div>
       <app-data-table
         [data]="p.siblings"
         [columns]="siblingColumns()"
@@ -66,46 +75,6 @@
           <p class="mm-households__error" role="alert">{{ message }}</p>
         }
       }
-
-      <h3 class="mm-households__subheading" i18n="@@households.addStudent">Add a student to this household</h3>
-      <form class="mm-households__form" [formGroup]="addForm" (ngSubmit)="addStudent()" novalidate>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@households.pickStudent">Student</mat-label>
-          <mat-select formControlName="studentId">
-            @for (s of candidates(); track s.id) {
-              <mat-option [value]="s.id">{{ s.firstName }} {{ s.lastName }} ({{ s.classApplied }})</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@households.linkReason">Reason</mat-label>
-          <input matInput formControlName="reason" [maxlength]="reasonMax" autocomplete="off" />
-          @if (addForm.controls.reason.hasError('required')) {
-            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
-          }
-        </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@households.addStudentSubmit">Add to household</button>
-      </form>
-
-      <h3 class="mm-households__subheading" i18n="@@households.removeStudent">Remove a student from this household</h3>
-      <form class="mm-households__form" [formGroup]="removeForm" (ngSubmit)="removeStudent()" novalidate>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@households.pickHouseholdStudent">Student</mat-label>
-          <mat-select formControlName="studentId">
-            @for (s of p.siblings; track s.studentId) {
-              <mat-option [value]="s.studentId">{{ s.firstName }} {{ s.lastName }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@households.unlinkReason">Reason</mat-label>
-          <input matInput formControlName="reason" [maxlength]="reasonMax" autocomplete="off" />
-          @if (removeForm.controls.reason.hasError('required')) {
-            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
-          }
-        </mat-form-field>
-        <button mat-stroked-button type="submit" [disabled]="busy()" i18n="@@households.removeStudentSubmit">Remove from household</button>
-      </form>
     </mat-card-content>
   </mat-card>
 }

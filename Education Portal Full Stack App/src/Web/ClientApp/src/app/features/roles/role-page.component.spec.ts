@@ -1,13 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL, CampusDto, ModuleCode } from '../../web-api-client';
 import { RolePageComponent } from './role-page.component';
 
 const MAIN = '0190f3a0-0000-7000-8000-000000000001';
 const NORTH = '0190f3a0-0000-7000-8000-000000000002';
+
+const ROLE = '0190f3a0-0000-7000-8000-000000000003';
 
 const RIGHT_LABELS = ['View', 'Create', 'Edit', 'Delete', 'Approve', 'Export'];
 
@@ -17,13 +19,19 @@ const campus = (id: string, name: string) =>
   ({ id, name, code: '0001', displayCode: name, kind: 'Main', genderPolicy: 'CoEducation', details: {} }) as unknown as CampusDto;
 
 /**
- * Opens the add-role page against the real clients and HttpClient. The only fake is the HTTP backend: the test answers
+ * Opens the page to add a role, or to edit one when `roles` (the school's list) is given, against the real clients and HttpClient. The only fake is the HTTP backend: the test answers
  * the modules and campuses requests, and reads the role the page sends.
  */
-async function openPage(options: { campuses: CampusDto[]; modules?: ModuleCode[] }) {
+async function openPage(options: { campuses: CampusDto[]; modules?: ModuleCode[]; roles?: unknown[] }) {
   TestBed.configureTestingModule({
     imports: [RolePageComponent],
-    providers: [provideRouter([{ path: '**', children: [] }]), provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [
+      provideRouter([{ path: '**', children: [] }]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: API_BASE_URL, useValue: '' },
+      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(options.roles ? { id: ROLE } : {}) } } },
+    ],
   });
   const fixture = TestBed.createComponent(RolePageComponent);
   const http = TestBed.inject(HttpTestingController);
@@ -33,6 +41,9 @@ async function openPage(options: { campuses: CampusDto[]; modules?: ModuleCode[]
   http.expectOne((r) => r.url.startsWith('/api/Modules/enabled')).flush(json(options.modules ?? [ModuleCode.School, ModuleCode.Students, ModuleCode.Fees]));
   await new Promise((resolve) => setTimeout(resolve));
   http.expectOne((r) => r.url.startsWith('/api/Campuses')).flush(json(options.campuses));
+  if (options.roles) {
+    http.expectOne('/api/SchoolRoles').flush(json(options.roles));
+  }
   for (let i = 0; i < 5; i++) {
     await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();
@@ -191,5 +202,62 @@ describe('RolePageComponent (integration)', () => {
     expect(sentBody(request).permissions[0]).toMatchObject({ module: ModuleCode.Students, canView: true, canApprove: true, canCreate: false });
     request.flush(json(MAIN));
     await settle();
+  });
+
+  it('sends nothing without a name and says why', async () => {
+    const { element, fixture, http } = await openPage({ campuses: [campus(MAIN, 'Main')] });
+
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    fixture.detectChanges();
+
+    http.expectNone((r) => r.method === 'POST');
+    expect(element.querySelector('mat-error')!.textContent).toContain('This field is required.');
+  });
+
+  it('counts a ticked right and "Select all" as unsaved changes', async () => {
+    const { element, fixture } = await openPage({ campuses: [campus(MAIN, 'Main')], modules: [ModuleCode.Students] });
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
+
+    rightBox(element, 'Students', 'View').click();
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
+
+    fixture.componentInstance['form'].markAsPristine();
+    element.querySelector<HTMLInputElement>('.mm-roles__select-all input')!.click();
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
+  });
+
+  it('opens a built-in role with its locked name and its rights, saves it, and keeps the boxes when the server refuses', async () => {
+    const teacher = {
+      id: ROLE, name: 'Teacher', description: 'Teaches', isSystem: true,
+      permissions: [{ module: 'Students', canView: true, canCreate: false, canEdit: false, canDelete: false, canApprove: false, canExport: false, allCampuses: true, campusIds: [] }],
+    };
+    const { element, fixture, http } = await openPage({ campuses: [campus(MAIN, 'Main')], modules: [ModuleCode.Students], roles: [teacher] });
+    const page = fixture.componentInstance;
+    expect(page['form'].controls.name.disabled).toBe(true);
+    expect(page['form'].controls.name.value).toBe('Teacher');
+    expect(rightBox(element, 'Students', 'View').checked).toBe(true);
+    expect(page.hasUnsavedChanges()).toBe(false);
+    rightBox(element, 'Students', 'Create').click();
+
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+    const request = http.expectOne({ method: 'PUT', url: `/api/SchoolRoles/${ROLE}` });
+    expect(sentBody(request).permissions[0]).toMatchObject({ canView: true, canCreate: true });
+    request.flush(json({ errors: { Permissions: ['The module is off.'] } }), { status: 400, statusText: 'Bad Request' });
+    await settle();
+    fixture.detectChanges();
+    expect(element.querySelector('[role="alert"]')!.textContent).toContain('The module is off.');
+    expect(rightBox(element, 'Students', 'Create').checked).toBe(true);
+  });
+
+  it('says so and saves nothing when the role is gone', async () => {
+    const { element, fixture, http } = await openPage({ campuses: [campus(MAIN, 'Main')], roles: [] });
+    expect(element.textContent).toContain('This role was not found.');
+    typeInto(element, 'Role name', 'Registrar');
+
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    fixture.detectChanges();
+
+    http.expectNone((r) => r.method === 'PUT' || r.method === 'POST');
   });
 });

@@ -1,16 +1,22 @@
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
-    <h2 class="mm-ac__heading" i18n="@@homework.listHeading">Published homework</h2>
+    <div class="mm-ac__heading-row">
+      <h2 class="mm-ac__heading" i18n="@@homework.listHeading">Published homework</h2>
+      @if (canPublish()) {
+        <a mat-flat-button routerLink="/homework/new" [queryParams]="{ courseId: courseId() || null }" i18n="@@homework.publish">Publish homework</a>
+      }
+    </div>
     @if (error(); as message) {
       <p class="mm-ac__error" role="alert">{{ message }}</p>
     }
     <div class="mm-hw__filters">
       <mat-form-field appearance="outline">
-        <mat-label i18n="@@homework.filterStatus">Status</mat-label>
-        <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
-          <mat-option value="all" i18n="@@homework.filterAll">All</mat-option>
-          <mat-option value="open" i18n="@@homework.statusOpen">Open</mat-option>
-          <mat-option value="closed" i18n="@@homework.statusClosed">Closed</mat-option>
+        <mat-label i18n="@@homework.colCourse">Course</mat-label>
+        <mat-select [value]="courseId()" (selectionChange)="courseChosen.emit($event.value)">
+          <mat-option value="" i18n="@@homework.allCourses">All courses</mat-option>
+          @for (course of courses(); track course.id) {
+            <mat-option [value]="course.id">{{ course.name }}</mat-option>
+          }
         </mat-select>
       </mat-form-field>
       <mat-form-field appearance="outline">
@@ -25,36 +31,9 @@
         <mat-datepicker-toggle matIconSuffix [for]="dueToPicker" />
         <mat-datepicker #dueToPicker />
       </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@homework.filterCampus">Campus</mat-label>
-        <mat-select [value]="campusFilter()" (selectionChange)="campusFilter.set($event.value)">
-          <mat-option value="" i18n="@@homework.filterAll">All</mat-option>
-          @for (campus of campusChoices(); track campus) {
-            <mat-option [value]="campus">{{ campus }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@homework.filterGradeSection">Grade / Section</mat-label>
-        <mat-select [value]="gradeSectionFilter()" (selectionChange)="gradeSectionFilter.set($event.value)">
-          <mat-option value="" i18n="@@homework.filterAll">All</mat-option>
-          @for (choice of gradeSectionChoices(); track choice) {
-            <mat-option [value]="choice">{{ choice }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@homework.filterSubject">Subject</mat-label>
-        <mat-select [value]="subjectFilter()" (selectionChange)="subjectFilter.set($event.value)">
-          <mat-option value="" i18n="@@homework.filterAll">All</mat-option>
-          @for (subject of subjectChoices(); track subject) {
-            <mat-option [value]="subject">{{ subject }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
     </div>
 
-    @if (allCourses()) {
+    @if (!courseId()) {
       <p class="mm-ac__muted" i18n="@@homework.allCoursesHint">Showing the newest homework of all your courses (up to 200). Choose a course above to see all of its homework.</p>
     }
 
@@ -69,12 +48,20 @@
     ></app-data-table>
 
     <ng-template #actionsCell let-assignment>
-      <button mat-stroked-button type="button" [matMenuTriggerFor]="menu" i18n="@@homework.colActions">Actions</button>
+      <span class="mm-crud-actions">
+        @if (canEdit()) {
+          <button mat-icon-button type="button" [attr.aria-label]="editAria(assignment)" (click)="editRequested.emit(assignment)">
+            <app-icon name="edit-3" [size]="16" />
+          </button>
+        }
+        <button mat-stroked-button type="button" [matMenuTriggerFor]="menu" i18n="@@homework.colActions">Actions</button>
+      </span>
       <mat-menu #menu="matMenu">
         <button mat-menu-item type="button" (click)="gradingRequested.emit(assignment)" i18n="@@homework.viewSubmissions">View submissions</button>
-        <button mat-menu-item type="button" (click)="editRequested.emit(assignment)" i18n="@@homework.edit">Edit</button>
-        <button mat-menu-item type="button" [disabled]="assignment.isClosed" (click)="closeRequested.emit(assignment)" i18n="@@homework.close">Close</button>
-        <button mat-menu-item type="button" (click)="archiveRequested.emit(assignment)" i18n="@@homework.archive">Archive</button>
+        @if (canEdit()) {
+          <button mat-menu-item type="button" [disabled]="assignment.isClosed" (click)="closeRequested.emit(assignment)" i18n="@@homework.close">Close</button>
+          <button mat-menu-item type="button" (click)="archiveRequested.emit(assignment)" i18n="@@homework.archive">Archive</button>
+        }
       </mat-menu>
     </ng-template>
   </mat-card-content>

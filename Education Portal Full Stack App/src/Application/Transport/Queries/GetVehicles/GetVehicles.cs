@@ -74,11 +74,11 @@ public class GetVehiclesQueryHandler
             select new { VehicleId = g.Key, Taken = g.Count() })
             .ToDictionaryAsync(x => x.VehicleId, x => x.Taken, cancellationToken);
 
-        var driverIds = vehicles.Select(x => x.Vehicle.DriverUserDetailsId).OfType<int>().Distinct().ToList();
-        var driverNames = await _context.UserDetails
+        var crew = await _context.UserDetails
             .AsNoTracking()
-            .Where(u => u.SchoolId == schoolId && driverIds.Contains(u.Id))
-            .ToDictionaryAsync(u => u.Id, u => u.FirstName + " " + u.LastName, cancellationToken);
+            .Where(u => u.SchoolId == schoolId && staffIds.Contains(u.Id))
+            .Select(u => new { u.Id, u.PublicId, Name = u.FirstName + " " + u.LastName })
+            .ToDictionaryAsync(u => u.Id, cancellationToken);
         var routeNames = (await _context.TransportRoutes
                 .AsNoTracking()
                 .Where(r => r.SchoolId == schoolId && r.VehicleId != null && vehicleIds.Contains(r.VehicleId.Value))
@@ -90,6 +90,13 @@ public class GetVehiclesQueryHandler
 
         var today = DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
         return vehicles
+            .Select(x => new
+            {
+                x.Vehicle,
+                x.CampusPublicId,
+                Driver = x.Vehicle.DriverUserDetailsId is { } driverId ? crew.GetValueOrDefault(driverId) : null,
+                Conductor = x.Vehicle.ConductorUserDetailsId is { } conductorId ? crew.GetValueOrDefault(conductorId) : null,
+            })
             .Select(x => new VehicleDto(
                 x.Vehicle.PublicId,
                 x.CampusPublicId,
@@ -106,7 +113,10 @@ public class GetVehiclesQueryHandler
                     clearances.Where(c => c.UserDetailsId == x.Vehicle.ConductorUserDetailsId).Select(c => (c.Type, c.Expiry)),
                     today),
                 seatsTaken.GetValueOrDefault(x.Vehicle.Id),
-                x.Vehicle.DriverUserDetailsId is { } driverId ? driverNames.GetValueOrDefault(driverId) : null,
+                x.Driver?.PublicId,
+                x.Driver?.Name,
+                x.Conductor?.PublicId,
+                x.Conductor?.Name,
                 routeNames.GetValueOrDefault(x.Vehicle.Id)))
             .ToList();
     }

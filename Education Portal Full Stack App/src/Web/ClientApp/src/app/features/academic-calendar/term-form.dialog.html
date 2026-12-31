@@ -1,0 +1,35 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog [heading]="heading" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@academicCalendar.termName">Term name</mat-label>
+      <input matInput formControlName="name" maxlength="50" autocomplete="off" />
+      <mat-error i18n="@@academicCalendar.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@academicCalendar.sequence">Order</mat-label>
+      <input matInput type="number" formControlName="sequence" min="1" max="12" />
+      <mat-hint i18n="@@academicCalendar.sequenceHint">1 for the first term, up to 12.</mat-hint>
+      <mat-error i18n="@@academicCalendar.sequenceHint">1 for the first term, up to 12.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@academicCalendar.dates">Start and end</mat-label>
+      <mat-date-range-input [rangePicker]="termPicker" [min]="year.startDate" [max]="year.endDate" required>
+        <input matStartDate formControlName="startDate" placeholder="Start" i18n-placeholder="@@academicCalendar.start" aria-label="Start date" i18n-aria-label="@@academicCalendar.startDate" />
+        <input matEndDate formControlName="endDate" placeholder="End" i18n-placeholder="@@academicCalendar.end" aria-label="End date" i18n-aria-label="@@academicCalendar.endDate" />
+      </mat-date-range-input>
+      <mat-datepicker-toggle matIconSuffix [for]="termPicker" />
+      <mat-date-range-picker #termPicker [startAt]="year.startDate" />
+      <mat-hint i18n="@@academicCalendar.termInsideYear">Inside the academic year, without overlapping another term.</mat-hint>
+      @if (form.controls.startDate.hasError('required') || form.controls.endDate.hasError('required')) {
+        <mat-error i18n="@@academicCalendar.datesRequired">Choose a start and an end date.</mat-error>
+      } @else {
+        <mat-error i18n="@@academicCalendar.termInsideYear">Inside the academic year, without overlapping another term.</mat-error>
+      }
+    </mat-form-field>
+    @if (form.hasError('endsBeforeStart')) {
+      <p class="mm-form-alert mm-form-wide" role="alert" i18n="@@academicCalendar.endBeforeStart">The end date cannot be before the start date.</p>
+    }
+  </app-form-dialog>
+</form>

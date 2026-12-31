@@ -1,0 +1,34 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog
+    heading="Transfer to another class"
+    i18n-heading="@@students.transferHeading"
+    hint="The student moves to the new class. The old enrolment stays in the history."
+    i18n-hint="@@students.transferNote"
+    [form]="form"
+    [busy]="saving()"
+    [errors]="errors()"
+  >
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@students.transferFrom">Current class</mat-label>
+      <mat-select formControlName="enrolmentId">
+        @for (e of enrolments; track e.enrolmentId) {
+          <mat-option [value]="e.enrolmentId">{{ enrolmentLabel(e) }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@students.transferClassRequired">Choose a class.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@students.transferTo">New class</mat-label>
+      <mat-select formControlName="classOfferingId">
+        @for (o of targets(); track o.id) {
+          <mat-option [value]="o.id">{{ offeringLabel(o) }}</mat-option>
+        }
+      </mat-select>
+      @if (form.controls.enrolmentId.value && targets().length === 0) {
+        <mat-hint i18n="@@students.transferNoTarget">No other class of this year has a free seat.</mat-hint>
+      }
+      <mat-error i18n="@@students.transferClassRequired">Choose a class.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

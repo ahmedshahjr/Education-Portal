@@ -1,12 +1,14 @@
-.fee-heads__heading {
-  margin-block: 1.5rem 0.5rem;
-}
-
-.fee-heads__form {
+.fee-heads__head {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
   align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 0.5rem;
+}
+
+.fee-heads__head h2 {
+  margin: 0;
 }
 
 .fee-heads__status {

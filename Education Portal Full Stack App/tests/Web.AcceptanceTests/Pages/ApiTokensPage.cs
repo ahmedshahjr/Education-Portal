@@ -35,7 +35,7 @@ public class ApiTokensPage(IPage page) : BasePage(page)
     public async Task RevokeAsync(string name)
     {
         await Row(name).GetByRole(AriaRole.Button, new() { Name = "Revoke" }).ClickAsync();
-        await Page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new() { Name = "Revoke" }).ClickAsync();
+        await Page.GetByRole(AriaRole.Alertdialog).GetByRole(AriaRole.Button, new() { Name = "Revoke" }).ClickAsync();
     }
 
     public Task AssertOffNoticeAsync() =>

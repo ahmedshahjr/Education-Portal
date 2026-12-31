@@ -1,3 +1,4 @@
+import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { LibraryBorrowerType, LibraryCopyStatus, LibraryLoanStatus } from '../../web-api-client';
 
@@ -24,6 +25,15 @@ export function parseBarcodes(text: string): string[] {
     .map((barcode) => barcode.trim())
     .filter((barcode) => barcode.length > 0);
 }
+
+/** At least one barcode is typed, and each fits the server's limit. */
+export function barcodesValidator(control: AbstractControl<string>): ValidationErrors | null {
+  const barcodes = parseBarcodes(control.value);
+  return barcodes.length > 0 && barcodes.every((barcode) => barcode.length <= BARCODE_MAX_LENGTH) ? null : { barcodes: true };
+}
+
+/** The checks of a required text: the server also refuses one that holds only spaces. */
+export const requiredText = (maxLength: number) => [Validators.required, Validators.pattern(/\S/), Validators.maxLength(maxLength)];
 
 /** The borrower type as words for the list, in the page's language. */
 export function borrowerTypeLabel(type: LibraryBorrowerType): string {

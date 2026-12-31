@@ -1,19 +1,13 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL } from '../../web-api-client';
+import { describe, expect, it } from 'vitest';
+import { expectCancelToAsk, renderFormDialog } from '../../shared/testing/form-test-helpers';
+import { json, until } from '../../shared/testing/http-test-helpers';
 import { HostelOutPassData, HostelOutPassDialog } from './hostel-out-pass.dialog';
-
-const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
 const CAMPUS = '0190f3a0-0000-7000-8000-000000000003';
 const STUDENT = '0190f3a0-0000-7000-8000-000000000020';
 const COLLECTING = '0190f3a0-0000-7000-8000-000000000021';
-const NOT_COLLECTING = '0190f3a0-0000-7000-8000-000000000022';
-
 const data: HostelOutPassData = { campusId: CAMPUS, students: [{ id: STUDENT, name: 'Ali Khan' }] };
+const filled = { studentId: STUDENT, guardianId: COLLECTING, reason: 'Doctor visit', outAt: '2026-12-26T08:00', expectedReturnAt: '2026-12-26T18:00' };
 
 const guardian = (guardianId: string, name: string, canCollectStudent: boolean) => ({
   guardianId,
@@ -25,77 +19,57 @@ const guardian = (guardianId: string, name: string, canCollectStudent: boolean) 
   receivesFinancialNotices: false,
 });
 
-function render() {
-  const close = vi.fn();
-  TestBed.configureTestingModule({
-    providers: [
-      provideHttpClient(),
-      provideHttpClientTesting(),
-      { provide: API_BASE_URL, useValue: '' },
-      { provide: MAT_DIALOG_DATA, useValue: data },
-      { provide: MatDialogRef, useValue: { close } },
-    ],
-  });
-  const fixture = TestBed.createComponent(HostelOutPassDialog);
-  const http = TestBed.inject(HttpTestingController);
-  fixture.detectChanges();
-  return { fixture, http, close };
-}
+const open = () => renderFormDialog(HostelOutPassDialog, data);
 
 describe('HostelOutPassDialog', () => {
   it('offers only the guardians who may collect the boarder', async () => {
-    const { fixture, http } = render();
+    const { fixture, http } = open();
 
     fixture.componentInstance.onStudentPicked(STUDENT);
-    http
-      .expectOne(`/api/Students/${STUDENT}`)
-      .flush(blob({ id: STUDENT, firstName: 'Ali', lastName: 'Khan', guardians: [guardian(COLLECTING, 'Sara Khan', true), guardian(NOT_COLLECTING, 'Omar Khan', false)] }));
+    const guardians = [guardian(COLLECTING, 'Sara Khan', true), guardian('g-2', 'Omar Khan', false)];
+    http.expectOne(`/api/Students/${STUDENT}`).flush(json({ id: STUDENT, firstName: 'Ali', lastName: 'Khan', guardians }));
 
-    await vi.waitFor(() => {
-      const names = fixture.componentInstance['guardians']().map((g) => g.name);
-      expect(names).toEqual(['Sara Khan']);
-    });
+    await until(fixture, () => expect(fixture.componentInstance['guardians']().map((g) => g.name)).toEqual(['Sara Khan']));
   });
 
-  it('refuses a return that is not after the time the boarder leaves, before any request', () => {
-    const { fixture, http } = render();
-    const form = fixture.componentInstance['form'];
-    form.patchValue({
-      studentId: STUDENT,
-      guardianId: COLLECTING,
-      reason: 'Doctor visit',
-      outAt: '2026-12-26T18:00',
-      expectedReturnAt: '2026-12-26T09:00',
-    });
+  it.each([
+    ['no boarder', { studentId: '' }, 'Choose a boarder.'],
+    ['no guardian', { guardianId: '' }, 'Choose a guardian who may collect the boarder.'],
+    ['no reason', { reason: '' }, 'Give a reason.'],
+    ['no leaving time', { outAt: '' }, 'Choose when the boarder leaves.'],
+    ['no return time', { expectedReturnAt: '' }, 'Choose when the boarder is expected back.'],
+    ['a return before the boarder leaves', { expectedReturnAt: '2026-12-26T07:00' }, 'The return must be after the time the boarder leaves.'],
+    ['a return at the time the boarder leaves', { expectedReturnAt: '2026-12-26T08:00' }, 'The return must be after the time the boarder leaves.'],
+  ])('sends nothing for %s and says why', (_, wrong, message) => {
+    const { http, form, submit, messages } = open();
+    form.setValue({ ...filled, ...wrong });
 
-    fixture.componentInstance.save();
+    submit();
 
-    expect(fixture.componentInstance.returnOrderWrong).toBe(true);
+    expect(messages()).toEqual([message]);
     http.expectNone((r) => r.method === 'POST');
   });
 
-  it('sends the request with the trimmed reason and the guardian who may collect', async () => {
-    const { fixture, http, close } = render();
-    fixture.componentInstance.onStudentPicked(STUDENT);
-    http.expectOne(`/api/Students/${STUDENT}`).flush(blob({ id: STUDENT, firstName: 'Ali', lastName: 'Khan', guardians: [guardian(COLLECTING, 'Sara Khan', true)] }));
-    await vi.waitFor(() => expect(fixture.componentInstance['guardians']()).toHaveLength(1));
-    fixture.componentInstance['form'].patchValue({
-      studentId: STUDENT,
-      guardianId: COLLECTING,
-      reason: '  Family wedding  ',
-      outAt: '2026-12-26T08:00',
-      expectedReturnAt: '2026-12-26T18:00',
-    });
+  it('checks the return again when the leaving time changes', () => {
+    const { form } = open();
+    form.setValue(filled);
 
-    fixture.componentInstance.save();
+    form.patchValue({ outAt: '2026-12-26T19:00' });
+
+    expect(form.get('expectedReturnAt')!.hasError('returnOrder')).toBe(true);
+  });
+
+  it('sends the request with the trimmed reason and the guardian who may collect', async () => {
+    const { fixture, http, form, submit, close } = open();
+    form.setValue({ ...filled, reason: '  Family wedding  ' });
+
+    submit();
 
     const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/Hostel/outpasses');
-    const body = JSON.parse(post.request.body as string);
-    expect(body.campusId).toBe(CAMPUS);
-    expect(body.studentId).toBe(STUDENT);
-    expect(body.guardianId).toBe(COLLECTING);
-    expect(body.reason).toBe('Family wedding');
-    post.flush(blob('0190f3a0-0000-7000-8000-000000000040'));
-    await vi.waitFor(() => expect(close).toHaveBeenCalledWith(true));
+    expect(JSON.parse(post.request.body as string)).toMatchObject({ campusId: CAMPUS, studentId: STUDENT, guardianId: COLLECTING, reason: 'Family wedding' });
+    post.flush(json('0190f3a0-0000-7000-8000-000000000040'));
+    await until(fixture, () => expect(close).toHaveBeenCalledWith(true));
   });
+
+  it('asks before typed changes are lost', () => expectCancelToAsk(open()));
 });

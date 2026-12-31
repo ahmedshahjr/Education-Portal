@@ -6,6 +6,8 @@ import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { RouterLink } from '@angular/router';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   API_BASE_URL,
@@ -45,6 +47,7 @@ export class TransportRoutePage implements OnInit {
   private readonly transport = inject(TransportClient);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly apiBase = inject(API_BASE_URL);
   private readonly audit = inject(ChangeAuditClient);
 
@@ -84,7 +87,7 @@ export class TransportRoutePage implements OnInit {
 
   readonly seatColumns = computed<DataTableColumn<RouteAllocationDto>[]>(() => [
     { key: 'student', header: $localize`:@@transport.route.column.student:Student`, valueFn: (s) => s.studentName, sortable: true },
-    { key: 'stop', header: $localize`:@@transport.route.column.seatStop:Stop`, valueFn: (s) => s.stopName },
+    { key: 'stop', filter: true, header: $localize`:@@transport.route.column.seatStop:Stop`, valueFn: (s) => s.stopName },
     { key: 'since', header: $localize`:@@transport.route.column.since:Seat since`, valueFn: (s) => calendarDateText(s.startedOn) },
     { key: 'boarding', header: $localize`:@@transport.route.column.boarding:Today`, sortable: false, cell: this.boardingCell() },
     { key: 'end', header: $localize`:@@transport.route.column.seatAction:Seat`, sortable: false, cell: this.endSeatCell() },
@@ -134,7 +137,7 @@ export class TransportRoutePage implements OnInit {
     }
     const data: TransportSeatData = { routeId: detail.id, campusId: detail.campusId, stops: detail.stops };
     this.dialog
-      .open(TransportSeatDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
+      .open(TransportSeatDialog, { ...FORM_DIALOG, data })
       .afterClosed()
       .subscribe((saved: boolean | undefined) => {
         if (saved) {
@@ -143,8 +146,25 @@ export class TransportRoutePage implements OnInit {
       });
   }
 
+  /** Asks first: an ended seat cannot be opened again, the student needs a new one. */
+  confirmEndSeat(seat: RouteAllocationDto): void {
+    this.confirmation
+      .ask({
+        kind: 'warning',
+        title: $localize`:@@transport.route.endSeatTitle:End this seat?`,
+        item: seat.studentName,
+        message: $localize`:@@transport.route.endSeatMessage:The seat becomes free today and is not billed from the next period.`,
+        confirmLabel: $localize`:@@transport.route.endSeat:End seat`,
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.endSeat(seat);
+        }
+      });
+  }
+
   /** Ends a student's seat today. The seat frees up and stops being billed from the next period (EDP-71). */
-  endSeat(seat: RouteAllocationDto): void {
+  private endSeat(seat: RouteAllocationDto): void {
     this.transport.endStudentSeat(undefined, this.routeId(), seat.id).subscribe({
       next: () => {
         this.toast.success($localize`:@@transport.route.seatEnded:The seat has ended.`);

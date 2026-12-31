@@ -30,6 +30,10 @@ public class StudentAdmissionPage(IPage page) : BasePage(page)
     public Task AssertNumberFormatErrorShown()
         => Assertions.Expect(Page.GetByText("The number is not in the format of this document.")).ToBeVisibleAsync();
 
-    public Task AssertAdmitButtonDisabled()
-        => Assertions.Expect(Page.GetByRole(AriaRole.Button, new() { Name = "Admit student" })).ToBeDisabledAsync();
+    public async Task AssertAdmitRefused()
+    {
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Admit student" }).ClickAsync();
+        await Assertions.Expect(Page.GetByText("Fields that need attention")).ToBeVisibleAsync();
+        await AssertNumberFormatErrorShown();
+    }
 }

@@ -111,8 +111,11 @@ describe('TransportRoutePage (integration)', () => {
     const button = Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'End seat');
     expect(button).toBeDefined();
     button?.click();
+    await vi.waitFor(() => expect(document.querySelector('.mm-confirm__item')?.textContent).toBe('Amna Nadeem'));
+    http.expectNone(`/api/Transport/routes/${ROUTE}/allocations/${seat.id}`);
+    document.querySelector<HTMLButtonElement>('mat-dialog-container .mm-btn-danger')!.click();
 
-    http.expectOne(`/api/Transport/routes/${ROUTE}/allocations/${seat.id}`).flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => http.expectOne(`/api/Transport/routes/${ROUTE}/allocations/${seat.id}`).flush(null, { status: 204, statusText: 'No Content' }));
     await vi.waitFor(() => http.expectOne(`/api/Transport/routes/${ROUTE}/allocations`).flush(blob([])));
     await vi.waitFor(() => {
       fixture.detectChanges();

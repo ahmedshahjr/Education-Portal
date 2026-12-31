@@ -69,71 +69,14 @@
   </mat-card-content>
 </mat-card>
 
-@if (selected(); as lesson) {
-  <mat-card class="mm-card mm-elevated">
-    <mat-card-content>
-      <h2 class="mm-ac__heading">
-        <ng-container i18n="@@substitutes.findHeading">Find a substitute</ng-container>
-        <span> · {{ lesson.courseName }} · {{ dateKey(lesson.date) }}</span>
-      </h2>
-      @if (candidates(); as list) {
-        @if (list.length === 0) {
-          <p i18n="@@substitutes.noCandidates">No substitute-eligible teacher is free at this time.</p>
-        }
-        <ul>
-          @for (candidate of list; track candidate.id) {
-            <li class="mm-ac__candidate">
-              <span>{{ candidate.name }}</span>
-              <span class="mm-ac__muted">{{ candidate.weeklyPeriods }} <ng-container i18n="@@substitutes.weeklyPeriods">lessons a week</ng-container></span>
-              <button mat-stroked-button type="button" [disabled]="busy()" (click)="assign(candidate)" i18n="@@substitutes.assign">Assign</button>
-            </li>
-          }
-        </ul>
-      } @else {
-        <p i18n="@@substitutes.loading">Loading teachers...</p>
-      }
-      @for (message of errors(); track message) {
-        <p class="mm-ac__error" role="alert">{{ message }}</p>
-      }
-      <div class="mm-ac__actions">
-        <button mat-button type="button" [disabled]="busy()" (click)="closePanel()" i18n="@@common.cancel">Cancel</button>
-      </div>
-    </mat-card-content>
-  </mat-card>
-}
-
-@if (cancelling(); as lesson) {
-  <mat-card class="mm-card mm-elevated">
-    <mat-card-content>
-      <h2 class="mm-ac__heading" i18n="@@substitutes.cancelHeading">Cancel this substitute</h2>
-      <form class="mm-ac__form" (submit)="$event.preventDefault(); confirmCancel()" novalidate>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@substitutes.reason">Reason</mat-label>
-          <input matInput [formControl]="reasonControl" [maxlength]="reasonMax" />
-          @if (reasonControl.hasError('required')) {
-            <mat-error i18n="@@substitutes.required">This field is required.</mat-error>
-          }
-        </mat-form-field>
-        <div class="mm-ac__actions">
-          <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@substitutes.confirmCancel">Cancel substitute</button>
-          <button mat-button type="button" [disabled]="busy()" (click)="closePanel()" i18n="@@substitutes.back">Back</button>
-        </div>
-      </form>
-      @for (message of errors(); track message) {
-        <p class="mm-ac__error" role="alert">{{ message }}</p>
-      }
-    </mat-card-content>
-  </mat-card>
-}
-
 <ng-template #actionsCell let-lesson>
   <span class="mm-crud-actions">
-    @if (lesson.status === 'Covered') {
-      <button mat-icon-button type="button" [disabled]="busy()" aria-label="Cancel this substitute" i18n-aria-label="@@substitutes.cancelOf" (click)="startCancel(lesson)">
+    @if (lesson.status === 'Covered' && canCancel()) {
+      <button mat-icon-button type="button" [attr.aria-label]="cancelAria(lesson)" (click)="openCancel(lesson)">
         <app-icon name="x" [size]="16" />
       </button>
-    } @else if (lesson.status === 'Uncovered') {
-      <button mat-icon-button type="button" [disabled]="busy()" aria-label="Find a substitute for this lesson" i18n-aria-label="@@substitutes.findOf" (click)="openCandidates(lesson)">
+    } @else if (lesson.status === 'Uncovered' && canAssign()) {
+      <button mat-icon-button type="button" [attr.aria-label]="findAria(lesson)" (click)="openAssign(lesson)">
         <app-icon name="user-plus" [size]="16" />
       </button>
     }

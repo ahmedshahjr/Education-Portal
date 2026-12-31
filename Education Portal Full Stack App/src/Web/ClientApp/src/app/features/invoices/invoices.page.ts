@@ -37,7 +37,7 @@ export class InvoicesPage {
 
   protected readonly columns = computed<DataTableColumn<InvoiceDto>[]>(() => [
     { key: 'number', header: $localize`:@@invoices.number:Number`, valueFn: (i) => i.number },
-    { key: 'status', header: $localize`:@@invoices.status:Status`, valueFn: (i) => i.status, cell: this.statusCell() },
+    { key: 'status', filter: true, header: $localize`:@@invoices.status:Status`, valueFn: (i) => this.statusText(i), cell: this.statusCell() },
     { key: 'period', header: $localize`:@@invoices.period:Period`, valueFn: (i) => i.periodStart.toString(), cell: this.periodCell(), sortable: false },
     { key: 'due', header: $localize`:@@invoices.due:Due`, valueFn: (i) => i.dueDate.toString(), cell: this.dueCell() },
     { key: 'total', header: $localize`:@@invoices.total:Total`, valueFn: (i) => i.total, align: 'right' },
@@ -48,6 +48,17 @@ export class InvoicesPage {
       next: (page) => this.schools.set(page.items),
     });
     this.load();
+  }
+
+  /** The status in words, as its badge says it. */
+  private statusText(invoice: InvoiceDto): string {
+    if (invoice.status === InvoiceStatus.Paid) {
+      return $localize`:@@invoices.paid:Paid`;
+    }
+    if (invoice.status === InvoiceStatus.Void) {
+      return $localize`:@@invoices.void:Void`;
+    }
+    return invoice.overdueSince ? $localize`:@@invoices.overdue:Overdue` : $localize`:@@invoices.open:Open`;
   }
 
   protected load(): void {

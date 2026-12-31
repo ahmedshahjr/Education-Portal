@@ -1,0 +1,33 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog
+    heading="Add photo"
+    i18n-heading="@@schoolPage.addPhoto"
+    hint="Add PNG, JPEG or WebP photos of at most 2 MB for the public page."
+    i18n-hint="@@schoolPage.photosHelp"
+    [form]="form"
+    [busy]="busy()"
+    [errors]="errors()"
+  >
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@schoolPage.photoKind">Kind</mat-label>
+      <mat-select formControlName="kind">
+        @for (kind of kinds; track kind) {
+          <mat-option [value]="kind">{{ kindLabel(kind) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@schoolPage.photoCaption">Caption</mat-label>
+      <input matInput formControlName="caption" [maxlength]="captionMax" autocomplete="off" />
+    </mat-form-field>
+    <div class="mm-form-wide mm-sp__file">
+      <input #picker type="file" hidden [accept]="accept" aria-label="Photo" i18n-aria-label="@@schoolPage.photoFile" (change)="choose(picker)" />
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="picker.click()" i18n="@@schoolPage.choosePhoto">Choose photo</button>
+      @if (form.controls.file.value; as file) {
+        <span>{{ file.name }}</span>
+      } @else if (form.controls.file.touched) {
+        <span class="mm-sp__error" role="alert" i18n="@@schoolPage.photoRequired">Choose a photo.</span>
+      }
+    </div>
+  </app-form-dialog>
+</form>

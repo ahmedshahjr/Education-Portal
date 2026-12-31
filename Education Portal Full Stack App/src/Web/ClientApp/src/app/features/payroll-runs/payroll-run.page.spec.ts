@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { buttonWithText, json, moduleRights, mountProfile, openTab, settle } from '../../shared/testing/http-test-helpers';
+import { confirmQuestion } from '../finance-shared/finance-test-helpers';
 import { PayrollRunPage } from './payroll-run.page';
 
 const CAMPUS = 'campus-1';
@@ -37,6 +38,8 @@ async function render(grants: string[], run: object = draft) {
 describe('PayrollRunPage (integration)', () => {
   beforeEach(() => TestBed.resetTestingModule());
 
+  afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((overlay) => overlay.remove()));
+
   it('shows the lines, the total deductions, the campus and a link back to the list', async () => {
     const { element } = await render(['View']);
 
@@ -55,11 +58,13 @@ describe('PayrollRunPage (integration)', () => {
     expect(http.expectOne(`/api/PayrollRuns/${RUN}/payslips/person-1`).request.method).toBe('GET');
   });
 
-  it('reads the run again once it is approved', async () => {
+  it('asks first, then reads the run again once it is approved', async () => {
     const { element, http, fixture } = await render(['View', 'Approve']);
 
     buttonWithText(element, 'Approve run')!.click();
-    http.expectOne(`/api/PayrollRuns/${RUN}/approve`).flush(null);
+    http.expectNone(`/api/PayrollRuns/${RUN}/approve`);
+    expect(await confirmQuestion(fixture, 'Approve run')).toContain('February 2027');
+    (await vi.waitFor(() => http.expectOne(`/api/PayrollRuns/${RUN}/approve`))).flush(null);
     await settle(fixture);
     http.expectOne(`/api/PayrollRuns/${RUN}`).flush(json(approved));
     await settle(fixture);

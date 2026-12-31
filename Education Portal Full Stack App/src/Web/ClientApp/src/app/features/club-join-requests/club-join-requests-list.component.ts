@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject, input, OnInit, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, output, signal, TemplateRef, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatTableModule } from '@angular/material/table';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -16,7 +16,7 @@ import { ClubJoinRequestDto, ClubsClient } from '../../web-api-client';
  */
 @Component({
   selector: 'app-club-join-requests-list',
-  imports: [MatTableModule, MatButtonModule, MatCardModule, LoadingStateComponent, EmptyStateComponent, LocalDatePipe],
+  imports: [DataTableComponent, MatButtonModule, MatCardModule, LoadingStateComponent, EmptyStateComponent, LocalDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './club-join-requests-list.component.html',
   styleUrl: './club-join-requests-list.component.css',
@@ -33,6 +33,16 @@ export class ClubJoinRequestsListComponent implements OnInit {
   protected readonly requests = signal<readonly ClubJoinRequestDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly busyId = signal<string | null>(null);
+
+  private readonly requestedCell = viewChild.required<TemplateRef<DataTableCellContext<ClubJoinRequestDto>>>('requestedCell');
+  private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<ClubJoinRequestDto>>>('actionsCell');
+
+  protected readonly columns = computed<DataTableColumn<ClubJoinRequestDto>[]>(() => [
+    { key: 'student', header: $localize`:@@clubJoin.student:Student`, valueFn: (r) => r.studentName },
+    { key: 'club', filter: true, header: $localize`:@@clubJoin.club:Club`, valueFn: (r) => r.clubName },
+    { key: 'requested', header: $localize`:@@clubJoin.requested:Requested`, valueFn: (r) => r.requestedAt.toISOString(), cell: this.requestedCell() },
+    { key: 'actions', header: $localize`:@@clubJoin.actions:Actions`, sortable: false, stickyEnd: true, cell: this.actionsCell() },
+  ]);
 
   ngOnInit(): void {
     this.load();

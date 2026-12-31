@@ -13,6 +13,7 @@ import {
 } from './core/auth/auth.guards';
 import { AccessRight } from './web-api-client';
 import { MODULE_CODES } from './core/modules/modules.service';
+import { unsavedChangesGuard } from './shared/components/entity-form/unsaved-changes.guard';
 import { publicSiteMatchGuard } from './features/public-site/public-site.guard';
 
 export const routes: Routes = [
@@ -110,6 +111,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'settings/api-tokens/new',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/access-tokens/access-token-form.page').then(
+            (m) => m.AccessTokenFormPage,
+          ),
+      },
+      {
         path: 'settings/ai-access',
         canActivate: [masterAdministratorGuard],
         loadComponent: () =>
@@ -137,6 +146,16 @@ export const routes: Routes = [
         // Adding a campus has its own page (like roles and people, ADR-024); it comes before any campus id route.
         path: 'campuses/new',
         canActivate: [moduleGuard(MODULE_CODES.campus), rightsGuard(MODULE_CODES.campus, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/campuses/campus-page.component').then(
+            (m) => m.CampusPageComponent,
+          ),
+      },
+      {
+        path: 'campuses/:campusId/edit',
+        canActivate: [moduleGuard(MODULE_CODES.campus), rightsGuard(MODULE_CODES.campus, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/campuses/campus-page.component').then(
             (m) => m.CampusPageComponent,
@@ -155,6 +174,16 @@ export const routes: Routes = [
         canActivate: [masterAdministratorGuard],
         loadComponent: () =>
           import('./features/schools/schools.page').then((m) => m.SchoolsPage),
+      },
+      {
+        // Before the school id route, which would match `new`.
+        path: 'schools/new',
+        canActivate: [masterAdministratorGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/schools/school-form.page').then(
+            (m) => m.SchoolFormPage,
+          ),
       },
       {
         path: 'schools/:schoolId',
@@ -194,6 +223,24 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/countries/countries.page').then(
             (m) => m.CountriesPage,
+          ),
+      },
+      {
+        path: 'countries/new',
+        canActivate: [masterAdministratorGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/countries/country-form.page').then(
+            (m) => m.CountryFormPage,
+          ),
+      },
+      {
+        path: 'countries/:countryId/edit',
+        canActivate: [masterAdministratorGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./features/countries/country-form.page').then(
+            (m) => m.CountryFormPage,
           ),
       },
       {
@@ -253,9 +300,17 @@ export const routes: Routes = [
           import('./features/people/people.page').then((m) => m.PeoplePage),
       },
       {
-        // A person's own page: `new` adds one, an id changes one (large entities get pages, ADR-024).
+        // Only a school administrator adds a user, as the server asks.
+        path: 'people/new',
+        canActivate: [moduleGuard(MODULE_CODES.staff), administratorGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/people/person-page.component').then((m) => m.PersonPageComponent),
+      },
+      {
+        // Also where an identity number is verified or revealed, with rights of their own, so View opens it (EDP-27).
         path: 'people/:id',
         canActivate: [moduleGuard(MODULE_CODES.staff), rightsGuard(MODULE_CODES.staff, AccessRight.View)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/people/person-page.component').then(
             (m) => m.PersonPageComponent,
@@ -269,18 +324,20 @@ export const routes: Routes = [
           import('./features/roles/roles.page').then((m) => m.RolesPage),
       },
       {
-        // Changing a role has its own page too (its rights grid is too large for a dialog, ADR-024).
-        path: 'roles/:id',
-        canActivate: [moduleGuard(MODULE_CODES.usersRoles), rightsGuard(MODULE_CODES.usersRoles, AccessRight.View)],
+        // Adding a role has its own page, not a dialog (requested). It comes before the role id route, which would match `new`.
+        path: 'roles/new',
+        canActivate: [moduleGuard(MODULE_CODES.usersRoles), rightsGuard(MODULE_CODES.usersRoles, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/roles/role-page.component').then(
             (m) => m.RolePageComponent,
           ),
       },
       {
-        // Adding a role has its own page, not a dialog (requested).
-        path: 'roles/new',
-        canActivate: [moduleGuard(MODULE_CODES.usersRoles), rightsGuard(MODULE_CODES.usersRoles, AccessRight.Create)],
+        // Changing a role has its own page too (its rights grid is too large for a dialog, ADR-024).
+        path: 'roles/:id',
+        canActivate: [moduleGuard(MODULE_CODES.usersRoles), rightsGuard(MODULE_CODES.usersRoles, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/roles/role-page.component').then(
             (m) => m.RolePageComponent,
@@ -296,6 +353,18 @@ export const routes: Routes = [
           import('./features/admissions/admissions.page').then(
             (m) => m.AdmissionsPage,
           ),
+      },
+      {
+        path: 'admissions/new',
+        canActivate: [moduleGuard(MODULE_CODES.admissions), rightsGuard(MODULE_CODES.admissions, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/admissions/record-enquiry.page').then((m) => m.RecordEnquiryPage),
+      },
+      {
+        path: 'admissions/:id/enrol',
+        canActivate: [moduleGuard(MODULE_CODES.admissions), rightsGuard(MODULE_CODES.admissions, AccessRight.Approve)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/admissions/enrol-enquiry.page').then((m) => m.EnrolEnquiryPage),
       },
       {
         path: 'admissions/:id',
@@ -364,6 +433,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'journal-vouchers/new',
+        canActivate: [moduleGuard(MODULE_CODES.accounting), rightsGuard(MODULE_CODES.accounting, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/accounting/voucher-form.page').then((m) => m.VoucherFormPage),
+      },
+      {
         path: 'bank-reconciliation',
         canActivate: [
           moduleGuard(MODULE_CODES.accounting),
@@ -407,6 +482,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/fees/fee-concessions.page').then((m) => m.FeeConcessionsPage),
       },
       {
+        path: 'fees/concessions/new',
+        canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/fees/fee-concession-form.page').then((m) => m.FeeConcessionFormPage),
+      },
+      {
         path: 'fees/receipts',
         canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.View)],
         loadComponent: () => import('./features/fees/fee-receipts.page').then((m) => m.FeeReceiptsPage),
@@ -430,6 +511,18 @@ export const routes: Routes = [
         path: 'fees/schedules',
         canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.View)],
         loadComponent: () => import('./features/fees/fee-schedules.page').then((m) => m.FeeSchedulesPage),
+      },
+      {
+        path: 'fees/schedules/new',
+        canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/fees/fee-schedule-form.page').then((m) => m.FeeScheduleFormPage),
+      },
+      {
+        path: 'fees/schedules/:scheduleId/edit',
+        canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/fees/fee-schedule-form.page').then((m) => m.FeeScheduleFormPage),
       },
       {
         path: 'fees/invoices',
@@ -477,9 +570,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/inventory/inventory.page').then((m) => m.InventoryPage),
       },
       {
+        path: 'inventory/new',
+        canActivate: [moduleGuard(MODULE_CODES.inventory), rightsGuard(MODULE_CODES.inventory, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/inventory/asset-form.page').then((m) => m.AssetFormPage),
+      },
+      {
         path: 'inventory/:id',
         canActivate: [moduleGuard(MODULE_CODES.inventory), rightsGuard(MODULE_CODES.inventory, AccessRight.View)],
         loadComponent: () => import('./features/inventory/asset-profile.page').then((m) => m.AssetProfilePage),
+      },
+      {
+        path: 'library/books/new',
+        canActivate: [moduleGuard(MODULE_CODES.library), rightsGuard(MODULE_CODES.library, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/library/library-book-form.page').then((m) => m.LibraryBookFormPage),
       },
       {
         path: 'library',
@@ -502,6 +607,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/hostel/hostel-out-passes.page').then((m) => m.HostelOutPassesPage),
       },
       {
+        path: 'transport/vehicles/new',
+        canActivate: [moduleGuard(MODULE_CODES.transport), rightsGuard(MODULE_CODES.transport, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/transport/vehicle-form.page').then((m) => m.VehicleFormPage),
+      },
+      {
+        path: 'transport/vehicles/:vehicleId/edit',
+        canActivate: [moduleGuard(MODULE_CODES.transport), rightsGuard(MODULE_CODES.transport, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/transport/vehicle-form.page').then((m) => m.VehicleFormPage),
+      },
+      {
         path: 'transport/routes/:routeId',
         canActivate: [moduleGuard(MODULE_CODES.transport), rightsGuard(MODULE_CODES.transport, AccessRight.View)],
         loadComponent: () => import('./features/transport/transport-route.page').then((m) => m.TransportRoutePage),
@@ -518,8 +635,33 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'academic-calendar/holidays/new',
+        canActivate: [moduleGuard(MODULE_CODES.academicSetup), rightsGuard(MODULE_CODES.academicSetup, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/academic-calendar/holiday-form.page').then((m) => m.HolidayFormPage),
+      },
+      {
+        path: 'academic-calendar/holidays/:entryId/edit',
+        canActivate: [moduleGuard(MODULE_CODES.academicSetup), rightsGuard(MODULE_CODES.academicSetup, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/academic-calendar/holiday-form.page').then((m) => m.HolidayFormPage),
+      },
+      {
+        path: 'academic-calendar/events/new',
+        canActivate: [moduleGuard(MODULE_CODES.academicSetup), rightsGuard(MODULE_CODES.academicSetup, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/academic-calendar/calendar-event-form.page').then((m) => m.CalendarEventFormPage),
+      },
+      {
+        path: 'academic-calendar/events/:entryId/edit',
+        canActivate: [moduleGuard(MODULE_CODES.academicSetup), rightsGuard(MODULE_CODES.academicSetup, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/academic-calendar/calendar-event-form.page').then((m) => m.CalendarEventFormPage),
+      },
+      {
         path: 'settings/school-details',
         canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.View)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/school-details/school-details.page').then(
             (m) => m.SchoolDetailsPage,
@@ -546,6 +688,12 @@ export const routes: Routes = [
           import('./features/student-profile/student-profile.page').then(
             (m) => m.StudentProfilePage,
           ),
+      },
+      {
+        path: 'students/:id/edit',
+        canActivate: [moduleGuard(MODULE_CODES.students), rightsGuard(MODULE_CODES.students, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/student-directory/student-profile-edit/student-profile-edit.page').then((m) => m.StudentProfileEditPage),
       },
       {
         path: 'households',
@@ -577,11 +725,13 @@ export const routes: Routes = [
       {
         path: 'staff/onboard',
         canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./features/staff/staff-onboarding.page').then((m) => m.StaffOnboardingPage),
       },
       {
         path: 'staff/:id/edit',
         canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./features/staff/staff-edit.page').then((m) => m.StaffEditPage),
       },
       {
@@ -598,12 +748,30 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'class-offerings/new',
+        canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/class-offerings/class-offering-form.page').then((m) => m.ClassOfferingFormPage),
+      },
+      {
+        path: 'class-offerings/:offeringId/edit',
+        canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/class-offerings/class-offering-form.page').then((m) => m.ClassOfferingFormPage),
+      },
+      {
         path: 'school-page',
         canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.View)],
         loadComponent: () =>
           import('./features/school-page/school-page.page').then(
             (m) => m.SchoolPagePage,
           ),
+      },
+      {
+        path: 'school-page/edit',
+        canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/school-page/school-profile-form.page').then((m) => m.SchoolProfileFormPage),
       },
       {
         path: 'academics',
@@ -639,6 +807,26 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'clubs/new',
+        canActivate: [
+          rightsGuard(MODULE_CODES.academicSetup, AccessRight.Create),
+          moduleGuard(MODULE_CODES.academicSetup),
+          moduleGuard(MODULE_CODES.clubs),
+        ],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/clubs/club-form.page').then((m) => m.ClubFormPage),
+      },
+      {
+        path: 'clubs/:id/edit',
+        canActivate: [
+          rightsGuard(MODULE_CODES.academicSetup, AccessRight.Edit),
+          moduleGuard(MODULE_CODES.academicSetup),
+          moduleGuard(MODULE_CODES.clubs),
+        ],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/clubs/club-form.page').then((m) => m.ClubFormPage),
+      },
+      {
         path: 'clubs/:id',
         canActivate: [
           rightsGuard(MODULE_CODES.academicSetup, AccessRight.View),
@@ -654,12 +842,14 @@ export const routes: Routes = [
           rightsGuard(MODULE_CODES.academicSetup, AccessRight.Edit),
           moduleGuard(MODULE_CODES.academicSetup),
         ],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/homerooms/homerooms.page').then((m) => m.HomeroomsPage),
       },
       {
         path: 'student-admissions',
         canActivate: [moduleGuard(MODULE_CODES.students), rightsGuard(MODULE_CODES.students, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/academics/student-admission.page').then(
             (m) => m.StudentAdmissionPage,
@@ -695,6 +885,12 @@ export const routes: Routes = [
         ],
         loadComponent: () =>
           import('./features/exams/exams.page').then((m) => m.ExamsPage),
+      },
+      {
+        path: 'exams/grading-scales/new',
+        canActivate: [moduleGuard(MODULE_CODES.exams), rightsGuard(MODULE_CODES.exams, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/exams/grading-scale-form.page').then((m) => m.GradingScaleFormPage),
       },
       {
         path: 'year-end-promotions',
@@ -777,6 +973,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/homework/homework-assignments.page').then((m) => m.HomeworkAssignmentsPage),
       },
       {
+        path: 'homework/new',
+        canActivate: [moduleGuard(MODULE_CODES.lms), rightsGuard(MODULE_CODES.lms, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/homework/homework-publish.page').then((m) => m.HomeworkPublishPage),
+      },
+      {
         path: 'timetable',
         canActivate: [
           rightsGuard(MODULE_CODES.timetable, AccessRight.View),
@@ -786,6 +988,18 @@ export const routes: Routes = [
           import('./features/timetable/timetable.page').then(
             (m) => m.TimetablePage,
           ),
+      },
+      {
+        path: 'timetable/lessons/new',
+        canActivate: [moduleGuard(MODULE_CODES.timetable), rightsGuard(MODULE_CODES.timetable, AccessRight.Create)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/timetable/lesson-form.page').then((m) => m.LessonFormPage),
+      },
+      {
+        path: 'timetable/lessons/:slotId/edit',
+        canActivate: [moduleGuard(MODULE_CODES.timetable), rightsGuard(MODULE_CODES.timetable, AccessRight.Edit)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/timetable/lesson-form.page').then((m) => m.LessonFormPage),
       },
       {
         path: 'timetable/substitutes',
@@ -840,6 +1054,12 @@ export const routes: Routes = [
         path: 'communication',
         canActivate: [rightsGuard(MODULE_CODES.parentCommunication, AccessRight.View), moduleGuard(MODULE_CODES.parentCommunication)],
         loadComponent: () => import('./features/communication/communication.page').then((m) => m.CommunicationPage),
+      },
+      {
+        path: 'communication/new',
+        canActivate: [rightsGuard(MODULE_CODES.parentCommunication, AccessRight.Create), moduleGuard(MODULE_CODES.parentCommunication)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./features/communication/broadcast-form.page').then((m) => m.BroadcastFormPage),
       },
       {
         path: 'school-requests',

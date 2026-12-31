@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { dialogClosed, dialogErrors, openedDialog, removeOverlays, saveDialog, typeInto } from '../../shared/testing/open-dialog';
 import { SchoolSummaryDto } from '../../web-api-client';
 import { SchoolProfileComponent } from './school-profile.component';
 
@@ -17,53 +18,76 @@ function render(isMaster = false) {
   );
   fixture.detectChanges();
   const element = fixture.nativeElement as HTMLElement;
-  const input = (name: string) => element.querySelector<HTMLInputElement>(`input[formcontrolname="${name}"]`)!;
-  const type = (el: HTMLInputElement, value: string) => {
-    el.value = value;
-    el.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
+  /** Opens the dialog and returns its fields. */
+  const edit = async () => {
+    element.querySelector('button')!.click();
+    const dialog = await openedDialog();
+    const input = (name: string) => dialog.querySelector<HTMLInputElement>(`input[formcontrolname="${name}"]`)!;
+    return { dialog, input };
   };
-  const save = () => element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-  return { fixture, http, element, input, type, save };
+  return { fixture, http, element, edit };
 }
 
 describe('SchoolProfileComponent', () => {
-  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+    removeOverlays();
+  });
 
-  it('shows the school as it is and no save bar until something changes', () => {
-    const { element, input } = render();
+  it('shows the school as it is, and the same values in the dialog', async () => {
+    const { element, edit } = render();
 
+    expect(element.textContent).toContain('School One');
+    expect(element.textContent).toContain('school1.com');
+    expect(element.querySelector('form')).toBeNull();
+    const { input } = await edit();
     expect(input('name').value).toBe('School One');
     expect(input('domain').value).toBe('school1.com');
-    expect(element.querySelector('.mm-school-profile__bar')).toBeNull();
   });
 
-  it('shows the save bar once a field changes, and Cancel puts the values back', () => {
-    const { fixture, element, input, type } = render();
+  it('asks before a changed form closes, and leaves the school as it was', async () => {
+    const { element, edit } = render();
+    const { dialog } = await edit();
+    typeInto(dialog, 'name', 'School Uno');
 
-    type(input('name'), 'School Uno');
-    expect(element.querySelector('.mm-school-profile__bar')).not.toBeNull();
+    dialog.querySelector<HTMLButtonElement>('mat-dialog-actions button[type="button"]')!.click();
+    await vi.waitFor(() => expect(document.querySelector('.mm-confirm__title')?.textContent).toBe('Leave without saving?'));
+    document.querySelector<HTMLButtonElement>('.mm-confirm__actions .mm-btn-danger')!.click();
 
-    element.querySelector<HTMLButtonElement>('.mm-school-profile__bar button')!.click();
-    fixture.detectChanges();
-    expect(input('name').value).toBe('School One');
-    expect(element.querySelector('.mm-school-profile__bar')).toBeNull();
+    await dialogClosed();
+    expect(element.textContent).toContain('School One');
   });
 
-  it('locks the domain of the master tenant', () => {
-    const { input } = render(true);
+  it('locks the domain of the master tenant', async () => {
+    const { edit } = render(true);
+    const { input } = await edit();
 
     expect(input('domain').disabled).toBe(true);
   });
 
+  it.each([
+    ['no name', 'name', '', "Enter the school's name."],
+    ['no domain', 'domain', '', 'Enter the domain.'],
+    ['a domain with a path', 'domain', 'school.com/path', 'Enter a host name such as school1.com.'],
+  ])('sends nothing for %s and says why', async (_, field, value, message) => {
+    const { edit } = render();
+    const { dialog } = await edit();
+    typeInto(dialog, field, value);
+
+    saveDialog();
+
+    expect(dialogErrors()).toBe(message);
+  });
+
   it('sends the name and the lower-case domain, then reports the saved school', async () => {
-    const { fixture, http, input, type, save } = render();
+    const { fixture, http, edit } = render();
     const saved = vi.fn();
     fixture.componentInstance.saved.subscribe(saved);
+    const { dialog } = await edit();
 
-    type(input('name'), '  School Uno ');
-    type(input('domain'), 'Uno.Example.com');
-    save().click();
+    typeInto(dialog, 'name', '  School Uno ');
+    typeInto(dialog, 'domain', 'Uno.Example.com');
+    saveDialog();
 
     const request = http.expectOne(`/api/Schools/${SCHOOL}`);
     expect(request.request.method).toBe('PUT');
@@ -74,11 +98,11 @@ describe('SchoolProfileComponent', () => {
     await vi.waitFor(() => expect(saved).toHaveBeenCalledWith(expect.objectContaining({ id: SCHOOL, name: 'School Uno', domain: 'uno.example.com' })));
   });
 
-  it('shows the server message when a save is refused', async () => {
-    const { fixture, http, element, input, type, save } = render();
-
-    type(input('domain'), 'taken.example.com');
-    save().click();
+  it('shows the server message and keeps the input when a save is refused', async () => {
+    const { http, edit } = render();
+    const { dialog, input } = await edit();
+    typeInto(dialog, 'domain', 'taken.example.com');
+    saveDialog();
 
     http
       .expectOne(`/api/Schools/${SCHOOL}`)
@@ -86,9 +110,7 @@ describe('SchoolProfileComponent', () => {
         new Blob([JSON.stringify({ title: 'Validation failed', status: 400, errors: { Domain: ['Another school already uses this domain.'] } })], { type: 'application/json' }),
         { status: 400, statusText: 'Bad Request' }
       );
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.querySelector('[role="alert"]')).not.toBeNull();
-    });
+    await vi.waitFor(() => expect(dialogErrors()).toBe('Another school already uses this domain.'));
+    expect(input('domain').value).toBe('taken.example.com');
   });
 });

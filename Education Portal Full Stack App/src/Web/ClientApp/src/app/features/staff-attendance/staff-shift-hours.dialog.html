@@ -1,0 +1,26 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog heading="Set shift hours" i18n-heading="@@staffAttendance.shift.set" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@staffAttendance.shift.shift">Shift</mat-label>
+      <mat-select formControlName="shift" (selectionChange)="showHours($event.value)">
+        @for (s of shifts; track s) {
+          <mat-option [value]="s">{{ shiftLabel(s) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@staffAttendance.shift.start">Start</mat-label>
+      <input matInput type="time" formControlName="start" />
+      <mat-error i18n="@@staffAttendance.shift.timeRequired">Enter a time.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@staffAttendance.shift.end">End</mat-label>
+      <input matInput type="time" formControlName="end" />
+      @if (form.controls.end.hasError('sameTime')) {
+        <mat-error i18n="@@staffAttendance.shift.sameTime">The shift cannot start and end at the same time.</mat-error>
+      } @else {
+        <mat-error i18n="@@staffAttendance.shift.timeRequired">Enter a time.</mat-error>
+      }
+    </mat-form-field>
+  </app-form-dialog>
+</form>

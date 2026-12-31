@@ -1,29 +1,28 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { Observable } from 'rxjs';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { MODULE_CODES } from '../../core/modules/modules.service';
 import { RightsService } from '../../core/rights/rights.service';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
-import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { DataTableCellContext, DataTableColumn, DataTableComponent, DataTableFilters } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AccessRight,
   CampusesClient,
   ConflictResolution,
-  ResolveSyncConflictCommand,
   SyncClient,
   SyncConflictDto,
 } from '../../web-api-client';
-import { ConflictStatusFilter, isResolved, RESOLUTION_NOTE_MAX_LENGTH, resolutionNoteValidator, resolutionOf } from './sync-conflicts.logic';
+import { ResolveConflictDialog } from './resolve-conflict.dialog';
+import { isResolved, resolutionOf } from './sync-conflicts.logic';
 import { resolutionLabel, statusLabel } from './sync-conflicts.labels';
 
 /** A conflict as the table shows it: its status text. */
@@ -35,17 +34,15 @@ type ConflictRow = Pick<SyncConflictDto, 'conflictId' | 'invoiceNumber' | 'recei
  * Sync status and conflicts of a campus (EDP-22, EDP-69). The header shows what the server reports about the campus's sync;
  * the conflict inbox lists the dual-payment conflicts the campus raised, with a detail panel that sets the two receipts and
  * the credit to 2150 Advance fee credit side by side. Resolving needs the Approve right on the campus and a note. The
- * server checks every request again; the form mirrors its limits first.
+ * server checks every request again.
  */
 @Component({
   selector: 'app-sync-conflicts-page',
   imports: [
     DecimalPipe,
-    ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,
-    MatInputModule,
     MatSelectModule,
     LocalDatePipe,
     DataTableComponent,
@@ -59,7 +56,7 @@ export class SyncConflictsPage {
   private readonly sync = inject(SyncClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly rights = inject(RightsService);
-  private readonly formBuilder = inject(FormBuilder);
+  private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
 
   /** The campuses the user may see the inbox of (the View right in OfflineSync). */
@@ -68,37 +65,27 @@ export class SyncConflictsPage {
   readonly campusId = signal<string | null>(null);
   readonly conflicts = signal<readonly SyncConflictDto[] | null>(null);
   readonly loadError = signal<string | null>(null);
-  readonly statusFilter = signal<ConflictStatusFilter>('open');
+  /** The inbox opens on the conflicts that still wait for someone. */
+  readonly columnFilters = signal<DataTableFilters>({ status: [statusLabel(false)] });
   readonly selectedId = signal<string | null>(null);
-  protected readonly busy = signal(false);
-  protected readonly errors = signal<readonly string[]>([]);
-  protected readonly maxNote = RESOLUTION_NOTE_MAX_LENGTH;
   protected readonly isResolvedConflict = isResolved;
   protected readonly resolutionOf = resolutionOf;
-  protected readonly resolutions: readonly ConflictResolution[] = [
-    ConflictResolution.KeepCloudVersion,
-    ConflictResolution.KeepCampusVersion,
-    ConflictResolution.MarkResolved,
-  ];
 
-  /** The conflicts the status filter shows, with their status text. */
-  readonly rows = computed<readonly ConflictRow[]>(() => {
-    const wantResolved = this.statusFilter() === 'resolved';
-    return (this.conflicts() ?? [])
-      .filter((conflict) => isResolved(conflict) === wantResolved)
-      .map((conflict) => ({
-        conflictId: conflict.conflictId,
-        invoiceNumber: conflict.invoiceNumber,
-        receiptNumber: conflict.receiptNumber,
-        excessAmount: conflict.excessAmount,
-        detectedAt: conflict.detectedAt,
-        statusText: statusLabel(isResolved(conflict)),
-      }));
-  });
+  /** The conflicts of the campus, with their status text. */
+  readonly rows = computed<readonly ConflictRow[]>(() =>
+    (this.conflicts() ?? []).map((conflict) => ({
+      conflictId: conflict.conflictId,
+      invoiceNumber: conflict.invoiceNumber,
+      receiptNumber: conflict.receiptNumber,
+      excessAmount: conflict.excessAmount,
+      detectedAt: conflict.detectedAt,
+      statusText: statusLabel(isResolved(conflict)),
+    })),
+  );
 
   readonly selected = computed<SyncConflictDto | null>(() => (this.conflicts() ?? []).find((c) => c.conflictId === this.selectedId()) ?? null);
 
-  /** The resolve form shows only for an open conflict, and only when the user may approve on this campus. */
+  /** The Resolve button shows only for an open conflict, and only when the user may approve on this campus. */
   readonly canResolve = computed(() => {
     const campus = this.campusId();
     return campus !== null && this.rights.can(MODULE_CODES.offlineSync, AccessRight.Approve, campus);
@@ -124,15 +111,9 @@ export class SyncConflictsPage {
       valueFn: (row) => String(row.excessAmount),
       cell: this.excessCell(),
     },
-    { key: 'status', header: $localize`:@@syncConflicts.colStatus:Status`, valueFn: (row) => row.statusText },
+    { key: 'status', filter: true, header: $localize`:@@syncConflicts.colStatus:Status`, valueFn: (row) => row.statusText },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, align: 'right', cell: this.detailsCell() },
   ]);
-
-  /** The resolve form: the resolution (required) and the note (required, at most 500 characters). */
-  readonly resolveForm = this.formBuilder.nonNullable.group({
-    resolution: ['' as ConflictResolution | '', [Validators.required]],
-    note: ['', [resolutionNoteValidator]],
-  });
 
   constructor() {
     this.campusesClient.getCampuses().subscribe({
@@ -167,8 +148,6 @@ export class SyncConflictsPage {
   }
 
   select(row: Pick<SyncConflictDto, 'conflictId'>): void {
-    this.errors.set([]);
-    this.resolveForm.reset({ resolution: '', note: '' });
     this.selectedId.set(row.conflictId);
   }
 
@@ -176,45 +155,16 @@ export class SyncConflictsPage {
     return resolutionLabel(resolution);
   }
 
-  protected submitResolution(): void {
-    const conflict = this.selected();
-    if (!conflict || isResolved(conflict) || !this.canResolve()) {
-      return;
-    }
-    if (this.resolveForm.invalid) {
-      this.resolveForm.markAllAsTouched();
-      return;
-    }
-    const value = this.resolveForm.getRawValue();
-    if (value.resolution === '') {
-      return;
-    }
-    const request = new ResolveSyncConflictCommand({
-      conflictId: conflict.conflictId,
-      resolution: value.resolution,
-      reason: value.note.trim(),
-    });
-    this.run(
-      this.sync.resolveSyncConflict(conflict.conflictId, request),
-      $localize`:@@syncConflicts.resolved:Conflict resolved.`,
-      () => this.resolveForm.reset({ resolution: '', note: '' })
-    );
-  }
-
-  private run(request: Observable<unknown>, done: string, after?: () => void): void {
-    this.busy.set(true);
-    this.errors.set([]);
-    request.subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.toast.success(done);
-        after?.();
-        this.load();
-      },
-      error: (error: unknown) => {
-        this.busy.set(false);
-        this.errors.set(problemMessages(error));
-      },
-    });
+  /** Opens the resolve form; the inbox is read again when the conflict was settled. */
+  protected resolve(conflict: SyncConflictDto): void {
+    this.dialog
+      .open<ResolveConflictDialog, SyncConflictDto, boolean>(ResolveConflictDialog, { ...FORM_DIALOG, data: conflict })
+      .afterClosed()
+      .subscribe((resolved) => {
+        if (resolved) {
+          this.toast.success($localize`:@@syncConflicts.resolved:Conflict resolved.`);
+          this.load();
+        }
+      });
   }
 }

@@ -1,12 +1,20 @@
-<app-page-header
-  title="Add a campus"
-  i18n-title="@@campuses.addHeading"
-></app-page-header>
-
-<mat-card class="mm-card mm-elevated">
-  <mat-card-content>
-    <form class="mm-campuses__form mm-campuses__form--details" [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <mat-form-field appearance="outline">
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-page
+    [heading]="heading"
+    [subtitle]="subtitle()"
+    [breadcrumbs]="breadcrumbs"
+    [form]="form"
+    [busy]="busy()"
+    [errors]="errors()"
+    (cancelled)="back()"
+  >
+    <app-form-section
+      heading="Campus"
+      i18n-heading="@@campuses.section.campus"
+      hint="The name and the numbers the school uses for it."
+      i18n-hint="@@campuses.section.campusHint"
+    >
+      <mat-form-field appearance="outline" class="mm-form-wide">
         <mat-label i18n="@@campuses.name">Campus name</mat-label>
         <input matInput formControlName="name" maxlength="200" autocomplete="off" />
         @if (form.controls.name.hasError('required')) {
@@ -14,10 +22,26 @@
         }
       </mat-form-field>
 
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" class="mm-form-wide">
         <mat-label i18n="@@campuses.localNameLabel">Name in the local language</mat-label>
         <input matInput formControlName="localName" maxlength="200" autocomplete="off" dir="auto" />
         <mat-hint i18n="@@campuses.optional">Optional.</mat-hint>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@campuses.schoolNumberLabel">School number</mat-label>
+        <input matInput formControlName="schoolNumber" maxlength="50" autocomplete="off" />
+        @if (form.controls.schoolNumber.hasError('required')) {
+          <mat-error i18n="@@campuses.required">This field is required.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@campuses.shortNameLabel">Short name</mat-label>
+        <input matInput formControlName="shortName" maxlength="25" autocomplete="off" />
+        @if (form.controls.shortName.hasError('required')) {
+          <mat-error i18n="@@campuses.required">This field is required.</mat-error>
+        }
       </mat-form-field>
 
       <mat-form-field appearance="outline">
@@ -30,6 +54,24 @@
       </mat-form-field>
 
       <mat-form-field appearance="outline">
+        <mat-label i18n="@@campuses.principalLabel">Principal</mat-label>
+        <mat-select formControlName="principalId">
+          <mat-option value="" i18n="@@campuses.noPrincipal">No principal yet</mat-option>
+          @for (person of principals(); track person.id) {
+            <mat-option [value]="person.id">{{ person.firstName }}{{ person.middleName ? ' ' + person.middleName : '' }} {{ person.lastName }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint i18n="@@campuses.principalHint">Optional. Add principals under Users.</mat-hint>
+      </mat-form-field>
+    </app-form-section>
+
+    <app-form-section
+      heading="Address"
+      i18n-heading="@@campuses.section.address"
+      hint="The states and cities come from the school's country."
+      i18n-hint="@@campuses.section.addressHint"
+    >
+      <mat-form-field appearance="outline" class="mm-form-wide">
         <mat-label i18n="@@campuses.addressLabel">Address</mat-label>
         <input matInput formControlName="address" maxlength="300" autocomplete="off" />
         @if (form.controls.address.hasError('required')) {
@@ -61,7 +103,7 @@
         }
       </mat-form-field>
 
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@campuses.postalCodeLabel">Postal code</mat-label>
         <input matInput formControlName="postalCode" maxlength="10" autocomplete="off" dir="ltr" />
         @if (form.controls.postalCode.hasError('required')) {
@@ -71,12 +113,19 @@
           <mat-error i18n="@@campuses.postalCodeInvalid">Use letters, digits, spaces or hyphens, up to 10 characters.</mat-error>
         }
       </mat-form-field>
+    </app-form-section>
 
-      <fieldset class="mm-campuses__phones" formArrayName="phones">
+    <app-form-section
+      heading="Contact"
+      i18n-heading="@@campuses.section.contact"
+      hint="How parents reach the campus."
+      i18n-hint="@@campuses.section.contactHint"
+    >
+      <fieldset class="mm-campuses__phones mm-form-wide" formArrayName="phones">
         <legend i18n="@@campuses.phonesLabel">Phone numbers (one to five)</legend>
         @for (phone of phones.controls; track $index; let i = $index) {
           <div class="mm-campuses__phone-row">
-            <mat-form-field appearance="outline">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label i18n="@@campuses.phoneNumber">Phone number</mat-label>
               <input matInput [formControlName]="i" maxlength="30" autocomplete="off" dir="ltr" />
               @if (phone.hasError('phone')) {
@@ -95,7 +144,23 @@
         }
       </fieldset>
 
-      <fieldset class="mm-campuses__location">
+      <mat-form-field appearance="outline" class="mm-form-wide">
+        <mat-label i18n="@@campuses.website">Website</mat-label>
+        <input matInput formControlName="website" maxlength="2048" autocomplete="off" dir="ltr" />
+        <mat-hint i18n="@@campuses.optional">Optional.</mat-hint>
+        @if (form.controls.website.hasError('website')) {
+          <mat-error i18n="@@campuses.websiteInvalid">Enter a full web address that starts with http:// or https://.</mat-error>
+        }
+      </mat-form-field>
+    </app-form-section>
+
+    <app-form-section
+      heading="Location"
+      i18n-heading="@@campuses.section.location"
+      hint="Where the campus is, by its latitude and longitude."
+      i18n-hint="@@campuses.section.locationHint"
+    >
+      <fieldset class="mm-campuses__location mm-form-wide">
         <legend i18n="@@campuses.locationLabel">Location on the map</legend>
         <app-campus-location-picker
           [latitude]="form.controls.latitude.value"
@@ -106,51 +171,6 @@
           <p class="mm-campuses__error" role="alert" i18n="@@campuses.locationRequired">Place the campus on the map.</p>
         }
       </fieldset>
-
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@campuses.website">Website</mat-label>
-        <input matInput formControlName="website" maxlength="2048" autocomplete="off" dir="ltr" />
-        <mat-hint i18n="@@campuses.optional">Optional.</mat-hint>
-        @if (form.controls.website.hasError('website')) {
-          <mat-error i18n="@@campuses.websiteInvalid">Enter a full web address that starts with http:// or https://.</mat-error>
-        }
-      </mat-form-field>
-
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@campuses.schoolNumberLabel">School number</mat-label>
-        <input matInput formControlName="schoolNumber" maxlength="50" autocomplete="off" />
-        @if (form.controls.schoolNumber.hasError('required')) {
-          <mat-error i18n="@@campuses.required">This field is required.</mat-error>
-        }
-      </mat-form-field>
-
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@campuses.shortNameLabel">Short name</mat-label>
-        <input matInput formControlName="shortName" maxlength="25" autocomplete="off" />
-        @if (form.controls.shortName.hasError('required')) {
-          <mat-error i18n="@@campuses.required">This field is required.</mat-error>
-        }
-      </mat-form-field>
-
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@campuses.principalLabel">Principal</mat-label>
-        <mat-select formControlName="principalId">
-          <mat-option value="" i18n="@@campuses.noPrincipal">No principal yet</mat-option>
-          @for (person of principals(); track person.id) {
-            <mat-option [value]="person.id">{{ person.firstName }}{{ person.middleName ? ' ' + person.middleName : '' }} {{ person.lastName }}</mat-option>
-          }
-        </mat-select>
-        <mat-hint i18n="@@campuses.principalHint">Optional. Add principals under Users.</mat-hint>
-      </mat-form-field>
-
-      <div class="mm-campuses__form-actions">
-        <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@campuses.save">Save</button>
-        <a mat-button routerLink="/campuses" i18n="@@common.cancel">Cancel</a>
-      </div>
-
-      @for (message of errors(); track message) {
-        <p class="mm-campuses__error" role="alert">{{ message }}</p>
-      }
-    </form>
-  </mat-card-content>
-</mat-card>
+    </app-form-section>
+  </app-form-page>
+</form>

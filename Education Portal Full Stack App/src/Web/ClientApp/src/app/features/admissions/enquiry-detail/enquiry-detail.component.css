@@ -20,14 +20,6 @@
   border-block-end: 1px solid var(--mm-outline-variant);
 }
 
-.mm-enq-detail__form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 12px;
-  margin-block: 12px;
-}
-
 .mm-enq-detail__error {
   color: var(--mm-error);
 }

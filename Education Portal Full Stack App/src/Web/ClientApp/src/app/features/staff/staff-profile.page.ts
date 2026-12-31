@@ -1,10 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked, WritableSignal } from '@angular/core';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { MatDialog } from '@angular/material/dialog';
 import { MatTableModule } from '@angular/material/table';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Observable } from 'rxjs';
@@ -12,10 +10,11 @@ import { problemMessages } from '../../core/http/problem-details';
 import { DecimalPipe } from '@angular/common';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { departmentOf, exitDepartmentLabel, exitStatusLabel } from '../exit-clearances/exit-clearances.logic';
 import { classLevelLabel } from '../school-page/school-page.labels';
-import { ToastService } from '../../shared/services/toast.service';
 import {
   AccessRight,
   ClearanceStanding,
@@ -28,8 +27,6 @@ import {
   StaffClearanceDto,
   StaffClearancesClient,
   NonTeachingDepartment,
-  RequestSalaryChangeCommand,
-  SetStaffAllowanceCommand,
   SalaryChangeDto,
   SalaryChangeStatus,
   ShiftRoster,
@@ -47,10 +44,9 @@ import {
   salaryStatusLabel,
   shiftLabel,
   subjectLabel,
-  STAFF_SALARY_MAX,
-  allowanceValidator,
   trackLabel,
 } from './staff.logic';
+import { StaffAmountData, StaffAmountDialog } from './staff-amount.dialog';
 import { StaffBankAccountComponent } from './staff-bank-account.component';
 import { StaffPhotoComponent } from './staff-photo.component';
 
@@ -65,11 +61,8 @@ import { StaffPhotoComponent } from './staff-photo.component';
     DecimalPipe,
     MatButtonModule,
     MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
     MatTabsModule,
     PageHeaderComponent,
-    ReactiveFormsModule,
     StaffBankAccountComponent,
     StaffPhotoComponent,
   ],
@@ -82,7 +75,8 @@ export class StaffProfilePage implements OnInit {
   private readonly clearancesClient = inject(StaffClearancesClient);
   private readonly exitsClient = inject(ExitClearancesClient);
   private readonly route = inject(ActivatedRoute);
-  private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
   protected readonly rights = inject(RightsService);
 
   protected readonly profile = signal<StaffProfileDto | null>(null);
@@ -98,19 +92,9 @@ export class StaffProfilePage implements OnInit {
   protected readonly salaryChanges = signal<SalaryChangeDto[]>([]);
   protected readonly salaryError = signal<string | null>(null);
   protected readonly salaryPending = SalaryChangeStatus.Pending;
-  protected readonly maxSalary = STAFF_SALARY_MAX;
   protected readonly salaryStatusLabel = salaryStatusLabel;
-  protected readonly salaryForm = new FormControl<number | null>(null, [
-    Validators.required,
-    Validators.min(0.01),
-    Validators.max(STAFF_SALARY_MAX),
-  ]);
-  protected readonly canRequestSalary = () => this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit);
   protected readonly canDecideSalary = () => this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve);
   protected readonly canEditSecure = () => this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit);
-  protected readonly allowanceError = signal<string | null>(null);
-  protected readonly allowanceControl = new FormControl<number | null>(null, [Validators.required, allowanceValidator()]);
-  protected readonly allowanceMax = STAFF_SALARY_MAX;
   protected readonly canViewCompensation = () => this.rights.can(ModuleCode.HrPayroll, AccessRight.View);
 
   protected subjectsText(subjects: readonly TeachingSubject[] | null | undefined): string {
@@ -190,23 +174,21 @@ export class StaffProfilePage implements OnInit {
     });
   }
 
-  /** Sets the monthly allowance (zero removes it). The server checks the limits again and audits the change. */
-  protected saveAllowance(): void {
-    const amount = this.allowanceControl.value;
-    if (this.allowanceControl.invalid || amount === null) {
-      this.allowanceControl.markAsTouched();
-      return;
-    }
-    const id = this.route.snapshot.paramMap.get('id') ?? '';
-    this.client.setAllowance(id, new SetStaffAllowanceCommand({ id, amount })).subscribe({
-      next: () => {
-        this.allowanceControl.reset(null);
-        this.allowanceError.set(null);
-        this.toast.success($localize`:@@staff.allowanceSaved:Monthly allowance saved.`);
-        this.loadProfile();
-      },
-      error: (err: unknown) => this.allowanceError.set(problemMessages(err)[0] ?? ''),
-    });
+  /** Opens the form that asks for a new salary or sets the allowance, then reads what it changed. */
+  protected openAmount(kind: StaffAmountData['kind'], profile: StaffProfileDto): void {
+    const data: StaffAmountData = { kind, staffId: profile.id, staffName: this.heading(), amount: kind === 'allowance' ? (profile.monthlyAllowance ?? null) : null };
+    this.dialog
+      .open(StaffAmountDialog, { ...FORM_DIALOG, data })
+      .afterClosed()
+      .subscribe((saved: boolean | undefined) => {
+        if (saved) {
+          if (kind === 'salary') {
+            this.loadSalaryChanges();
+          } else {
+            this.loadProfile();
+          }
+        }
+      });
   }
 
   protected loadSalaryChanges(): void {
@@ -217,27 +199,27 @@ export class StaffProfilePage implements OnInit {
     });
   }
 
-  /** Asks for a new monthly salary; the server checks the limits and that no other change is pending. */
-  protected requestSalary(): void {
-    const amount = this.salaryForm.value;
-    if (this.salaryForm.invalid || amount === null) {
-      this.salaryForm.markAsTouched();
-      return;
-    }
-    const id = this.route.snapshot.paramMap.get('id') ?? '';
-    this.client.requestSalaryChange(id, new RequestSalaryChangeCommand({ staffId: id, amount })).subscribe({
-      next: () => {
-        this.salaryForm.reset();
-        this.salaryError.set(null);
-        this.toast.success($localize`:@@staff.salaryRequested:Salary change requested.`);
-        this.loadSalaryChanges();
-      },
-      error: (err: unknown) => this.salaryError.set(problemMessages(err)[0] ?? ''),
-    });
+  /** Asks first: a decision can't be taken back. */
+  protected confirmSalaryDecision(change: SalaryChangeDto, approve: boolean): void {
+    this.confirmation
+      .ask({
+        kind: approve ? 'question' : 'warning',
+        title: approve ? $localize`:@@staff.salaryApproveTitle:Approve this salary change?` : $localize`:@@staff.salaryRejectTitle:Reject this salary change?`,
+        item: String(change.amount),
+        message: approve
+          ? $localize`:@@staff.salaryApproveMessage:It becomes the monthly salary of this staff member.`
+          : $localize`:@@staff.salaryRejectMessage:The present salary stays. A new change has to be requested to replace it.`,
+        confirmLabel: approve ? $localize`:@@staff.salaryApprove:Approve` : $localize`:@@staff.salaryReject:Reject`,
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.decideSalary(change, approve);
+        }
+      });
   }
 
   /** Approves or rejects a pending change; the server refuses the requester's own change. */
-  protected decideSalary(change: SalaryChangeDto, approve: boolean): void {
+  private decideSalary(change: SalaryChangeDto, approve: boolean): void {
     if (!change.id) {
       return;
     }

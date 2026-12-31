@@ -2,8 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormControl } from '@angular/forms';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SchoolGenderPolicy } from '../../web-api-client';
 import { CampusPageComponent } from './campus-page.component';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -16,11 +17,33 @@ const locations = {
   states: [{ id: STATE, name: 'Sindh', cities: [{ id: CITY, name: 'Karachi' }] }],
 };
 
-/** Opens the add-campus page and answers the requests it makes when it opens: locations, principals and map settings. */
-async function render() {
+const CAMPUS = '0190f3a0-0000-7000-8000-000000000001';
+const campus = {
+  id: CAMPUS,
+  name: 'Karachi',
+  code: '0002',
+  displayCode: 'KHI0002',
+  kind: 'Other',
+  genderPolicy: 'CoEducation',
+  details: {
+    address: '12 Main Road', stateId: STATE, stateName: 'Sindh', cityId: CITY, cityName: 'Karachi', postalCode: '75500',
+    phones: ['+92 21 1234567', '0300-1234567'], schoolNumber: 'SN-1', shortName: 'KHI', latitude: 24.8607, longitude: 67.0011,
+  },
+};
+
+/**
+ * Opens the page to add a campus, or to edit one when `campuses` (the school's list) is given, and answers the requests it
+ * makes when it opens: locations, principals and map settings.
+ */
+async function render(campuses?: unknown[]) {
   TestBed.configureTestingModule({
     imports: [CampusPageComponent],
-    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      provideRouter([]),
+      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(campuses ? { campusId: CAMPUS } : {}) } } },
+    ],
   });
   const http = TestBed.inject(HttpTestingController);
   const router = TestBed.inject(Router);
@@ -30,6 +53,9 @@ async function render() {
   http.expectOne('/api/Campuses/locations').flush(json(locations));
   http.match((request) => request.url.startsWith('/api/UserDetails')).forEach((request) => request.flush(json([])));
   http.match('/api/Campuses/map-settings').forEach((request) => request.flush(json({})));
+  if (campuses) {
+    http.expectOne('/api/Campuses').flush(json(campuses));
+  }
 
   const element = fixture.nativeElement as HTMLElement;
   await vi.waitFor(() => {
@@ -55,12 +81,12 @@ function fillValidCampus(page: CampusPageComponent) {
   page['form'].controls.phones.controls[0].setValue('+92 21 1234567');
 }
 
-describe('CampusPageComponent', () => {
+describe('CampusPageComponent: add', () => {
   beforeEach(() => TestBed.resetTestingModule());
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
   it('sends nothing when the form is invalid, and marks the missing fields', async () => {
-    const { page, http, router, fixture } = await render();
+    const { page, http, router, fixture, element } = await render();
     const navigate = vi.spyOn(router, 'navigate');
 
     expect(page['form'].invalid).toBe(true);
@@ -70,6 +96,9 @@ describe('CampusPageComponent', () => {
     http.expectNone({ method: 'POST', url: '/api/Campuses' });
     expect(navigate).not.toHaveBeenCalled();
     expect(page['form'].controls.name.touched).toBe(true);
+    const message = element.querySelector('mat-error')!.textContent;
+    expect(message).toContain('This field is required.');
+    expect(element.textContent).toContain('Place the campus on the map.');
   });
 
   it('shows the phone error and sends nothing for a phone number the server would refuse', async () => {
@@ -157,6 +186,7 @@ describe('CampusPageComponent', () => {
 
     // The generated client reads the response blob asynchronously, so the navigation happens after a tick.
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/campuses']));
+    expect(page.hasUnsavedChanges()).toBe(false);
   });
 
   it('shows the field errors the server returns for a refused campus, and a plain message for a refusal with no detail', async () => {
@@ -173,6 +203,7 @@ describe('CampusPageComponent', () => {
       fixture.detectChanges();
       expect(element.textContent).toContain('The name is already used.');
     });
+    expect(page['form'].controls.name.value).toBe('Karachi North');
 
     page['save']();
     http.expectOne({ method: 'POST', url: '/api/Campuses' }).flush(new Blob([''], { type: 'text/plain' }), { status: 403, statusText: 'Forbidden' });
@@ -180,5 +211,65 @@ describe('CampusPageComponent', () => {
       fixture.detectChanges();
       expect(element.textContent).toContain('You do not have permission to do this.');
     });
+  });
+});
+
+describe('CampusPageComponent: edit', () => {
+  beforeEach(() => TestBed.resetTestingModule());
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  const edit = async () => {
+    const rendered = await render([campus]);
+    await vi.waitFor(() => {
+      rendered.fixture.detectChanges();
+      expect(rendered.page['form'].controls.name.value).toBe('Karachi');
+    });
+    return rendered;
+  };
+
+  it('opens with the saved values, every phone number and nothing unsaved', async () => {
+    const { page, element } = await edit();
+
+    expect(page['form'].getRawValue()).toMatchObject({ stateId: STATE, cityId: CITY, phones: campus.details.phones, latitude: 24.8607 });
+    expect(element.querySelector('h1')!.textContent).toContain('Edit campus');
+    expect(page.hasUnsavedChanges()).toBe(false);
+  });
+
+  it('sends the local name and the gender policy chosen for the campus', async () => {
+    const { page, http, element, router } = await edit();
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    page['form'].patchValue({ localName: '  کراچی  ', genderPolicy: SchoolGenderPolicy.GirlsOnly });
+
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+    const request = http.expectOne({ method: 'PUT', url: `/api/Campuses/${CAMPUS}` });
+    const body = JSON.parse(request.request.body as string) as Record<string, unknown>;
+    expect(body['localName']).toBe('کراچی');
+    expect(body['genderPolicy']).toBe('GirlsOnly');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/campuses']));
+  });
+
+  it('counts an added phone number and a moved pin as unsaved changes', async () => {
+    const { page, element } = await edit();
+    Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.includes('Add a phone number'))!.click();
+    expect(page.hasUnsavedChanges()).toBe(true);
+
+    page['form'].markAsPristine();
+    page.setLocation({ lat: 25, lng: 67 });
+    expect(page.hasUnsavedChanges()).toBe(true);
+  });
+
+  it('says so and saves nothing when the campus is gone', async () => {
+    const { page, http, element, fixture } = await render([]);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('This campus was not found.');
+    });
+    fillValidCampus(page);
+
+    page['save']();
+
+    http.expectNone((r) => r.method === 'PUT');
   });
 });

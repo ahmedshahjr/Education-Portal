@@ -1,13 +1,12 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormGroup } from '@angular/forms';
-import { MatDialog } from '@angular/material/dialog';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ClassLevel, FeeInvoiceStatus } from '../../web-api-client';
+import { ALL_RIGHTS, confirmQuestion, financeProviders, openedDialog } from '../finance-shared/finance-test-helpers';
+import { AccessRight, ClassLevel } from '../../web-api-client';
 import { buttonByText } from './fee-test-helpers';
 import { canCollectInvoice } from './fee-invoices.logic';
 import { FeeInvoicesPage } from './fee-invoices.page';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const INVOICES_URL = '/api/FeeInvoices?CampusId=campus-1';
@@ -36,16 +35,19 @@ describe('FeeInvoicesPage (integration)', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<FeeInvoicesPage>;
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      imports: [FeeInvoicesPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
-    });
+  beforeEach(() => createPage());
+
+  function createPage(rights: readonly AccessRight[] = ALL_RIGHTS): void {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ imports: [FeeInvoicesPage], providers: financeProviders(rights) });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(FeeInvoicesPage);
-  });
+  }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    document.querySelectorAll('.cdk-overlay-container').forEach((overlay) => overlay.remove());
+  });
 
   /** Opens the page with one campus, so the campus is chosen and its invoices are loaded. */
   async function openPage(invoices: unknown[]): Promise<void> {
@@ -67,29 +69,6 @@ describe('FeeInvoicesPage (integration)', () => {
     });
   });
 
-  it('refuses a billing period that is not YYYY-MM before any request is sent', async () => {
-    await openPage([]);
-
-    const page = fixture.componentInstance;
-    page.billForm.controls.academicYear.setValue('2026-2027');
-    page.billForm.controls.billingPeriod.setValue('2026-13');
-    page.bill();
-
-    expect(page.billForm.controls.billingPeriod.invalid).toBe(true);
-    http.expectNone('/api/FeeInvoices/bill');
-  });
-
-  it('refuses an academic year longer than the server limit', async () => {
-    await openPage([]);
-
-    const page = fixture.componentInstance;
-    page.billForm.controls.academicYear.setValue('2026-20277');
-    page.billForm.controls.billingPeriod.setValue('2026-09');
-    page.bill();
-
-    expect(page.billForm.controls.academicYear.invalid).toBe(true);
-    http.expectNone('/api/FeeInvoices/bill');
-  });
   it('keeps the row actions in view while the table scrolls sideways', async () => {
     await openPage([invoice]);
     const element = fixture.nativeElement as HTMLElement;
@@ -150,15 +129,18 @@ describe('FeeInvoicesPage (integration)', () => {
     });
   });
 
-  it('asks the server for only the invoices of the chosen status', async () => {
-    await openPage([invoice]);
+  it('shows only the invoices of the statuses ticked on the column header, without a request', async () => {
+    await openPage([invoice, { ...invoice, id: 'invoice-2', number: 'INV-OVERDUE', status: 'Overdue' }]);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).querySelectorAll('tr.mat-mdc-row')).toHaveLength(2);
+    });
 
-    fixture.componentInstance.selectStatus(FeeInvoiceStatus.Overdue);
+    await filterColumn(fixture, 'Status', 'Overdue');
 
-    http
-      .expectOne((request) => request.urlWithParams === '/api/FeeInvoices?CampusId=campus-1&Status=Overdue')
-      .flush(json([]));
-    await vi.waitFor(() => expect(fixture.componentInstance.rows()).toEqual([]));
+    const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tr.mat-mdc-row')];
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain('INV-OVERDUE');
   });
 
   it('asks the server for only the overdue invoices when the overdue filter is on', async () => {
@@ -216,16 +198,14 @@ describe('FeeInvoicesPage (integration)', () => {
     http.expectNone((request) => request.url === '/api/FeeInvoices' || request.urlWithParams.includes('Section='));
   });
 
-  const dialog = () => TestBed.inject(MatDialog).openDialogs[0]?.componentInstance as { form: FormGroup; submit(): void };
-
-  /** Clicks the first row button with this text, which opens its dialog. */
-  async function clickRowAction(label: string): Promise<void> {
+  /** Clicks the first button with this text, and returns the dialog it opens. */
+  async function clickAction(label: string) {
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(buttonByText(fixture.nativeElement as HTMLElement, label)).toBeDefined();
     });
     buttonByText(fixture.nativeElement as HTMLElement, label)!.click();
-    await vi.waitFor(() => expect(TestBed.inject(MatDialog).openDialogs.length).toBe(1));
+    return openedDialog(fixture);
   }
 
   it('offers void only for an invoice with no payment', async () => {
@@ -240,21 +220,21 @@ describe('FeeInvoicesPage (integration)', () => {
 
   it('refuses a void without a reason before any request is sent', async () => {
     await openPage([invoice]);
-    await clickRowAction('Void invoice');
+    const dialog = await clickAction('Void invoice');
 
-    dialog().form.setValue({ reason: '   ' });
-    dialog().submit();
+    dialog.form.setValue({ reason: '   ' });
+    dialog.submit();
 
-    expect(dialog().form.invalid).toBe(true);
+    expect(dialog.form.invalid).toBe(true);
     http.expectNone('/api/FeeInvoices/invoice-1/void');
   });
 
   it('sends the void with its reason, then reloads the list', async () => {
     await openPage([invoice]);
-    await clickRowAction('Void invoice');
+    const dialog = await clickAction('Void invoice');
 
-    dialog().form.setValue({ reason: 'Billed to the wrong class' });
-    dialog().submit();
+    dialog.form.setValue({ reason: 'Billed to the wrong class' });
+    dialog.submit();
 
     const request = await vi.waitFor(() => http.expectOne('/api/FeeInvoices/invoice-1/void'));
     expect(request.request.method).toBe('POST');
@@ -265,10 +245,10 @@ describe('FeeInvoicesPage (integration)', () => {
 
   it('waives the late fine of an overdue invoice with a reason', async () => {
     await openPage([{ ...invoice, lateFine: 50, balance: 750, status: 'Overdue' }]);
-    await clickRowAction('Waive fine');
+    const dialog = await clickAction('Waive fine');
 
-    dialog().form.setValue({ reason: 'Bank was closed' });
-    dialog().submit();
+    dialog.form.setValue({ reason: 'Bank was closed' });
+    dialog.submit();
 
     const request = await vi.waitFor(() => http.expectOne('/api/FeeInvoices/invoice-1/late-fine-waiver'));
     expect(JSON.parse(request.request.body as string)).toEqual(expect.objectContaining({ reason: 'Bank was closed' }));
@@ -288,21 +268,21 @@ describe('FeeInvoicesPage (integration)', () => {
 
   it('refuses a split into 7 installments before any request is sent', async () => {
     await openPage([invoice]);
-    await clickRowAction('Split invoice');
+    const dialog = await clickAction('Split invoice');
 
-    dialog().form.setValue({ count: 7 });
-    dialog().submit();
+    dialog.form.setValue({ count: 7 });
+    dialog.submit();
 
-    expect(dialog().form.invalid).toBe(true);
+    expect(dialog.form.invalid).toBe(true);
     http.expectNone('/api/FeeInvoices/invoice-1/installments');
   });
 
   it('sends the split with its count, then reloads the list', async () => {
     await openPage([invoice]);
-    await clickRowAction('Split invoice');
+    const dialog = await clickAction('Split invoice');
 
-    dialog().form.setValue({ count: 3 });
-    dialog().submit();
+    dialog.form.setValue({ count: 3 });
+    dialog.submit();
 
     const request = await vi.waitFor(() => http.expectOne('/api/FeeInvoices/invoice-1/installments'));
     expect(JSON.parse(request.request.body as string)).toEqual(expect.objectContaining({ count: 3 }));
@@ -310,17 +290,43 @@ describe('FeeInvoicesPage (integration)', () => {
     await vi.waitFor(() => http.expectOne(INVOICES_URL).flush(json([])));
   });
 
-  it('bills only the chosen grade and section', async () => {
+  it('bills only the chosen grade and section, then lists the billed period', async () => {
     await openPage([]);
 
-    const page = fixture.componentInstance;
-    page.billForm.setValue({ academicYear: '2026-2027', billingPeriod: '2026-09', level: ClassLevel.Class1, section: ' A ' });
-    page.bill();
+    const dialog = await clickAction('Bill a period');
+    expect(dialog.element.textContent).toContain('North');
+    dialog.form.setValue({ academicYear: '2026-2027', billingPeriod: '2026-09', level: ClassLevel.Class1, section: ' A ' });
+    dialog.submit();
 
     const request = http.expectOne('/api/FeeInvoices/bill');
-    expect(JSON.parse(request.request.body as string)).toEqual(expect.objectContaining({ level: 'Class1', section: 'A' }));
+    expect(JSON.parse(request.request.body as string)).toEqual(expect.objectContaining({ campusId: 'campus-1', level: 'Class1', section: 'A' }));
     request.flush(json({ created: 0, skipped: 0 }));
-    await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeInvoices?')).flush(json([])));
+    await vi.waitFor(() => http.expectOne(`${INVOICES_URL}&BillingPeriod=2026-09`).flush(json([])));
+  });
+
+  it('asks before it accrues late fines, then reloads the list', async () => {
+    await openPage([invoice]);
+    fixture.detectChanges();
+
+    buttonByText(fixture.nativeElement as HTMLElement, 'Accrue late fines')!.click();
+    http.expectNone('/api/FeeInvoices/late-fines');
+    await confirmQuestion(fixture, 'Accrue late fines');
+
+    (await vi.waitFor(() => http.expectOne((r) => r.method === 'POST'))).flush(json(2));
+    await vi.waitFor(() => http.expectOne(INVOICES_URL).flush(json([])));
+  });
+
+  it('offers no step that changes an invoice to a person who may only view', async () => {
+    createPage([AccessRight.View]);
+    await openPage([{ ...invoice, lateFine: 50, balance: 750 }]);
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(buttonByText(element, 'Details')).toBeDefined();
+    });
+    const hidden = ['Bill a period', 'Accrue late fines', 'Split invoice', 'Waive fine', 'Void invoice'];
+    expect(hidden.filter((label) => buttonByText(element, label))).toEqual([]);
   });
 
   it('shows the student name of each invoice', async () => {
@@ -390,7 +396,7 @@ describe('FeeInvoicesPage (integration)', () => {
     await openPage([invoice]);
 
     const page = fixture.componentInstance;
-    page.billForm.controls.billingPeriod.setValue('2026-09');
+    page.periodFilter.setValue('2026-09');
     page.downloadBatchPdf();
 
     http
@@ -402,8 +408,21 @@ describe('FeeInvoicesPage (integration)', () => {
     await openPage([invoice]);
 
     const page = fixture.componentInstance;
-    page.billForm.controls.billingPeriod.setValue('2026-13');
+    page.periodFilter.setValue('2026-13');
     page.downloadBatchPdf();
+
+    http.expectNone((r) => r.url.startsWith('/api/FeeInvoices/pdf'));
+  });
+
+  it('asks for a billing period before it downloads the batch PDF', async () => {
+    await openPage([invoice]);
+
+    const page = fixture.componentInstance;
+    page.downloadBatchPdf();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Use the form YYYY-MM');
+    });
 
     http.expectNone((r) => r.url.startsWith('/api/FeeInvoices/pdf'));
   });

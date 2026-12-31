@@ -25,7 +25,14 @@
         [description]="message"
       />
     } @else {
-      <h2 class="library__heading" i18n="@@library.catalogHeading">Catalogue</h2>
+      <div class="library__toolbar">
+        <h2 class="library__heading" i18n="@@library.catalogHeading">Catalogue</h2>
+        <button *appHasRight="[moduleLibrary, rightEdit]" mat-stroked-button type="button" (click)="editRules()" i18n="@@library.rulesHeading">Circulation rules</button>
+        <button *appHasRight="[moduleLibrary, rightEdit]" mat-stroked-button type="button" (click)="settleFine()" i18n="@@library.settleHeading">Pay an overdue fine</button>
+        <button *appHasRight="[moduleLibrary, rightEdit]" mat-stroked-button type="button" (click)="takeBack('')" i18n="@@library.returnHeading">Take a copy back</button>
+        <button *appHasRight="[moduleLibrary, rightEdit]" mat-stroked-button type="button" (click)="lend()" i18n="@@library.issueHeading">Lend a copy</button>
+        <a *appHasRight="[moduleLibrary, rightCreate]" mat-flat-button routerLink="/library/books/new" [queryParams]="{ campusId: campusId() }" i18n="@@library.addHeading">Add a title</a>
+      </div>
       <form class="library__filters" [formGroup]="filterForm" role="search">
         <mat-form-field appearance="outline" class="library__search">
           <mat-label i18n="@@library.filterSearch">Search ISBN, title, barcode or borrower</mat-label>
@@ -60,20 +67,16 @@
         i18n-searchPlaceholder="@@library.searchBooks"
         emptyTitle="No titles"
         i18n-emptyTitle="@@library.noBooks"
-        emptyDescription="Add the first title of this campus below."
-        i18n-emptyDescription="@@library.noBooksDescription"
+        emptyDescription="Titles added to this campus appear here."
+        i18n-emptyDescription="@@library.noBooksYet"
         (rowClick)="openBook($event)"
       />
 
       @if (detailId(); as bookId) {
-        <app-library-title-detail [campusId]="campusId()!" [bookId]="bookId" [catalog]="catalog()" (closed)="closeBook()" (changed)="load()" />
+        <app-library-title-detail [campusId]="campusId()!" [bookId]="bookId" [catalog]="catalog()" (closed)="closeBook()" (changed)="load()" (writeOff)="writeOff($event, false)" />
       }
 
-      <app-library-loans-list [catalog]="catalog()" />
-      <app-library-book-form [campusId]="campusId()!" (changed)="load()" />
-      <app-library-circulation-forms [campusId]="campusId()!" (changed)="load()" />
-      <app-library-rules-form />
-      <app-library-write-off-forms [campusId]="campusId()!" (changed)="load()" />
+      <app-library-loans-list [catalog]="catalog()" (returned)="takeBack($event)" (lost)="writeOff($event, true)" />
     }
   </mat-card-content>
 </mat-card>

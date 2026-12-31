@@ -707,3 +707,65 @@ table.mat-mdc-table.mm-mat-table {
     display: none;
   }
 }
+
+// The button of a step that deletes or takes something away.
+.mm-btn-danger.mat-mdc-unelevated-button:not(:disabled) {
+  --mat-button-filled-container-color: var(--mm-error);
+  --mat-button-filled-label-text-color: var(--mm-on-error);
+  background-color: var(--mm-error);
+  color: var(--mm-on-error);
+}
+
+// A button that deletes from a page header: a red outline, so Save stays the one filled button.
+.mm-btn-danger-outline.mat-mdc-outlined-button:not(:disabled) {
+  border-color: var(--mm-error);
+  color: var(--mm-text-primary);
+
+  .mdc-button__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  app-icon {
+    display: inline-flex;
+    color: var(--mm-error);
+  }
+}
+
+// The fields of every add and edit form: two columns, one on a narrow screen.
+.mm-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px var(--mm-space-4);
+  align-items: start;
+
+  > .mm-form-wide {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 600px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mm-form-alert {
+  margin: 0 0 var(--mm-space-4);
+  padding: 10px 14px;
+  border: 1px solid var(--mm-error);
+  border-radius: var(--mm-radius-sm);
+  background: rgba(var(--mm-error-rgb), 0.1);
+  color: var(--mm-text-primary);
+  font-size: var(--mm-text-sm);
+}
+
+// The display settings button would cover Save on a form page, so it is not shown there and needs no room.
+body:has(app-form-page) {
+  .mm-customizer-fab {
+    display: none;
+  }
+
+  .mm-shell__main {
+    padding-block-end: 16px;
+  }
+}

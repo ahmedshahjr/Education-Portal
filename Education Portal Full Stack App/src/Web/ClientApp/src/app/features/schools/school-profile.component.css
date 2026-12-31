@@ -1,34 +1,24 @@
 .mm-school-profile {
   display: flex;
-  flex-direction: column;
-  gap: var(--mm-space-3);
-  max-width: 640px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--mm-space-4);
 }
 
-.mm-school-profile__muted {
+.mm-school-profile__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mm-space-4) var(--mm-space-6);
   margin: 0;
+}
+
+.mm-school-profile__facts dt {
   color: var(--mm-text-muted);
   font-size: var(--mm-text-sm);
 }
 
-.mm-school-profile__bar {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: var(--mm-space-2);
-  padding: var(--mm-space-3);
-  border-radius: var(--mm-radius-md);
-  background: var(--mm-surface-container-high);
-}
-
-.mm-school-profile__bar > span {
-  margin-inline-end: auto;
-}
-
-.mm-school-profile__error {
+.mm-school-profile__facts dd {
   margin: 0;
-  color: var(--mm-error);
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }

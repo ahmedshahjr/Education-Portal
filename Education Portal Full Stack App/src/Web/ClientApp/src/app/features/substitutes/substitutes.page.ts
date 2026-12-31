@@ -5,29 +5,25 @@ import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { Observable } from 'rxjs';
+import { filter } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
+import { RightsService } from '../../core/rights/rights.service';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
-import { ToastService } from '../../shared/services/toast.service';
-import {
-  AssignSubstituteCommand,
-  CampusDto,
-  CampusesClient,
-  CancelSubstituteCommand,
-  ISubstitutionPeriodDto,
-  SubstituteCandidateDto,
-  SubstitutesClient,
-} from '../../web-api-client';
+import { AccessRight, CampusDto, CampusesClient, ISubstitutionPeriodDto, ModuleCode } from '../../web-api-client';
 import { fromApiTime } from '../academic-calendar/academic-calendar.logic';
 import { apiDateToKey } from '../data-locks/data-locks.logic';
+import { AssignSubstituteDialog } from './assign-substitute.dialog';
+import { CancelSubstituteDialog } from './cancel-substitute.dialog';
 import { SubstitutesApi } from './substitutes.api';
-import { CANCEL_REASON_MAX_LENGTH, keyAfter, localDateFromKey, rangeError, statusLabel } from './substitutes.logic';
+import { keyAfter, lessonName, localDateFromKey, rangeError, statusLabel } from './substitutes.logic';
 
 /** A lesson as the table shows it. */
 interface PeriodRow extends ISubstitutionPeriodDto {
@@ -62,24 +58,17 @@ interface PeriodRow extends ISubstitutionPeriodDto {
 })
 export class SubstitutesPage implements OnInit {
   private readonly api = inject(SubstitutesApi);
-  private readonly client = inject(SubstitutesClient);
   private readonly campusesClient = inject(CampusesClient);
-  private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
+  private readonly rights = inject(RightsService);
 
-  protected readonly statusName = statusLabel;
-  protected readonly dateKey = apiDateToKey;
-  protected readonly reasonMax = CANCEL_REASON_MAX_LENGTH;
+  protected readonly canAssign = computed(() => this.rights.can(ModuleCode.Timetable, AccessRight.Create));
+  protected readonly canCancel = computed(() => this.rights.can(ModuleCode.Timetable, AccessRight.Edit));
+
 
   protected readonly periods = signal<readonly ISubstitutionPeriodDto[] | null>(null);
   protected readonly campuses = signal<readonly CampusDto[]>([]);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly busy = signal(false);
-  protected readonly errors = signal<readonly string[]>([]);
-  /** The lesson whose candidates are open, or null. */
-  protected readonly selected = signal<ISubstitutionPeriodDto | null>(null);
-  protected readonly candidates = signal<readonly SubstituteCandidateDto[] | null>(null);
-  /** The assignment being cancelled, or null. */
-  protected readonly cancelling = signal<ISubstitutionPeriodDto | null>(null);
 
   protected readonly rows = computed<readonly PeriodRow[]>(() =>
     (this.periods() ?? []).map((period) => ({
@@ -96,11 +85,11 @@ export class SubstitutesPage implements OnInit {
     { key: 'date', header: $localize`:@@substitutes.colDate:Date`, valueFn: (r) => r.dateText },
     { key: 'times', header: $localize`:@@substitutes.colTime:Time`, valueFn: (r) => r.times },
     { key: 'campus', header: $localize`:@@substitutes.colCampus:Campus`, valueFn: (r) => r.campusName },
-    { key: 'grade', header: $localize`:@@substitutes.colGrade:Grade`, valueFn: (r) => r.grade },
-    { key: 'course', header: $localize`:@@substitutes.colCourse:Course`, valueFn: (r) => r.courseName },
-    { key: 'absent', header: $localize`:@@substitutes.colAbsent:Absent teacher`, valueFn: (r) => r.absentTeacherName },
-    { key: 'substitute', header: $localize`:@@substitutes.colSubstitute:Substitute`, valueFn: (r) => r.substituteName ?? '' },
-    { key: 'status', header: $localize`:@@substitutes.colStatus:Status`, valueFn: (r) => r.statusText },
+    { key: 'grade', filter: true, header: $localize`:@@substitutes.colGrade:Grade`, valueFn: (r) => r.grade },
+    { key: 'course', filter: true, header: $localize`:@@substitutes.colCourse:Course`, valueFn: (r) => r.courseName },
+    { key: 'absent', filter: true, header: $localize`:@@substitutes.colAbsent:Absent teacher`, valueFn: (r) => r.absentTeacherName },
+    { key: 'substitute', filter: true, header: $localize`:@@substitutes.colSubstitute:Substitute`, valueFn: (r) => r.substituteName ?? '' },
+    { key: 'status', filter: true, header: $localize`:@@substitutes.colStatus:Status`, valueFn: (r) => r.statusText },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, align: 'right', cell: this.actionsCell() },
   ]);
 
@@ -114,8 +103,6 @@ export class SubstitutesPage implements OnInit {
     campusId: [''],
     uncoveredOnly: [true],
   });
-
-  protected readonly reasonControl = inject(FormBuilder).control('', [Validators.required, Validators.maxLength(CANCEL_REASON_MAX_LENGTH)]);
 
   ngOnInit(): void {
     this.campusesClient.getCampuses().subscribe({ next: (campuses) => this.campuses.set(campuses), error: () => this.campuses.set([]) });
@@ -148,77 +135,27 @@ export class SubstitutesPage implements OnInit {
       });
   }
 
-  protected openCandidates(lesson: ISubstitutionPeriodDto): void {
-    this.cancelling.set(null);
-    this.errors.set([]);
-    this.selected.set(lesson);
-    this.candidates.set(null);
-    this.api.candidates(lesson.slotId, lesson.date).subscribe({
-      next: (candidates) => this.candidates.set(candidates),
-      error: (error: unknown) => {
-        this.candidates.set([]);
-        this.errors.set(problemMessages(error));
-      },
-    });
+  protected findAria(lesson: ISubstitutionPeriodDto): string {
+    return $localize`:@@substitutes.findOf:Find a substitute for ${lessonName(lesson)}:lesson:`;
   }
 
-  protected closePanel(): void {
-    this.selected.set(null);
-    this.cancelling.set(null);
-    this.candidates.set(null);
-    this.errors.set([]);
+  protected cancelAria(lesson: ISubstitutionPeriodDto): string {
+    return $localize`:@@substitutes.cancelOf:Cancel the substitute for ${lessonName(lesson)}:lesson:`;
   }
 
-  protected assign(candidate: SubstituteCandidateDto): void {
-    const lesson = this.selected();
-    if (!lesson) {
-      return;
-    }
-
-    this.run(
-      this.client.assign(new AssignSubstituteCommand({ slotId: lesson.slotId, date: localDateFromKey(apiDateToKey(lesson.date)), substituteId: candidate.id })),
-      $localize`:@@substitutes.assigned:Substitute assigned.`
-    );
+  protected openAssign(lesson: ISubstitutionPeriodDto): void {
+    this.dialog
+      .open<AssignSubstituteDialog, ISubstitutionPeriodDto, boolean>(AssignSubstituteDialog, { ...FORM_DIALOG, data: lesson })
+      .afterClosed()
+      .pipe(filter(Boolean))
+      .subscribe(() => this.search());
   }
 
-  protected startCancel(lesson: ISubstitutionPeriodDto): void {
-    this.selected.set(null);
-    this.errors.set([]);
-    this.reasonControl.reset('');
-    this.cancelling.set(lesson);
-  }
-
-  protected confirmCancel(): void {
-    const lesson = this.cancelling();
-    if (!lesson?.assignmentId) {
-      return;
-    }
-
-    if (this.reasonControl.invalid) {
-      this.reasonControl.markAsTouched();
-      return;
-    }
-
-    this.run(
-      this.client.cancel(lesson.assignmentId, new CancelSubstituteCommand({ reason: (this.reasonControl.value ?? '').trim() })),
-      $localize`:@@substitutes.cancelled:Substitute cancelled. The lesson is uncovered again.`
-    );
-  }
-
-  private run(request: Observable<unknown>, success: string): void {
-    this.busy.set(true);
-    this.errors.set([]);
-    request.subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.closePanel();
-        this.toast.success(success);
-        this.search();
-      },
-      error: (error: unknown) => {
-        this.busy.set(false);
-        this.errors.set(problemMessages(error));
-      },
-    });
+  protected openCancel(lesson: ISubstitutionPeriodDto): void {
+    this.dialog
+      .open<CancelSubstituteDialog, ISubstitutionPeriodDto, boolean>(CancelSubstituteDialog, { ...FORM_DIALOG, data: lesson })
+      .afterClosed()
+      .pipe(filter(Boolean))
+      .subscribe(() => this.search());
   }
 }

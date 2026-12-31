@@ -12,25 +12,12 @@
 
     <app-provisional-children [children]="provisional()" />
 
-    <app-enquiry-filters [officers]="officers()" (changed)="applyFilters($event)" />
+    <app-enquiry-filters (changed)="applyFilters($event)" />
 
     <app-enquiry-table
       [enquiries]="enquiries()"
-      [canRecord]="!adding() && !enrolling() && !!campusScope.selectedId()"
-      [canDecide]="!adding() && !enrolling() && !rejecting() && openEnquiries().length > 0"
-      (recordRequested)="startAdd()"
-      (enrolRequested)="startEnrol()"
-      (closeRequested)="startReject()"
+      [canRecord]="canRecord()"
+      (closeRequested)="closeEnquiry($event)"
     />
   </mat-card-content>
 </mat-card>
-
-@if (adding()) {
-  <app-record-enquiry [campusId]="campusScope.selectedId()" (saved)="recorded()" (cancelled)="adding.set(false)" />
-}
-
-@if (rejecting()) {
-  <app-close-enquiry [enquiries]="openEnquiries()" (done)="closed()" (cancelled)="cancelPanel()" />
-} @else if (enrolling()) {
-  <app-enrol-enquiry [enquiries]="openEnquiries()" (done)="enrolled()" (cancelled)="cancelPanel()" />
-}

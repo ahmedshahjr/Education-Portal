@@ -1,9 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CampusesPage } from './campuses.page';
-import { SchoolGenderPolicy } from '../../web-api-client';
+import { RightsService } from '../../core/rights/rights.service';
+import { AccessRight } from '../../web-api-client';
+import { columnFilterChoices, filterColumn } from '../../shared/testing/column-filter';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -72,24 +75,23 @@ const locations = {
   ],
 };
 
-/** The location picker asks for the map settings when the form opens; no key is set in these tests. */
-function answerMapSettings(http: HttpTestingController) {
-  http.expectOne('/api/Campuses/map-settings').flush(json({}));
-}
-
-async function render(list: unknown[] = [campus]) {
+async function render(list: unknown[] = [campus], rights: readonly AccessRight[] = [AccessRight.Create, AccessRight.Edit, AccessRight.Delete]) {
   TestBed.configureTestingModule({
     imports: [CampusesPage],
-    providers: [provideHttpClient(), provideHttpClientTesting()],
+    providers: [
+      provideRouter([]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: RightsService, useValue: { can: (_: unknown, right: AccessRight) => rights.includes(right) } },
+    ],
   });
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(CampusesPage);
   fixture.detectChanges();
 
-  // The page loads its campuses, locations and principals when it opens.
+  // The page loads its campuses and the school's country when it opens.
   http.expectOne('/api/Campuses').flush(json(list));
   http.expectOne('/api/Campuses/locations').flush(json(locations));
-  http.match((request) => request.url.startsWith('/api/UserDetails')).forEach((request) => request.flush(json([])));
 
   const element = fixture.nativeElement as HTMLElement;
   await vi.waitFor(() => {
@@ -101,7 +103,10 @@ async function render(list: unknown[] = [campus]) {
 
 describe('CampusesPage', () => {
   beforeEach(() => TestBed.resetTestingModule());
-  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+    document.querySelectorAll('.cdk-overlay-container').forEach((overlay) => overlay.remove());
+  });
 
   it('lists each campus with its address, state and city, and its phone numbers', async () => {
     const { element } = await render();
@@ -111,57 +116,57 @@ describe('CampusesPage', () => {
     expect(element.textContent).toContain('+92 21 1234567 · 0300-1234567');
   });
 
-  it('filters the list by state, and then by city within that state', async () => {
+  it('filters the list by the state and the city on the column headers', async () => {
     const { fixture, element } = await render([campus, lahore]);
-    const page = fixture.componentInstance;
 
-    page.setStateFilter(OTHER_STATE);
-    fixture.detectChanges();
-    expect(page.visibleCampuses().map((c) => c.name)).toEqual(['Lahore']);
+    await filterColumn(fixture, 'State or province', 'Punjab');
+    expect(element.textContent).toContain('Lahore');
     expect(element.textContent).not.toContain('12 Main Road');
 
-    page.cityFilter.set(OTHER_CITY);
-    expect(page.visibleCampuses().map((c) => c.name)).toEqual(['Lahore']);
-
-    page.setStateFilter(STATE);
-    expect(page.cityFilter()).toBe('');
-    expect(page.visibleCampuses().map((c) => c.name)).toEqual(['Karachi']);
+    await filterColumn(fixture, 'State or province');
+    await filterColumn(fixture, 'City', 'Karachi');
+    expect(element.textContent).toContain('12 Main Road');
+    expect(element.textContent).not.toContain('Lahore');
   });
 
-  it('offers only the cities of the chosen state, and all cities when no state is chosen', async () => {
-    const { fixture } = await render([campus, lahore]);
-    const page = fixture.componentInstance;
+  it('offers the states and the campus types of the list, as the cells name them', async () => {
+    const { fixture } = await render([campus, { ...lahore, kind: 'Main' }]);
 
-    expect(page.cityFilterOptions().map((c) => c.name)).toEqual(['Karachi', 'Lahore']);
-    page.setStateFilter(OTHER_STATE);
-    expect(page.cityFilterOptions().map((c) => c.name)).toEqual(['Lahore']);
+    expect(await columnFilterChoices(fixture, 'State or province')).toEqual(['Punjab', 'Sindh']);
+    expect(await columnFilterChoices(fixture, 'Type')).toEqual(['Campus', 'Main campus']);
   });
 
-  it('clears the filters back to every campus', async () => {
-    const { fixture } = await render([campus, lahore]);
-    const page = fixture.componentInstance;
+  it('opens the add and edit pages, and keeps the main campus from being deleted', async () => {
+    const { element } = await render([campus, { ...lahore, kind: 'Main' }]);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    page.setStateFilter(OTHER_STATE);
-    page.clearFilters();
+    Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Add campus')!.click();
+    element.querySelector<HTMLButtonElement>('[aria-label="Edit Karachi"]')!.click();
 
-    expect(page.visibleCampuses().length).toBe(2);
+    expect(navigate.mock.calls.map(([commands]) => commands)).toEqual([['/campuses', 'new'], ['/campuses', campus.id, 'edit']]);
+    expect(element.querySelector('[aria-label="Delete Lahore"]')).toBeNull();
+    expect(element.querySelector('form')).toBeNull();
   });
 
-  it('sends the local name and the gender policy chosen for the campus', async () => {
-    const { fixture, http } = await render();
-    const page = fixture.componentInstance;
+  it('deletes only after the question, and says why the server refused', async () => {
+    const { http, element } = await render();
+    element.querySelector<HTMLButtonElement>('[aria-label="Delete Karachi"]')!.click();
+    await vi.waitFor(() => expect(document.querySelector('.mm-confirm__item')?.textContent).toBe('Karachi'));
+    http.expectNone((r) => r.method === 'DELETE');
 
-    page.startEdit(campus as unknown as Parameters<typeof page.startEdit>[0]);
-    fixture.detectChanges();
-    answerMapSettings(http);
-    page['form'].patchValue({ localName: '  کراچی  ', genderPolicy: SchoolGenderPolicy.GirlsOnly });
-    page.save();
+    document.querySelector<HTMLButtonElement>('mat-dialog-container .mm-btn-danger')!.click();
 
-    const request = http.expectOne({ method: 'PUT', url: `/api/Campuses/${campus.id}` });
-    const body = JSON.parse(request.request.body as string) as Record<string, unknown>;
-    expect(body['localName']).toBe('کراچی');
-    expect(body['genderPolicy']).toBe('GirlsOnly');
-    request.flush(null, { status: 204, statusText: 'No Content' });
-    await vi.waitFor(() => http.expectOne('/api/Campuses').flush(json([campus])));
+    const request = await vi.waitFor(() => http.expectOne({ method: 'DELETE', url: `/api/Campuses/${campus.id}` }));
+    request.flush(json({ errors: { Campus: ['Turn off the module grants first.'] } }), { status: 400, statusText: 'Bad Request' });
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Turn off the module grants first.'));
+  });
+
+  it('shows only the details button without the Create, Edit and Delete rights', async () => {
+    const { element } = await render([campus], []);
+
+    expect(element.querySelector('[aria-label="View Karachi"]')).not.toBeNull();
+    expect(element.querySelector('[aria-label="Edit Karachi"]')).toBeNull();
+    expect(element.querySelector('[aria-label="Delete Karachi"]')).toBeNull();
+    expect(element.textContent).not.toContain('Add campus');
   });
 });

@@ -1,13 +1,15 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
-import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { readyToSave } from '../../shared/components/entity-form/form-checks';
+import { FormPageComponent } from '../../shared/components/entity-form/form-page.component';
+import { FormSectionComponent } from '../../shared/components/entity-form/form-section.component';
+import { HasUnsavedChanges } from '../../shared/components/entity-form/unsaved-changes.guard';
+import { BreadcrumbItem } from '../../shared/models/navigation.models';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   CampusesClient,
@@ -32,19 +34,18 @@ import { ibanValidator, regionalStaffIdValidator, STAFF_SALARY_MAX, trackLabel }
   selector: 'app-staff-onboarding-page',
   imports: [
     ReactiveFormsModule,
-    MatButtonModule,
-    MatCardModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
-    PageHeaderComponent,
+    FormPageComponent,
+    FormSectionComponent,
     StaffEmploymentFieldsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './staff-onboarding.page.html',
   styleUrl: './staff.css',
 })
-export class StaffOnboardingPage implements OnInit {
+export class StaffOnboardingPage implements OnInit, HasUnsavedChanges {
   private readonly staff = inject(StaffProfilesClient);
   private readonly users = inject(UserDetailsClient);
   private readonly campuses = inject(CampusesClient);
@@ -52,6 +53,7 @@ export class StaffOnboardingPage implements OnInit {
   private readonly router = inject(Router);
 
   private readonly fb = inject(FormBuilder);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly tracks = [StaffTrack.Teaching, StaffTrack.NonTeaching];
   protected readonly trackLabel = trackLabel;
@@ -68,6 +70,13 @@ export class StaffOnboardingPage implements OnInit {
   });
   protected readonly maxSalary = STAFF_SALARY_MAX;
   readonly employment = createEmploymentForm(this.fb, inject(DestroyRef), new Date());
+
+  /** The three groups together, for the Save bar and the question before leaving. */
+  protected readonly all = this.fb.group({ assignment: this.form, employment: this.employment, pay: this.pay });
+  protected readonly breadcrumbs: readonly BreadcrumbItem[] = [
+    { label: $localize`:@@staff.directoryTitle:Staff`, route: '/staff' },
+    { label: $localize`:@@staff.onboardTitle:Onboard staff` },
+  ];
 
   /** People of the school who can be onboarded: teachers, principals and other staff (not students or parents). */
   protected readonly people = signal<readonly UserDetailsDto[]>([]);
@@ -86,15 +95,20 @@ export class StaffOnboardingPage implements OnInit {
     });
   }
 
+  hasUnsavedChanges(): boolean {
+    return this.all.dirty;
+  }
+
+  protected back(): void {
+    void this.router.navigate(['/staff']);
+  }
+
   protected personName(person: UserDetailsDto): string {
     return `${person.firstName} ${person.lastName}`;
   }
 
   save(): void {
-    if (this.form.invalid || this.employment.invalid || this.pay.invalid) {
-      this.pay.markAllAsTouched();
-      this.form.markAllAsTouched();
-      this.employment.markAllAsTouched();
+    if (this.busy() || !readyToSave(this.all, this.host)) {
       return;
     }
 
@@ -112,6 +126,7 @@ export class StaffOnboardingPage implements OnInit {
       error: (error: unknown) => {
         this.busy.set(false);
         this.errors.set(problemMessages(error));
+        this.host.scrollIntoView?.({ block: 'start' });
       },
     });
   }
@@ -132,7 +147,7 @@ export class StaffOnboardingPage implements OnInit {
   }
 
   private open(id: string): void {
-    this.busy.set(false);
+    this.all.markAsPristine();
     void this.router.navigate(['/staff', id]);
   }
 }

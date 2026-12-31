@@ -1,4 +1,63 @@
+.mm-confirm.mat-mdc-dialog-content {
+  display: flex;
+  gap: var(--mm-space-4);
+  padding: 24px;
+}
+
+.mm-confirm__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 50%;
+  background: var(--mm-light-primary);
+  color: var(--mm-primary);
+}
+
+.mm-confirm__icon--danger {
+  background: rgba(var(--mm-error-rgb), 0.15);
+  color: var(--mm-error);
+}
+
+.mm-confirm__text {
+  min-inline-size: 0;
+}
+
+.mm-confirm__title.mat-mdc-dialog-title {
+  margin: 0 0 6px;
+  padding: 0;
+  font-size: var(--mm-text-lg);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--mm-text-primary);
+}
+
+.mm-confirm__title.mat-mdc-dialog-title::before {
+  display: none;
+}
+
+.mm-confirm__item,
 .mm-confirm__message {
   margin: 0;
+  font-size: var(--mm-text-sm);
+  line-height: 1.55;
   color: var(--mm-text-muted);
+}
+
+.mm-confirm__item {
+  margin-block-end: 6px;
+  font-weight: 600;
+  color: var(--mm-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.mm-confirm__actions.mat-mdc-dialog-actions {
+  gap: var(--mm-space-3);
+  padding: 14px 24px;
+  border-block-start: 1px solid var(--mm-border-color);
+}
+
+.mm-confirm__actions .mat-mdc-button-base + .mat-mdc-button-base {
+  margin-inline-start: 0;
 }

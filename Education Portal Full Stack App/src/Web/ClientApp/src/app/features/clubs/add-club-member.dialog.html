@@ -1,0 +1,19 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog
+    heading="Add to roster"
+    i18n-heading="@@clubs.addMember"
+    [form]="form"
+    [busy]="busy()"
+    [errors]="errors()"
+  >
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@clubs.student">Student</mat-label>
+      <mat-select formControlName="studentId" required>
+        @for (student of data.students; track student.id) {
+          <mat-option [value]="student.id">{{ student.firstName }} {{ student.lastName }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@clubs.studentRequired">Choose a student.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

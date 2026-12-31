@@ -13,9 +13,12 @@
   } @else if (bookDetail(); as detail) {
     <p class="library__meta" i18n="@@library.detailMeta">{{ detail.title }} by {{ detail.author }}, {{ detail.category }}</p>
     <p class="library__meta" i18n="@@library.replacementCostPerCopy">Replacement cost per copy: {{ moneyText(detail.replacementCost, detail) }}</p>
-    <button mat-stroked-button type="button" (click)="removeBook(detail)" i18n="@@library.removeBook">Remove title</button>
-    <ng-template #removeCopyCell let-copy>
-      <button mat-button type="button" (click)="removeCopy(copy)" i18n="@@library.removeCopy">Remove</button>
+    <button *appHasRight="[moduleLibrary, rightDelete]" mat-stroked-button type="button" (click)="removeBook(detail)" i18n="@@library.removeBook">Remove title</button>
+    <ng-template #copyActionsCell let-copy>
+      @if (copy.status === onShelf) {
+        <button *appHasRight="[moduleLibrary, rightApprove]" mat-button type="button" (click)="writeOff.emit(copy.barcode)" i18n="@@library.writeOffSubmit">Write off</button>
+      }
+      <button *appHasRight="[moduleLibrary, rightDelete]" mat-button type="button" (click)="removeCopy(copy)" i18n="@@library.removeCopy">Remove</button>
     </ng-template>
 
     <h3 class="library__subheading" i18n="@@library.copiesHeading">Copies</h3>

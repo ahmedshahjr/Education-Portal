@@ -1,34 +1,39 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, TemplateRef, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { FormBuilder, FormGroupDirective, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
+import { RightsService } from '../../core/rights/rights.service';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { DOCUMENT } from '@angular/common';
 import { saveFile } from '../../shared/files/save-file';
 import { ToastService } from '../../shared/services/toast.service';
 import {
+  AccessRight,
   CampusesClient,
   FeeReceiptDto,
   FeeReceiptsClient,
-  PaymentMethod,
+  ModuleCode,
   ReverseFeeReceiptCommand,
 } from '../../web-api-client';
+import { ReasonDialog, ReasonDialogData } from '../finance-shared/reason.dialog';
 import { RECEIPT_SECTION_MAX_LENGTH, REVERSAL_REASON_MAX_LENGTH, utcDayStart } from './fee-receipts.logic';
 import { paymentMethodLabel } from './fee-counter.logic';
 
 /**
- * Counter receipts of a campus (EDP-42): the receipts taken, which were reversed, and a form that reverses one with a reason.
- * The server decides who may reverse (the Approve right, and never the collector); the form only mirrors the reason limit.
+ * Counter receipts of a campus (EDP-42): the receipts taken, which were reversed, and reversing one with a reason.
+ * The server decides who may reverse: the Approve right, and never the collector.
  */
 @Component({
   selector: 'app-fee-receipts-page',
@@ -55,27 +60,28 @@ export class FeeReceiptsPage {
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly document = inject(DOCUMENT);
+  private readonly dialog = inject(MatDialog);
+  private readonly rights = inject(RightsService);
 
   private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<FeeReceiptDto>>>('actionsCell');
-  private readonly formDirective = viewChild(FormGroupDirective);
-  private readonly reasonInput = viewChild<ElementRef<HTMLInputElement>>('reasonInput');
 
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
+  /** Whether the user may reverse a receipt of this campus; the server checks it again. */
+  protected readonly canReverse = computed(() => this.rights.can(ModuleCode.Fees, AccessRight.Approve, this.campusId() ?? undefined));
   readonly rows = signal<readonly FeeReceiptDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly saving = signal(false);
 
   protected readonly columns = computed<DataTableColumn<FeeReceiptDto>[]>(() => [
     { key: 'number', header: $localize`:@@fees.receipts.number:Receipt`, valueFn: (r) => r.number, sortable: true },
     { key: 'invoice', header: $localize`:@@fees.receipts.invoice:Invoice`, valueFn: (r) => r.invoiceNumber },
     { key: 'amount', header: $localize`:@@fees.receipts.amount:Amount`, valueFn: (r) => String(r.amount), sortable: true },
-    { key: 'method', header: $localize`:@@fees.receipts.method:Method`, valueFn: (r) => paymentMethodLabel(r.method) },
+    { key: 'method', filter: true, header: $localize`:@@fees.receipts.method:Method`, valueFn: (r) => paymentMethodLabel(r.method) },
     { key: 'date', header: $localize`:@@fees.receipts.date:Received on`, valueFn: (r) => r.receivedOn.toISOString().slice(0, 10), sortable: true },
-    { key: 'status', header: $localize`:@@fees.receipts.status:Status`, valueFn: (r) => (r.reversed ? $localize`:@@fees.receipts.reversed:Reversed` : $localize`:@@fees.receipts.active:Active`) },
+    { key: 'status', filter: true, header: $localize`:@@fees.receipts.status:Status`, valueFn: (r) => (r.reversed ? $localize`:@@fees.receipts.reversed:Reversed` : $localize`:@@fees.receipts.active:Active`) },
     { key: 'student', header: $localize`:@@fees.receipts.student:Student`, valueFn: (r) => r.studentName ?? '', sortable: true },
     { key: 'section', header: $localize`:@@fees.receipts.section:Section`, valueFn: (r) => r.section ?? '', sortable: true },
-    { key: 'collectedBy', header: $localize`:@@fees.receipts.collectedBy:Collected by`, valueFn: (r) => r.collectedBy ?? '' },
+    { key: 'collectedBy', filter: true, header: $localize`:@@fees.receipts.collectedBy:Collected by`, valueFn: (r) => r.collectedBy ?? '' },
     { key: 'actions', header: $localize`:@@fees.receipts.actions:Actions`, sortable: false, stickyEnd: true, cell: this.actionsCell() },
   ]);
 
@@ -87,38 +93,12 @@ export class FeeReceiptsPage {
     });
   }
 
-  /** Starts the reversal of a row's receipt: picks it in the form below and moves to the reason. */
-  chooseForReversal(receipt: FeeReceiptDto): void {
-    this.form.controls.receiptId.setValue(receipt.id);
-    this.reasonInput()?.nativeElement.focus();
-  }
-
-  /** The reversal form. The reason is required and at most the server's limit. */
-  readonly form = this.formBuilder.nonNullable.group({
-    receiptId: ['', Validators.required],
-    reason: ['', [Validators.required, Validators.maxLength(REVERSAL_REASON_MAX_LENGTH)]],
-  });
-
-  protected readonly maxReason = REVERSAL_REASON_MAX_LENGTH;
-
   /** The filters: the days received, the payment mode and the section. The server applies them, so the list reloads. */
   readonly fromDate = this.formBuilder.control<Date | null>(null);
   readonly toDate = this.formBuilder.control<Date | null>(null);
-  protected readonly methodFilter = signal<PaymentMethod | null>(null);
-  protected readonly paymentMethods = Object.values(PaymentMethod);
   readonly sectionFilter = this.formBuilder.nonNullable.control('', Validators.maxLength(RECEIPT_SECTION_MAX_LENGTH));
   protected readonly sectionName = signal<string | null>(null);
   protected readonly maxSectionFilter = RECEIPT_SECTION_MAX_LENGTH;
-
-  protected methodLabel(method: PaymentMethod): string {
-    return paymentMethodLabel(method);
-  }
-
-  /** Filters by payment mode. */
-  selectMethod(method: PaymentMethod | null): void {
-    this.methodFilter.set(method);
-    this.load();
-  }
 
   /** Applies the chosen days, from and to, inclusive. */
   selectDates(): void {
@@ -135,9 +115,6 @@ export class FeeReceiptsPage {
     this.sectionName.set(value === '' ? null : value);
     this.load();
   }
-
-  /** Receipts that can still be reversed. */
-  readonly reversible = () => (this.rows() ?? []).filter((r) => !r.reversed);
 
   constructor() {
     // A dashboard drill-down names the campus to show; the server still checks it on every request.
@@ -168,7 +145,7 @@ export class FeeReceiptsPage {
         campus,
         from ? utcDayStart(from) : undefined,
         to ? utcDayStart(to) : undefined,
-        this.methodFilter() ?? undefined,
+        undefined,
         this.sectionName() ?? undefined,
       )
       .subscribe({
@@ -177,28 +154,24 @@ export class FeeReceiptsPage {
     });
   }
 
-  reverse(): void {
-    const value = this.form.getRawValue();
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
-    this.saving.set(true);
-    this.receiptsClient
-      .reverseFeeReceipt(value.receiptId, new ReverseFeeReceiptCommand({ receiptId: value.receiptId, reason: value.reason }))
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          // resetForm also clears the submitted state, so the emptied required fields are not left in red.
-          this.formDirective()?.resetForm({ receiptId: '', reason: '' });
-          this.toast.success($localize`:@@fees.receipts.reversedToast:The receipt is reversed and the balance is back on the invoice.`);
+  /** Asks for a reason and reverses the receipt, which puts the balance back on the invoice (EDP-42). */
+  protected reverse(receipt: FeeReceiptDto): void {
+    this.dialog
+      .open<ReasonDialog, ReasonDialogData, boolean>(ReasonDialog, {
+        ...FORM_DIALOG,
+        data: {
+          title: $localize`:@@fees.receipts.reverseHeading:Reverse a receipt`,
+          item: `${receipt.number} (${receipt.amount})`,
+          maxLength: REVERSAL_REASON_MAX_LENGTH,
+          send: (reason) => this.receiptsClient.reverseFeeReceipt(receipt.id, new ReverseFeeReceiptCommand({ receiptId: receipt.id, reason })),
+          done: $localize`:@@fees.receipts.reversedToast:The receipt is reversed and the balance is back on the invoice.`,
+        },
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
           this.load();
-        },
-        error: (error: unknown) => {
-          this.saving.set(false);
-          this.toast.error(error);
-        },
+        }
       });
   }
 }

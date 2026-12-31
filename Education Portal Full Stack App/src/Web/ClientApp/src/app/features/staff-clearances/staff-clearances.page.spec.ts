@@ -1,11 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { StaffClearancesPage } from './staff-clearances.page';
-import { expectRequestEventually, settle } from '../../shared/testing/http-test-helpers';
+import { buttonWithText, expectRequestEventually, settle } from '../../shared/testing/http-test-helpers';
+import { closeDialogs } from '../../shared/testing/confirm-question';
+import { openedDialog, pickOption } from '../../shared/testing/render-dialog';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const CAMPUS = 'campus-1';
@@ -52,6 +55,8 @@ async function render(grants: string[], rows: unknown[] = [clearance]) {
   return { fixture, http };
 }
 
+afterEach(closeDialogs);
+
 describe('StaffClearancesPage (integration)', () => {
   it('lists the clearances of the campus with their standing', async () => {
     const { fixture, http } = await render(['View']);
@@ -70,72 +75,26 @@ describe('StaffClearancesPage (integration)', () => {
     http.verify();
   });
 
-  it('hides the record and update forms from a user with View only', async () => {
+  it('offers no record or update to a user with View only', async () => {
     const { fixture, http } = await render(['View']);
 
-    expect(fixture.nativeElement.querySelectorAll('form').length).toBe(1);
+    expect(fixture.nativeElement.textContent).not.toContain('Record clearance');
     const actions = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('table button'));
     expect(actions.map((b) => b.textContent?.trim())).toEqual(['History']);
     http.verify();
   });
 
-  it('refuses to verify a clearance without an expiry date after today', async () => {
-    const { fixture, http } = await render(['View', 'Edit', 'Approve']);
-    fixture.componentInstance['select'](fixture.componentInstance['clearances']()[0]);
-    fixture.componentInstance['update'].setValue({ status: 'Verified' as never, expiry: '' });
-
-    fixture.componentInstance['save']();
-
-    http.expectNone({ method: 'PUT', url: `/api/StaffClearances/${CLEARANCE}/status` });
-    http.verify();
-  });
-
-  it('marks the expiry field itself when a verified clearance has no expiry date after today', async () => {
-    const { fixture, http } = await render(['View', 'Edit', 'Approve']);
-    const page = fixture.componentInstance;
-    page['select'](page['clearances']()[0]);
-    page['update'].controls.expiry.setValue('');
-
-    page['update'].controls.status.setValue('Verified' as never);
-    expect(page['update'].controls.expiry.hasError('expiryRequired')).toBe(true);
-
-    page['update'].controls.expiry.setValue('2999-01-01');
-    expect(page['update'].controls.expiry.hasError('expiryRequired')).toBe(false);
-    http.verify();
-  });
-
-  it('does not offer Verified to a user without the Approve right', async () => {
-    const { fixture, http } = await render(['View', 'Edit']);
-    fixture.componentInstance['select'](fixture.componentInstance['clearances']()[0]);
-    fixture.detectChanges();
-
-    const statuses = fixture.componentInstance['statusChoices']() as string[];
-    expect(statuses).not.toContain('Verified');
-    http.verify();
-  });
-
-  it('sends a verified status with its expiry date and reloads the list', async () => {
-    const { fixture, http } = await render(['View', 'Edit', 'Approve']);
-    fixture.componentInstance['select'](fixture.componentInstance['clearances']()[0]);
-    fixture.componentInstance['update'].setValue({ status: 'Verified' as never, expiry: '2027-06-30' });
-
-    fixture.componentInstance['save']();
-
-    const update = http.expectOne({ method: 'PUT', url: `/api/StaffClearances/${CLEARANCE}/status` });
-    expect(JSON.parse(update.request.body as string)).toMatchObject({ status: 'Verified', expiryDate: '2027-06-30' });
-    update.flush(null);
-    (await expectRequestEventually(http, (r) => r.url.startsWith('/api/StaffClearances'))).flush(json([clearance]));
-    http.verify();
-  });
-
-  it('records a clearance for a staff member on the chosen campus', async () => {
+  it('opens the record dialog for the campus and reloads the list after it is saved', async () => {
     const { fixture, http } = await render(['View', 'Create']);
-    fixture.componentInstance['form'].setValue({ staffId: STAFF, type: 'PoliceClearance' as never });
+    expect(document.querySelector('app-form-dialog')).toBeNull();
 
-    fixture.componentInstance['record']();
+    buttonWithText(fixture.nativeElement, 'Record clearance')!.click();
+    const dialog = await openedDialog('app-staff-clearance-record-dialog');
+    await pickOption(dialog, 'staffId', 'Ali Khan');
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 
     const create = http.expectOne({ method: 'POST', url: '/api/StaffClearances' });
-    expect(JSON.parse(create.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, type: 'PoliceClearance' });
+    expect(JSON.parse(create.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS });
     create.flush(json(CLEARANCE));
     (await expectRequestEventually(http, (r) => r.url.startsWith('/api/StaffClearances'))).flush(json([clearance]));
     http.verify();
@@ -151,29 +110,34 @@ describe('StaffClearancesPage (integration)', () => {
     http.verify();
   });
 
-  it('asks the server for one standing when the status filter is chosen', async () => {
-    const { fixture, http } = await render(['View']);
+  it('filters the loaded clearances from the headers of the Status and Clearance columns, without another request', async () => {
+    const permit = { ...clearance, id: 'clearance-2', staffName: 'Sara Malik', type: 'TeachingPermit', standing: 'Verified' };
+    const { fixture, http } = await render(['View'], [clearance, permit]);
+    const rows = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')].map((row) => row.textContent ?? '');
 
-    fixture.componentInstance['view'].controls.standing.setValue('ExpiringSoon' as never);
+    await filterColumn(fixture, 'Status', 'Verified');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toContain('Sara Malik');
 
-    const request = await expectRequestEventually(http, (r) => r.url.startsWith('/api/StaffClearances'));
-    expect(request.request.url).toContain('standing=ExpiringSoon');
-    request.flush(json([clearance]));
+    await filterColumn(fixture, 'Status');
+    await filterColumn(fixture, 'Clearance', 'Driving licence');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toContain('Ali Khan');
     http.verify();
   });
 
-  it('offers Verify only with the Approve right, and preselects the verified status', async () => {
+  it('offers Verify only with the Approve right, and starts the dialog with the verified status', async () => {
     const { fixture, http } = await render(['View', 'Edit']);
     expect(fixture.nativeElement.textContent).not.toContain('Verify');
+    expect(fixture.nativeElement.querySelector('button[aria-label="Update Driving licence of Ali Khan"]')).not.toBeNull();
     http.verify();
     TestBed.resetTestingModule();
 
     const approver = await render(['View', 'Edit', 'Approve']);
-    const verify = Array.from<HTMLButtonElement>(approver.fixture.nativeElement.querySelectorAll('table button'))
-      .find((b) => b.textContent?.trim() === 'Verify');
-    verify?.click();
+    buttonWithText(approver.fixture.nativeElement, 'Verify')!.click();
+    const dialog = await openedDialog('app-staff-clearance-status-dialog');
 
-    expect(approver.fixture.componentInstance['update'].controls.status.value).toBe('Verified');
+    expect(dialog.querySelector('mat-select')?.textContent).toContain('Verified');
     approver.http.verify();
   });
 

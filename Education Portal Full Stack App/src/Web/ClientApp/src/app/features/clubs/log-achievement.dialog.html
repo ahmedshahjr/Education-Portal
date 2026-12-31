@@ -1,0 +1,44 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog
+    heading="Log achievement"
+    i18n-heading="@@clubs.logAchievement"
+    [hint]="data.club.name"
+    [form]="form"
+    [busy]="busy()"
+    [errors]="errors()"
+  >
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@clubs.student">Student</mat-label>
+      <mat-select formControlName="studentId" required>
+        @for (student of data.students; track student.id) {
+          <mat-option [value]="student.id">{{ student.firstName }} {{ student.lastName }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@clubs.studentRequired">Choose a student.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@clubs.achievementCategory">Achievement type</mat-label>
+      <mat-select formControlName="category">
+        @for (category of categories; track category) {
+          <mat-option [value]="category">{{ categoryLabel(category) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@clubs.achievementTitle">Title</mat-label>
+      <input matInput formControlName="title" [maxlength]="limits.title" required autocomplete="off" />
+      <mat-error i18n="@@clubs.achievementTitleRequired">Enter a title.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@clubs.achievedOn">Date</mat-label>
+      <input matInput [matDatepicker]="achievedPicker" formControlName="achievedOn" required />
+      <mat-datepicker-toggle matIconSuffix [for]="achievedPicker" />
+      <mat-datepicker #achievedPicker />
+      <mat-error i18n="@@clubs.achievedOnRequired">Choose the date.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@clubs.remarks">Remarks</mat-label>
+      <textarea matInput formControlName="remarks" rows="2" [maxlength]="limits.remarks"></textarea>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

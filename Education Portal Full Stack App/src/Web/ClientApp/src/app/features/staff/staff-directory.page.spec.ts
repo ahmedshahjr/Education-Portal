@@ -3,8 +3,10 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
+import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { StaffDirectoryPage } from './staff-directory.page';
+import { columnFilterChoices, filterColumn } from '../../shared/testing/column-filter';
 
 /** The campus a dashboard drill-down names in the URL; null when none. Set by a test before the page is created. */
 let requestedCampus: string | null = null;
@@ -30,6 +32,8 @@ const teacher = {
   joiningDate: new Date('2026-08-01'),
 };
 
+let rights: readonly string[] = [];
+
 const setup = () => {
   TestBed.configureTestingModule({
     imports: [StaffDirectoryPage],
@@ -38,6 +42,7 @@ const setup = () => {
       provideHttpClientTesting(),
       provideRouter([]),
       { provide: API_BASE_URL, useValue: '' },
+      { provide: RightsService, useValue: { can: (_: unknown, right: string) => rights.includes(right) } },
       { provide: ActivatedRoute, useValue: { snapshot: { get queryParamMap() { return convertToParamMap(requestedCampus ? { campusId: requestedCampus } : {}); } } } },
     ],
   });
@@ -68,14 +73,15 @@ describe('StaffDirectoryPage', () => {
     expect(text).toContain('24 periods a week');
   });
 
-  it('asks the server for one track when a track is chosen', () => {
-    const { fixture, http } = setup();
-    fixture.detectChanges();
-    http.expectOne((r) => r.url === '/api/StaffProfiles').flush(json([]));
+  it('filters by track, and by the subject or department without the weekly periods', async () => {
+    const guard = { ...teacher, id: 'staff-3', firstName: 'Bilal', track: 'NonTeaching', department: 'Security', subjectSpecialisations: [], maxWeeklyPeriods: undefined };
+    const { fixture, element } = await renderList([teacher, guard]);
 
-    fixture.componentInstance.chooseTrack('NonTeaching' as never);
+    expect(await columnFilterChoices(fixture, 'Department / Subjects')).toEqual(['Physics', 'Security']);
 
-    http.expectOne((r) => r.urlWithParams === '/api/StaffProfiles?track=NonTeaching').flush(json([]));
+    await filterColumn(fixture, 'Track', 'Non-teaching');
+    expect(element.textContent).toContain('Bilal Khan');
+    expect(element.textContent).not.toContain('Hina Khan');
   });
 
   it('shows the problem message when the directory cannot load', async () => {
@@ -116,11 +122,27 @@ describe('StaffDirectoryPage', () => {
     const leaver = { ...teacher, id: 'staff-2', firstName: 'Omar', status: 'Exited', compliance: 'NonCompliant' };
     const { fixture, element } = await renderList([teacher, leaver]);
 
-    fixture.componentInstance['filterBy']({ status: 'Exited' as never, compliance: 'NonCompliant' as never });
-    fixture.detectChanges();
-    await fixture.whenStable();
+    await filterColumn(fixture, 'Status', 'Exited');
+    await filterColumn(fixture, 'Compliance', 'Non-compliant');
 
     expect(element.textContent).toContain('Omar Khan');
     expect(element.textContent).not.toContain('Hina Khan');
+  });
+
+  it.each([
+    ['Create', 'Edit', true],
+    ['View', undefined, false],
+  ])('links to onboarding and to the edit page only with the right (%s, %s)', async (first, second, shown) => {
+    rights = [first, second ?? first];
+    try {
+      const { element } = await renderList([teacher]);
+
+      expect(element.querySelector('a[href="/staff/onboard"]') !== null).toBe(shown);
+      const edit = element.querySelector(`a[href="/staff/${teacher.id}/edit"]`);
+      expect(edit?.getAttribute('aria-label')).toBe(shown ? 'Edit Hina Khan' : undefined);
+      expect(element.textContent!.includes('Initiate exit')).toBe(shown);
+    } finally {
+      rights = [];
+    }
   });
 });

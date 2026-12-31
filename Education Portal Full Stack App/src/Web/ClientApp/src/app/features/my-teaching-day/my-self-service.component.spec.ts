@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
+import { openedDialog } from '../../shared/testing/form-test-helpers';
 import { API_BASE_URL } from '../../web-api-client';
 import { MySelfServiceComponent } from './my-self-service.component';
 
@@ -11,7 +12,6 @@ const body = (value: unknown) => new Blob([JSON.stringify(value)], { type: 'appl
 
 const ATTENDANCE_URL = (r: { url: string }) => r.url.startsWith('/api/StaffAttendance/my?');
 const LEAVE_URL = '/api/Leave/my-applications';
-const SUBMIT_URL = '/api/Leave/my-applications';
 
 function render() {
   TestBed.configureTestingModule({
@@ -116,28 +116,22 @@ describe('MySelfServiceComponent', () => {
     expect(link?.textContent).toContain('View my payslips');
   });
 
-  it('refuses a leave request whose last day is before the first day, and sends nothing', async () => {
-    const { http, fixture, element } = render();
-    await answer(fixture, http, [], [], 'You have no leave applications.', element);
-
-    fillRequest(element, '1/12/2027', '1/10/2027', 'Family matter.');
-    submitRequest(element);
-    fixture.detectChanges();
-
-    expect(element.querySelector('.my-self__request [role="alert"]')?.textContent).toContain('The last day cannot be before the first day.');
-    http.expectNone((r) => r.method === 'POST' && r.url === SUBMIT_URL);
-  });
-
   it('sends my leave request and shows it in my history again', async () => {
     const { http, fixture, element } = render();
     await answer(fixture, http, [], [], 'You have no leave applications.', element);
 
-    fillRequest(element, '1/10/2027', '1/11/2027', 'Family matter.');
-    submitRequest(element);
-    const sent = http.expectOne((r) => r.method === 'POST' && r.url === SUBMIT_URL);
-    const payload = JSON.parse(sent.request.body as string);
-    expect(payload.reason).toBe('Family matter.');
-    expect(String(payload.startDate).slice(0, 10)).toBe('2027-01-10');
+    [...element.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Request leave')!.click();
+    const dialog = await openedDialog('app-leave-request-dialog');
+    const [start, end] = [...dialog.querySelectorAll<HTMLInputElement>('input')];
+    type(start, '1/10/2027');
+    type(end, '1/11/2027');
+    type(dialog.querySelector('textarea')!, 'Family matter.');
+    dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+    const sent = http.expectOne({ method: 'POST', url: LEAVE_URL });
+    expect(JSON.parse(sent.request.body as string)).toEqual({
+      type: 'Annual', startDate: '2027-01-10T00:00:00.000Z', endDate: '2027-01-11T00:00:00.000Z', reason: 'Family matter.',
+    });
     sent.flush(body('leave-2'));
 
     // The generated client reads the response blob asynchronously, so the reload comes a moment later.
@@ -152,21 +146,9 @@ describe('MySelfServiceComponent', () => {
   });
 });
 
-/** Types the request form's dates and reason, the way the teacher does. */
-function fillRequest(element: HTMLElement, start: string, end: string, reason: string) {
-  const set = (id: string, value: string) => {
-    const field = element.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`);
-    if (!field) throw new Error(`missing ${id}`);
-    field.value = value;
-    field.dispatchEvent(new Event('input'));
-    // A date picker reports the typed date on change, as when the teacher leaves the field.
-    field.dispatchEvent(new Event('change'));
-  };
-  set('my-request-start', start);
-  set('my-request-end', end);
-  set('my-request-reason', reason);
-}
-
-function submitRequest(element: HTMLElement) {
-  element.querySelector<HTMLFormElement>('form.my-self__request')?.dispatchEvent(new Event('submit'));
+/** Types a value and leaves the field, when a date picker reads it. */
+function type(field: HTMLInputElement | HTMLTextAreaElement, value: string) {
+  field.value = value;
+  field.dispatchEvent(new Event('input'));
+  field.dispatchEvent(new Event('change'));
 }

@@ -49,52 +49,15 @@
         </div>
       </dl>
 
-      <form class="mm-subscription__row" [formGroup]="extendForm" (ngSubmit)="extend()" novalidate>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label i18n="@@subscription.extendDays">Extend by (days)</mat-label>
-          <input matInput type="number" formControlName="days" min="1" [max]="maxExtensionDays" dir="ltr" />
-        </mat-form-field>
-        <button mat-stroked-button type="submit" [disabled]="busy() || extendForm.invalid" i18n="@@subscription.extend">Extend</button>
-      </form>
-
-      <form class="mm-subscription__row" [formGroup]="planForm" (ngSubmit)="changePlan()" novalidate>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label i18n="@@subscription.newPlan">New plan</mat-label>
-          <mat-select formControlName="planCode">
-            @for (plan of plans(); track plan.code) {
-              <mat-option [value]="plan.code">{{ plan.name }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <button mat-stroked-button type="submit" [disabled]="busy() || planForm.invalid" i18n="@@subscription.changePlan">Change plan</button>
-      </form>
+      <div class="mm-subscription__row">
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="openForm('extend')" i18n="@@subscription.extend">Extend</button>
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="openForm('changePlan')" i18n="@@subscription.changePlan">Change plan</button>
+      </div>
       <p class="mm-subscription__muted" i18n="@@subscription.noProration">Changes take effect at once. The current period is not credited or charged; the next invoice uses the new price.</p>
     } @else if (hasNone()) {
-      <h2 class="mm-subscription__title" i18n="@@subscription.startTitle">Start a subscription</h2>
+      <h2 class="mm-subscription__title" i18n="@@subscription.noneTitle">No subscription yet</h2>
       <p class="mm-subscription__muted" i18n="@@subscription.startHelp">The school needs a country; the price comes from that country's price book. Add-on modules can be added once it has started.</p>
-      <form class="mm-subscription__row" [formGroup]="startForm" (ngSubmit)="start()" novalidate>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label i18n="@@subscription.plan">Plan</mat-label>
-          <mat-select formControlName="planCode">
-            @for (plan of plans(); track plan.code) {
-              <mat-option [value]="plan.code">{{ plan.name }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label i18n="@@subscription.cycle">Billing cycle</mat-label>
-          <mat-select formControlName="billingCycle">
-            @for (cycle of cycles; track cycle) {
-              <mat-option [value]="cycle">{{ cycle }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label i18n="@@subscription.trialDays">Trial days</mat-label>
-          <input matInput type="number" formControlName="trialDays" min="0" [max]="maxTrialDays" dir="ltr" />
-        </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="busy() || startForm.invalid || !startForm.controls.planCode.value" i18n="@@subscription.start">Start subscription</button>
-      </form>
+      <button mat-flat-button type="button" (click)="openForm('start')" i18n="@@subscription.start">Start subscription</button>
     } @else {
       <app-loading-state />
     }

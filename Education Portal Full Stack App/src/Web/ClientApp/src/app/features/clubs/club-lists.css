@@ -1,0 +1,21 @@
+.mm-clubs__actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-block-end: 0.75rem;
+}
+
+.mm-clubs__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mm-clubs__list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--mm-outline-variant);
+}

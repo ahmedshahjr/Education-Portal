@@ -9,16 +9,6 @@
       </mat-select>
     </mat-form-field>
 
-    <mat-form-field appearance="outline" class="fee-invoices__status">
-      <mat-label i18n="@@fees.filter.status">Status</mat-label>
-      <mat-select [value]="statusFilter()" (selectionChange)="selectStatus($event.value)">
-        <mat-option [value]="null" i18n="@@fees.filter.allStatuses">All statuses</mat-option>
-        @for (status of statusOptions; track status) {
-          <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-
     <mat-form-field appearance="outline" class="fee-invoices__period">
       <mat-label i18n="@@fees.filter.period">Billing period</mat-label>
       <input matInput [formControl]="periodFilter" placeholder="2026-09" (blur)="selectBillingPeriod()" (keyup.enter)="selectBillingPeriod()" />
@@ -61,6 +51,18 @@
         [description]="message"
       />
     } @else {
+      <div class="fee-invoices__head">
+        <h2 i18n="@@fees.listHeading">Invoices</h2>
+        <div class="fee-invoices__actions">
+          @if (canEdit()) {
+            <button mat-stroked-button type="button" [disabled]="saving()" (click)="accrueLateFines()" i18n="@@fees.accrueLateFines">Accrue late fines</button>
+          }
+          @if (canBill()) {
+            <button mat-flat-button type="button" (click)="bill()" i18n="@@fees.billHeading">Bill a period</button>
+          }
+        </div>
+      </div>
+
       <app-data-table
         [data]="rows() ?? []"
         [columns]="columns()"
@@ -70,7 +72,7 @@
         i18n-searchPlaceholder="@@fees.search"
         emptyTitle="No invoices"
         i18n-emptyTitle="@@fees.noInvoices"
-        emptyDescription="Bill a period below to create the invoices of a campus."
+        emptyDescription="Bill a period to create the invoices of this campus."
         i18n-emptyDescription="@@fees.noInvoicesDescription"
       />
 
@@ -121,36 +123,6 @@
       @if (documentTerms().length) {
         <p class="fee-invoices__terms" i18n="@@fees.documentTerms">Documents this school issues: {{ documentTerms().join(', ') }}</p>
       }
-
-      <h2 class="fee-invoices__heading" i18n="@@fees.billHeading">Bill a period</h2>
-      <form class="fee-invoices__form" [formGroup]="billForm" (ngSubmit)="bill()">
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@fees.academicYear">Academic year</mat-label>
-          <input matInput formControlName="academicYear" [maxlength]="maxAcademicYear" required />
-          <mat-error i18n="@@fees.academicYearError">Enter an academic year, such as 2026-2027.</mat-error>
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@fees.billingPeriod">Billing period</mat-label>
-          <input matInput formControlName="billingPeriod" placeholder="2026-09" required />
-          <mat-error i18n="@@fees.billingPeriodError">Use the form YYYY-MM, such as 2026-09.</mat-error>
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@fees.filter.grade">Grade</mat-label>
-          <mat-select formControlName="level">
-            <mat-option [value]="null" i18n="@@fees.filter.allGrades">All grades</mat-option>
-            @for (level of levelOptions; track level) {
-              <mat-option [value]="level">{{ levelLabel(level) }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@fees.filter.section">Section</mat-label>
-          <input matInput formControlName="section" />
-          <mat-error i18n="@@fees.filter.sectionError">Use up to 50 characters.</mat-error>
-        </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@fees.bill">Bill period</button>
-        <button mat-stroked-button type="button" [disabled]="saving()" (click)="accrueLateFines()" i18n="@@fees.accrueLateFines">Accrue late fines</button>
-      </form>
     }
   </mat-card-content>
 </mat-card>
@@ -159,17 +131,17 @@
   <div class="fee-invoices__actions">
     <button mat-stroked-button type="button" (click)="openDetail(invoice)" i18n="@@fees.view.action">Details</button>
     <button mat-stroked-button type="button" (click)="downloadPdf(invoice)" i18n="@@fees.pdf.download">Download PDF</button>
-    @if (canSplit(invoice)) {
-      <button mat-stroked-button type="button" [disabled]="saving()" (click)="split(invoice)" i18n="@@fees.split.submit">Split invoice</button>
+    @if (canEdit() && canSplit(invoice)) {
+      <button mat-stroked-button type="button" (click)="split(invoice)" i18n="@@fees.split.submit">Split invoice</button>
     }
     @if (canCollect(invoice)) {
       <button mat-stroked-button type="button" (click)="collect(invoice)" i18n="@@fees.collect.action">Collect</button>
     }
-    @if (canWaive(invoice)) {
-      <button mat-stroked-button type="button" [disabled]="saving()" (click)="waiveLateFine(invoice)" i18n="@@fees.waive.submit">Waive fine</button>
+    @if (canApprove() && canWaive(invoice)) {
+      <button mat-stroked-button type="button" (click)="waiveLateFine(invoice)" i18n="@@fees.waive.submit">Waive fine</button>
     }
-    @if (canVoid(invoice)) {
-      <button mat-stroked-button type="button" [disabled]="saving()" (click)="voidInvoice(invoice)" i18n="@@fees.void.submit">Void invoice</button>
+    @if (canApprove() && canVoid(invoice)) {
+      <button mat-stroked-button type="button" (click)="voidInvoice(invoice)" i18n="@@fees.void.submit">Void invoice</button>
     }
   </div>
 </ng-template>

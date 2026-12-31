@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { answerConfirm, dialogErrors, openedDialog, removeOverlays, saveDialog, typeInto } from '../../shared/testing/open-dialog';
 import { SchoolSummaryDto } from '../../web-api-client';
 import { SchoolInvoicesComponent } from './school-invoices.component';
 
@@ -50,7 +51,10 @@ const button = (element: HTMLElement, text: string) =>
   [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim().startsWith(text))!;
 
 describe('SchoolInvoicesComponent', () => {
-  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+    removeOverlays();
+  });
 
   it('shows the balance due as the total less the payments so far', async () => {
     const { element } = await render([openInvoice]);
@@ -82,14 +86,12 @@ describe('SchoolInvoicesComponent', () => {
   });
 
   it('records a payment for the whole total of an open invoice', async () => {
-    const { fixture, http, element } = await render([{ ...openInvoice, payments: [] }]);
+    const { http, element } = await render([{ ...openInvoice, payments: [] }]);
     button(element, 'Record payment').click();
-    fixture.detectChanges();
-    const reference = element.querySelector<HTMLInputElement>('input[formcontrolname="reference"]')!;
-    reference.value = 'TRX-1';
-    reference.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    button(element, 'Record payment of').click();
+    const dialog = await openedDialog();
+    expect(dialog.textContent).toContain('Invoice INV-000001, the whole total of 28,750.00 PKR.');
+    typeInto(dialog, 'reference', ' TRX-1 ');
+    saveDialog();
 
     const request = http.expectOne(`/api/Invoices/${openInvoice.id}/payments`);
     expect(request.request.method).toBe('POST');
@@ -98,12 +100,30 @@ describe('SchoolInvoicesComponent', () => {
     await vi.waitFor(() => http.expectOne(`/api/Invoices?schoolId=${SCHOOL}`).flush(json([])));
   });
 
-  it('voids an open invoice and reloads the list', async () => {
+  it('asks for the reference, and keeps it when the server refuses the payment', async () => {
+    const { http, element } = await render([{ ...openInvoice, payments: [] }]);
+    button(element, 'Record payment').click();
+    const dialog = await openedDialog();
+    saveDialog();
+    expect(dialogErrors()).toBe("Enter the payment's reference.");
+    typeInto(dialog, 'reference', 'TRX-1');
+    saveDialog();
+
+    http
+      .expectOne(`/api/Invoices/${openInvoice.id}/payments`)
+      .flush(json({ errors: { Amount: ['The invoice is already paid.'] } }), { status: 400, statusText: 'Bad Request' });
+
+    await vi.waitFor(() => expect(dialogErrors()).toBe('The invoice is already paid.'));
+    expect(dialog.querySelector<HTMLInputElement>('input[formcontrolname="reference"]')!.value).toBe('TRX-1');
+  });
+
+  it('voids an open invoice only after the question, and reloads the list', async () => {
     const { http, element } = await render([{ ...openInvoice, payments: [] }]);
 
     button(element, 'Void').click();
+    await answerConfirm('INV-000001', true);
 
-    const request = http.expectOne(`/api/Invoices/${openInvoice.id}/void`);
+    const request = await vi.waitFor(() => http.expectOne(`/api/Invoices/${openInvoice.id}/void`));
     expect(request.request.method).toBe('POST');
     request.flush(null, { status: 204, statusText: 'No Content' });
     await vi.waitFor(() => http.expectOne(`/api/Invoices?schoolId=${SCHOOL}`).flush(json([])));

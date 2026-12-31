@@ -1,0 +1,32 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog i18n-heading="@@exams.recordScoreHeading" heading="Record a score" [form]="form" [busy]="saving()" [errors]="errors()">
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@exams.colAssessment">Assessment</mat-label>
+      <mat-select formControlName="assessmentId">
+        @for (assessment of data.assessments; track assessment.id) {
+          <mat-option [value]="assessment.id">{{ assessment.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@exams.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@exams.student">Student</mat-label>
+      <mat-select formControlName="studentId">
+        @for (student of lookups.students(); track student.id) {
+          <mat-option [value]="student.id">{{ personName(student) }}</mat-option>
+        }
+      </mat-select>
+      <mat-error i18n="@@exams.required">This field is required.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@exams.score">Score</mat-label>
+      <input matInput type="number" min="0" formControlName="value" dir="ltr" />
+      @if (percent() !== null) {
+        <mat-hint dir="ltr">{{ percent() }}%</mat-hint>
+      }
+      <mat-error i18n="@@exams.scoreInvalid">Enter a score of 0 or more.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

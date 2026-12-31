@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL } from '../../web-api-client';
 import { CountryPacksPage } from './country-packs.page';
+import { filterColumn } from '../../shared/testing/column-filter';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -67,7 +68,11 @@ describe('CountryPacksPage', () => {
     );
     await fixture.whenStable();
 
-    (fixture.componentInstance as unknown as { statusFilter: { setValue(value: string): void } }).statusFilter.setValue('deprecated');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('tr.mat-mdc-row')).toHaveLength(2);
+    });
+    await filterColumn(fixture, 'Status', 'Deprecated');
 
     await vi.waitFor(async () => {
       await fixture.whenStable();

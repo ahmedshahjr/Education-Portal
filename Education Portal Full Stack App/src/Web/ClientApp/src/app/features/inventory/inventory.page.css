@@ -22,17 +22,12 @@
   color: var(--mat-sys-on-error-container);
 }
 
-.inventory__form {
+.inventory__toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  justify-content: space-between;
   align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 0.75rem;
 }
 
-.inventory__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: center;
-  margin-block: 0.5rem;
-}

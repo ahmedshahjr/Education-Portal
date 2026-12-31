@@ -1,0 +1,22 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <app-form-dialog
+    heading="Change the staff ID or bank account"
+    i18n-heading="@@staff.secureTitle"
+    hint="An empty field keeps the saved value. A new bank account takes effect after another person approves it."
+    i18n-hint="@@staff.secureHint"
+    [form]="form"
+    [busy]="saving()"
+    [errors]="errors()"
+  >
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@staff.regionalStaffId">Regional staff ID</mat-label>
+      <input matInput formControlName="regionalStaffId" maxlength="30" autocomplete="off" />
+      <mat-error i18n="@@staff.regionalStaffIdInvalid">Use letters, digits and dashes, up to 30 characters.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="mm-form-wide">
+      <mat-label i18n="@@staff.iban">Bank account (IBAN)</mat-label>
+      <input matInput formControlName="iban" autocomplete="off" />
+      <mat-error i18n="@@staff.ibanInvalid">Enter a valid IBAN, 15 to 34 characters.</mat-error>
+    </mat-form-field>
+  </app-form-dialog>
+</form>

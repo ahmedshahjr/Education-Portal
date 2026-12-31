@@ -1,21 +1,24 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { Observable } from 'rxjs';
+import { catchError, forkJoin, Observable, of } from 'rxjs';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { RightsService } from '../../core/rights/rights.service';
 import { CampusFilterComponent } from '../../shared/components/campus-filter/campus-filter.component';
+import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -31,11 +34,11 @@ import {
   ExitDepartment,
   ExitType,
   ModuleCode,
-  StartExitClearanceCommand,
   UserDetailsClient,
   UserDetailsDto,
 } from '../../web-api-client';
 import { exitDepartmentLabel, exitStatusLabel, exitTypeLabel, isStaffMember, filterExits, departmentOf } from './exit-clearances.logic';
+import { ExitStartData, ExitStartDialog } from './exit-start.dialog';
 
 /**
  * HR & Payroll: staff who are leaving. An exit is opened with a reason and exit date, each department (Library, Inventory,
@@ -45,7 +48,6 @@ import { exitDepartmentLabel, exitStatusLabel, exitTypeLabel, isStaffMember, fil
 @Component({
   selector: 'app-exit-clearances-page',
   imports: [
-    ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
     MatDatepickerModule,
@@ -70,7 +72,8 @@ export class ExitClearancesPage {
   private readonly peopleClient = inject(UserDetailsClient);
   private readonly rights = inject(RightsService);
   private readonly toast = inject(ToastService);
-  private readonly formBuilder = inject(FormBuilder);
+  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly document = inject(DOCUMENT);
 
   protected readonly exits = signal<readonly ExitClearanceDto[] | null>(null);
@@ -86,12 +89,10 @@ export class ExitClearancesPage {
   protected readonly fromDate = signal<Date | null>(null);
   protected readonly toDate = signal<Date | null>(null);
 
-  protected readonly types = [ExitType.Resignation, ExitType.Termination];
   protected readonly departments = [ExitDepartment.Library, ExitDepartment.Inventory, ExitDepartment.Loans];
   protected readonly statuses = [ExitClearanceStatus.InProgress, ExitClearanceStatus.Cleared, ExitClearanceStatus.Completed];
 
   protected readonly campusOptions = computed(() => this.campuses().map((campus) => ({ id: campus.id, name: campus.name })));
-  protected readonly staffOptions = computed(() => this.staff().filter(isStaffMember));
   protected readonly visibleExits = computed(() =>
     filterExits(this.exits() ?? [], {
       campusId: this.selectedCampusId(),
@@ -101,20 +102,19 @@ export class ExitClearancesPage {
     }),
   );
 
-  protected readonly startForm = this.formBuilder.nonNullable.group({
-    campusId: ['', Validators.required],
-    staffId: ['', Validators.required],
-    type: [ExitType.Resignation, Validators.required],
-    exitDate: [null as Date | null, Validators.required],
-    reason: ['', [Validators.required, Validators.maxLength(500), Validators.pattern(/\S/)]],
-  });
-
   constructor() {
-    // The staff directory's "Initiate exit" action names the person and their campus in the URL.
     const params = inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap;
-    this.startForm.patchValue({ campusId: params?.get('campusId') ?? '', staffId: params?.get('staffId') ?? '' });
-    this.loadCampuses();
-    this.loadStaff();
+    const staffId = params?.get('staffId');
+    forkJoin({
+      campuses: this.campusesClient.getCampuses().pipe(catchError(() => of([]))),
+      staff: this.peopleClient.getUserDetails(undefined).pipe(catchError(() => of([]))),
+    }).subscribe(({ campuses, staff }) => {
+      this.campuses.set(campuses);
+      this.staff.set(staff);
+      if (staffId && this.canStart()) {
+        this.start(params?.get('campusId') ?? '', staffId);
+      }
+    });
     this.load();
   }
 
@@ -185,10 +185,21 @@ export class ExitClearancesPage {
     });
   }
 
+  /** A sign-off cannot be taken back, so it asks first. */
   protected signOff(exit: ExitClearanceDto, department: ExitDepartment): void {
-    this.run(
-      this.exitsClient.clearDepartment(exit.id, new ClearExitDepartmentCommand({ exitId: exit.id, department })),
-      $localize`:@@exitClearances.signedOff:Department signed off.`,
+    this.whenConfirmed(
+      {
+        kind: 'question',
+        title: $localize`:@@exitClearances.signOffTitle:Sign off this department?`,
+        item: `${exit.staffName} · ${exitDepartmentLabel(department)}`,
+        message: $localize`:@@exitClearances.signOffMessage:A sign-off cannot be taken back.`,
+        confirmLabel: $localize`:@@exitClearances.signOff:Sign off`,
+      },
+      () =>
+        this.run(
+          this.exitsClient.clearDepartment(exit.id, new ClearExitDepartmentCommand({ exitId: exit.id, department })),
+          $localize`:@@exitClearances.signedOff:Department signed off.`,
+        ),
     );
   }
 
@@ -197,37 +208,28 @@ export class ExitClearancesPage {
   }
 
   protected complete(exit: ExitClearanceDto): void {
-    this.run(this.exitsClient.complete(exit.id), $localize`:@@exitClearances.completed:The exit is complete.`);
+    this.whenConfirmed(
+      {
+        kind: 'warning',
+        title: $localize`:@@exitClearances.completeTitle:Complete this exit?`,
+        item: exit.staffName,
+        message: $localize`:@@exitClearances.completeMessage:A completed exit cannot be opened again.`,
+        confirmLabel: $localize`:@@exitClearances.complete:Complete exit`,
+      },
+      () => this.run(this.exitsClient.complete(exit.id), $localize`:@@exitClearances.completed:The exit is complete.`),
+    );
   }
 
-  protected start(): void {
-    if (this.startForm.invalid || this.busy()) {
-      this.startForm.markAllAsTouched();
-      return;
-    }
-    const value = this.startForm.getRawValue();
-    this.busy.set(true);
-    this.exitsClient
-      .start(
-        new StartExitClearanceCommand({
-          campusId: value.campusId,
-          staffId: value.staffId,
-          type: value.type,
-          exitDate: value.exitDate ?? undefined,
-          reason: value.reason.trim(),
-        }),
-      )
-      .subscribe({
-        next: () => {
-          this.busy.set(false);
-          this.startForm.reset({ campusId: value.campusId, staffId: '', type: ExitType.Resignation, exitDate: null, reason: '' });
-          this.toast.success($localize`:@@exitClearances.started:The exit clearance is open.`);
+  /** Opens the start dialog; the staff directory's "Initiate exit" action names the person and their campus. */
+  protected start(campusId = '', staffId = ''): void {
+    const data: ExitStartData = { campuses: this.campuses(), staff: this.staff().filter(isStaffMember), campusId, staffId };
+    this.dialog
+      .open<ExitStartDialog, ExitStartData, boolean>(ExitStartDialog, { ...FORM_DIALOG, data })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
           this.load();
-        },
-        error: (error: unknown) => {
-          this.busy.set(false);
-          this.toast.error(error);
-        },
+        }
       });
   }
 
@@ -255,17 +257,11 @@ export class ExitClearancesPage {
     });
   }
 
-  private loadCampuses(): void {
-    this.campusesClient.getCampuses().subscribe({
-      next: (campuses) => this.campuses.set(campuses),
-      error: () => this.campuses.set([]),
-    });
-  }
-
-  private loadStaff(): void {
-    this.peopleClient.getUserDetails(undefined).subscribe({
-      next: (people) => this.staff.set(people),
-      error: () => this.staff.set([]),
+  private whenConfirmed(question: ConfirmDialogData, act: () => void): void {
+    this.confirmation.ask(question).subscribe((confirmed) => {
+      if (confirmed) {
+        act();
+      }
     });
   }
 }

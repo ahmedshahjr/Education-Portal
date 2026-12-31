@@ -14,35 +14,24 @@
         <span i18n="@@mcpAccess.global">Allow AI tool access in the portal</span>
       </mat-slide-toggle>
 
-      <div class="mm-table-scroll">
-        <table mat-table [dataSource]="current.schools" class="mm-mat-table" aria-describedby="mcp-access-caption">
-          <caption id="mcp-access-caption" class="mm-visually-hidden" i18n="@@mcpAccess.caption">Schools and their AI tool access</caption>
-          <ng-container matColumnDef="name">
-            <th mat-header-cell *matHeaderCellDef i18n="@@mcpAccess.colSchool">School</th>
-            <td mat-cell *matCellDef="let school">{{ school.name }}</td>
-          </ng-container>
-          <ng-container matColumnDef="school">
-            <th mat-header-cell *matHeaderCellDef i18n="@@mcpAccess.colOwnSwitch">Switched on by the school</th>
-            <td mat-cell *matCellDef="let school">
-              @if (school.schoolEnabled) {
-                <span i18n="@@mcpAccess.yes">Yes</span>
-              } @else {
-                <span i18n="@@mcpAccess.no">No</span>
-              }
-            </td>
-          </ng-container>
-          <ng-container matColumnDef="blocked">
-            <th mat-header-cell *matHeaderCellDef i18n="@@mcpAccess.colBlocked">Blocked</th>
-            <td mat-cell *matCellDef="let school">
-              <mat-slide-toggle [checked]="school.blocked" (change)="setBlocked(school, $event.checked)" [attr.data-school]="school.schoolId">
-                <span class="mm-visually-hidden" i18n="@@mcpAccess.block">Block {{ school.name }}</span>
-              </mat-slide-toggle>
-            </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="['name', 'school', 'blocked']"></tr>
-          <tr mat-row *matRowDef="let school; columns: ['name', 'school', 'blocked']"></tr>
-        </table>
-      </div>
+      <app-data-table
+        [data]="current.schools"
+        [columns]="columns()"
+      />
     </mat-card-content>
   </mat-card>
 }
+
+<ng-template #schoolCell let-school>
+  @if (school.schoolEnabled) {
+    <span i18n="@@mcpAccess.yes">Yes</span>
+  } @else {
+    <span i18n="@@mcpAccess.no">No</span>
+  }
+</ng-template>
+
+<ng-template #blockedCell let-school>
+  <mat-slide-toggle [checked]="school.blocked" (change)="setBlocked(school, $event.checked)" [attr.data-school]="school.schoolId">
+    <span class="mm-visually-hidden" i18n="@@mcpAccess.block">Block {{ school.name }}</span>
+  </mat-slide-toggle>
+</ng-template>
