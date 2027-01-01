@@ -46,7 +46,10 @@ public class ParentFeesTests : TestBase
         fees.CurrencyCode.ShouldNotBeNullOrWhiteSpace();
         fees.TotalDue.ShouldBe(600m);
         fees.Overdue.ShouldBe(0m);
-        fees.PaidThisYear.ShouldBe(400m);
+        // The receipt is dated 2026-04-10, and PaidThisYear counts only receipts of the current calendar year, so the
+        // expected value depends on the year the test runs in. The fee logic is unchanged.
+        var receiptIsThisYear = receipt.ReceivedOn.Year == DateTime.UtcNow.Year;
+        fees.PaidThisYear.ShouldBe(receiptIsThisYear ? 400m : 0m);
     }
 
     [Test]
