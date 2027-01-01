@@ -370,6 +370,27 @@ public class LibraryCirculationTests : TestBase
     }
 
     [Test]
+    public async Task ShouldPostAFineToFeesWhenTheAcademicYearNameIsLongerThanANineCharacterYear()
+    {
+        // Academic year names go up to 20 characters; the fee invoice must store the same name or posting fails.
+        var school = await TestApp.AddSchoolAsync("Library Long Year", "library-long-year.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Staff, ModuleCode.HrPayroll, ModuleCode.AcademicSetup, ModuleCode.Students, ModuleCode.Library, ModuleCode.Fees]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@library-long-year.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await TestApp.PersonAsync(school.Id, "Hira", UserType.Student);
+        await TestApp.SendAsync(new CreateAcademicYearCommand { Name = "2026-2027 Academic", StartDate = new DateOnly(2026, 4, 1), EndDate = new DateOnly(2027, 3, 31), IsCurrent = true });
+        await AddBookAsync(campus, "BK-LONG-1");
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "BK-LONG-1", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
+        await BackdateDueDateAsync("BK-LONG-1", DateTime.UtcNow.AddDays(-3));
+
+        var fine = await TestApp.SendAsync<decimal>(new ReturnLibraryLoanCommand { CampusId = campus, Barcode = "BK-LONG-1" });
+
+        fine.ShouldBeGreaterThan(0m);
+        (await FeeInvoiceNetsAsync(school.Id)).ShouldBe([fine]);
+    }
+
+    [Test]
     public async Task ShouldKeepAFineAtTheCounterWhenFeesIsOffOrTheBorrowerIsStaff()
     {
         var school = await SetUpSchoolAsync("Library Fees Off", "library-fees-off.localhost");
