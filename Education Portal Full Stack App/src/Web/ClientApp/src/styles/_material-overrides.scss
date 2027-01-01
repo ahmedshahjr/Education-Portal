@@ -55,7 +55,7 @@ html.dark-theme {
   --mat-sys-body-medium-size: 14px;
   --mat-sys-body-large-size: 14px;
 
-  --mat-sys-corner-small: 12px;
+  --mat-sys-corner-small: 8px;
   --mat-sys-corner-medium: var(--mm-radius-card);
   --mat-sys-corner-large: var(--mm-radius-lg);
 
@@ -81,7 +81,7 @@ html.dark-theme {
   --mat-toolbar-container-text-color: var(--mm-text-primary);
 
   --mat-menu-container-color: var(--mm-bg-surface);
-  --mat-menu-container-shape: var(--mm-radius-md);
+  --mat-menu-container-shape: var(--mm-radius-card);
   --mat-menu-item-hover-state-layer-color: var(--mm-state-hover-light);
   --mat-menu-item-focus-state-layer-color: var(--mm-state-hover-light);
   --mat-menu-item-label-text-color: var(--mm-text-primary);
@@ -162,21 +162,23 @@ html.dark-theme {
   --mat-table-background-color: var(--mm-bg-surface);
   --mat-paginator-container-background-color: var(--mm-bg-surface);
 
-  --mat-form-field-container-height: 40px;
-  --mat-form-field-container-vertical-padding: 8px;
+  // [Deviation: professional standard — WCAG 2.5.8 44px touch targets for inputs & buttons]
+  --mat-form-field-container-height: 44px;
+  --mat-form-field-container-vertical-padding: 10px;
   --mat-form-field-container-text-tracking: unset;
   --mat-form-field-outlined-container-shape: var(--mm-radius-sm);
   --mat-form-field-outlined-outline-color: var(--mm-border-color);
   --mat-form-field-outlined-hover-outline-color: var(--mm-primary);
 
-  --mat-button-filled-container-shape: var(--mm-radius-pill);
-  --mat-button-outlined-container-shape: var(--mm-radius-pill);
-  --mat-button-protected-container-shape: var(--mm-radius-pill);
-  --mat-button-text-container-shape: var(--mm-radius-pill);
-  --mat-button-filled-container-height: 40px;
-  --mat-button-outlined-container-height: 40px;
-  --mat-button-protected-container-height: 40px;
-  --mat-button-text-container-height: 40px;
+  --mat-button-filled-container-shape: var(--mm-radius-card);
+  --mat-button-outlined-container-shape: var(--mm-radius-card);
+  --mat-button-protected-container-shape: var(--mm-radius-card);
+  --mat-button-text-container-shape: var(--mm-radius-card);
+  --mat-button-filled-container-height: 44px;
+  --mat-button-outlined-container-height: 44px;
+  --mat-button-protected-container-height: 44px;
+  --mat-button-text-container-height: 44px;
+  --mat-icon-button-state-layer-size: 44px;
   --mat-button-filled-container-color: var(--mm-primary);
   --mat-button-filled-label-text-color: var(--mm-on-primary);
   --mat-button-outlined-label-text-color: var(--mm-primary-text);
@@ -248,7 +250,8 @@ html.card-bordered .mat-mdc-card.mm-elevated {
 
 .mat-mdc-menu-panel,
 .mat-mdc-select-panel {
-  border-radius: var(--mm-radius-md) !important;
+  border-radius: var(--mm-radius-card) !important;
+  padding: 8px;
   box-shadow: var(--mm-shadow-lg) !important;
   border: 1px solid var(--mm-border-color);
   background-color: var(--mm-bg-surface) !important;
@@ -286,30 +289,31 @@ html.card-bordered .mat-mdc-card.mm-elevated {
   pointer-events: none;
 }
 
-// Datepicker toggle inside a 40px outlined field: a 32px icon button keeps the field height with no vertical overflow.
+// Datepicker toggle inside a 44px outlined field: a 40px icon button fits cleanly with no vertical overflow.
 .mat-mdc-form-field .mat-datepicker-toggle {
   display: inline-flex;
   align-items: center;
-  block-size: 32px;
+  block-size: 40px;
 }
 
 .mat-mdc-form-field .mat-datepicker-toggle .mat-mdc-icon-button {
-  inline-size: 32px;
-  block-size: 32px;
-  padding: 4px;
+  --mat-icon-button-state-layer-size: 40px;
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 8px;
 }
 
-// On a phone or tablet the toggle is a 40px touch target (EDP-126); the outlined field is 40px high, so it still fits.
+// On a phone or tablet the toggle is a full 44px touch target; the outlined field is 44px high, so it still fits.
 @include breakpoints.below(lg) {
   .mat-mdc-form-field .mat-datepicker-toggle {
-    block-size: 40px;
+    block-size: 44px;
   }
 
   .mat-mdc-form-field .mat-datepicker-toggle .mat-mdc-icon-button {
-    --mat-icon-button-state-layer-size: 40px;
-    inline-size: 40px;
-    block-size: 40px;
-    padding: 8px;
+    --mat-icon-button-state-layer-size: 44px;
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 10px;
   }
 }
 

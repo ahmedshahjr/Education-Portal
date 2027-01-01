@@ -422,7 +422,7 @@ button {
 }
 
 .mm-popover-row__desc {
-  font-size: 0.72rem;
+  font-size: var(--mm-text-xs);
   color: var(--mm-text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -430,7 +430,7 @@ button {
 }
 
 .mm-popover-row__time {
-  font-size: 0.68rem;
+  font-size: var(--mm-text-xs);
   color: var(--mm-text-muted);
   white-space: nowrap;
 }

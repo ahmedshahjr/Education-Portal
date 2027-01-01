@@ -6,14 +6,14 @@
   position: absolute;
   inset-block-start: 4px;
   inset-inline-end: 2px;
-  min-inline-size: 16px;
-  padding-inline: 4px;
+  min-inline-size: 18px;
+  padding-inline: 5px;
   border-radius: var(--mm-radius-pill);
   background-color: var(--mm-error);
   color: var(--mm-on-error);
-  font-size: 10px;
+  font-size: var(--mm-text-xs);
   font-weight: 700;
-  line-height: 16px;
+  line-height: 18px;
   text-align: center;
 }
 

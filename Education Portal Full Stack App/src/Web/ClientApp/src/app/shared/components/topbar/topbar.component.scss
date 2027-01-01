@@ -34,7 +34,9 @@
   appearance: none;
   border: 0;
   background: transparent;
-  padding: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px;
   margin-inline-start: 4px;
   border-radius: var(--mm-radius-pill);
   cursor: pointer;
