@@ -115,7 +115,7 @@
   --mm-border-pill: rgba(17, 28, 45, 0.35);
 
   // Typography Scale
-  --mm-font-sans: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
+  --mm-font-sans: 'Manrope', system-ui, -apple-system, sans-serif;
   --mm-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --mm-text-xs: 0.75rem;     // 12px
@@ -185,10 +185,16 @@
 // Language-specific font stacks (Urdu: Mehr Nastaliq Web; Arabic: Noto Sans Arabic)
 html:lang(ur) {
   --mm-font-sans: 'Mehr Nastaliq Web', 'Noto Sans Arabic', 'Manrope', system-ui, sans-serif;
+  --mm-lh-tight: 1.5;
+  --mm-lh-snug: 1.7;
+  --mm-lh-base: 1.9;
 }
 
 html:lang(ar) {
   --mm-font-sans: 'Noto Sans Arabic', 'Manrope', system-ui, sans-serif;
+  --mm-lh-tight: 1.35;
+  --mm-lh-snug: 1.5;
+  --mm-lh-base: 1.65;
 }
 
 // Dark Mode Tokens (matched to MaterialM Angular 22 Dark Mode)
