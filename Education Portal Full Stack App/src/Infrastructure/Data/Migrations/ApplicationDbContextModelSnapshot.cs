@@ -3474,8 +3474,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<string>("AcademicYear")
                         .IsRequired()
-                        .HasMaxLength(9)
-                        .HasColumnType("character varying(9)");
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<decimal>("Balance")
                         .HasPrecision(18, 4)

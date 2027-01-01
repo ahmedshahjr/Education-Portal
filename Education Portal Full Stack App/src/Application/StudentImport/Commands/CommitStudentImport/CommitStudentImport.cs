@@ -55,6 +55,7 @@ public class CommitStudentImportCommandHandler
     private readonly TimeProvider _timeProvider;
     private readonly SiblingHouseholdFinder _siblings;
     private readonly GuardianLinker _guardians;
+    private readonly GuardianPhoneKeys _phoneKeys;
     private readonly OpeningArrearsAccess _arrearsAccess;
     private readonly OpeningArrearsIssuer _arrearsIssuer;
 
@@ -68,6 +69,7 @@ public class CommitStudentImportCommandHandler
         TimeProvider timeProvider,
         SiblingHouseholdFinder siblings,
         GuardianLinker guardians,
+        GuardianPhoneKeys phoneKeys,
         OpeningArrearsAccess arrearsAccess,
         OpeningArrearsIssuer arrearsIssuer)
     {
@@ -80,6 +82,7 @@ public class CommitStudentImportCommandHandler
         _timeProvider = timeProvider;
         _siblings = siblings;
         _guardians = guardians;
+        _phoneKeys = phoneKeys;
         _arrearsAccess = arrearsAccess;
         _arrearsIssuer = arrearsIssuer;
     }
@@ -180,7 +183,8 @@ public class CommitStudentImportCommandHandler
 
             // Every new family gets a household, saved first so that each student can point at its id (EDP-31, EDP-32). New
             // students of this file with the same guardian phone are siblings and share one.
-            foreach (var siblings in unmatched.GroupBy(u => PhoneKey.Of(u.GuardianPhone)))
+            var keyOf = await _phoneKeys.ForCurrentSchoolAsync(token);
+            foreach (var siblings in unmatched.GroupBy(u => keyOf(u.GuardianPhone)))
             {
                 var household = Household.Create(schoolId, HouseholdCodes.New("IMP"));
                 _context.Households.Add(household);

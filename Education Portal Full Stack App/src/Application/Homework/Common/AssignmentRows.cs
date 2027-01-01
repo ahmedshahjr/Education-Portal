@@ -22,7 +22,12 @@ public static class AssignmentRows
             .Select(c => new { c.Id, c.PublicId, c.Name, c.ClassOfferingId, c.TeacherUserDetailsId })
             .ToDictionaryAsync(c => c.Id, cancellationToken);
 
+        // A deleted campus has no public address to list its rows under, so its assignments are left out (EDP-104).
+        var rows = assignments.Where(a => campuses.ContainsKey(a.CampusId) && courses.ContainsKey(a.CourseId)).ToList();
+
         var offeringIds = courses.Values.Select(c => c.ClassOfferingId).Distinct().ToList();
+        // Class offerings and teachers are soft-deleted (a class removed, a teacher who left): their names fall back to blank
+        // instead of failing the whole list (EDP-104).
         var levels = await context.ClassOfferings.AsNoTracking()
             .Where(o => offeringIds.Contains(o.Id))
             .Select(o => new { o.Id, o.Level })
@@ -46,18 +51,21 @@ public static class AssignmentRows
             .GroupBy(e => e.ClassOfferingId)
             .Select(g => new { ClassOfferingId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(g => g.ClassOfferingId, g => g.Count, cancellationToken);
-        var assignmentIds = assignments.Select(a => a.Id).ToList();
+        var assignmentIds = rows.Select(a => a.Id).ToList();
         var submittedCounts = await context.AssignmentSubmissions.AsNoTracking()
             .Where(s => assignmentIds.Contains(s.AssignmentId) && s.SubmittedAt != null)
             .GroupBy(s => s.AssignmentId)
             .Select(g => new { AssignmentId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(g => g.AssignmentId, g => g.Count, cancellationToken);
 
-        return assignments
+        return rows
             .Select(a =>
             {
                 var course = courses[a.CourseId];
-                var teacher = teachers[course.TeacherUserDetailsId];
+                var teacherName = teachers.TryGetValue(course.TeacherUserDetailsId, out var teacher)
+                    ? $"{teacher.FirstName} {teacher.LastName}".Trim()
+                    : string.Empty;
+                var classLevel = levels.TryGetValue(course.ClassOfferingId, out var level) ? level.ToString() : string.Empty;
                 return new AssignmentDto(
                     a.PublicId,
                     course.PublicId,
@@ -72,10 +80,10 @@ public static class AssignmentRows
                     rosterCounts.GetValueOrDefault(course.ClassOfferingId),
                     a.IsClosed,
                     course.Name,
-                    levels[course.ClassOfferingId].ToString(),
+                    classLevel,
                     string.Join(", ", sections[course.ClassOfferingId]),
                     campuses[a.CampusId].Name,
-                    $"{teacher.FirstName} {teacher.LastName}".Trim());
+                    teacherName);
             })
             .ToList();
     }
