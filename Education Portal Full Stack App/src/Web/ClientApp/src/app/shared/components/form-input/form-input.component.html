@@ -21,16 +21,6 @@
           <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
         }
       </mat-select>
-    } @else if (type() === 'date') {
-      <input
-        matInput
-        [id]="fieldId()"
-        [matDatepicker]="picker"
-        [placeholder]="placeholder()"
-        [formControl]="control()"
-      />
-      <mat-datepicker-toggle matIconSuffix [for]="picker" />
-      <mat-datepicker #picker />
     } @else {
       <input
         matInput

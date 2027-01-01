@@ -1,6 +1,5 @@
 import { Component, signal } from '@angular/core';
 import { FormControl, Validators } from '@angular/forms';
-import { provideNativeDateAdapter } from '@angular/material/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { FormInputComponent, FormSelectOption } from './form-input.component';
@@ -25,7 +24,7 @@ class HostComponent {
 class VariantsHostComponent {
   readonly notes = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(5)] });
   readonly status = new FormControl('active', { nonNullable: true });
-  readonly dob = new FormControl<Date | null>(null);
+  readonly dob = new FormControl('', { nonNullable: true });
   readonly options: readonly FormSelectOption[] = [
     { value: 'active', label: 'Active' },
     { value: 'archived', label: 'Archived' },
@@ -87,14 +86,13 @@ describe('FormInputComponent password reveal', () => {
 
 describe('FormInputComponent variants (UI-2.3)', () => {
   it('renders textarea, select, and date inputs with external bold labels and plain validation messages', () => {
-    TestBed.configureTestingModule({ providers: [provideNativeDateAdapter()] });
     const fixture = TestBed.createComponent(VariantsHostComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
 
     expect(el.querySelector('textarea#notes')).not.toBeNull();
     expect(el.querySelector('mat-select#status')).not.toBeNull();
-    expect(el.querySelector('input#dob')).not.toBeNull();
+    expect(el.querySelector<HTMLInputElement>('input#dob')?.type).toBe('date');
     expect(el.querySelector('.mm-field__req')?.textContent?.trim()).toBe('*');
 
     fixture.componentInstance.notes.setValue('123456');

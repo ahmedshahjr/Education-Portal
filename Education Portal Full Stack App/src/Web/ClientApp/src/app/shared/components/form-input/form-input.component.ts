@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatIconButton } from '@angular/material/button';
-import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -17,7 +16,7 @@ export type FormInputType = 'text' | 'email' | 'number' | 'password' | 'tel' | '
 
 @Component({
   selector: 'app-form-input',
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatIconButton, AppIconComponent],
+  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatIconButton, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './form-input.component.html',
   styleUrl: './form-input.component.scss',
