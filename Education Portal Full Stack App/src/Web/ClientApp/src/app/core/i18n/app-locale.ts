@@ -33,6 +33,9 @@ export interface AppLocale {
   readonly currencyCode: string | null;
 }
 
+/** Also read by assets/theme-init.js before first paint so ar/ur pages start in RTL without a flash. */
+export const LANG_STORAGE_KEY = 'education_portal_lang_v1';
+
 export const DEFAULT_LOCALE: AppLocale = {
   language: 'en',
   culture: 'en',
@@ -73,6 +76,11 @@ export async function loadAppLocale(fetchFn: typeof fetch = fetch, document: Doc
 
   document.documentElement.lang = applied.language;
   document.documentElement.dir = applied.isRightToLeft ? 'rtl' : 'ltr';
+  try {
+    globalThis.localStorage?.setItem(LANG_STORAGE_KEY, applied.language);
+  } catch {
+    // Storage can be unavailable in private modes.
+  }
 
   return applied;
 }

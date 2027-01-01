@@ -312,6 +312,15 @@ const ICON_REGISTRY: Record<AppIconName, LucideIcon> = {
   'book-up': LucideBookUp,
 };
 
+const DIRECTIONAL_ICONS: ReadonlySet<AppIconName> = new Set<AppIconName>([
+  'chevron-left',
+  'chevron-right',
+  'arrow-up-right',
+  'arrow-down-right',
+  'log-out',
+  'send',
+]);
+
 @Component({
   selector: 'app-icon',
   imports: [LucideDynamicIcon],
@@ -324,6 +333,14 @@ export class AppIconComponent {
   readonly size = input<number>(20);
   readonly strokeWidth = input<number>(1.75);
   readonly iconClass = input<string>('');
+  /** Opt out of automatic RTL mirroring for icons whose direction is intentionally fixed. */
+  readonly noFlip = input<boolean>(false);
 
   protected readonly iconComponent = computed(() => ICON_REGISTRY[this.name()]);
+  protected readonly resolvedClass = computed(() => {
+    const base = this.iconClass().trim();
+    const directional = !this.noFlip() && DIRECTIONAL_ICONS.has(this.name());
+    if (!directional) return base;
+    return base ? `${base} icon-directional` : 'icon-directional';
+  });
 }

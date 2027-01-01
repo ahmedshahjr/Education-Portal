@@ -36,6 +36,8 @@ export interface DataTableColumn<T> {
   readonly sortable?: boolean;
   /** Keeps the column in view at the end of the row while a wide table scrolls, for row actions. */
   readonly stickyEnd?: boolean;
+  /** Renders the cell in an isolated LTR island (for phone numbers, emails, IDs and codes in RTL). */
+  readonly ltr?: boolean;
   /**
    * A dropdown on the column's header to tick one or more of its values, for a column with a fixed set of them (a status, a type, a campus).
    * It offers the column's text; pass a function when the cell shows more than the value itself, such as a status with a date.
@@ -170,6 +172,11 @@ export class DataTableComponent<T extends object> {
 
   private filterValue(column: DataTableColumn<T>, row: T): string {
     return typeof column.filter === 'function' ? column.filter(row) : this.cellText(column, row);
+  }
+
+  protected isLtrValue(value: string): boolean {
+    if (!value) return false;
+    return /^\+[\d\s()-]{6,}$/.test(value) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   }
 
   protected cellText(column: DataTableColumn<T>, row: T): string {

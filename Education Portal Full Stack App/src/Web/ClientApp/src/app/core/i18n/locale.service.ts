@@ -3,7 +3,7 @@ import { inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { finalize, map, tap } from 'rxjs/operators';
 import { ChangeLanguageCommand, LocalizationClient, LocalizationDto } from '../../web-api-client';
-import { APP_LOCALE } from './app-locale';
+import { APP_LOCALE, LANG_STORAGE_KEY } from './app-locale';
 
 /** Reloads the page. A token, so tests can check the reload without leaving the page. */
 export const PAGE_RELOAD = new InjectionToken<() => void>('PAGE_RELOAD', {
@@ -52,7 +52,14 @@ export class LocaleService {
   changeLanguage(code: string): Observable<void> {
     this.changing.set(true);
     return this.client.changeLanguage(new ChangeLanguageCommand({ language: code })).pipe(
-      tap(() => this.reload()),
+      tap(() => {
+        try {
+          globalThis.localStorage?.setItem(LANG_STORAGE_KEY, code);
+        } catch {
+          // Storage can be unavailable in private modes.
+        }
+        this.reload();
+      }),
       finalize(() => this.changing.set(false))
     );
   }

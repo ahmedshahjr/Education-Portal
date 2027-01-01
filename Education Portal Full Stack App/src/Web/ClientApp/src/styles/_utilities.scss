@@ -769,3 +769,14 @@ body:has(app-form-page) {
     padding-block-end: 16px;
   }
 }
+
+// RTL directional icon mirroring & LTR bidi isolation (UI-1.5)
+[dir='rtl'] .icon-directional {
+  transform: scaleX(-1);
+}
+
+.mm-bidi-ltr,
+.bidi-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}

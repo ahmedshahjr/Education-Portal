@@ -122,14 +122,14 @@ export class StudentDirectoryPage {
   private readonly statusCell = viewChild<TemplateRef<DataTableCellContext<StudentRow>>>('statusCell');
   private readonly actionsCell = viewChild<TemplateRef<DataTableCellContext<StudentRow>>>('actionsCell');
   protected readonly columns = computed<DataTableColumn<StudentRow>[]>(() => [
-    { key: 'admissionNumber', header: $localize`:@@students.colAdmissionNumber:Admission #`, valueFn: (r) => r.admissionNumber },
+    { key: 'admissionNumber', header: $localize`:@@students.colAdmissionNumber:Admission #`, ltr: true, valueFn: (r) => r.admissionNumber },
     { key: 'name', header: $localize`:@@students.colName:Name`, valueFn: (r) => r.name },
     { key: 'campusName', filter: true, header: $localize`:@@students.colCampus:Campus`, valueFn: (r) => r.campusName },
     { key: 'gradeSection', header: $localize`:@@students.colGradeSection:Grade / Section`, valueFn: (r) => r.gradeSection },
     { key: 'rollNumber', header: $localize`:@@students.colRoll:Roll #`, valueFn: (r) => r.rollNumber },
     { key: 'admissionDate', header: $localize`:@@students.colAdmitted:Admitted`, sortable: false, valueFn: (r) => r.admissionDate },
     { key: 'guardianName', header: $localize`:@@students.colPrimaryGuardian:Primary guardian`, valueFn: (r) => r.guardianName },
-    { key: 'guardianPhone', header: $localize`:@@students.colGuardianPhone:Guardian phone`, valueFn: (r) => r.guardianPhone },
+    { key: 'guardianPhone', header: $localize`:@@students.colGuardianPhone:Guardian phone`, ltr: true, valueFn: (r) => r.guardianPhone },
     { key: 'status', header: $localize`:@@students.colStatus:Status`, valueFn: (r) => this.statusLabel(r.status), cell: this.statusCell() },
     { key: 'actions', header: $localize`:@@students.colActions:Actions`, sortable: false, valueFn: () => '', cell: this.actionsCell() },
   ]);
