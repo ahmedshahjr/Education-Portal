@@ -1,0 +1,103 @@
+.mm-stat-card {
+  display: flex;
+  align-items: center;
+  gap: var(--mm-space-4);
+  padding: var(--mm-space-5);
+  border-radius: var(--mm-radius-card);
+  background-color: var(--mm-bg-surface);
+  border: 1px solid var(--mm-border-color);
+  box-shadow: var(--mm-shadow-card);
+  color: var(--mm-text-primary);
+  min-height: 88px;
+  transition:
+    box-shadow var(--mm-duration) var(--mm-ease),
+    border-color var(--mm-duration) var(--mm-ease),
+    transform var(--mm-duration) var(--mm-ease);
+}
+
+.mm-stat-card--link {
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--mm-primary);
+    box-shadow: var(--mm-shadow-lg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mm-primary);
+    outline-offset: 2px;
+  }
+}
+
+.mm-stat-card__icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: var(--mm-radius-md);
+  background-color: var(--mm-light-primary);
+  color: var(--mm-primary-text);
+}
+
+.mm-stat-card--secondary .mm-stat-card__icon {
+  background-color: var(--mm-light-secondary);
+  color: var(--mm-secondary);
+}
+
+.mm-stat-card--success .mm-stat-card__icon {
+  background-color: var(--mm-light-success);
+  color: var(--mm-success-text);
+}
+
+.mm-stat-card--warning .mm-stat-card__icon {
+  background-color: var(--mm-light-warning);
+  color: var(--mm-warning-text);
+}
+
+.mm-stat-card--error .mm-stat-card__icon {
+  background-color: var(--mm-light-error);
+  color: var(--mm-error-text);
+}
+
+.mm-stat-card--info .mm-stat-card__icon {
+  background-color: var(--mm-light-info);
+  color: var(--mm-info-text);
+}
+
+.mm-stat-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mm-stat-card__label {
+  font-size: var(--mm-text-xs);
+  font-weight: 600;
+  color: var(--mm-text-muted);
+}
+
+.mm-stat-card__value {
+  font-size: var(--mm-text-2xl);
+  font-weight: 700;
+  line-height: var(--mm-lh-tight);
+  font-variant-numeric: tabular-nums;
+  color: var(--mm-text-primary);
+}
+
+.mm-stat-card__subtitle {
+  font-size: var(--mm-text-xs);
+  color: var(--mm-text-muted);
+}
+
+.mm-stat-card__skeleton {
+  display: block;
+  width: 72px;
+  height: 24px;
+  margin-block: 4px;
+  border-radius: var(--mm-radius-xs);
+  background-color: var(--mm-bg-subtle);
+}
