@@ -20,7 +20,7 @@
   </ng-template>
 
   @if (loading()) {
-    <app-loading-state [rows]="5" />
+    <app-loading-state variant="table" [rows]="5" />
   } @else if (dataSource.data.length === 0 && !filtering()) {
     <app-empty-state
       [title]="emptyTitle()"
@@ -72,7 +72,7 @@
           </ng-container>
         }
 
-        <tr mat-header-row *matHeaderRowDef="displayedColumnKeys()"></tr>
+        <tr mat-header-row *matHeaderRowDef="displayedColumnKeys(); sticky: true"></tr>
         <tr mat-row *matRowDef="let row; columns: displayedColumnKeys()" class="mm-data-table__row"></tr>
       </table>
       @if (dataSource.data.length === 0) {

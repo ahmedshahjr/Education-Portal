@@ -724,6 +724,7 @@ fieldset {
 
 table.mat-mdc-table.mm-mat-table {
   inline-size: 100%;
+  background: transparent;
 
   caption {
     caption-side: top;
@@ -731,19 +732,46 @@ table.mat-mdc-table.mm-mat-table {
     padding-block-end: var(--mm-space-2);
   }
 
+  // Unified 16px density across all hand-rolled mat-tables (UI-2.1)
   th.mat-mdc-header-cell,
   th.mat-mdc-cell,
   td.mat-mdc-cell,
   td.mat-mdc-footer-cell,
   th.mat-mdc-footer-cell {
-    padding-block: var(--mm-space-2);
-    padding-inline: var(--mm-space-2);
+    padding: 16px;
     text-align: start;
+    font-size: var(--mm-text-sm);
+    border-bottom-color: var(--mm-border-color);
   }
 
-  // Row buttons stay on one line; the table scrolls instead of each row growing tall.
+  th.mat-mdc-header-cell {
+    font-weight: 600;
+    color: var(--mm-text-primary);
+    background: var(--mm-bg-surface);
+  }
+
+  td.mat-mdc-cell {
+    color: var(--mm-text-body);
+  }
+
+  tr.mat-mdc-row {
+    transition: background-color var(--mm-duration) var(--mm-ease);
+
+    &:hover {
+      background-color: var(--mm-bg-hover);
+    }
+  }
+
+  // Row buttons stay on one line; sticky inline-end actions never clip when scrolling.
+  th.mat-column-actions,
   td.mat-column-actions {
     white-space: nowrap;
+  }
+
+  th.mat-mdc-table-sticky,
+  td.mat-mdc-table-sticky {
+    background: var(--mm-bg-surface);
+    border-inline-start: 1px solid var(--mm-border-color);
   }
 
   // A row that only holds an expandable or optional detail takes no room while it has none.

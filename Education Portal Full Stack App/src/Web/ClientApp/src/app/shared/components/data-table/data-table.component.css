@@ -34,31 +34,46 @@
   background: transparent;
 }
 
+/* Unified 16px cell density app-wide (UI-2.1: Drive MaterialM parity) */
 .mm-data-table th.mat-mdc-header-cell {
   font-size: var(--mm-text-sm);
   font-weight: 600;
   color: var(--mm-text-primary);
+  background: var(--mm-bg-surface);
   border-bottom-color: var(--mm-border-color);
+  padding: 16px;
 }
 
 .mm-data-table td.mat-mdc-cell {
   font-size: var(--mm-text-sm);
   color: var(--mm-text-body);
   border-bottom-color: var(--mm-border-color);
-  padding-top: 14px;
-  padding-bottom: 14px;
+  padding: 16px;
 }
 
+/* Keep dense opt-in at a readable 12px inline / 16px block floor so actions and text never cramp */
 .mm-data-table--dense th.mat-mdc-header-cell,
 .mm-data-table--dense td.mat-mdc-cell {
-  padding-inline: 8px;
+  padding-inline: 12px;
 }
 
-/* A pinned column needs its own background, or the cells scrolling under it show through. */
+/* Sticky header row stays legible above scrolling body rows */
+.mm-data-table tr.mat-mdc-header-row.mat-mdc-table-sticky {
+  background: var(--mm-bg-surface);
+  z-index: 2;
+}
+
+/* A pinned inline-end column needs its own background and shadow so scrolling cells never show through or clip actions. */
+.mm-data-table th.mat-mdc-table-sticky-border-elem-right,
+.mm-data-table td.mat-mdc-table-sticky-border-elem-right,
 .mm-data-table th.mat-mdc-table-sticky,
 .mm-data-table td.mat-mdc-table-sticky {
   background: var(--mm-bg-surface);
   border-inline-start: 1px solid var(--mm-border-color);
+}
+
+.mm-data-table th.mat-mdc-table-sticky {
+  z-index: 3;
 }
 
 .mm-data-table .text-right {
@@ -70,6 +85,10 @@
 }
 
 .mm-data-table__row:hover {
+  background-color: var(--mm-bg-hover);
+}
+
+.mm-data-table__row:hover td.mat-mdc-table-sticky {
   background-color: var(--mm-bg-hover);
 }
 
