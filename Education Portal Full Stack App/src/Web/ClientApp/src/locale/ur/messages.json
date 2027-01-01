@@ -4665,6 +4665,11 @@
     "common.dismiss": "بند کریں",
     "schoolPage.removeFacilityTitle": "سہولت ہٹائیں",
     "schoolPage.removeFacilityMessage": "کیا آپ اس سہولت اور اس کے نوٹ کو اسکول پروفائل سے ہٹانا چاہتے ہیں؟",
-    "schoolPage.removeFacilityConfirm": "ہٹائیں"
+    "schoolPage.removeFacilityConfirm": "ہٹائیں",
+    "filterBar.filters": "فلٹرز",
+    "filterBar.clearAll": "سب صاف کریں",
+    "filterBar.apply": "لاگو کریں",
+    "filterBar.close": "بند کریں",
+    "filterBar.removeFilter": "فلٹر ہٹائیں {$label}"
   }
 }

@@ -1,0 +1,198 @@
+@use '../../../../styles/breakpoints';
+
+.mm-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--mm-radius-card);
+  background: var(--mm-bg-surface);
+  border: 1px solid var(--mm-border-color);
+  box-shadow: var(--mm-shadow-card);
+}
+
+.mm-filter-bar__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.mm-filter-bar__start {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex: 1 1 320px;
+  min-inline-size: 0;
+}
+
+.mm-filter-bar__search {
+  flex: 0 1 280px;
+  min-inline-size: min(220px, 100%);
+}
+
+.mm-filter-bar__inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mm-filter-bar__end {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mm-filter-bar__trigger {
+  min-block-size: 44px;
+
+  .mdc-button__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+.mm-filter-bar__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: 6px;
+  border-radius: var(--mm-radius-pill);
+  background: var(--mm-primary);
+  color: var(--mm-on-primary);
+  font-size: var(--mm-text-xs);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.mm-filter-bar__chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block-start: 4px;
+  border-block-start: 1px solid var(--mm-border-color);
+}
+
+.mm-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding-inline: 12px 6px;
+  border-radius: var(--mm-radius-pill);
+  background: var(--mm-light-primary);
+  color: var(--mm-primary-text);
+  font-size: var(--mm-text-xs);
+  font-weight: 500;
+}
+
+.mm-filter-chip__label {
+  font-weight: 600;
+}
+
+.mm-filter-chip__remove {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--mm-bg-hover);
+  }
+}
+
+.mm-filter-bar__clear {
+  min-block-size: 36px;
+}
+
+/* Desktop 290px inline-end advanced-filter drawer (MaterialM parity) */
+.mm-filter-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(var(--mm-navy-rgb), 0.35);
+}
+
+.mm-filter-panel {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 1001;
+  inline-size: min(290px, 92vw);
+  background: var(--mm-bg-surface);
+  border-inline-start: 1px solid var(--mm-border-color);
+  box-shadow: var(--mm-shadow-lg);
+  display: flex;
+  flex-direction: column;
+}
+
+.mm-filter-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-block-end: 1px solid var(--mm-border-color);
+}
+
+.mm-filter-panel__title {
+  margin: 0;
+  font-size: var(--mm-text-lg);
+  font-weight: 600;
+  color: var(--mm-text-primary);
+}
+
+.mm-filter-panel__body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mm-filter-panel__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px max(14px, env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--mm-border-color);
+  background: var(--mm-bg-surface);
+}
+
+/* Mobile (< md): keep toolbar compact so table stays visible in first viewport; open Filters as bottom sheet */
+@include breakpoints.below(md) {
+  .mm-filter-bar {
+    padding: 12px;
+  }
+
+  .mm-filter-bar__search {
+    flex: 1 1 100%;
+  }
+
+  .mm-filter-panel {
+    inset-block-start: auto;
+    inset-inline: 0;
+    inline-size: 100vw;
+    max-block-size: 90dvh;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--mm-border-color);
+    border-radius: var(--mm-radius-card) var(--mm-radius-card) 0 0;
+  }
+}

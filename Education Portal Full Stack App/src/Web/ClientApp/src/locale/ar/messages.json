@@ -4665,6 +4665,11 @@
     "common.dismiss": "إغلاق",
     "schoolPage.removeFacilityTitle": "إزالة المرفق",
     "schoolPage.removeFacilityMessage": "هل تريد إزالة هذا المرفق وملاحظته من ملف المدرسة؟",
-    "schoolPage.removeFacilityConfirm": "إزالة"
+    "schoolPage.removeFacilityConfirm": "إزالة",
+    "filterBar.filters": "عوامل التصفية",
+    "filterBar.clearAll": "مسح الكل",
+    "filterBar.apply": "تطبيق",
+    "filterBar.close": "إغلاق",
+    "filterBar.removeFilter": "إزالة عامل التصفية {$label}"
   }
 }

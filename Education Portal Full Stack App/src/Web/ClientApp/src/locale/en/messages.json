@@ -4665,6 +4665,11 @@
     "common.dismiss": "Dismiss",
     "schoolPage.removeFacilityTitle": "Remove facility",
     "schoolPage.removeFacilityMessage": "Remove this facility and its note from the school profile?",
-    "schoolPage.removeFacilityConfirm": "Remove"
+    "schoolPage.removeFacilityConfirm": "Remove",
+    "filterBar.filters": "Filters",
+    "filterBar.clearAll": "Clear all",
+    "filterBar.apply": "Apply",
+    "filterBar.close": "Close",
+    "filterBar.removeFilter": "Remove filter {$label}"
   }
 }
