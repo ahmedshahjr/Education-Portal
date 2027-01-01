@@ -195,6 +195,77 @@ public class AutoLinkSiblingsTests : TestBase
         return await context.StudentProfiles.AsNoTracking().SingleAsync(s => s.UserDetailsId == person.Id);
     }
 
+    [Test]
+    public async Task ShouldMatchANationalNumberToTheInternationalFormInTheSchoolsCountry()
+    {
+        var school = await SetUpPakistanSchoolAsync("Auto Pk", "auto-pk.localhost");
+        TestApp.UseTenant(school.Id);
+        var first = await AdmitAsync("Ali", "Khan", "+92 300 1234567");
+        var household = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-PK1" });
+        await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = household, StudentId = first, Reason = "Siblings" });
+
+        // Saved on its own: the form links a national 0300 number to the +92 sibling (EDP-31, tier 2).
+        var second = await AdmitAsync("Sara", "Khan", "0300 1234567");
+
+        var linked = await ReadProfileAsync(school.Id, second);
+        linked.HouseholdId.ShouldNotBeNull();
+        linked.HouseholdLinkReason.ShouldBe(AutoLinkSiblingsCommandHandler.AutoLinkReason);
+    }
+
+    [Test]
+    public async Task ShouldNotMatchANationalNumberWhenTheSchoolHasNoCountryCode()
+    {
+        var school = await SetUpSchoolAsync("Auto No Country", "auto-no-country.localhost");
+        TestApp.UseTenant(school.Id);
+        var first = await AdmitAsync("Ali", "Khan", "+92 300 1234567");
+        var household = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-NC1" });
+        await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = household, StudentId = first, Reason = "Siblings" });
+
+        var second = await AdmitAsync("Sara", "Khan", "0300 1234567");
+
+        (await ReadProfileAsync(school.Id, second)).HouseholdId.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldNotLinkWhenSeveralHouseholdsMatchInDifferentFormats()
+    {
+        var school = await SetUpPakistanSchoolAsync("Auto Pk Many", "auto-pk-many.localhost");
+        TestApp.UseTenant(school.Id);
+        var first = await AdmitAsync("Ali", "Khan", "+923001234567");
+        var firstHousehold = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-PK2" });
+        await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = firstHousehold, StudentId = first, Reason = "One" });
+        var second = await AdmitAsync("Sara", "Khan", "0300 1234567");
+        var secondHousehold = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-PK3" });
+        await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = secondHousehold, StudentId = second, Reason = "Two" });
+        var third = await AdmitAsync("Zara", "Khan", "0092300-1234567");
+
+        var result = await TestApp.SendAsync<AutoLinkSiblingsResult>(new AutoLinkSiblingsCommand { StudentId = third });
+
+        result.Linked.ShouldBeFalse();
+        result.MatchingHouseholds.ShouldBe(2);
+        (await ReadProfileAsync(school.Id, third)).HouseholdId.ShouldBeNull();
+    }
+
+    /// <summary>A school in Pakistan (calling code 92), so that a national 0300 number is compared with +92300.</summary>
+    private static async Task<EntityIds> SetUpPakistanSchoolAsync(string name, string domain)
+    {
+        var country = await TestApp.AddCountryAsync("PK", "Pakistan", ["en"], "en", "Asia/Karachi", "PKR");
+        await SetPhoneCodeAsync(country.Id, "92");
+        var school = await TestApp.AddSchoolAsync(name, domain, country.Id);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students]);
+        await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
+        return school;
+    }
+
+    private static async Task SetPhoneCodeAsync(int countryId, string phoneCode)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var country = await context.Countries.SingleAsync(c => c.Id == countryId);
+        country.SetReferenceCodes("PAK", phoneCode, null);
+        await context.SaveChangesAsync();
+    }
+
     /// <summary>A school with the Students module and an administrator. The modules are switched on for this school only.</summary>
     private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
     {
