@@ -16,21 +16,24 @@ public sealed record AdmittedChild(int StudentUserDetailsId, string LastName, st
 public sealed class GuardianLinker
 {
     private readonly IApplicationDbContext _context;
+    private readonly GuardianPhoneKeys _phoneKeys;
 
-    public GuardianLinker(IApplicationDbContext context)
+    public GuardianLinker(IApplicationDbContext context, GuardianPhoneKeys phoneKeys)
     {
         _context = context;
+        _phoneKeys = phoneKeys;
     }
 
     public async Task LinkAsync(int schoolId, int campusId, IReadOnlyCollection<AdmittedChild> children, CancellationToken cancellationToken)
     {
+        var keyOf = await _phoneKeys.ForCurrentSchoolAsync(cancellationToken);
         var parents = (await _context.UserDetails
                 .Where(u => u.UserType == UserType.Parent && u.Phone != null)
                 .Select(u => new { u.Id, u.Phone })
                 .ToListAsync(cancellationToken))
-            .ToLookup(u => PhoneKey.Of(u.Phone!), u => u.Id);
+            .ToLookup(u => keyOf(u.Phone!), u => u.Id);
 
-        foreach (var family in children.GroupBy(c => PhoneKey.Of(c.GuardianPhone)))
+        foreach (var family in children.GroupBy(c => keyOf(c.GuardianPhone)))
         {
             var matches = parents[family.Key].ToList();
             if (matches.Count > 1)
