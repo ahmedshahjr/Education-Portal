@@ -156,21 +156,30 @@ export class LayoutService {
     }
   }
 
+  private detectPreferredThemeMode(): ThemeMode {
+    try {
+      return globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  }
+
   private loadPreferences(): LayoutPreferences {
+    const initialThemeMode = this.detectPreferredThemeMode();
     try {
       const raw = globalThis.localStorage?.getItem(LAYOUT_STORAGE_KEY);
-      if (!raw) return DEFAULT_PREFERENCES;
+      if (!raw) return { ...DEFAULT_PREFERENCES, themeMode: initialThemeMode };
       const { themeMode, sidebarMode, cardStyle, containerWidth } = JSON.parse(raw) as Partial<LayoutPreferences>;
       // Only the known fields are kept; an older version also stored the direction, which now follows the language.
       return {
-        themeMode: themeMode ?? DEFAULT_PREFERENCES.themeMode,
+        themeMode: themeMode ?? initialThemeMode,
         sidebarMode: sidebarMode ?? DEFAULT_PREFERENCES.sidebarMode,
         cardStyle: cardStyle ?? DEFAULT_PREFERENCES.cardStyle,
         containerWidth: containerWidth ?? DEFAULT_PREFERENCES.containerWidth,
       };
     } catch {
       // Storage can be unavailable (private mode) or hold an old value; the defaults then apply.
-      return DEFAULT_PREFERENCES;
+      return { ...DEFAULT_PREFERENCES, themeMode: initialThemeMode };
     }
   }
 

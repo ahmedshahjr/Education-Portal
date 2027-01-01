@@ -33,10 +33,12 @@ html.dark-theme {
 html,
 html.dark-theme {
   --mat-sys-primary: var(--mm-primary);
+  --mat-sys-on-primary: var(--mm-on-primary);
   --mat-sys-primary-fixed-dim: var(--mm-light-primary);
   --mat-sys-secondary: var(--mm-secondary);
   --mat-sys-secondary-fixed-dim: var(--mm-light-secondary);
   --mat-sys-error: var(--mm-error);
+  --mat-sys-on-error: var(--mm-on-error);
   --mat-sys-error-fixed-dim: var(--mm-light-error);
   --mat-sys-background: var(--mm-bg-canvas);
   --mat-sys-surface: var(--mm-bg-surface);
@@ -89,7 +91,7 @@ html.dark-theme {
   --mat-option-hover-state-layer-color: var(--mm-state-hover-light);
   --mat-option-focus-state-layer-color: var(--mm-state-hover-light);
   --mat-option-selected-state-layer-color: var(--mm-light-primary);
-  --mat-option-selected-state-label-text-color: var(--mm-primary);
+  --mat-option-selected-state-label-text-color: var(--mm-primary-text);
   --mat-option-label-text-color: var(--mm-text-primary);
 
   --mat-button-toggle-state-layer-color: var(--mm-state-hover-light);
@@ -116,7 +118,7 @@ html.dark-theme {
   --mat-chip-focus-state-layer-color: var(--mat-option-focus-state-layer-color);
   --mat-chip-outline-color: var(--mm-border-color);
   --mat-chip-elevated-selected-container-color: var(--mm-light-primary);
-  --mat-chip-selected-label-text-color: var(--mm-primary);
+  --mat-chip-selected-label-text-color: var(--mm-primary-text);
   --mat-chip-container-shape-radius: var(--mm-radius-pill);
 
   --mat-checkbox-unselected-focus-icon-color: var(--mat-checkbox-unselected-hover-state-layer-color);
@@ -140,10 +142,10 @@ html.dark-theme {
 
   --mat-divider-color: var(--mm-border-color);
   --mat-tooltip-container-color: var(--mm-primary);
-  --mat-tooltip-supporting-text-color: var(--mm-text-inverse);
+  --mat-tooltip-supporting-text-color: var(--mm-on-primary);
   --mat-tooltip-container-shape: var(--mm-radius-sm);
   --mat-badge-background-color: var(--mm-primary);
-  --mat-badge-text-color: var(--mm-text-inverse);
+  --mat-badge-text-color: var(--mm-on-primary);
 
   --mat-tree-container-background-color: var(--mm-bg-surface);
   --mat-autocomplete-background-color: var(--mm-bg-surface);
@@ -175,6 +177,12 @@ html.dark-theme {
   --mat-button-outlined-container-height: 40px;
   --mat-button-protected-container-height: 40px;
   --mat-button-text-container-height: 40px;
+  --mat-button-filled-container-color: var(--mm-primary);
+  --mat-button-filled-label-text-color: var(--mm-on-primary);
+  --mat-button-outlined-label-text-color: var(--mm-primary-text);
+  --mat-button-text-label-text-color: var(--mm-primary-text);
+  --mat-fab-container-color: var(--mm-primary);
+  --mat-fab-foreground-color: var(--mm-on-primary);
 
   // Datepicker and calendar: the theme has no calendar of its own, so Material's is drawn in the theme's tokens.
   --mat-datepicker-calendar-container-background-color: var(--mm-bg-surface);
@@ -183,7 +191,7 @@ html.dark-theme {
   --mat-datepicker-calendar-container-touch-shape: var(--mm-radius-lg);
   --mat-datepicker-calendar-container-elevation-shadow: var(--mm-shadow-lg);
   --mat-datepicker-calendar-date-selected-state-background-color: var(--mm-primary);
-  --mat-datepicker-calendar-date-selected-state-text-color: var(--mm-text-inverse);
+  --mat-datepicker-calendar-date-selected-state-text-color: var(--mm-on-primary);
   --mat-datepicker-calendar-date-today-outline-color: var(--mm-primary);
   --mat-datepicker-calendar-date-hover-state-background-color: var(--mm-bg-hover);
   --mat-datepicker-calendar-date-focus-state-background-color: var(--mm-light-primary);
@@ -195,9 +203,9 @@ html.dark-theme {
   --mat-datepicker-toggle-active-state-icon-color: var(--mm-primary);
 
   --mat-tab-active-indicator-color: var(--mm-primary);
-  --mat-tab-active-label-text-color: var(--mm-primary);
-  --mat-tab-active-focus-label-text-color: var(--mm-primary);
-  --mat-tab-active-hover-label-text-color: var(--mm-primary);
+  --mat-tab-active-label-text-color: var(--mm-primary-text);
+  --mat-tab-active-focus-label-text-color: var(--mm-primary-text);
+  --mat-tab-active-hover-label-text-color: var(--mm-primary-text);
 }
 
 // Dark Mode MaterialM Angular 22 Surface & State-Layer Parity
@@ -253,7 +261,7 @@ html.card-bordered .mat-mdc-card.mm-elevated {
 }
 
 .mat-mdc-menu-item:hover:not([disabled]):not(.mm-signout) {
-  color: var(--mm-primary);
+  color: var(--mm-primary-text);
 }
 
 .mm-topbar .mm-language-btn.mat-mdc-button {
@@ -263,7 +271,7 @@ html.card-bordered .mat-mdc-card.mm-elevated {
               background-color var(--mm-duration) var(--mm-ease);
 
   &:hover {
-    color: var(--mm-primary);
+    color: var(--mm-primary-text);
   }
 }
 

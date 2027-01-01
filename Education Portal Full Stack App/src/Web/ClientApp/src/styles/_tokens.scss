@@ -59,6 +59,14 @@
   // Dark text: white on this pink is 2.8:1, below the 4.5:1 of WCAG 2.2 AA.
   --mm-on-error: #111c2d;
 
+  // WCAG 2.2 AA semantic text tokens (>= 4.5:1 on light surfaces; theme fills above remain verbatim)
+  // [Deviation: professional standard — cyan/mint/amber/pink fills fail 4.5:1 as text on white]
+  --mm-primary-text: #006fb3;
+  --mm-success-text: #007a6c;
+  --mm-warning-text: #945d00;
+  --mm-error-text: #b82552;
+  --mm-info-text: #1c5fb8;
+
   // Neutral surface and outline tokens used by the page styles (ENG-UI-09: no hex fallbacks in components).
   --mm-surface: #ffffff;
   --mm-surface-variant: #eeeeee;
@@ -98,7 +106,7 @@
   --mm-text-primary: #111c2d;
   --mm-text-body: #1a1b1f;
   --mm-text-secondary: rgba(17, 28, 45, 0.65);
-  --mm-text-muted: #637381;
+  --mm-text-muted: #5a6a78;
   --mm-text-inverse: #ffffff;
 
   // Borders & Dividers
@@ -134,8 +142,6 @@
 
   --mm-grid-gap: 24px;
   --mm-card-pad: 24px;
-  --mm-page-pad-x: 16px;
-  --mm-page-pad-y: 24px;
 
   // Border Radius Scale
   --mm-radius-xs: 4px;
@@ -184,48 +190,6 @@ html:lang(ar) {
   --mm-font-sans: 'Noto Sans Arabic', 'Manrope', system-ui, sans-serif;
 }
 
-// Primary Accent Theme Presets (controlled by ThemeCustomizer)
-html.theme-cyan {
-  --mm-primary: #00a1ff;
-  --mm-primary-rgb: 0, 161, 255;
-  --mm-primary-hover: #008ee0;
-}
-
-html.theme-blue {
-  --mm-primary: #0074ba;
-  --mm-primary-rgb: 0, 116, 186;
-  --mm-primary-hover: #00619c;
-  --mm-on-primary: #ffffff;
-}
-
-html.theme-purple {
-  --mm-primary: #763ebd;
-  --mm-primary-rgb: 118, 62, 189;
-  --mm-primary-hover: #622fa3;
-  --mm-on-primary: #ffffff;
-}
-
-html.theme-ocean {
-  --mm-primary: #0a7ea4;
-  --mm-primary-rgb: 10, 126, 164;
-  --mm-primary-hover: #076787;
-  --mm-on-primary: #ffffff;
-}
-
-html.theme-teal {
-  --mm-primary: #00ceb6;
-  --mm-primary-rgb: 0, 206, 182;
-  --mm-primary-hover: #00b09c;
-  --mm-on-primary: #111c2d;
-}
-
-html.theme-coral {
-  --mm-primary: #fa896b;
-  --mm-primary-rgb: 250, 137, 107;
-  --mm-primary-hover: #e47153;
-  --mm-on-primary: #111c2d;
-}
-
 // Dark Mode Tokens (matched to MaterialM Angular 22 Dark Mode)
 html.dark-theme {
   color-scheme: dark;
@@ -241,8 +205,23 @@ html.dark-theme {
 
   --mm-text-primary: rgba(255, 255, 255, 0.9);
   --mm-text-body: #e2e8f0;
+  --mm-surface: #1a2537;
+  --mm-surface-variant: #223047;
+  --mm-on-surface: rgba(255, 255, 255, 0.9);
+  --mm-on-surface-variant: rgba(255, 255, 255, 0.67);
+  --mm-outline: #2e3f50;
+  --mm-outline-variant: #2e3f50;
+  --mm-border: #2e3f50;
+  --mm-secondary-container: rgba(137, 101, 229, 0.24);
+
+  --mm-primary-text: #56c2ff;
+  --mm-success-text: #2ee6cf;
+  --mm-warning-text: #ffc24d;
+  --mm-error-text: #ff85a8;
+  --mm-info-text: #7db4ff;
+
   --mm-text-secondary: rgba(255, 255, 255, 0.67);
-  --mm-text-muted: #94a3b8;
+  --mm-text-muted: #9fb1c4;
 
   --mm-border-color: #2e3f50;
   --mm-border-subtle: #2e3f50;

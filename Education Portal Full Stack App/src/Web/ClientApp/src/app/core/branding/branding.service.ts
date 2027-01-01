@@ -1,10 +1,11 @@
 import { DOCUMENT } from '@angular/common';
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Observable, of } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 import { BrandingClient, BrandingDto, BrandingImageKind } from '../../web-api-client';
 import { ACCENT_PALETTE_PROPERTIES, accentPalette } from './accent-palette';
+import { LayoutService } from '../layout/layout.service';
 import { SIDEBAR_PALETTE_PROPERTIES, sidebarPalette } from './sidebar-palette';
 
 const DEFAULT_SCHOOL_NAME = 'Education Portal';
@@ -28,6 +29,7 @@ export class BrandingService {
   private readonly client = inject(BrandingClient);
   private readonly document = inject(DOCUMENT);
   private readonly title = inject(Title);
+  private readonly layout = inject(LayoutService);
 
   private readonly state = signal<BrandingDto | null>(null);
 
@@ -35,6 +37,16 @@ export class BrandingService {
   readonly schoolName = computed(() => this.state()?.schoolName ?? DEFAULT_SCHOOL_NAME);
   readonly isMaster = computed(() => this.state()?.isMaster ?? false);
   readonly logoUrl = computed(() => brandingImageUrl(BrandingImageKind.Logo, this.state()?.logoVersion));
+
+  constructor() {
+    effect(() => {
+      const dark = this.layout.isDark();
+      const current = this.state();
+      if (current) {
+        this.applySidebarColor(current.sidebarColor ?? null, dark);
+      }
+    });
+  }
 
   /** Loads and applies the branding. A failure keeps the theme's defaults, so the app still starts. */
   load(): Observable<void> {
@@ -48,7 +60,7 @@ export class BrandingService {
   apply(branding: BrandingDto): void {
     this.state.set(branding);
     this.applyAccentColor(branding.accentColor);
-    this.applySidebarColor(branding.sidebarColor ?? null);
+    this.applySidebarColor(branding.sidebarColor ?? null, this.layout.isDark());
     this.applyFavicon(brandingImageUrl(BrandingImageKind.Favicon, branding.faviconVersion));
     this.title.setTitle(branding.schoolName);
   }
@@ -66,9 +78,9 @@ export class BrandingService {
     }
   }
 
-  private applySidebarColor(color: string | null): void {
+  private applySidebarColor(color: string | null, darkMode = false): void {
     const style = this.document.documentElement.style;
-    const palette = color ? sidebarPalette(color) : null;
+    const palette = color ? sidebarPalette(color, darkMode) : null;
 
     for (const property of SIDEBAR_PALETTE_PROPERTIES) {
       if (palette) {

@@ -146,4 +146,34 @@ describe('LayoutService', () => {
 
     expect(document.documentElement.classList.contains(THEME_SWITCHING_CLASS)).toBe(false);
   });
+
+  it('defaults to dark mode on first visit when OS prefers dark colour scheme', () => {
+    const originalMatchMedia = globalThis.matchMedia;
+    globalThis.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === '(prefers-color-scheme: dark)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    try {
+      localStorage.clear();
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({});
+      const darkDefault = TestBed.inject(LayoutService);
+      expect(darkDefault.themeMode()).toBe('dark');
+
+      // Saved light preference wins over OS dark preference
+      localStorage.setItem('education_portal_layout_prefs_v1', JSON.stringify({ themeMode: 'light' }));
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({});
+      const savedLight = TestBed.inject(LayoutService);
+      expect(savedLight.themeMode()).toBe('light');
+    } finally {
+      globalThis.matchMedia = originalMatchMedia;
+    }
+  });
 });

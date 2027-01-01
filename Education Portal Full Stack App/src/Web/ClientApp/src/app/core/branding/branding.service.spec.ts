@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrandingDto } from '../../web-api-client';
+import { LayoutService } from '../layout/layout.service';
 import { BrandingService } from './branding.service';
 import { contrastRatio } from './contrast';
 
@@ -110,5 +111,26 @@ describe('BrandingService', () => {
     service.apply(branding('#763ebd', '#1f2a3d'));
     service.apply(branding('#763ebd', 'red'));
     expect(style.getPropertyValue('--mm-sidebar-text')).toBe('');
+  });
+
+  it('darkens a light school sidebar colour toward #1a2537 in dark mode while keeping contrast >= 4.5:1', () => {
+    const layout = TestBed.inject(LayoutService);
+    const style = document.documentElement.style;
+
+    service.apply(branding('#00a1ff', '#f5f5dc'));
+    expect(style.getPropertyValue('--mm-sidebar-bg')).toBe('#f5f5dc');
+
+    layout.setThemeMode('dark');
+    TestBed.tick();
+
+    const darkBg = style.getPropertyValue('--mm-sidebar-bg');
+    const darkText = style.getPropertyValue('--mm-sidebar-text');
+    expect(darkBg).not.toBe('#f5f5dc');
+    expect(contrastRatio(darkBg, darkText)).toBeGreaterThanOrEqual(4.5);
+
+    // Already-dark sidebar stays verbatim in dark mode
+    service.apply(branding('#00a1ff', '#1f2a3d'));
+    TestBed.tick();
+    expect(style.getPropertyValue('--mm-sidebar-bg')).toBe('#1f2a3d');
   });
 });
