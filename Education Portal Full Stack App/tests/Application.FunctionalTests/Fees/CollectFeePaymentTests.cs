@@ -240,12 +240,12 @@ public class CollectFeePaymentTests : TestBase
         await userManager.UpdateAsync(user);
     }
 
-    internal static CollectFeePaymentCommand Payment(Guid invoiceId, decimal amount, Guid? key = null, DateOnly? receivedOn = null) => new()
+    internal static CollectFeePaymentCommand Payment(Guid invoiceId, decimal amount, Guid? key = null) => new()
     {
         InvoiceId = invoiceId,
         Amount = amount,
         Method = PaymentMethod.Cash,
-        ReceivedOn = receivedOn ?? new DateOnly(2026, 4, 10),
+        ReceivedOn = new DateOnly(2026, 4, 10),
         Reference = null,
         IdempotencyKey = key ?? Guid.NewGuid(),
     };
