@@ -1,0 +1,26 @@
+@if (visible()) {
+  @if (route(); as target) {
+    <a
+      mat-fab
+      class="mm-create-fab"
+      [routerLink]="target"
+      [attr.aria-label]="label()"
+      [matTooltip]="label()"
+      matTooltipPosition="before"
+    >
+      <app-icon [name]="icon()" [size]="22" />
+    </a>
+  } @else {
+    <button
+      mat-fab
+      type="button"
+      class="mm-create-fab"
+      [attr.aria-label]="label()"
+      [matTooltip]="label()"
+      matTooltipPosition="before"
+      (click)="pressed.emit()"
+    >
+      <app-icon [name]="icon()" [size]="22" />
+    </button>
+  }
+}

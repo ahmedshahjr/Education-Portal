@@ -76,6 +76,18 @@ export class BrandingService {
         style.removeProperty(property);
       }
     }
+
+    this.applyThemeColor(palette ? palette['--mm-primary'] : '#00a1ff');
+  }
+
+  private applyThemeColor(color: string): void {
+    let meta = this.document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) {
+      meta = this.document.createElement('meta');
+      meta.name = 'theme-color';
+      this.document.head.appendChild(meta);
+    }
+    meta.content = color;
   }
 
   private applySidebarColor(color: string | null, darkMode = false): void {

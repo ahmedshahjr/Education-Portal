@@ -86,29 +86,24 @@
   margin-inline-end: 8px;
 }
 
-// Narrow screens: the campus switcher takes its own row, so the actions never overflow the bar.
+// Narrow screens: single-row 70px topbar; campus switcher moves into the account menu.
 @include below(md) {
   .mm-topbar {
-    height: auto !important;
-    align-items: flex-start;
-    padding-block: 8px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    padding-inline: 8px !important;
   }
 
   .mm-topbar__right {
-    flex: 1;
-    min-width: 0;
-    flex-wrap: wrap;
-    justify-content: flex-end;
     gap: 2px;
   }
+}
 
-  .mm-topbar__campus {
-    order: 1;
-    width: 100%;
-    margin-inline-end: 0;
-    margin-block-end: 8px;
-  }
+.mm-profile-menu__campus {
+  padding: 8px 16px 4px;
+}
+
+.mm-profile-menu__campus-field {
+  width: 100%;
 }
 
 .mm-shortcuts {

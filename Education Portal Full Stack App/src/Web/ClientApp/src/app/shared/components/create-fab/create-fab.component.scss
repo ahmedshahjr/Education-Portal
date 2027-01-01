@@ -1,0 +1,21 @@
+@use '../../../../styles/breakpoints' as *;
+
+.mm-create-fab {
+  position: fixed;
+  inset-inline-end: 24px;
+  bottom: 24px;
+  z-index: 20;
+  min-width: 56px;
+  min-height: 56px;
+  border-radius: 50% !important;
+  background-color: var(--mm-primary) !important;
+  color: var(--mm-on-primary) !important;
+  box-shadow: var(--mm-shadow-lg) !important;
+}
+
+@include below(md) {
+  .mm-create-fab {
+    inset-inline-end: 16px;
+    bottom: 16px;
+  }
+}

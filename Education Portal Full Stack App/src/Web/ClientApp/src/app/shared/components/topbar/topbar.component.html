@@ -42,7 +42,7 @@
 
   <div class="mm-topbar__right">
     @if (campusScope.showSwitcher()) {
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-topbar__campus">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-topbar__campus mm-hide-mobile">
         <mat-select
           [value]="campusScope.selectedId()"
           (selectionChange)="campusScope.select($event.value)"
@@ -84,6 +84,19 @@
     </button>
 
     <button
+      mat-icon-button
+      type="button"
+      class="mm-topbar__icon-btn mm-hide-mobile"
+      aria-label="Open display settings"
+      i18n-aria-label="@@layout.openSettings"
+      matTooltip="Display settings"
+      i18n-matTooltip="@@layout.displaySettings"
+      (click)="layout.toggleCustomizer(true)"
+    >
+      <app-icon name="settings" [size]="20" />
+    </button>
+
+    <button
       type="button"
       class="mm-profile-btn"
       aria-label="Account menu"
@@ -100,6 +113,23 @@
           <div class="mm-profile-menu__role">{{ roles() }}</div>
           <div class="mm-profile-menu__email">{{ auth.currentUser()?.email }}</div>
         </div>
+        @if (layout.isMobile() && campusScope.showSwitcher()) {
+          <div class="mm-profile-menu__campus" (click)="$event.stopPropagation()">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-profile-menu__campus-field">
+              <mat-select
+                [value]="campusScope.selectedId()"
+                (selectionChange)="campusScope.select($event.value)"
+                aria-label="Campus to show"
+                i18n-aria-label="@@topbar.campusLabel"
+              >
+                <mat-option value="" i18n="@@topbar.allCampuses">All campuses</mat-option>
+                @for (campus of campusScope.campuses(); track campus.id) {
+                  <mat-option [value]="campus.id">{{ campus.name }} <bdi dir="ltr">{{ campus.displayCode }}</bdi></mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+        }
         <div class="mm-profile-menu__links">
           <a mat-menu-item routerLink="/change-password">
             <app-icon name="key-round" [size]="16" />
