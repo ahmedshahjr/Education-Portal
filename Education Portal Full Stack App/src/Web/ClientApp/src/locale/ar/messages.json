@@ -4670,6 +4670,10 @@
     "filterBar.clearAll": "مسح الكل",
     "filterBar.apply": "تطبيق",
     "filterBar.close": "إغلاق",
-    "filterBar.removeFilter": "إزالة عامل التصفية {$label}"
+    "filterBar.removeFilter": "إزالة عامل التصفية {$label}",
+    "field.max": "تتجاوز القيمة الحد الأقصى المسموح به",
+    "field.maxLength": "{$INTERPOLATION} طويل جداً",
+    "field.invalidDate": "أدخل تاريخاً صحيحاً",
+    "field.invalidFormat": "أدخل قيمة صحيحة"
   }
 }

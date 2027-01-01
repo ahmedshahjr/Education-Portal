@@ -5,10 +5,17 @@
   width: 100%;
 }
 
+/* External bold label with generous line-height so Urdu Nastaliq and Arabic never clip (UI-2.3) */
 .mm-field__label {
-  font-size: var(--mm-text-xs);
+  font-size: var(--mm-text-sm);
   font-weight: 600;
+  line-height: var(--mm-line-height-body, 1.5);
   color: var(--mm-text-primary);
+}
+
+.mm-field__req {
+  color: var(--mm-error-text);
+  margin-inline-start: 2px;
 }
 
 .mm-field__control {

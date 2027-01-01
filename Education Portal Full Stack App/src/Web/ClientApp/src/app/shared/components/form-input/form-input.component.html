@@ -1,14 +1,48 @@
 <div class="mm-field">
-  <label class="mm-field__label" [attr.for]="fieldId()">{{ label() }}</label>
+  <label class="mm-field__label" [attr.for]="fieldId()">
+    {{ label() }}
+    @if (required()) {
+      <span class="mm-field__req" aria-hidden="true">*</span>
+    }
+  </label>
   <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-field__control">
-    <input
-      matInput
-      [id]="fieldId()"
-      [type]="effectiveType()"
-      [placeholder]="placeholder()"
-      [attr.autocomplete]="autocomplete() || null"
-      [formControl]="control()"
-    />
+    @if (type() === 'textarea') {
+      <textarea
+        matInput
+        [id]="fieldId()"
+        [rows]="rows()"
+        [placeholder]="placeholder()"
+        [attr.maxlength]="maxLength()"
+        [formControl]="control()"
+      ></textarea>
+    } @else if (type() === 'select') {
+      <mat-select [id]="fieldId()" [placeholder]="placeholder()" [formControl]="control()">
+        @for (opt of options(); track opt.value) {
+          <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+        }
+      </mat-select>
+    } @else if (type() === 'date') {
+      <input
+        matInput
+        [id]="fieldId()"
+        [matDatepicker]="picker"
+        [placeholder]="placeholder()"
+        [formControl]="control()"
+      />
+      <mat-datepicker-toggle matIconSuffix [for]="picker" />
+      <mat-datepicker #picker />
+    } @else {
+      <input
+        matInput
+        [id]="fieldId()"
+        [type]="effectiveType()"
+        [placeholder]="placeholder()"
+        [attr.autocomplete]="autocomplete() || null"
+        [attr.maxlength]="maxLength()"
+        [formControl]="control()"
+      />
+    }
+
     <!-- The button must be the only root element of this block: Angular Material projects it into the
          icon-suffix slot only then, which keeps it inside the input box. -->
     @if (revealable() && type() === 'password') {
@@ -24,19 +58,29 @@
         <app-icon [name]="revealed() ? 'eye-off' : 'eye'" [size]="20" />
       </button>
     }
+
     @if (hint()) {
       <mat-hint>{{ hint() }}</mat-hint>
     }
+
     @if (control().hasError('required')) {
       <mat-error i18n="@@field.required">{{ label() }} is required</mat-error>
     } @else if (control().hasError('email')) {
       <mat-error i18n="@@field.email">Enter a valid email address</mat-error>
     } @else if (control().hasError('identifier')) {
       <mat-error i18n="@@field.identifier">Enter an email address, or a phone number with its country code such as +92 300 1234567</mat-error>
+    } @else if (control().hasError('matDatepickerParse')) {
+      <mat-error i18n="@@field.invalidDate">Enter a valid date</mat-error>
     } @else if (control().hasError('min')) {
       <mat-error i18n="@@field.min">Value must be greater than or equal to 0</mat-error>
+    } @else if (control().hasError('max')) {
+      <mat-error i18n="@@field.max">Value exceeds the allowed maximum</mat-error>
     } @else if (control().hasError('minlength')) {
       <mat-error i18n="@@field.minLength">{{ label() }} is too short</mat-error>
+    } @else if (control().hasError('maxlength')) {
+      <mat-error i18n="@@field.maxLength">{{ label() }} is too long</mat-error>
+    } @else if (control().hasError('pattern')) {
+      <mat-error i18n="@@field.invalidFormat">Enter a valid value</mat-error>
     }
   </mat-form-field>
 </div>

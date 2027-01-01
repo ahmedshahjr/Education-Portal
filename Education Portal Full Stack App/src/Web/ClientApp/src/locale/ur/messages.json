@@ -4670,6 +4670,10 @@
     "filterBar.clearAll": "سب صاف کریں",
     "filterBar.apply": "لاگو کریں",
     "filterBar.close": "بند کریں",
-    "filterBar.removeFilter": "فلٹر ہٹائیں {$label}"
+    "filterBar.removeFilter": "فلٹر ہٹائیں {$label}",
+    "field.max": "قدر مقررہ حد سے زیادہ ہے",
+    "field.maxLength": "{$INTERPOLATION} بہت طویل ہے",
+    "field.invalidDate": "درست تاریخ درج کریں",
+    "field.invalidFormat": "درست قدر درج کریں"
   }
 }

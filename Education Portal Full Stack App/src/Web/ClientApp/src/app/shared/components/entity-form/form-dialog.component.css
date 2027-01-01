@@ -37,7 +37,12 @@
   padding: 24px 24px 12px;
 }
 
+/* Sticky dialog footer so Save/Cancel stay visible while scrolling long forms (UI-2.3) */
 .mm-form-dialog__actions.mat-mdc-dialog-actions {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+  background: var(--mm-bg-surface);
   gap: var(--mm-space-3);
   padding: 14px 24px;
   border-block-start: 1px solid var(--mm-border-color);

@@ -1,8 +1,9 @@
 import { Component, signal } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { FormControl, Validators } from '@angular/forms';
+import { provideNativeDateAdapter } from '@angular/material/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { FormInputComponent } from './form-input.component';
+import { FormInputComponent, FormSelectOption } from './form-input.component';
 
 @Component({
   imports: [FormInputComponent],
@@ -11,6 +12,24 @@ import { FormInputComponent } from './form-input.component';
 class HostComponent {
   readonly control = new FormControl('secret', { nonNullable: true });
   readonly revealable = signal(true);
+}
+
+@Component({
+  imports: [FormInputComponent],
+  template: `
+    <app-form-input label="Notes" type="textarea" fieldId="notes" [rows]="4" [required]="true" [control]="notes" />
+    <app-form-input label="Status" type="select" fieldId="status" [options]="options" [control]="status" />
+    <app-form-input label="Birth date" type="date" fieldId="dob" [control]="dob" />
+  `,
+})
+class VariantsHostComponent {
+  readonly notes = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(5)] });
+  readonly status = new FormControl('active', { nonNullable: true });
+  readonly dob = new FormControl<Date | null>(null);
+  readonly options: readonly FormSelectOption[] = [
+    { value: 'active', label: 'Active' },
+    { value: 'archived', label: 'Archived' },
+  ];
 }
 
 describe('FormInputComponent password reveal', () => {
@@ -63,5 +82,24 @@ describe('FormInputComponent password reveal', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.mat-mdc-form-field-subscript-dynamic-size')).not.toBeNull();
+  });
+});
+
+describe('FormInputComponent variants (UI-2.3)', () => {
+  it('renders textarea, select, and date inputs with external bold labels and plain validation messages', () => {
+    TestBed.configureTestingModule({ providers: [provideNativeDateAdapter()] });
+    const fixture = TestBed.createComponent(VariantsHostComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('textarea#notes')).not.toBeNull();
+    expect(el.querySelector('mat-select#status')).not.toBeNull();
+    expect(el.querySelector('input#dob')).not.toBeNull();
+    expect(el.querySelector('.mm-field__req')?.textContent?.trim()).toBe('*');
+
+    fixture.componentInstance.notes.setValue('123456');
+    fixture.componentInstance.notes.markAsTouched();
+    fixture.detectChanges();
+    expect(el.querySelector('mat-error')?.textContent?.trim()).toContain('too long');
   });
 });

@@ -4670,6 +4670,10 @@
     "filterBar.clearAll": "Clear all",
     "filterBar.apply": "Apply",
     "filterBar.close": "Close",
-    "filterBar.removeFilter": "Remove filter {$label}"
+    "filterBar.removeFilter": "Remove filter {$label}",
+    "field.max": "Value exceeds the allowed maximum",
+    "field.maxLength": "{$INTERPOLATION} is too long",
+    "field.invalidDate": "Enter a valid date",
+    "field.invalidFormat": "Enter a valid value"
   }
 }
