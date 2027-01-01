@@ -53,7 +53,8 @@ export class StudentDashboardComponent {
     });
   }
 
-  protected percentage(value: number | undefined): string {
-    return value === undefined ? '—' : `${value}%`;
+  /** The server sends null, not a missing field, when a section has no percentage (for example only excused marks). */
+  protected percentage(value: number | null | undefined): string {
+    return value == null ? '—' : `${value}%`;
   }
 }
