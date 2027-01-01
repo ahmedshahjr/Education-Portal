@@ -34,7 +34,8 @@ public class ParentFeesTests : TestBase
     {
         var setUp = await SetUpAsync("Parent Fees Ledger", "parent-fees-ledger.localhost");
         var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(setUp.CampusId, "2026-04");
-        await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 400m));
+        // Dated today: PaidThisYear counts receipts of the current calendar year, so a fixed 2026 date fails in 2027.
+        await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 400m, receivedOn: DateOnly.FromDateTime(DateTime.UtcNow)));
 
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
         var fees = await TestApp.SendAsync<MyChildFeesDto>(new GetMyChildFeesQuery { StudentId = setUp.AliId });
