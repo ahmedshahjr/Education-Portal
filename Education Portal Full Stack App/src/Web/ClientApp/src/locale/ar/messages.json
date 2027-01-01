@@ -4661,6 +4661,10 @@
     "connectivity.unreachable": "تعذر الوصول إلى الخادم. تحقق من اتصالك وحاول مرة أخرى.",
     "common.retry": "إعادة المحاولة",
     "common.retryHint": "تحقق من اتصالك وحاول مرة أخرى.",
-    "common.loadFailed": "تعذر تحميل البيانات."
+    "common.loadFailed": "تعذر تحميل البيانات.",
+    "common.dismiss": "إغلاق",
+    "schoolPage.removeFacilityTitle": "إزالة المرفق",
+    "schoolPage.removeFacilityMessage": "هل تريد إزالة هذا المرفق وملاحظته من ملف المدرسة؟",
+    "schoolPage.removeFacilityConfirm": "إزالة"
   }
 }

@@ -4661,6 +4661,10 @@
     "connectivity.unreachable": "سرور سے رابطہ نہیں ہو سکا۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔",
     "common.retry": "دوبارہ کوشش کریں",
     "common.retryHint": "اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔",
-    "common.loadFailed": "ڈیٹا لوڈ نہیں ہو سکا۔"
+    "common.loadFailed": "ڈیٹا لوڈ نہیں ہو سکا۔",
+    "common.dismiss": "بند کریں",
+    "schoolPage.removeFacilityTitle": "سہولت ہٹائیں",
+    "schoolPage.removeFacilityMessage": "کیا آپ اس سہولت اور اس کے نوٹ کو اسکول پروفائل سے ہٹانا چاہتے ہیں؟",
+    "schoolPage.removeFacilityConfirm": "ہٹائیں"
   }
 }

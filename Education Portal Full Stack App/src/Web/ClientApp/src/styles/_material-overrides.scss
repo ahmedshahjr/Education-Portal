@@ -379,3 +379,27 @@ html.card-bordered .mat-mdc-card.mm-elevated {
 .mm-table-head--filter [aria-sort='none'] .mat-sort-header-arrow {
   display: none;
 }
+
+// Semantic toast surfaces (UI-2.7: 300px min-width, radius 24px, navy surface + semantic start accent)
+.mm-toast .mdc-snackbar__surface {
+  min-inline-size: min(300px, calc(100vw - 32px));
+  border-radius: var(--mm-radius-card) !important;
+  box-shadow: var(--mm-shadow-lg) !important;
+  border-inline-start: 4px solid var(--mm-primary);
+}
+
+.mm-toast--success .mdc-snackbar__surface {
+  border-inline-start-color: var(--mm-success);
+}
+
+.mm-toast--error .mdc-snackbar__surface {
+  border-inline-start-color: var(--mm-error);
+}
+
+.mm-toast--warning .mdc-snackbar__surface {
+  border-inline-start-color: var(--mm-warning);
+}
+
+.mm-toast--info .mdc-snackbar__surface {
+  border-inline-start-color: var(--mm-info);
+}

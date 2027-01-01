@@ -4661,6 +4661,10 @@
     "connectivity.unreachable": "Could not reach the server. Check your connection and try again.",
     "common.retry": "Retry",
     "common.retryHint": "Check your connection and try again.",
-    "common.loadFailed": "Could not load data."
+    "common.loadFailed": "Could not load data.",
+    "common.dismiss": "Dismiss",
+    "schoolPage.removeFacilityTitle": "Remove facility",
+    "schoolPage.removeFacilityMessage": "Remove this facility and its note from the school profile?",
+    "schoolPage.removeFacilityConfirm": "Remove"
   }
 }
