@@ -6,7 +6,7 @@
     @if (!loading()) {
       @for (row of rows(); track row.kind) {
         <div class="mm-sp__facility">
-          <mat-checkbox [checked]="row.has" [disabled]="busyKind() !== null" (change)="toggle(row, $event.checked)">{{ label(row.kind) }}</mat-checkbox>
+          <mat-checkbox [checked]="row.has" [disabled]="busyKind() !== null" (change)="toggle(row, $event)">{{ label(row.kind) }}</mat-checkbox>
           @if (row.has) {
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label i18n="@@schoolPage.facilityNote">Note</mat-label>

@@ -12,12 +12,12 @@
   block-size: 44px;
   border-radius: 50%;
   background: var(--mm-light-primary);
-  color: var(--mm-primary);
+  color: var(--mm-primary-text);
 }
 
 .mm-confirm__icon--danger {
   background: rgba(var(--mm-error-rgb), 0.15);
-  color: var(--mm-error);
+  color: var(--mm-error-text);
 }
 
 .mm-confirm__text {
@@ -54,7 +54,7 @@
 
 .mm-confirm__actions.mat-mdc-dialog-actions {
   gap: var(--mm-space-3);
-  padding: 14px 24px;
+  padding: 14px 24px max(14px, env(safe-area-inset-bottom));
   border-block-start: 1px solid var(--mm-border-color);
 }
 

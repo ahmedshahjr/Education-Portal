@@ -403,3 +403,46 @@ html.card-bordered .mat-mdc-card.mm-elevated {
 .mm-toast--info .mdc-snackbar__surface {
   border-inline-start-color: var(--mm-info);
 }
+
+// Side-drawer and mobile bottom-sheet dialog presets (UI-2.4)
+.mm-drawer-dialog {
+  margin-inline-start: auto !important;
+  block-size: 100dvh;
+  max-block-size: 100dvh !important;
+
+  .mat-mdc-dialog-surface {
+    border-radius: var(--mm-radius-card) 0 0 var(--mm-radius-card) !important;
+    box-shadow: var(--mm-shadow-lg) !important;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mm-form-dialog__content.mat-mdc-dialog-content {
+    max-block-size: none;
+    flex: 1 1 auto;
+  }
+}
+
+[dir='rtl'] .mm-drawer-dialog .mat-mdc-dialog-surface {
+  border-radius: 0 var(--mm-radius-card) var(--mm-radius-card) 0 !important;
+}
+
+@include breakpoints.below(md) {
+  .mm-form-dialog,
+  .mm-drawer-dialog {
+    align-self: flex-end;
+    inline-size: 100vw !important;
+    max-inline-size: 100vw !important;
+    block-size: auto;
+    max-block-size: 90dvh !important;
+    margin-inline: 0 !important;
+
+    .mat-mdc-dialog-surface {
+      border-radius: var(--mm-radius-card) var(--mm-radius-card) 0 0 !important;
+    }
+
+    .mm-form-dialog__actions.mat-mdc-dialog-actions {
+      padding-block-end: max(14px, env(safe-area-inset-bottom));
+    }
+  }
+}

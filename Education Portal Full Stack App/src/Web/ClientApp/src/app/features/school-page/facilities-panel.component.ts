@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@ang
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatCheckboxChange, MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
+import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { FacilityKind, SchoolFacilitiesClient, SetFacilityCommand } from '../../web-api-client';
 import { FACILITY_KINDS, facilityLabel } from './school-page.labels';
@@ -30,6 +31,7 @@ interface FacilityRow {
 })
 export class FacilitiesPanelComponent implements OnInit {
   private readonly client = inject(SchoolFacilitiesClient);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly toast = inject(ToastService);
 
   protected readonly label = facilityLabel;
@@ -67,11 +69,31 @@ export class FacilitiesPanelComponent implements OnInit {
     });
   }
 
-  protected toggle(row: FacilityRow, has: boolean): void {
-    const request = has
-      ? this.client.setFacility(undefined, row.kind, new SetFacilityCommand({ description: row.description.value.trim() || undefined }))
-      : this.client.removeFacility(undefined, row.kind);
-    this.run(row, request, has ? $localize`:@@schoolPage.facilityAdded:Facility added.` : $localize`:@@schoolPage.facilityRemoved:Facility removed.`);
+  protected toggle(row: FacilityRow, event: MatCheckboxChange): void {
+    if (event.checked) {
+      this.run(
+        row,
+        this.client.setFacility(undefined, row.kind, new SetFacilityCommand({ description: row.description.value.trim() || undefined })),
+        $localize`:@@schoolPage.facilityAdded:Facility added.`
+      );
+      return;
+    }
+
+    this.confirmation
+      .ask({
+        kind: 'delete',
+        title: $localize`:@@schoolPage.removeFacilityTitle:Remove facility`,
+        item: this.label(row.kind),
+        message: $localize`:@@schoolPage.removeFacilityMessage:This removes the facility and its note from your public school page.`,
+        confirmLabel: $localize`:@@schoolPage.removeFacilityConfirm:Remove`,
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) {
+          event.source.checked = true;
+          return;
+        }
+        this.run(row, this.client.removeFacility(undefined, row.kind), $localize`:@@schoolPage.facilityRemoved:Facility removed.`);
+      });
   }
 
   protected saveNote(row: FacilityRow): void {

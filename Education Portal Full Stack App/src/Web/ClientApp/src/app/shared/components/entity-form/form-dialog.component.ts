@@ -13,9 +13,20 @@ const FIRST_FIELD = '.mm-form-grid :is(input, textarea, mat-select, button)';
 /** How every small form opens. A click outside or Escape is handled by the frame, which protects unsaved changes. */
 export const FORM_DIALOG: MatDialogConfig = { width: '600px', autoFocus: FIRST_FIELD, disableClose: true, panelClass: 'mm-form-dialog' };
 
+/** Right-side (inline-end) drawer preset for 480px detail/edit panels on desktop; automatically becomes a bottom sheet below `md`. */
+export const SIDE_DRAWER_DIALOG: MatDialogConfig = {
+  width: '480px',
+  maxWidth: '100vw',
+  height: '100dvh',
+  maxHeight: '100dvh',
+  autoFocus: FIRST_FIELD,
+  disableClose: true,
+  panelClass: ['mm-form-dialog', 'mm-drawer-dialog'],
+};
+
 /**
  * The frame of every add or edit form that fits a dialog (ADR-024): a heading, the fields in two columns, Cancel and Save.
- * Put it inside the dialog's own `<form>` and open the dialog with `FORM_DIALOG`; Save submits that form.
+ * Put it inside the dialog's own `<form>` and open the dialog with `FORM_DIALOG` (or `SIDE_DRAWER_DIALOG`); Save submits that form.
  */
 @Component({
   selector: 'app-form-dialog',
