@@ -47,7 +47,7 @@
         @if (downloads.error(); as message) {
           <p role="alert" class="mm-my-children__meta">{{ message }}</p>
         }
-        <mat-tab-group animationDuration="0ms">
+        <mat-tab-group class="mm-pill-tabs" animationDuration="0ms">
           @if (selection.attendanceEnabled()) {
           <mat-tab label="Attendance" i18n-label="@@myChildren.tabAttendance">
             <ng-template matTabContent>

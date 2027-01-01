@@ -9,7 +9,7 @@
 @if (profile(); as p) {
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>
-      <mat-tab-group [selectedIndex]="tab()" (selectedIndexChange)="tab.set($event)">
+      <mat-tab-group class="mm-pill-tabs" [selectedIndex]="tab()" (selectedIndexChange)="tab.set($event)">
         <mat-tab i18n-label="@@students.tabOverview" label="Overview">
           <ng-template matTabContent>
 

@@ -211,26 +211,31 @@ button {
   }
 }
 
-// MaterialM Pill Tabs ("Orders / Income", "SaaS / Mobile / Others", "Email / From last week")
+// MaterialM Pill Tabs (UI-2.8: radius 30px, min-width 100px, weight 600, 44px touch target, horizontal scroll on mobile)
 .mm-pill-tabs {
   display: inline-flex;
   align-items: center;
+  max-inline-size: 100%;
+  overflow-x: auto;
   padding: 4px;
-  border-radius: var(--mm-radius-pill);
+  border-radius: 30px;
   background-color: var(--mm-bg-subtle);
-  gap: 2px;
+  gap: 4px;
 
   &__btn {
     appearance: none;
     border: 0;
     background: transparent;
     color: var(--mm-text-muted);
-    font-size: var(--mm-text-xs);
-    font-weight: 500;
-    padding: 8px 16px;
-    border-radius: var(--mm-radius-pill);
+    font-size: var(--mm-text-sm);
+    font-weight: 600;
+    min-inline-size: 100px;
+    min-block-size: 44px;
+    padding: 8px 18px;
+    border-radius: 30px;
     cursor: pointer;
-    line-height: 1;
+    line-height: 1.2;
+    white-space: nowrap;
     transition: all var(--mm-duration) var(--mm-ease);
 
     &:hover:not(.is-active) {
@@ -238,11 +243,91 @@ button {
     }
 
     &.is-active {
-      background-color: var(--mm-bg-surface);
-      color: var(--mm-text-primary);
+      background-color: var(--mm-primary);
+      color: var(--mm-on-primary);
       font-weight: 600;
       box-shadow: var(--mm-shadow-sm);
     }
+  }
+}
+
+// Material tab-group pill-tab variant (UI-2.8)
+mat-tab-group.mm-pill-tabs {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+
+  .mat-mdc-tab-header {
+    border-bottom: 0;
+    margin-block-end: 16px;
+  }
+
+  .mat-mdc-tab-list {
+    padding: 4px;
+    border-radius: 30px;
+    background-color: var(--mm-bg-subtle);
+  }
+
+  .mat-mdc-tab {
+    min-inline-size: 100px;
+    min-block-size: 44px;
+    height: 44px;
+    padding-inline: 18px;
+    border-radius: 30px;
+    font-weight: 600;
+    opacity: 1;
+
+    .mdc-tab__text-label {
+      color: var(--mm-text-muted);
+      font-weight: 600;
+      font-size: var(--mm-text-sm);
+    }
+
+    .mdc-tab-indicator {
+      display: none;
+    }
+
+    &.mdc-tab--active {
+      background-color: var(--mm-primary);
+      box-shadow: var(--mm-shadow-sm);
+
+      .mdc-tab__text-label {
+        color: var(--mm-on-primary);
+      }
+    }
+  }
+}
+
+// MaterialM Accordion pattern for long stacked pages (UI-2.8)
+.mm-accordion.mat-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  .mat-expansion-panel {
+    border-radius: var(--mm-radius-card) !important;
+    border: 1px solid var(--mm-border-color);
+    background-color: var(--mm-bg-surface);
+    box-shadow: var(--mm-shadow-card) !important;
+    overflow: hidden;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  .mat-expansion-panel-header {
+    min-block-size: 52px;
+    padding-inline: 20px;
+    font-weight: 600;
+    color: var(--mm-text-primary);
+  }
+
+  .mat-expansion-panel-body {
+    padding: 0 20px 20px;
   }
 }
 
