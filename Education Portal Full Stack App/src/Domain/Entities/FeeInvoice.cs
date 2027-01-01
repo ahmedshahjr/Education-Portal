@@ -10,7 +10,7 @@ namespace EducationPortal.Domain.Entities;
 public class FeeInvoice : BaseAuditableEntity, ITenantOwned
 {
     public const int NumberMaxLength = 20;
-    public const int AcademicYearMaxLength = 9;
+    public const int AcademicYearMaxLength = 20;
     public const int BillingPeriodLength = 7;
     public const int VoidReasonMaxLength = 200;
 

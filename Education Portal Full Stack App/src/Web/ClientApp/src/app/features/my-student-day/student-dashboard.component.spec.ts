@@ -41,6 +41,22 @@ describe('StudentDashboardComponent', () => {
     expect(element.textContent).toContain('Handed in');
   });
 
+  it('shows a dash, not "null%", for a section whose marks are all excused', async () => {
+    const { fixture, http, element } = setUp();
+    http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody([]));
+    http.expectOne('/api/StudentPortal/me/attendance').flush(jsonBody([
+      { sectionId: 's2', sectionName: 'Class 9B', counts: { present: 0, absent: 0, late: 0, halfDay: 0, excused: 3, percentage: null } },
+    ]));
+    http.expectOne('/api/StudentPortal/me/results').flush(jsonBody([]));
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Class 9B');
+    });
+    expect(element.textContent).not.toContain('null%');
+    expect(element.textContent).toContain('—');
+  });
+
   it('hides a card whose module is off for the school instead of failing', async () => {
     const { fixture, http, element } = setUp();
     http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody({ title: 'Forbidden', status: 403 }), { status: 403, statusText: 'Forbidden' });

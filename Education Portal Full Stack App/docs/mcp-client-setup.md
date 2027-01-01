@@ -39,6 +39,71 @@ Any client that supports remote MCP servers over Streamable HTTP with a bearer t
 
 The client asks the server for its tools and then calls them. Only the tools your token and your rights allow are listed.
 
+## Client configuration examples
+
+Keep the token out of any file you commit or share. Put it in an environment variable on your own computer, for
+example `EDP_MCP_TOKEN`, and let the client read it from there. The snippets below use the placeholder
+`${EDP_MCP_TOKEN}` and your school's domain in place of `<your school's domain>`.
+
+```bash
+export EDP_MCP_TOKEN="<the token you copied>"   # macOS, Linux; on Windows set it in the user environment
+```
+
+**Claude Code** (project file `.mcp.json`, or `claude mcp add` with the same values):
+
+```json
+{
+  "mcpServers": {
+    "education-portal": {
+      "type": "http",
+      "url": "https://<your school's domain>/api/mcp",
+      "headers": {
+        "Authorization": "Bearer ${EDP_MCP_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+**Cursor** (`.cursor/mcp.json` in a project, or `~/.cursor/mcp.json` for all projects). Cursor writes its variable
+syntax as `${env:NAME}`:
+
+```json
+{
+  "mcpServers": {
+    "education-portal": {
+      "url": "https://<your school's domain>/api/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:EDP_MCP_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+**Google Antigravity** (`~/.gemini/config/mcp_config.json`, or `.agents/mcp_config.json` in a workspace):
+
+```json
+{
+  "mcpServers": {
+    "education-portal": {
+      "serverUrl": "https://<your school's domain>/api/mcp",
+      "headers": {
+        "Authorization": "Bearer ${EDP_MCP_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+**Any other client** that supports remote MCP over Streamable HTTP: use the server URL and the `Authorization` header
+from [Connect a client](#connect-a-client).
+
+Check the client's version notes before you rely on the variable. Some versions do not expand a variable inside
+`headers` for remote servers. Such a client sends the text `${EDP_MCP_TOKEN}` as it is, and the portal answers `401`.
+If that happens, use the client's own secret or environment setting for the header, or update the client, and never
+replace the placeholder with the token itself in a file that is saved or shared.
+
 ## What the tools can read
 
 | Scope | Tools |

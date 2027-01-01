@@ -1,10 +1,15 @@
 using System.Text.Json;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.Mcp.Commands.CreateApiToken;
 using EducationPortal.Application.Mcp.Common;
 using EducationPortal.Application.FunctionalTests.StudentDirectory;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Application.Users.Commands.SetPersonCampuses;
+using EducationPortal.Domain.Entities;
+using EducationPortal.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using EducationPortal.Domain.Enums;
 using Shouldly;
 
@@ -188,6 +193,83 @@ public class McpReadToolTests : TestBase
         largestFailed.ShouldBeFalse();
         beyond.GetProperty("items").GetArrayLength().ShouldBe(0);
         beyond.GetProperty("total").GetInt32().ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ShouldStillListAnAssignmentWhoseTeacherHasLeft()
+    {
+        var school = await OpenAsync("mcp-left-teacher.localhost");
+        McpFixtures.AsAdministrator(school);
+        TestApp.UseTenant(school.Id);
+        var campusId = await TestApp.MainCampusIdAsync(school.Id);
+        var offering = ClassOffering.Create(school.Id, campusId, ClassLevel.Class1, "2026-27", 1000m, null, "PKR", 30, 30, AdmissionStatus.Open, true);
+        await TestApp.AddAsync(offering);
+        var teacher = UserDetails.Create(school.Id, "Sara", null, "Teacher", UserType.Teacher, null);
+        await TestApp.AddAsync(teacher);
+        var course = Course.Create(school.Id, offering.Id, "Math", teacher.Id, campusId);
+        await TestApp.AddAsync(course);
+        await TestApp.SendAsync<Guid>(new PublishAssignmentCommand
+        {
+            CourseId = course.PublicId,
+            CampusId = school.CampusId,
+            Title = "Fractions worksheet",
+            Instructions = "Solve questions 1 to 10.",
+            PublishedAt = new DateTimeOffset(2026, 12, 21, 9, 0, 0, TimeSpan.Zero),
+            DueAt = new DateTimeOffset(2026, 12, 24, 9, 0, 0, TimeSpan.Zero),
+            SubmissionMode = AssignmentSubmissionMode.DigitalUpload,
+        });
+        using (var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope())
+        {
+            TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var person = await context.UserDetails.SingleAsync(u => u.PublicId == teacher.PublicId);
+            person.Delete(DateTimeOffset.UtcNow, "test");
+            await context.SaveChangesAsync();
+        }
+        using var client = await ClientAsync(school, AllReadScopes);
+
+        var (isError, body) = await CallAsync(client, "list_homework_assignments");
+
+        isError.ShouldBeFalse(body.GetRawText());
+    }
+
+    [Test]
+    public async Task ShouldNotListAnAssignmentOfADeletedCampus()
+    {
+        var school = await OpenAsync("mcp-deleted-campus.localhost");
+        var (campusRowId, campusPublicId) = await McpFixtures.AddCampusAsync(school, "Old Campus");
+        McpFixtures.AsAdministrator(school);
+        TestApp.UseTenant(school.Id);
+        var offering = ClassOffering.Create(school.Id, campusRowId, ClassLevel.Class1, "2026-27", 1000m, null, "PKR", 30, 30, AdmissionStatus.Open, true);
+        await TestApp.AddAsync(offering);
+        var teacher = UserDetails.Create(school.Id, "Sara", null, "Teacher", UserType.Teacher, null);
+        await TestApp.AddAsync(teacher);
+        var course = Course.Create(school.Id, offering.Id, "Math", teacher.Id, campusRowId);
+        await TestApp.AddAsync(course);
+        await TestApp.SendAsync<Guid>(new PublishAssignmentCommand
+        {
+            CourseId = course.PublicId,
+            CampusId = campusPublicId,
+            Title = "Fractions worksheet",
+            Instructions = "Solve questions 1 to 10.",
+            PublishedAt = new DateTimeOffset(2026, 12, 21, 9, 0, 0, TimeSpan.Zero),
+            DueAt = new DateTimeOffset(2026, 12, 24, 9, 0, 0, TimeSpan.Zero),
+            SubmissionMode = AssignmentSubmissionMode.DigitalUpload,
+        });
+        using (var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope())
+        {
+            TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var campus = await context.Campuses.SingleAsync(c => c.PublicId == campusPublicId);
+            campus.Delete(DateTimeOffset.UtcNow, "test");
+            await context.SaveChangesAsync();
+        }
+        using var client = await ClientAsync(school, AllReadScopes);
+
+        var (isError, body) = await CallAsync(client, "list_homework_assignments");
+
+        isError.ShouldBeFalse(body.GetRawText());
+        body.GetProperty("total").GetInt32().ShouldBe(0);
     }
 
     private static async Task<McpFixtures.School> OpenAsync(string domain)

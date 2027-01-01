@@ -48,6 +48,35 @@ public static partial class ContactRules
         return "+" + digits;
     }
 
+    /// <summary>
+    /// The key two guardian phone numbers are compared by when they look for siblings (EDP-31). Every format of the same
+    /// number gives the same key: <c>+92 300-1234567</c>, <c>0092300 1234567</c> and the national <c>0300 1234567</c> (with the
+    /// school's country calling code, for example <c>92</c>) all become <c>+923001234567</c>. Without a calling code a
+    /// national number keeps its digits only, so it matches only a number written the same way.
+    /// </summary>
+    public static string MatchKey(string phone, string? countryCallingCode)
+    {
+        var trimmed = phone.Trim();
+        var digits = new string(trimmed.Where(char.IsAsciiDigit).ToArray());
+        if (trimmed.StartsWith('+'))
+        {
+            return "+" + digits;
+        }
+
+        if (trimmed.StartsWith("00", StringComparison.Ordinal))
+        {
+            return "+" + digits[2..];
+        }
+
+        var callingCode = new string((countryCallingCode ?? string.Empty).Where(char.IsAsciiDigit).ToArray());
+        if (callingCode.Length > 0 && digits.StartsWith('0'))
+        {
+            return "+" + callingCode + digits[1..];
+        }
+
+        return digits;
+    }
+
     /// <summary>Letters, digits, spaces and hyphens, up to 10 characters, starting with a letter or digit.</summary>
     public static bool IsValidPostalCode(string value) =>
         value.Length <= PostalCodeMaxLength && PostalCodePattern().IsMatch(value);
