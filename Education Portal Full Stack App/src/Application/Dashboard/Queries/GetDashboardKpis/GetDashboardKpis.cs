@@ -140,7 +140,9 @@ public class GetDashboardKpisQueryHandler
         if (request.CampusId is { } campusPublicId)
         {
             campusId = await _context.Campuses.ResolveIdAsync(campusPublicId, cancellationToken);
-            await _campusAccess.EnsureCampusAsync(campusId.Value, ModuleCode.Students, AccessRight.View, cancellationToken);
+            // Only campus membership is checked here. Each card checks its own module and right, so a user
+            // without the Students right (for example an HR manager) still sees the cards they are allowed.
+            await _campusAccess.EnsureCampusAsync(campusId.Value, cancellationToken);
         }
 
         var cards = new List<KpiCardDto>();

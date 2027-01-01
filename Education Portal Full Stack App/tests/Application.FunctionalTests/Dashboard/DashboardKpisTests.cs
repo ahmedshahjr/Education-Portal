@@ -30,6 +30,8 @@ using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
+using EducationPortal.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -399,6 +401,55 @@ public class DashboardKpisTests : TestBase
         hr.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.ActiveStaffKey).Value.ShouldBe(2);
         hr.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.TeachingStaffKey).Value.ShouldBe(1);
         hr.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.NonTeachingStaffKey).Value.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ShouldLoadTheDashboardWithACampusFilterForAnHrManagerWithoutTheStudentsRight()
+    {
+        var school = await TestApp.AddSchoolAsync("Dashboard Campus HR", "dashboard-campus-hr.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@dashboard-campus-hr.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campusId = await TestApp.MainCampusPublicIdAsync(school.Id);
+
+        var hrUserId = await TestApp.RunAsUserAsync(school.Id, "hr@dashboard-campus-hr.localhost", TestApp.AdministratorPassword, []);
+        await GiveHrViewWithoutStudentsAsync(school.Id, hrUserId);
+        TestApp.UseTenant(school.Id);
+
+        // Before the fix this request was refused with 403 because the campus filter demanded the Students right.
+        var dashboard = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.HrManager, CampusId = campusId });
+
+        dashboard.Cards.Select(c => c.Key).ShouldContain(GetDashboardKpisQueryHandler.ActiveStaffKey);
+        dashboard.Cards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.ActiveStudentsKey);
+    }
+
+    private static async Task GiveHrViewWithoutStudentsAsync(int schoolId, string userId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var role = SchoolRole.Create(schoolId, "HR view only");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        foreach (var code in new[] { ModuleCode.HrPayroll, ModuleCode.Staff })
+        {
+            var module = await context.Modules.SingleAsync(m => m.Code == code);
+            context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, canView: true, canCreate: false, false, false, false, false, false));
+        }
+        context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
+
+        var person = UserDetails.Create(schoolId, "Hira", null, "Manager", UserType.Staff, null);
+        context.UserDetails.Add(person);
+        await context.SaveChangesAsync();
+        context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, campus.Id));
+
+        var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
+        user.UserDetailsId = person.Id;
+        await userManager.UpdateAsync(user);
+        await context.SaveChangesAsync();
     }
 
     [Test]
