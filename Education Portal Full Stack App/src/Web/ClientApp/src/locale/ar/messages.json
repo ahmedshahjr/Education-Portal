@@ -4655,6 +4655,9 @@
     "leaveRequest.end": "اليوم الأخير",
     "leaveRequest.endBeforeStart": "لا يمكن أن يكون اليوم الأخير قبل اليوم الأول.",
     "leaveRequest.reason": "السبب",
-    "leaveRequest.reasonRule": "اذكر سببًا لا يزيد على 500 حرف."
+    "leaveRequest.reasonRule": "اذكر سببًا لا يزيد على 500 حرف.",
+    "app.loadingPage": "جارٍ تحميل الصفحة",
+    "connectivity.offline": "أنت غير متصل بالإنترنت. تحقق من اتصالك وحاول مرة أخرى.",
+    "connectivity.unreachable": "تعذر الوصول إلى الخادم. تحقق من اتصالك وحاول مرة أخرى."
   }
 }

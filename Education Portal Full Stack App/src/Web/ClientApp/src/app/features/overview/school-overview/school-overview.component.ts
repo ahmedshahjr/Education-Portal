@@ -1,10 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, LOCALE_ID, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, LOCALE_ID, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { forkJoin } from 'rxjs';
+import { ConnectivityService } from '../../../core/http/connectivity.service';
 import { BarChartComponent, BarChartItem } from '../../../shared/components/bar-chart/bar-chart.component';
 import { CampusSummaryDto, OverviewClient, SchoolOverviewDto, SchoolTrendsDto, TrendPointDto } from '../../../web-api-client';
+
+function isForbiddenError(error: unknown): boolean {
+  if (error instanceof HttpErrorResponse) {
+    return error.status === 403;
+  }
+  return typeof error === 'object' && error !== null && 'status' in error && (error as { status: unknown }).status === 403;
+}
 
 /** One chart card: its heading and its bars. */
 export interface ChartCard {
@@ -25,9 +34,11 @@ export interface ChartCard {
 })
 export class SchoolOverviewComponent {
   private readonly overview = inject(OverviewClient);
+  private readonly connectivity = inject(ConnectivityService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly monthFormat = new Intl.DateTimeFormat(inject(LOCALE_ID), { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
+  protected readonly skeletonPlaceholders = [1, 2] as const;
   private readonly data = signal<{ summary: SchoolOverviewDto; trends: SchoolTrendsDto } | null>(null);
   protected readonly failed = signal(false);
   protected readonly loading = computed(() => this.data() === null && !this.failed());
@@ -49,6 +60,12 @@ export class SchoolOverviewComponent {
 
   constructor() {
     this.load();
+    effect(() => {
+      const tick = this.connectivity.retryTick();
+      if (tick > 0 && untracked(() => this.failed())) {
+        untracked(() => this.load());
+      }
+    });
   }
 
   protected load(): void {
@@ -58,7 +75,20 @@ export class SchoolOverviewComponent {
       trends: this.overview.getSchoolTrends(undefined),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (data) => this.data.set(data), error: () => this.failed.set(true) });
+      .subscribe({
+        next: (data) => this.data.set(data),
+        error: (error: unknown) => {
+          if (isForbiddenError(error)) {
+            this.data.set({
+              summary: { campuses: [] } as SchoolOverviewDto,
+              trends: { enrolments: [], attendance: [] } as SchoolTrendsDto,
+            });
+            this.failed.set(false);
+            return;
+          }
+          this.failed.set(true);
+        },
+      });
   }
 
   private perCampus(title: string, campuses: CampusSummaryDto[], count: (c: CampusSummaryDto) => number | undefined): ChartCard {

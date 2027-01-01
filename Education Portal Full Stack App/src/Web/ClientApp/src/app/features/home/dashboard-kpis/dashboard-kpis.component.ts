@@ -1,5 +1,6 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -9,6 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { RouterLink } from '@angular/router';
+import { ConnectivityService } from '../../../core/http/connectivity.service';
 import { CampusFilterComponent, CampusOption } from '../../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../../shared/components/campus-filter/load-campus-options';
 import { AcademicYearDto, AcademicYearsClient, CampusesClient, DashboardKpisDto, KpiCardDto, KpiMoneyCardDto } from '../../../web-api-client';
@@ -18,6 +20,13 @@ import { SCHOOL_KPI_ROUTES, schoolKpiLabels } from './school-kpi-cards';
 import { kpiCardsToCsv, kpiRows } from './kpi-csv';
 import { kpiRowsToPdf } from './kpi-pdf';
 import { dateKey, fromApiDate } from '../../academic-calendar/academic-calendar.logic';
+
+function isForbiddenError(error: unknown): boolean {
+  if (error instanceof HttpErrorResponse) {
+    return error.status === 403;
+  }
+  return typeof error === 'object' && error !== null && 'status' in error && (error as { status: unknown }).status === 403;
+}
 
 /**
  * The live KPI cards of the school dashboard (EDP-50). The server decides which cards the user may see and filters every number
@@ -36,8 +45,10 @@ export class DashboardKpisComponent {
   private readonly dashboard = inject(DashboardKpisApi);
   private readonly campusesClient = inject(CampusesClient);
   private readonly yearsClient = inject(AcademicYearsClient);
+  private readonly connectivity = inject(ConnectivityService);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly skeletonPlaceholders = [1, 2, 3, 4] as const;
   protected readonly cards = signal<KpiCardDto[] | null>(null);
   protected readonly moneyCards = signal<KpiMoneyCardDto[]>([]);
   protected readonly failed = signal(false);
@@ -67,6 +78,13 @@ export class DashboardKpisComponent {
       .getAcademicYears(undefined)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (years) => this.years.set(years), error: () => this.years.set([]) });
+
+    effect(() => {
+      const tick = this.connectivity.retryTick();
+      if (tick > 0 && untracked(() => this.failed())) {
+        untracked(() => this.load());
+      }
+    });
   }
 
   /** Sets the period to an academic year's first and last day, or clears the period for `null`. */
@@ -103,6 +121,10 @@ export class DashboardKpisComponent {
     }
   }
 
+  protected retry(): void {
+    this.load();
+  }
+
   private load(): void {
     if (!this.periodValid()) {
       return;
@@ -116,7 +138,15 @@ export class DashboardKpisComponent {
           this.cards.set(dto.cards);
           this.moneyCards.set(dto.moneyCards);
         },
-        error: () => this.failed.set(true),
+        error: (error: unknown) => {
+          if (isForbiddenError(error)) {
+            this.cards.set([]);
+            this.moneyCards.set([]);
+            this.failed.set(false);
+            return;
+          }
+          this.failed.set(true);
+        },
       });
   }
 

@@ -3,11 +3,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ConnectivityService } from './connectivity.service';
 import { sessionInterceptor } from './session.interceptor';
 
 describe('sessionInterceptor', () => {
   let http: HttpClient;
   let testing: HttpTestingController;
+  let connectivity: ConnectivityService;
   let navigate: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
@@ -16,6 +18,7 @@ describe('sessionInterceptor', () => {
     });
     http = TestBed.inject(HttpClient);
     testing = TestBed.inject(HttpTestingController);
+    connectivity = TestBed.inject(ConnectivityService);
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   });
 
@@ -43,5 +46,17 @@ describe('sessionInterceptor', () => {
     testing.expectOne('/api/Users/me').flush(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('flags unreachable-server errors (status 0) and clears them once a response succeeds', () => {
+    http.get('/api/Dashboard/kpis').subscribe({ error: () => undefined });
+    testing.expectOne('/api/Dashboard/kpis').error(new ProgressEvent('error'));
+
+    expect(connectivity.showBanner()).toBe(true);
+
+    http.get('/api/Dashboard/kpis').subscribe();
+    testing.expectOne('/api/Dashboard/kpis').flush({ cards: [], moneyCards: [] });
+
+    expect(connectivity.showBanner()).toBe(false);
   });
 });

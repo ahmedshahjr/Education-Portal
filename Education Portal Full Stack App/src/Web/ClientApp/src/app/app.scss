@@ -1,0 +1,59 @@
+.mm-route-progress {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 3px;
+  z-index: 1100;
+  overflow: hidden;
+  background-color: var(--mm-light-primary);
+}
+
+.mm-route-progress__bar {
+  inline-size: 38%;
+  block-size: 100%;
+  background-color: var(--mm-primary);
+  animation: mm-route-slide 1.1s ease-in-out infinite;
+}
+
+.mm-connectivity-banner {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1050;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background-color: var(--mm-bg-card-navy);
+  color: var(--mm-text-inverse);
+  border-block-end: 1px solid var(--mm-border-color);
+  font-size: var(--mm-text-sm);
+}
+
+.mm-connectivity-banner__text {
+  line-height: 1.4;
+}
+
+.mm-connectivity-banner__retry {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  color: var(--mm-text-inverse) !important;
+  border-color: var(--mm-text-inverse) !important;
+}
+
+@keyframes mm-route-slide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(280%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-route-progress__bar {
+    inline-size: 60%;
+    animation: none;
+  }
+}

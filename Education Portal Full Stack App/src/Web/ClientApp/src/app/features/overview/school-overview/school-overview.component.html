@@ -1,9 +1,22 @@
 <section class="mm-school-overview" aria-label="School charts" i18n-aria-label="@@overview.school.section">
   @if (failed()) {
-    <p class="mm-school-overview__error" role="alert" i18n="@@overview.school.loadFailed">The charts could not be loaded.</p>
-    <button mat-stroked-button type="button" (click)="load()" i18n="@@common.tryAgain">Try again</button>
+    <div class="mm-school-overview__error-box" role="alert">
+      <p class="mm-school-overview__error" i18n="@@overview.school.loadFailed">The charts could not be loaded.</p>
+      <button mat-stroked-button type="button" class="mm-school-overview__retry" (click)="load()" i18n="@@common.tryAgain">Try again</button>
+    </div>
   } @else if (loading()) {
-    <p i18n="@@overview.chart.loading">Loading the charts…</p>
+    <div class="mm-grid" aria-busy="true" aria-label="Loading the charts…" i18n-aria-label="@@overview.chart.loading">
+      @for (slot of skeletonPlaceholders; track slot) {
+        <div class="mm-col-6 mm-col-md-12" aria-hidden="true">
+          <mat-card class="mm-card mm-elevated mm-school-overview__card">
+            <mat-card-content>
+              <div class="mm-school-overview__skeleton-title"></div>
+              <div class="mm-school-overview__skeleton-chart"></div>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      }
+    </div>
   } @else {
     <div class="mm-grid">
       @for (chart of charts(); track chart.title) {

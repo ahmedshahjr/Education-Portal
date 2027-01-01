@@ -4655,6 +4655,9 @@
     "leaveRequest.end": "Last day",
     "leaveRequest.endBeforeStart": "The last day cannot be before the first day.",
     "leaveRequest.reason": "Reason",
-    "leaveRequest.reasonRule": "Give a reason of at most 500 characters."
+    "leaveRequest.reasonRule": "Give a reason of at most 500 characters.",
+    "app.loadingPage": "Loading page",
+    "connectivity.offline": "You are offline. Check your internet connection and try again.",
+    "connectivity.unreachable": "Could not reach the server. Check your connection and try again."
   }
 }

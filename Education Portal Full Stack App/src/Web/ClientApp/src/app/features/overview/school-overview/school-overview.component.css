@@ -8,6 +8,7 @@
 
 .mm-school-overview__card {
   block-size: 100%;
+  border-radius: var(--mm-radius-card);
 }
 
 .mm-school-overview__title {
@@ -17,6 +18,54 @@
   color: var(--mm-text-primary);
 }
 
+.mm-school-overview__error-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
 .mm-school-overview__error {
+  margin: 0;
   color: var(--mm-error);
+}
+
+.mm-school-overview__retry {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+
+.mm-school-overview__skeleton-title,
+.mm-school-overview__skeleton-chart {
+  border-radius: var(--mm-radius-sm);
+  background-color: var(--mm-bg-subtle);
+  animation: mm-overview-pulse 1.4s ease-in-out infinite;
+}
+
+.mm-school-overview__skeleton-title {
+  inline-size: 45%;
+  block-size: 18px;
+  margin-block-end: var(--mm-space-4);
+}
+
+.mm-school-overview__skeleton-chart {
+  inline-size: 100%;
+  block-size: 140px;
+}
+
+@keyframes mm-overview-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-school-overview__skeleton-title,
+  .mm-school-overview__skeleton-chart {
+    animation: none;
+  }
 }

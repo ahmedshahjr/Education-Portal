@@ -9,8 +9,101 @@
     <link rel="icon" href="favicon.png" />
     <!-- Applies the saved light or dark mode before the first paint. It is a file, not an inline script, because the Content-Security-Policy forbids inline scripts (SEC-WEB-04). -->
     <script src="assets/theme-init.js"></script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background-color: #f8fafd;
+        color: #111c2d;
+      }
+
+      html.dark-theme,
+      html.dark-theme body {
+        background-color: #1f2a3d;
+        color: rgba(255, 255, 255, 0.9);
+      }
+
+      .edp-splash {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        padding: 24px;
+        box-sizing: border-box;
+        font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+        text-align: center;
+      }
+
+      .edp-splash__mark {
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        display: grid;
+        place-items: center;
+        background-color: rgba(0, 161, 255, 0.14);
+        color: #00a1ff;
+      }
+
+      .edp-splash__bar {
+        width: min(220px, 70vw);
+        height: 4px;
+        border-radius: 9999px;
+        overflow: hidden;
+        background-color: rgba(0, 161, 255, 0.18);
+      }
+
+      .edp-splash__fill {
+        width: 42%;
+        height: 100%;
+        border-radius: 9999px;
+        background-color: #00a1ff;
+        animation: edp-splash-slide 1.2s ease-in-out infinite;
+      }
+
+      .edp-splash__label {
+        margin: 0;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        color: #526b7a;
+      }
+
+      html.dark-theme .edp-splash__label {
+        color: rgba(255, 255, 255, 0.72);
+      }
+
+      @keyframes edp-splash-slide {
+        0% {
+          transform: translateX(-110%);
+        }
+        100% {
+          transform: translateX(260%);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .edp-splash__fill {
+          width: 60%;
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body class="mat-typography">
-    <app-root></app-root>
+    <app-root>
+      <div class="edp-splash" role="status" aria-live="polite">
+        <div class="edp-splash__mark" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 12.5L16 6L28 12.5L16 19L4 12.5Z" fill="currentColor" />
+            <path d="M8.5 16.5V22.5C8.5 24.4 11.9 26 16 26C20.1 26 23.5 24.4 23.5 22.5V16.5L16 20.6L8.5 16.5Z" fill="currentColor" fill-opacity="0.72" />
+          </svg>
+        </div>
+        <div class="edp-splash__bar" role="progressbar" aria-label="Loading">
+          <div class="edp-splash__fill"></div>
+        </div>
+        <p class="edp-splash__label">Loading…</p>
+      </div>
+    </app-root>
   </body>
 </html>

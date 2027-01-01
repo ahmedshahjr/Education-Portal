@@ -1,1 +1,28 @@
+@if (navigating()) {
+  <div class="mm-route-progress" role="progressbar" aria-label="Loading page" i18n-aria-label="@@app.loadingPage">
+    <div class="mm-route-progress__bar"></div>
+  </div>
+}
+
+@if (connectivity.showBanner()) {
+  <div class="mm-connectivity-banner" role="status" aria-live="polite">
+    <span class="mm-connectivity-banner__text">
+      @if (connectivity.isOffline()) {
+        <ng-container i18n="@@connectivity.offline">You are offline. Check your internet connection and try again.</ng-container>
+      } @else {
+        <ng-container i18n="@@connectivity.unreachable">Could not reach the server. Check your connection and try again.</ng-container>
+      }
+    </span>
+    <button
+      mat-stroked-button
+      type="button"
+      class="mm-connectivity-banner__retry"
+      (click)="retryConnection()"
+      i18n="@@common.tryAgain"
+    >
+      Try again
+    </button>
+  </div>
+}
+
 <router-outlet />

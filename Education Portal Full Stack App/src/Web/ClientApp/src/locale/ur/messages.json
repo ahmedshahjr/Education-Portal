@@ -4655,6 +4655,9 @@
     "leaveRequest.end": "آخری دن",
     "leaveRequest.endBeforeStart": "آخری دن پہلے دن سے پہلے نہیں ہو سکتا۔",
     "leaveRequest.reason": "وجہ",
-    "leaveRequest.reasonRule": "زیادہ سے زیادہ 500 حروف میں وجہ لکھیں۔"
+    "leaveRequest.reasonRule": "زیادہ سے زیادہ 500 حروف میں وجہ لکھیں۔",
+    "app.loadingPage": "صفحہ لوڈ ہو رہا ہے",
+    "connectivity.offline": "آپ آف لائن ہیں۔ اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔",
+    "connectivity.unreachable": "سرور سے رابطہ نہیں ہو سکا۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔"
   }
 }

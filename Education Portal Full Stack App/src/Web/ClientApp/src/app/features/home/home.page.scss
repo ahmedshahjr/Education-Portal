@@ -10,3 +10,14 @@
   /* A long email address has no break point, and must not widen a phone screen. */
   overflow-wrap: anywhere;
 }
+
+.mm-home-chart-placeholder {
+  margin-block-start: var(--mm-space-6);
+}
+
+.mm-home-skeleton-bar {
+  inline-size: 100%;
+  block-size: 140px;
+  border-radius: var(--mm-radius-sm);
+  background-color: var(--mm-bg-subtle);
+}

@@ -288,6 +288,51 @@ describe('DashboardKpisComponent', () => {
     expect([...element.querySelectorAll('.mm-kpi-toolbar button')].some((b) => b.textContent?.includes('Export CSV'))).toBe(false);
   });
 
+  it('shows skeleton cards while loading instead of a blank area', () => {
+    const fixture = TestBed.createComponent(DashboardKpisComponent);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelectorAll('.mm-kpi-skeleton-card')).toHaveLength(4);
+
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [], moneyCards: [] });
+    answerCampuses();
+  });
+
+  it('degrades a 403 response to the plain empty note without an error alert', async () => {
+    const fixture = TestBed.createComponent(DashboardKpisComponent);
+    fixture.detectChanges();
+
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({}, { status: 403, statusText: 'Forbidden' });
+    answerCampuses();
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('.mm-kpi-empty')).not.toBeNull();
+    });
+    expect(element.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('retries loading KPIs when the Retry button is clicked after a failure', async () => {
+    const fixture = TestBed.createComponent(DashboardKpisComponent);
+    fixture.detectChanges();
+
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({}, { status: 500, statusText: 'Server Error' });
+    answerCampuses();
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('.mm-kpi-retry')).not.toBeNull();
+    });
+
+    element.querySelector<HTMLButtonElement>('.mm-kpi-retry')!.click();
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [studentsCard], moneyCards: [] });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('.mm-kpi-label')?.textContent).toContain('Active students');
+    });
+  });
+
   it('shows an alert instead of zeros when the request fails', async () => {
     const fixture = TestBed.createComponent(DashboardKpisComponent);
     fixture.detectChanges();

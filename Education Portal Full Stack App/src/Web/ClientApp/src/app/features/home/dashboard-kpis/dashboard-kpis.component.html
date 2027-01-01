@@ -46,9 +46,22 @@
 }
 
 @if (failed()) {
-  <p class="mm-kpi-error" role="alert" i18n="@@dashboard.kpi.loadFailed">The dashboard could not be loaded. Try again later.</p>
+  <div class="mm-kpi-error-box" role="alert">
+    <p class="mm-kpi-error" i18n="@@dashboard.kpi.loadFailed">The dashboard could not be loaded. Try again later.</p>
+    <button mat-stroked-button type="button" class="mm-kpi-retry" (click)="retry()" i18n="@@common.tryAgain">Try again</button>
+  </div>
 } @else if (cards() === null) {
-  <p class="mm-kpi-loading" i18n="@@dashboard.kpi.loading">Loading the dashboard…</p>
+  <div class="mm-kpi-grid mm-kpi-skeleton-grid" aria-busy="true" aria-label="Loading the dashboard…" i18n-aria-label="@@dashboard.kpi.loading">
+    @for (slot of skeletonPlaceholders; track slot) {
+      <mat-card class="mm-card mm-kpi-skeleton-card" aria-hidden="true">
+        <mat-card-content>
+          <div class="mm-kpi-skeleton-line mm-kpi-skeleton-line--label"></div>
+          <div class="mm-kpi-skeleton-line mm-kpi-skeleton-line--value"></div>
+          <div class="mm-kpi-skeleton-line mm-kpi-skeleton-line--meta"></div>
+        </mat-card-content>
+      </mat-card>
+    }
+  </div>
 } @else if (isEmpty()) {
   <p class="mm-kpi-empty" i18n="@@dashboard.kpi.empty">There are no dashboard figures for your modules and campuses yet.</p>
 } @else {
