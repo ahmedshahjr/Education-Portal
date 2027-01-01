@@ -4,6 +4,9 @@ import { ChangeDetectionStrategy, Component, DOCUMENT, inject, signal } from '@a
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
+import { problemMessages } from '../../core/http/problem-details';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { saveFile } from '../../shared/files/save-file';
 import { ToastService } from '../../shared/services/toast.service';
 import { MyPayslipDto, TeacherPortalClient } from '../../web-api-client';
@@ -14,7 +17,7 @@ import { MyPayslipDto, TeacherPortalClient } from '../../web-api-client';
  */
 @Component({
   selector: 'app-my-payslips-page',
-  imports: [MatTableModule, CalendarDatePipe, DecimalPipe, MatButtonModule, MatCardModule],
+  imports: [MatTableModule, CalendarDatePipe, DecimalPipe, MatButtonModule, MatCardModule, EmptyStateComponent, LoadingStateComponent],
   templateUrl: './my-payslips.page.html',
   styleUrl: './my-payslips.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,11 +29,26 @@ export class MyPayslipsPage {
 
   /** The payslips, newest first, as the server returns them. Empty until the list loads. */
   readonly payslips = signal<readonly MyPayslipDto[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly loadError = signal<string | null>(null);
 
   constructor() {
+    this.load();
+  }
+
+  protected load(): void {
+    this.loading.set(true);
+    this.loadError.set(null);
     this.portal.getMyPayslips().subscribe({
-      next: (payslips) => this.payslips.set(payslips),
-      error: (error: unknown) => this.toast.error(error),
+      next: (payslips) => {
+        this.payslips.set(payslips);
+        this.loading.set(false);
+      },
+      error: (error: unknown) => {
+        this.loading.set(false);
+        this.loadError.set(problemMessages(error)[0]);
+        this.toast.error(error);
+      },
     });
   }
 

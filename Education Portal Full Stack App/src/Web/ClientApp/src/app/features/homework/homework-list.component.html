@@ -6,9 +6,6 @@
         <a mat-flat-button routerLink="/homework/new" [queryParams]="{ courseId: courseId() || null }" i18n="@@homework.publish">Publish homework</a>
       }
     </div>
-    @if (error(); as message) {
-      <p class="mm-ac__error" role="alert">{{ message }}</p>
-    }
     <div class="mm-hw__filters">
       <mat-form-field appearance="outline">
         <mat-label i18n="@@homework.colCourse">Course</mat-label>
@@ -37,15 +34,28 @@
       <p class="mm-ac__muted" i18n="@@homework.allCoursesHint">Showing the newest homework of all your courses (up to 200). Choose a course above to see all of its homework.</p>
     }
 
-    <app-data-table
-      [data]="visibleRows()"
-      [columns]="columns()"
-      [loading]="list() === null && !error()"
-      searchPlaceholder="Search homework..."
-      i18n-searchPlaceholder="@@homework.search"
-      emptyTitle="No homework published yet"
-      i18n-emptyTitle="@@homework.emptyTitle"
-    ></app-data-table>
+    @if (error(); as message) {
+      <app-empty-state
+        tone="error"
+        icon="alert-triangle"
+        [title]="message"
+        description="Check your connection and try again."
+        i18n-description="@@common.retryHint"
+        actionLabel="Retry"
+        i18n-actionLabel="@@common.retry"
+        (action)="retryRequested.emit()"
+      />
+    } @else {
+      <app-data-table
+        [data]="visibleRows()"
+        [columns]="columns()"
+        [loading]="list() === null"
+        searchPlaceholder="Search homework..."
+        i18n-searchPlaceholder="@@homework.search"
+        emptyTitle="No homework published yet"
+        i18n-emptyTitle="@@homework.emptyTitle"
+      ></app-data-table>
+    }
 
     <ng-template #actionsCell let-assignment>
       <span class="mm-crud-actions">

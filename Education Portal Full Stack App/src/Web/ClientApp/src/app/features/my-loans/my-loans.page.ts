@@ -4,6 +4,9 @@ import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { employeeLoanAdjustmentLabel, employeeLoanStatusLabel } from '../../shared/labels/loan-labels';
+import { problemMessages } from '../../core/http/problem-details';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { EmployeeLoanAdjustmentType, EmployeeLoanClient, EmployeeLoanDto, EmployeeLoanStatus } from '../../web-api-client';
 
@@ -13,7 +16,7 @@ import { EmployeeLoanAdjustmentType, EmployeeLoanClient, EmployeeLoanDto, Employ
  */
 @Component({
   selector: 'app-my-loans-page',
-  imports: [MatTableModule, CalendarDatePipe, DecimalPipe, MatCardModule],
+  imports: [MatTableModule, CalendarDatePipe, DecimalPipe, MatCardModule, EmptyStateComponent, LoadingStateComponent],
   templateUrl: './my-loans.page.html',
   styleUrl: './my-loans.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,11 +27,21 @@ export class MyLoansPage {
 
   /** The loans, newest first; null until the list loads. */
   protected readonly loans = signal<readonly EmployeeLoanDto[] | null>(null);
+  protected readonly loadError = signal<string | null>(null);
 
   constructor() {
+    this.load();
+  }
+
+  protected load(): void {
+    this.loans.set(null);
+    this.loadError.set(null);
     this.client.getOwnLoans().subscribe({
       next: (loans) => this.loans.set(loans),
-      error: (error: unknown) => this.toast.error(error),
+      error: (error: unknown) => {
+        this.loadError.set(problemMessages(error)[0]);
+        this.toast.error(error);
+      },
     });
   }
 

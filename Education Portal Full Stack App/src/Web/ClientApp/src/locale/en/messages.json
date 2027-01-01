@@ -4658,6 +4658,9 @@
     "leaveRequest.reasonRule": "Give a reason of at most 500 characters.",
     "app.loadingPage": "Loading page",
     "connectivity.offline": "You are offline. Check your internet connection and try again.",
-    "connectivity.unreachable": "Could not reach the server. Check your connection and try again."
+    "connectivity.unreachable": "Could not reach the server. Check your connection and try again.",
+    "common.retry": "Retry",
+    "common.retryHint": "Check your connection and try again.",
+    "common.loadFailed": "Could not load data."
   }
 }

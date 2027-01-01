@@ -49,18 +49,31 @@
         <mat-datepicker #toPicker />
       </mat-form-field>
     </div>
-    <app-data-table
-      [data]="corrections() ?? []"
-      [columns]="columns"
-      [loading]="corrections() === null"
-      [dense]="true"
-      searchPlaceholder="Search corrections..."
-      i18n-searchPlaceholder="@@attendance.searchCorrections"
-      emptyTitle="No corrections yet"
-      i18n-emptyTitle="@@attendance.emptyCorrections"
-      emptyDescription="A changed status of a saved register appears here."
-      i18n-emptyDescription="@@attendance.emptyCorrectionsDescription"
-    ></app-data-table>
+    @if (loadError(); as message) {
+      <app-empty-state
+        tone="error"
+        icon="alert-triangle"
+        [title]="message"
+        description="Check your connection and try again."
+        i18n-description="@@common.retryHint"
+        actionLabel="Retry"
+        i18n-actionLabel="@@common.retry"
+        (action)="load()"
+      />
+    } @else {
+      <app-data-table
+        [data]="corrections() ?? []"
+        [columns]="columns"
+        [loading]="corrections() === null"
+        [dense]="true"
+        searchPlaceholder="Search corrections..."
+        i18n-searchPlaceholder="@@attendance.searchCorrections"
+        emptyTitle="No corrections yet"
+        i18n-emptyTitle="@@attendance.emptyCorrections"
+        emptyDescription="A changed status of a saved register appears here."
+        i18n-emptyDescription="@@attendance.emptyCorrectionsDescription"
+      ></app-data-table>
+    }
   </mat-card-content>
 </mat-card>
 

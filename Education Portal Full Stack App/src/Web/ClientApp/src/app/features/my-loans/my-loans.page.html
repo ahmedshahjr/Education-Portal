@@ -1,7 +1,22 @@
 <section class="page">
   <h1 class="page-title" i18n="@@myLoans.title">My loans</h1>
 
-  @if (loans(); as list) {
+  @if (loadError(); as message) {
+    <mat-card appearance="outlined" class="my-loans__card">
+      <app-empty-state
+        tone="error"
+        icon="alert-triangle"
+        [title]="message"
+        description="Check your connection and try again."
+        i18n-description="@@common.retryHint"
+        actionLabel="Retry"
+        i18n-actionLabel="@@common.retry"
+        (action)="load()"
+      />
+    </mat-card>
+  } @else if (loans() === null) {
+    <app-loading-state variant="card" [rows]="2" />
+  } @else if (loans(); as list) {
     @for (loan of list; track loan.id) {
       <mat-card appearance="outlined" class="my-loans__card">
         <h2 class="my-loans__heading"><bdi>{{ loan.loanNumber }}</bdi> · {{ statusLabel(loan.status) }}</h2>
@@ -52,7 +67,12 @@
       </mat-card>
     } @empty {
       <mat-card appearance="outlined" class="my-loans__card">
-        <p i18n="@@myLoans.empty">You have no loans.</p>
+        <app-empty-state
+          icon="credit-card"
+          title="You have no loans."
+          i18n-title="@@myLoans.empty"
+          description=""
+        />
       </mat-card>
     }
   }

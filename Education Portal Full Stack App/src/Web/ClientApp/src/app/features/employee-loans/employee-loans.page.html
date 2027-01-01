@@ -19,10 +19,24 @@
 </mat-card>
 
 <mat-card>
-  <app-data-table
-    [data]="rows()"
-    [columns]="columns()"
-  />
+  @if (loadError(); as message) {
+    <app-empty-state
+      tone="error"
+      icon="alert-triangle"
+      [title]="message"
+      description="Check your connection and try again."
+      i18n-description="@@common.retryHint"
+      actionLabel="Retry"
+      i18n-actionLabel="@@common.retry"
+      (action)="load()"
+    />
+  } @else {
+    <app-data-table
+      [data]="rows()"
+      [columns]="columns()"
+      [loading]="loading()"
+    />
+  }
 
   @for (loan of openLoans(); track loan.id) {
     <section class="employee-loans__schedule" aria-labelledby="loan-schedule-title">

@@ -7,7 +7,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
+import { problemMessages } from '../../core/http/problem-details';
 import { DataTableCellContext, DataTableColumn, DataTableComponent, DataTableFilters } from '../../shared/components/data-table/data-table.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AccessRight,
@@ -29,7 +31,7 @@ const TEXT_MAX_LENGTH = 500;
  */
 @Component({
   selector: 'app-student-leave-approval-page',
-  imports: [DataTableComponent, CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
+  imports: [DataTableComponent, EmptyStateComponent, CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
   templateUrl: './student-leave-approval.page.html',
   styleUrl: './student-leave-approval.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,6 +46,8 @@ export class StudentLeaveApprovalPage {
   protected readonly requests = signal<readonly StudentLeaveRequestDto[]>([]);
   protected readonly names = signal<ReadonlyMap<string, string>>(new Map());
   protected readonly busy = signal(false);
+  protected readonly loading = signal(false);
+  protected readonly loadError = signal<string | null>(null);
   protected readonly canDecide = computed(() => this.rights.can(ModuleCode.ParentCommunication, AccessRight.Approve));
 
   /** The list opens on the requests that wait for a decision. */
@@ -71,9 +75,18 @@ export class StudentLeaveApprovalPage {
   }
 
   protected load(): void {
+    this.loading.set(true);
+    this.loadError.set(null);
     this.leave.getStudentLeaveRequests(undefined).subscribe({
-      next: (rows) => this.requests.set(rows),
-      error: (error: unknown) => this.toast.error(error),
+      next: (rows) => {
+        this.requests.set(rows);
+        this.loading.set(false);
+      },
+      error: (error: unknown) => {
+        this.loading.set(false);
+        this.loadError.set(problemMessages(error)[0]);
+        this.toast.error(error);
+      },
     });
   }
 

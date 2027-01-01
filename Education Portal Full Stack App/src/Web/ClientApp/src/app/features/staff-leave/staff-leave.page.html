@@ -45,14 +45,28 @@
     </mat-form-field>
   </form>
 
-  <app-data-table
-    [data]="applications()"
-    [columns]="columns()"
-  >
-    @if (canApply() && view.controls.campusId.value) {
-      <button table-actions mat-flat-button type="button" (click)="apply()" i18n="@@staffLeave.form.apply">Apply for leave</button>
-    }
-  </app-data-table>
+  @if (loadError(); as message) {
+    <app-empty-state
+      tone="error"
+      icon="alert-triangle"
+      [title]="message"
+      description="Check your connection and try again."
+      i18n-description="@@common.retryHint"
+      actionLabel="Retry"
+      i18n-actionLabel="@@common.retry"
+      (action)="load()"
+    />
+  } @else {
+    <app-data-table
+      [data]="applications()"
+      [columns]="columns()"
+      [loading]="loading()"
+    >
+      @if (canApply() && view.controls.campusId.value) {
+        <button table-actions mat-flat-button type="button" (click)="apply()" i18n="@@staffLeave.form.apply">Apply for leave</button>
+      }
+    </app-data-table>
+  }
 </mat-card>
 
 @if (detail(); as d) {

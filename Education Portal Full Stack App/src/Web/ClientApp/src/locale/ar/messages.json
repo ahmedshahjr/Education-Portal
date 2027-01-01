@@ -4658,6 +4658,9 @@
     "leaveRequest.reasonRule": "اذكر سببًا لا يزيد على 500 حرف.",
     "app.loadingPage": "جارٍ تحميل الصفحة",
     "connectivity.offline": "أنت غير متصل بالإنترنت. تحقق من اتصالك وحاول مرة أخرى.",
-    "connectivity.unreachable": "تعذر الوصول إلى الخادم. تحقق من اتصالك وحاول مرة أخرى."
+    "connectivity.unreachable": "تعذر الوصول إلى الخادم. تحقق من اتصالك وحاول مرة أخرى.",
+    "common.retry": "إعادة المحاولة",
+    "common.retryHint": "تحقق من اتصالك وحاول مرة أخرى.",
+    "common.loadFailed": "تعذر تحميل البيانات."
   }
 }

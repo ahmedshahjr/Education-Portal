@@ -34,7 +34,10 @@
     </form>
 
     @if (loadError(); as message) {
-      <p class="mm-ac__error" role="alert">{{ message }}</p>
+      <div class="mm-ac__error-row" role="alert">
+        <p class="mm-ac__error">{{ message }}</p>
+        <button mat-stroked-button type="button" (click)="open()" [disabled]="busy() || form.invalid" i18n="@@common.retry">Retry</button>
+      </div>
     }
   </mat-card-content>
 </mat-card>

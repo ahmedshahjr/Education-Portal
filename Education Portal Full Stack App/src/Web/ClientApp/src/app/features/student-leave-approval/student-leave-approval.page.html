@@ -7,11 +7,25 @@
       <input matInput [formControl]="remarks" [maxlength]="maxLength" />
     </mat-form-field>
   }
-  <app-data-table
-    [data]="requests()"
-    [columns]="columns()"
-    [(columnFilters)]="columnFilters"
-  />
+  @if (loadError(); as message) {
+    <app-empty-state
+      tone="error"
+      icon="alert-triangle"
+      [title]="message"
+      description="Check your connection and try again."
+      i18n-description="@@common.retryHint"
+      actionLabel="Retry"
+      i18n-actionLabel="@@common.retry"
+      (action)="load()"
+    />
+  } @else {
+    <app-data-table
+      [data]="requests()"
+      [columns]="columns()"
+      [loading]="loading()"
+      [(columnFilters)]="columnFilters"
+    />
+  }
 </mat-card>
 
 <ng-template #datesCell let-row>{{ row.startDate | calendarDate }} – {{ row.endDate | calendarDate }}</ng-template>

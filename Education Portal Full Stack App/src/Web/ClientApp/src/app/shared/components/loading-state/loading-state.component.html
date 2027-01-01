@@ -1,5 +1,30 @@
+@switch (variant()) {
+  @case ('card') {
+    <div class="mm-loading mm-loading--card" aria-busy="true" aria-label="Loading content" i18n-aria-label="@@loading.label">
+      @for (row of rowsArray(); track $index) {
+        <div class="mm-loading__card">
+          <div class="mm-loading__bar mm-loading__bar--title"></div>
+          <div class="mm-loading__bar mm-loading__bar--body"></div>
+          <div class="mm-loading__bar mm-loading__bar--short"></div>
+        </div>
+      }
+    </div>
+  }
+  @case ('form') {
+    <div class="mm-loading mm-loading--form" aria-busy="true" aria-label="Loading content" i18n-aria-label="@@loading.label">
+      @for (row of rowsArray(); track $index) {
+        <div class="mm-loading__field">
+          <div class="mm-loading__bar mm-loading__bar--label"></div>
+          <div class="mm-loading__bar mm-loading__bar--input"></div>
+        </div>
+      }
+    </div>
+  }
+  @default {
     <div class="mm-loading" aria-busy="true" aria-label="Loading content" i18n-aria-label="@@loading.label">
       @for (row of rowsArray(); track $index) {
         <div class="mm-loading__bar" [style.width]="$index % 2 === 0 ? '100%' : '76%'"></div>
       }
     </div>
+  }
+}

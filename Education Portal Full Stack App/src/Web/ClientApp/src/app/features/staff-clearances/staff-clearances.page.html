@@ -15,14 +15,28 @@
 
 <mat-card>
   <p i18n="@@staffClearances.view.expiringHint">Expiring soon means within 30 days.</p>
-  <app-data-table
-    [data]="clearances()"
-    [columns]="columns()"
-  >
-    @if (canRecord() && view.controls.campusId.value) {
-      <button table-actions mat-flat-button type="button" (click)="record()" i18n="@@staffClearances.form.record">Record clearance</button>
-    }
-  </app-data-table>
+  @if (loadError(); as message) {
+    <app-empty-state
+      tone="error"
+      icon="alert-triangle"
+      [title]="message"
+      description="Check your connection and try again."
+      i18n-description="@@common.retryHint"
+      actionLabel="Retry"
+      i18n-actionLabel="@@common.retry"
+      (action)="load()"
+    />
+  } @else {
+    <app-data-table
+      [data]="clearances()"
+      [columns]="columns()"
+      [loading]="loading()"
+    >
+      @if (canRecord() && view.controls.campusId.value) {
+        <button table-actions mat-flat-button type="button" (click)="record()" i18n="@@staffClearances.form.record">Record clearance</button>
+      }
+    </app-data-table>
+  }
 </mat-card>
 
 @if (historyOf(); as row) {

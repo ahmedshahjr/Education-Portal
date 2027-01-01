@@ -2,8 +2,26 @@
   <h1 class="page-title" i18n="@@myPayslips.title">My payslips</h1>
 
   <mat-card appearance="outlined">
-    @if (payslips().length === 0) {
-      <p class="empty" i18n="@@myPayslips.empty">No payslips yet. Payslips appear here once payroll for your month is approved.</p>
+    @if (loading()) {
+      <app-loading-state variant="table" [rows]="4" />
+    } @else if (loadError(); as message) {
+      <app-empty-state
+        tone="error"
+        icon="alert-triangle"
+        [title]="message"
+        description="Check your connection and try again."
+        i18n-description="@@common.retryHint"
+        actionLabel="Retry"
+        i18n-actionLabel="@@common.retry"
+        (action)="load()"
+      />
+    } @else if (payslips().length === 0) {
+      <app-empty-state
+        icon="file-text"
+        title="No payslips yet. Payslips appear here once payroll for your month is approved."
+        i18n-title="@@myPayslips.empty"
+        description=""
+      />
     } @else {
       <div class="mm-table-scroll">
         <table mat-table [dataSource]="payslips()" class="mm-mat-table payslips" aria-describedby="my-payslips-title">

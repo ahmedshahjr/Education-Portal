@@ -100,7 +100,7 @@ export class HomeworkAssignmentsPage {
       .subscribe({ next: () => this.reloadList(), error: (error: unknown) => this.toast.error(error) });
   }
 
-  private reloadList(): void {
+  protected reloadList(): void {
     this.list.set(null);
     this.listError.set(null);
     // A newer choice replaces a request still on its way, so an older answer never overwrites it.

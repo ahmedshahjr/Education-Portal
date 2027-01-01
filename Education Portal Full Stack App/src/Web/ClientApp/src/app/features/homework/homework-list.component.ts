@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import { RightsService } from '../../core/rights/rights.service';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
 import { AccessRight, AssignmentDto, CourseDto, ModuleCode } from '../../web-api-client';
 import { filterByDueDate } from './homework-assignments.logic';
@@ -30,6 +31,7 @@ import { homeworkModeLabel } from './homework-mode-label';
     MatSelectModule,
     AppIconComponent,
     DataTableComponent,
+    EmptyStateComponent,
   ],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,6 +54,7 @@ export class HomeworkListComponent {
   readonly editRequested = output<AssignmentDto>();
   readonly closeRequested = output<AssignmentDto>();
   readonly archiveRequested = output<AssignmentDto>();
+  readonly retryRequested = output<void>();
 
   protected readonly canPublish = computed(() => this.rights.can(ModuleCode.Lms, AccessRight.Create));
   protected readonly canEdit = computed(() => this.rights.can(ModuleCode.Lms, AccessRight.Edit));

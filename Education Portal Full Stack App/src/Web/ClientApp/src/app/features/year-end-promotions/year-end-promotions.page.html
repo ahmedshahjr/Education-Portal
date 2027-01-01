@@ -1,7 +1,10 @@
 <app-page-header [title]="pageTitle" />
 
-@if (loadError()) {
-  <p class="error" role="alert">{{ loadError() }}</p>
+@if (loadError(); as message) {
+  <div class="error" role="alert">
+    <span>{{ message }}</span>
+    <button mat-stroked-button type="button" (click)="loadClasses()" i18n="@@common.retry">Retry</button>
+  </div>
 }
 
 <mat-card class="panel">

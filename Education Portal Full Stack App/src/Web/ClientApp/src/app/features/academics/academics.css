@@ -161,3 +161,15 @@
   padding-block: var(--mm-space-2);
   border-block-end: 1px solid var(--mm-border-color);
 }
+
+.mm-ac__error-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mm-space-3);
+  margin-top: var(--mm-space-3);
+}
+
+.mm-ac__error-row .mm-ac__error {
+  margin: 0;
+}

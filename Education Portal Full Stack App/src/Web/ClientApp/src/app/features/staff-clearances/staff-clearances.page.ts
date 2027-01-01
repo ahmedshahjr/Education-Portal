@@ -9,7 +9,9 @@ import { MatTableModule } from '@angular/material/table';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
+import { problemMessages } from '../../core/http/problem-details';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { RightsService } from '../../core/rights/rights.service';
 import { ToastService } from '../../shared/services/toast.service';
 import {
@@ -41,7 +43,7 @@ import { StaffClearanceStatusData, StaffClearanceStatusDialog } from './staff-cl
  */
 @Component({
   selector: 'app-staff-clearances-page',
-  imports: [DataTableComponent, MatTableModule, ReactiveFormsModule, MatButtonModule, AppIconComponent, MatCardModule, MatFormFieldModule, MatSelectModule, CalendarDatePipe, LocalDatePipe, StatusBadgeComponent],
+  imports: [DataTableComponent, EmptyStateComponent, MatTableModule, ReactiveFormsModule, MatButtonModule, AppIconComponent, MatCardModule, MatFormFieldModule, MatSelectModule, CalendarDatePipe, LocalDatePipe, StatusBadgeComponent],
   templateUrl: './staff-clearances.page.html',
   styleUrl: './staff-clearances.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,6 +64,8 @@ export class StaffClearancesPage {
   protected readonly campusList = signal<readonly CampusDto[]>([]);
   protected readonly staffList = signal<readonly UserDetailsDto[]>([]);
   protected readonly clearances = signal<readonly StaffClearanceDto[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly loadError = signal<string | null>(null);
   protected readonly canRecord = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Create));
   protected readonly canEdit = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit));
   protected readonly canVerify = computed(() => this.canEdit() && this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve));
@@ -111,11 +115,22 @@ export class StaffClearancesPage {
     const { campusId } = this.view.getRawValue();
     if (!campusId) {
       this.clearances.set([]);
+      this.loading.set(false);
+      this.loadError.set(null);
       return;
     }
+    this.loading.set(true);
+    this.loadError.set(null);
     this.clearanceApi.getClearances(undefined, campusId, undefined, undefined).subscribe({
-      next: (rows) => this.clearances.set(rows),
-      error: (error: unknown) => this.toast.error(error),
+      next: (rows) => {
+        this.clearances.set(rows);
+        this.loading.set(false);
+      },
+      error: (error: unknown) => {
+        this.loading.set(false);
+        this.loadError.set(problemMessages(error)[0]);
+        this.toast.error(error);
+      },
     });
   }
 

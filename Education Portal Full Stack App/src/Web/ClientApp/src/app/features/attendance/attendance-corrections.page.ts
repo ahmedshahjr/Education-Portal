@@ -10,7 +10,9 @@ import { RightsService } from '../../core/rights/rights.service';
 import { CampusFilterComponent, CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
 import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
+import { problemMessages } from '../../core/http/problem-details';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
 import { AccessRight, AttendanceCorrectionDto, CampusesClient, SectionListItemDto, SectionsClient, UserDetailsClient } from '../../web-api-client';
@@ -38,6 +40,7 @@ interface Option {
     MatSelectModule,
     CampusFilterComponent,
     DataTableComponent,
+    EmptyStateComponent,
     PageHeaderComponent,
   ],
   providers: [provideNativeDateAdapter()],
@@ -59,6 +62,7 @@ export class AttendanceCorrectionsPage implements OnInit {
   );
 
   protected readonly corrections = signal<readonly AttendanceCorrectionDto[] | null>(null);
+  protected readonly loadError = signal<string | null>(null);
   protected readonly campusOptions = signal<readonly CampusOption[]>([]);
   protected readonly sections = signal<readonly SectionListItemDto[]>([]);
   protected readonly labels = computed(() => sectionLabels(this.sections()));
@@ -123,11 +127,15 @@ export class AttendanceCorrectionsPage implements OnInit {
     this.load();
   }
 
-  private load(): void {
+  protected load(): void {
     this.corrections.set(null);
+    this.loadError.set(null);
     this.api.listCorrections(this.sectionId(), this.from(), this.to(), this.campusId(), this.changedById(), this.studentId()).subscribe({
       next: (rows) => this.corrections.set(rows),
-      error: () => this.corrections.set([]),
+      error: (error: unknown) => {
+        this.corrections.set([]);
+        this.loadError.set(problemMessages(error)[0]);
+      },
     });
   }
 

@@ -8,7 +8,9 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
+import { problemMessages } from '../../core/http/problem-details';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { RightsService } from '../../core/rights/rights.service';
 import { staffTrackLabel } from '../hr-shared/hr-labels';
@@ -41,7 +43,7 @@ import { StaffLeaveApplyData, StaffLeaveApplyDialog } from './staff-leave-apply.
  */
 @Component({
   selector: 'app-staff-leave-page',
-  imports: [DataTableComponent, LeaveBalanceTableComponent, CalendarDatePipe, LocalDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [DataTableComponent, EmptyStateComponent, LeaveBalanceTableComponent, CalendarDatePipe, LocalDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   templateUrl: './staff-leave.page.html',
   styleUrl: './staff-leave.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +62,8 @@ export class StaffLeavePage {
   private readonly linkedCampusId = requestedCampusId();
   protected readonly staffList = signal<readonly UserDetailsDto[]>([]);
   protected readonly applications = signal<readonly LeaveApplicationDto[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly loadError = signal<string | null>(null);
   protected readonly canApply = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Create));
   protected readonly canDecide = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve));
   protected readonly canSetAllowance = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit));
@@ -117,8 +121,12 @@ export class StaffLeavePage {
     if (!campusId) {
       this.applications.set([]);
       this.balance.set([]);
+      this.loading.set(false);
+      this.loadError.set(null);
       return;
     }
+    this.loading.set(true);
+    this.loadError.set(null);
     const filter = this.filters.getRawValue();
     this.leave
       .getLeave(
@@ -131,8 +139,15 @@ export class StaffLeavePage {
         filter.to ? new Date(filter.to) : undefined,
       )
       .subscribe({
-        next: (rows) => this.applications.set(rows),
-        error: (error: unknown) => this.toast.error(error),
+        next: (rows) => {
+          this.applications.set(rows);
+          this.loading.set(false);
+        },
+        error: (error: unknown) => {
+          this.loading.set(false);
+          this.loadError.set(problemMessages(error)[0]);
+          this.toast.error(error);
+        },
       });
     this.loadBalance();
   }

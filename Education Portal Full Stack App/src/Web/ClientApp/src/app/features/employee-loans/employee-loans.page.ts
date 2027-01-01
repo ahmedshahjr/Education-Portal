@@ -12,7 +12,9 @@ import { LoanSettlementData, LoanSettlementDialog } from './loan-settlement.dial
 import { loadCampusesInto, loadStaffInto } from '../hr-shared/hr-lookups';
 import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { problemMessages } from '../../core/http/problem-details';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { employeeLoanAdjustmentLabel, employeeLoanStatusLabel } from '../../shared/labels/loan-labels';
 import { ToastService } from '../../shared/services/toast.service';
 import {
@@ -36,7 +38,7 @@ import {
  */
 @Component({
   selector: 'app-employee-loans-page',
-  imports: [DataTableComponent, CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule],
+  imports: [DataTableComponent, EmptyStateComponent, CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule],
   templateUrl: './employee-loans.page.html',
   styleUrl: './employee-loans.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,6 +60,8 @@ export class EmployeeLoansPage {
   /** The loan whose schedule is shown below the list, or none. */
   protected readonly openLoans = computed(() => this.rows().filter((loan) => loan.id === this.openSchedule()));
   protected readonly busy = signal(false);
+  protected readonly loading = signal(false);
+  protected readonly loadError = signal<string | null>(null);
   protected readonly canRequest = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Create));
   protected readonly canDecide = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve));
 
@@ -102,11 +106,22 @@ export class EmployeeLoansPage {
     const { campusId } = this.view.getRawValue();
     if (!campusId) {
       this.rows.set([]);
+      this.loading.set(false);
+      this.loadError.set(null);
       return;
     }
+    this.loading.set(true);
+    this.loadError.set(null);
     this.loans.getLoans(undefined, campusId, undefined).subscribe({
-      next: (list) => this.rows.set(list),
-      error: (error: unknown) => this.toast.error(error),
+      next: (list) => {
+        this.rows.set(list);
+        this.loading.set(false);
+      },
+      error: (error: unknown) => {
+        this.loading.set(false);
+        this.loadError.set(problemMessages(error)[0]);
+        this.toast.error(error);
+      },
     });
   }
 

@@ -1,28 +1,85 @@
-    .mm-loading {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      padding: 16px 0;
-    }
+.mm-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 0;
+}
 
-    .mm-loading__bar {
-      height: 16px;
-      border-radius: var(--mm-radius-sm);
-      background: linear-gradient(
-        90deg,
-        var(--mm-bg-subtle) 25%,
-        var(--mm-border-color) 50%,
-        var(--mm-bg-subtle) 75%
-      );
-      background-size: 200% 100%;
-      animation: mm-shimmer 1.4s infinite ease-in-out;
-    }
+.mm-loading--card {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--mm-space-4);
+}
 
-    @keyframes mm-shimmer {
-      0% {
-        background-position: 200% 0;
-      }
-      100% {
-        background-position: -200% 0;
-      }
-    }
+.mm-loading__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mm-space-3);
+  padding: var(--mm-space-5);
+  border-radius: var(--mm-radius-card);
+  border: 1px solid var(--mm-border-color);
+  background-color: var(--mm-bg-surface);
+}
+
+.mm-loading--form {
+  gap: var(--mm-space-4);
+  max-width: 640px;
+}
+
+.mm-loading__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mm-space-2);
+}
+
+.mm-loading__bar {
+  height: 16px;
+  border-radius: var(--mm-radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--mm-bg-subtle) 25%,
+    var(--mm-border-color) 50%,
+    var(--mm-bg-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: mm-shimmer 1.4s infinite ease-in-out;
+}
+
+.mm-loading__bar--title {
+  height: 20px;
+  width: 60%;
+}
+
+.mm-loading__bar--body {
+  width: 100%;
+}
+
+.mm-loading__bar--short {
+  width: 45%;
+}
+
+.mm-loading__bar--label {
+  height: 12px;
+  width: 30%;
+}
+
+.mm-loading__bar--input {
+  height: 44px;
+  width: 100%;
+}
+
+@keyframes mm-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-loading__bar {
+    animation: none;
+    background: var(--mm-bg-subtle);
+  }
+}

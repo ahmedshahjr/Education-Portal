@@ -128,6 +128,11 @@ export class YearEndPromotionsPage {
   );
 
   constructor() {
+    this.loadClasses();
+  }
+
+  protected loadClasses(): void {
+    this.loadError.set(null);
     this.campusesClient.getCampuses().subscribe({
       next: (list) => this.campuses.set(list.map((campus) => ({ id: campus.id, name: campus.name }))),
       error: () => this.campuses.set([]),
