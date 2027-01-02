@@ -10,7 +10,7 @@
       <mat-label i18n="@@profile.domain">Domain</mat-label>
       <input matInput formControlName="domain" maxlength="253" autocomplete="off" dir="ltr" />
       @if (school.isMaster) {
-        <mat-hint i18n="@@profile.masterDomainLocked">The master tenant's domain cannot be changed.</mat-hint>
+        <mat-hint i18n="@@profile.masterDomainLocked">The main web address cannot be changed.</mat-hint>
       } @else {
         <mat-hint i18n="@@profile.domainHint">The address the school is reached on, for example school1.com. No two schools share one.</mat-hint>
       }

@@ -73,7 +73,7 @@ export class PostingQueuePage {
   private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<PostingQueueItemDto>>>('actionsCell');
 
   protected readonly columns = computed<DataTableColumn<PostingQueueItemDto>[]>(() => [
-    { key: 'eventId', header: $localize`:@@postingQueue.col.eventId:Event ID`, valueFn: (r) => r.id.slice(0, 8) },
+    { key: 'eventId', header: $localize`:@@postingQueue.col.eventId:Entry reference`, valueFn: (r) => r.id.slice(0, 8) },
     { key: 'campus', header: $localize`:@@postingQueue.col.campus:Campus`, valueFn: (r) => this.campusName(r.campusId) },
     { key: 'source', header: $localize`:@@postingQueue.col.source:Source`, valueFn: (r) => r.source },
     { key: 'eventType', filter: true, header: $localize`:@@postingQueue.col.eventType:Event type`, valueFn: (r) => r.eventType },

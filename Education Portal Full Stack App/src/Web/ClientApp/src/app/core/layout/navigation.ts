@@ -164,7 +164,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
         { id: 'subscription', label: $localize`:@@nav.subscription:My subscription`, icon: 'layers', route: '/subscription', access: 'school-administrator' },
       ]),
   ]),
-  section('master-tenants', $localize`:@@nav.area.masterTenants:Tenants`, [
+  section('master-tenants', $localize`:@@nav.area.masterTenants:Schools & accounts`, [
       { id: 'schools', label: $localize`:@@nav.schools:Schools`, icon: 'layers-2', route: '/schools', access: 'master-administrator' },
       { id: 'school-requests', label: $localize`:@@nav.schoolRequests:School requests`, icon: 'inbox', route: '/school-requests', access: 'master-administrator' },
       { id: 'add-on-requests', label: $localize`:@@nav.addOnRequests:Add-on requests`, icon: 'package', route: '/add-on-requests', access: 'master-administrator' },

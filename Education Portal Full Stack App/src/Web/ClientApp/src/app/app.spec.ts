@@ -25,7 +25,7 @@ describe('App', () => {
 
     const banner = el.querySelector('.mm-connectivity-banner');
     expect(banner).not.toBeNull();
-    expect(banner?.textContent).toContain('Could not reach the server');
+    expect(banner?.textContent).toContain('Could not connect');
 
     const retryBtn = el.querySelector<HTMLButtonElement>('.mm-connectivity-banner__retry');
     expect(retryBtn).not.toBeNull();

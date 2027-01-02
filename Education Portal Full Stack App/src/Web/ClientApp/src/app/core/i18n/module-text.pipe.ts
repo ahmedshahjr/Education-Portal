@@ -22,7 +22,7 @@ const MODULE_TEXT: Readonly<Partial<Record<ModuleCode, ModuleText>>> = {
   },
   OfflineSync: {
     name: $localize`:@@module.offlineSync.name:Offline sync`,
-    description: $localize`:@@module.offlineSync.description:Campus-to-cloud sync of offline work and its conflict inbox.`,
+    description: $localize`:@@module.offlineSync.description:Campus-to-cloud sync of offline work and conflict review.`,
   },
   DataLocks: {
     name: $localize`:@@module.dataLocks.name:Period data locks`,

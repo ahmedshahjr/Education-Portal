@@ -55,7 +55,7 @@ export class StudentImportHistoryPage {
   private readonly reportCell = viewChild.required<TemplateRef<DataTableCellContext<ImportBatch>>>('reportCell');
 
   protected readonly columns = computed<DataTableColumn<ImportBatch>[]>(() => [
-    { key: 'batchId', header: $localize`:@@history.columnBatchId:Import batch ID`, valueFn: (r) => r.batchId },
+    { key: 'batchId', header: $localize`:@@history.columnBatchId:Import reference`, valueFn: (r) => r.batchId },
     { key: 'importedAt', header: $localize`:@@history.columnImportedAt:Imported at`, valueFn: (r) => r.importedAt, cell: this.importedAtCell() },
     { key: 'campus', header: $localize`:@@history.columnCampus:Campus`, valueFn: (r) => this.campusName(r.campusId) },
     { key: 'uploadedBy', filter: true, header: $localize`:@@history.columnUploadedBy:Uploaded by`, valueFn: (r) => r.uploadedBy ?? '' },
