@@ -73,3 +73,7 @@
   }
 }
 
+
+:is(button, a)[mat-button], :is(button, a)[mat-stroked-button], :is(button, a)[mat-flat-button] {
+  min-height: 44px;
+}

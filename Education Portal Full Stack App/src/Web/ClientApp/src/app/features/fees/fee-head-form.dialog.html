@@ -19,7 +19,7 @@
       </mat-select>
     </mat-form-field>
     <mat-form-field appearance="outline">
-      <mat-label i18n="@@fees.head.ledger">Linked GL account</mat-label>
+      <mat-label i18n="@@fees.head.ledger">Linked general ledger account</mat-label>
       <mat-select formControlName="ledgerAccountId">
         <mat-option value="" i18n="@@fees.head.ledgerNone">No account yet</mat-option>
         @for (account of accounts(); track account.id) {

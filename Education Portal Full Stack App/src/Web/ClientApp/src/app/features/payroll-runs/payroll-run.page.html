@@ -75,7 +75,7 @@
         <mat-tab label="Ledger posting" i18n-label="@@payrollRuns.posting.label">
           <div class="mm-payroll__posting">
             @if (run.glVoucherId) {
-              <a mat-stroked-button routerLink="/journal-vouchers" [queryParams]="{ voucher: run.glVoucherId }" i18n="@@payrollRuns.posting.voucher">GL posting voucher</a>
+              <a mat-stroked-button routerLink="/journal-vouchers" [queryParams]="{ voucher: run.glVoucherId }" i18n="@@payrollRuns.posting.voucher">General ledger posting voucher</a>
             } @else {
               <span class="mm-payroll__hint" i18n="@@payrollRuns.posting.notPosted">Not posted yet</span>
             }

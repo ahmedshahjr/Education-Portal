@@ -77,7 +77,7 @@ describe('PayrollRunPage (integration)', () => {
     const { element, fixture } = await render(['View'], { ...approved, postingStatus: 'Posted', glVoucherId: 'voucher-1' });
     await openTab(fixture, 'Ledger posting');
 
-    const link = Array.from(element.querySelectorAll('a')).find((a) => a.textContent?.trim() === 'GL posting voucher');
+    const link = Array.from(element.querySelectorAll('a')).find((a) => a.textContent?.trim() === 'General ledger posting voucher');
     expect(link?.getAttribute('href')).toBe('/journal-vouchers?voucher=voucher-1');
     expect(element.textContent).not.toContain('Not posted yet');
   });
@@ -87,7 +87,7 @@ describe('PayrollRunPage (integration)', () => {
     await openTab(fixture, 'Ledger posting');
 
     expect(element.textContent).toContain('Not posted yet');
-    expect(Array.from(element.querySelectorAll('a')).some((a) => a.textContent?.trim() === 'GL posting voucher')).toBe(false);
+    expect(Array.from(element.querySelectorAll('a')).some((a) => a.textContent?.trim() === 'General ledger posting voucher')).toBe(false);
   });
 
   it('says why a run the server refuses is not shown', async () => {
