@@ -28,3 +28,7 @@ h3 {
   margin: var(--mm-space-2) 0 0;
   color: var(--mm-error);
 }
+
+.mm-people__toolbar :is(button, a) {
+  min-height: 44px;
+}

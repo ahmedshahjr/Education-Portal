@@ -173,3 +173,7 @@
 .mm-ac__error-row .mm-ac__error {
   margin: 0;
 }
+
+.mm-ac__heading-row :is(button, a) {
+  min-height: 44px;
+}

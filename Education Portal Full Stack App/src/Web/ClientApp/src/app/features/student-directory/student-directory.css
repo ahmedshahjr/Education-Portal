@@ -3,21 +3,50 @@
 }
 
 .mm-students__hint {
-  color: var(--mm-on-surface-variant);
+  color: var(--mm-text-muted, var(--mm-on-surface-variant));
+  font-size: var(--mm-text-sm);
+  line-height: var(--mm-line-height-body, 1.5);
+  margin: 0 0 12px;
 }
 
 .mm-students__filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 16px;
-  margin-block-end: 8px;
+  gap: 8px 16px;
+  margin-block-end: 12px;
 }
 
 .mm-students__filters mat-form-field {
-  min-width: 180px;
+  flex: 1 1 180px;
+  min-width: 160px;
+}
+
+.mm-students__export-wrap {
+  display: inline-flex;
+  margin-block-end: 20px;
 }
 
 .mm-students__export {
-  margin-block-end: 22px;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.mm-students__actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.mm-students__action-btn {
+  min-height: 44px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+:host ::ng-deep .mat-column-admissionNumber {
+  white-space: nowrap;
 }

@@ -63,7 +63,7 @@
       </mat-form-field>
 
       @if (canExport()) {
-        <button mat-stroked-button type="button" class="mm-students__export" [disabled]="!campusScope.selectedId()" (click)="exportCsv()" i18n="@@students.exportCsv">Export CSV</button>
+        <span class="mm-students__export-wrap" [matTooltip]="!campusScope.selectedId() ? exportDisabledReason : ''"><button mat-stroked-button type="button" class="mm-students__export" [disabled]="!campusScope.selectedId()" (click)="exportCsv()" i18n="@@students.exportCsv">Export CSV</button></span>
       }
     </form>
 
@@ -83,13 +83,24 @@
     </ng-template>
 
     <ng-template #actionsCell let-row>
-      <button mat-button type="button" (click)="act($event, row, 'view')" i18n="@@students.actionView">View</button>
-      @if (canMove(row)) {
-        <button mat-button type="button" (click)="act($event, row, 'transfer')" i18n="@@students.actionTransfer">Transfer</button>
-      }
-      @if (canWithdraw(row)) {
-        <button mat-button type="button" (click)="act($event, row, 'withdraw')" i18n="@@students.actionWithdraw">Withdraw</button>
-      }
+      <div class="mm-students__actions">
+        <button mat-button type="button" class="mm-students__action-btn" (click)="act($event, row, 'view')" matTooltip="View" i18n-matTooltip="@@students.actionView">
+          <app-icon name="eye" [size]="16" />
+          <span i18n="@@students.actionView">View</span>
+        </button>
+        @if (canMove(row)) {
+          <button mat-button type="button" class="mm-students__action-btn" (click)="act($event, row, 'transfer')" matTooltip="Transfer" i18n-matTooltip="@@students.actionTransfer">
+            <app-icon name="arrow-right-left" [size]="16" />
+            <span i18n="@@students.actionTransfer">Transfer</span>
+          </button>
+        }
+        @if (canWithdraw(row)) {
+          <button mat-button type="button" class="mm-students__action-btn" (click)="act($event, row, 'withdraw')" matTooltip="Withdraw" i18n-matTooltip="@@students.actionWithdraw">
+            <app-icon name="log-out" [size]="16" />
+            <span i18n="@@students.actionWithdraw">Withdraw</span>
+          </button>
+        }
+      </div>
     </ng-template>
   </mat-card-content>
 </mat-card>

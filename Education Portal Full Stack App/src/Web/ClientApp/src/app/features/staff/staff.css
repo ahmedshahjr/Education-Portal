@@ -5,8 +5,7 @@
 
 .mm-staff__table th,
 .mm-staff__table td {
-  padding-block: 0.5rem;
-  padding-inline: 0.75rem;
+  padding: 16px;
   text-align: start;
   border-block-end: 1px solid var(--mm-outline-variant);
 }

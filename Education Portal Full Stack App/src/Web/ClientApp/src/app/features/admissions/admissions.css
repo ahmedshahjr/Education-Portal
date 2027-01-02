@@ -32,3 +32,12 @@
   flex-wrap: wrap;
   gap: var(--mm-space-2, 8px);
 }
+
+.mm-adm__row-actions :is(button, a) {
+  min-height: 44px;
+}
+
+.mm-adm__filters mat-form-field {
+  flex: 1 1 160px;
+  min-width: 150px;
+}

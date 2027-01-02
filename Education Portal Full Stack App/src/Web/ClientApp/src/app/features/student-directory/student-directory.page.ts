@@ -8,10 +8,12 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastService } from '../../shared/services/toast.service';
 import { problemMessages } from '../../core/http/problem-details';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
+import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -64,6 +66,8 @@ type RowAction = 'view' | ProfileAction;
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    MatTooltipModule,
+    AppIconComponent,
     DataTableComponent,
     StatusBadgeComponent,
     PageHeaderComponent,
@@ -73,6 +77,7 @@ type RowAction = 'view' | ProfileAction;
   styleUrl: './student-directory.css',
 })
 export class StudentDirectoryPage {
+  protected readonly exportDisabledReason = $localize`:@@students.exportNeedsCampus:Choose a campus to export its students.`;
   private readonly client = inject(StudentsClient);
   private readonly toast = inject(ToastService);
   private readonly document = inject(DOCUMENT);
