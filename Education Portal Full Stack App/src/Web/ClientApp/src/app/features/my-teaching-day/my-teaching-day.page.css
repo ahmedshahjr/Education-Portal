@@ -43,3 +43,10 @@
   align-items: center;
   margin-block-end: 12px;
 }
+
+:host button,
+:host a[mat-stroked-button],
+:host a[mat-flat-button],
+:host a[mat-button] {
+  min-height: 44px;
+}

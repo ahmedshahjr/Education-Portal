@@ -1,4 +1,7 @@
 <div class="student-dashboard">
+  @if (loading()) {
+    <app-loading-state variant="card" [rows]="2" />
+  }
   @if (upcomingHomework(); as items) {
     <mat-card class="mm-card mm-elevated student-dashboard__card">
       <mat-card-content>

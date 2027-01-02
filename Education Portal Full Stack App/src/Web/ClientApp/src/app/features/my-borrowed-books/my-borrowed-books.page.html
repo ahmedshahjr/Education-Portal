@@ -8,7 +8,7 @@
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
     @if (loadError(); as message) {
-      <app-empty-state icon="alert-triangle" title="Your books could not be loaded" i18n-title="@@myBooks.loadError" [description]="message" />
+      <app-empty-state tone="error" icon="alert-triangle" title="Your books could not be loaded" i18n-title="@@myBooks.loadError" [description]="message" actionLabel="Try again" i18n-actionLabel="@@common.retry" (action)="load()" />
     } @else if (loans(); as items) {
       @if (items.length === 0) {
         <app-empty-state icon="book-open" title="No borrowed books" i18n-title="@@myBooks.empty" />

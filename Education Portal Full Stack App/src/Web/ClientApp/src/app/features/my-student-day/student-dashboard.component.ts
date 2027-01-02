@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
+import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { percentageText } from '../../shared/exams/exam-result-labels';
 import { MyHomeworkDto, MySectionAttendanceDto, MyTermResultDto, StudentPortalClient } from '../../web-api-client';
 
@@ -14,7 +15,7 @@ const UPCOMING_HOMEWORK_LIMIT = 5;
  */
 @Component({
   selector: 'app-student-dashboard',
-  imports: [LocalDatePipe, MatCardModule],
+  imports: [LocalDatePipe, LoadingStateComponent, MatCardModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './student-dashboard.component.html',
   styleUrl: './student-dashboard.component.css',
@@ -27,6 +28,7 @@ export class StudentDashboardComponent {
   protected readonly attendance = signal<MySectionAttendanceDto[] | null | undefined>(undefined);
   protected readonly percentageText = percentageText;
   protected readonly results = signal<MyTermResultDto[] | null | undefined>(undefined);
+  protected readonly loading = computed(() => this.homework() === undefined && this.attendance() === undefined && this.results() === undefined);
 
   /** Homework not yet past its due time, earliest due first. Null when the card is not available. */
   protected readonly upcomingHomework = computed(() => {

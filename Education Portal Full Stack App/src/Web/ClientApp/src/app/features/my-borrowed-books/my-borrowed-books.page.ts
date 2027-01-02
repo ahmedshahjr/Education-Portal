@@ -22,6 +22,12 @@ export class MyBorrowedBooksPage {
   protected readonly loadError = signal<string | null>(null);
 
   constructor() {
+    this.load();
+  }
+
+  protected load(): void {
+    this.loadError.set(null);
+    this.loans.set(null);
     this.library.getMyLoans().subscribe({
       next: (loans) => this.loans.set(loans),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),

@@ -25,3 +25,10 @@
   margin-block: 0 var(--mm-space-2, 8px);
   text-align: start;
 }
+
+:host button,
+:host a[mat-stroked-button],
+:host a[mat-flat-button],
+:host a[mat-button] {
+  min-height: 44px;
+}
