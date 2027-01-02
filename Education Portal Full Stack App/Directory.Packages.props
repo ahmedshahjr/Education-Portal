@@ -42,7 +42,7 @@
     <PackageVersion Include="NUnit.Analyzers" Version="4.16.0" />
     <PackageVersion Include="NUnit3TestAdapter" Version="6.4.0" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
-    <PackageVersion Include="Scalar.AspNetCore" Version="2.19.0" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.6.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <!-- Pinned to a patched version: YamlDotNet 18.1.0 is pulled in transitively by Aspire and has a high advisory (GHSA-r5w3-c3gf-w53h) -->
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
