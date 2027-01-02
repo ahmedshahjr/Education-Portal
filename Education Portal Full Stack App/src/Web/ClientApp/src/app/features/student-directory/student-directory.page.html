@@ -90,7 +90,7 @@
         </button>
         @if (canMove(row)) {
           <button mat-button type="button" class="mm-students__action-btn" (click)="act($event, row, 'transfer')" matTooltip="Transfer" i18n-matTooltip="@@students.actionTransfer">
-            <app-icon name="arrow-right-left" [size]="16" />
+            <app-icon name="repeat" [size]="16" />
             <span i18n="@@students.actionTransfer">Transfer</span>
           </button>
         }
