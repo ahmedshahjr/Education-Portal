@@ -20,6 +20,7 @@ import { AttendanceRegisterApi } from './attendance-register.api';
 import { todayKey } from './attendance-register.logic';
 import { correctionColumns } from './correction-columns';
 import { sectionLabels } from './section-labels';
+import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
 
 interface Option {
   readonly id: string;
@@ -42,7 +43,7 @@ interface Option {
     DataTableComponent,
     EmptyStateComponent,
     PageHeaderComponent,
-  ],
+    FilterBarComponent,],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './attendance-corrections.page.html',

@@ -13,7 +13,9 @@
   }
 
   <mat-card appearance="outlined" class="posting-queue-page__card">
-    <div class="posting-queue-page__filters">
+    <app-filter-bar [searchable]="false">
+      <div filter-controls>
+        <div class="posting-queue-page__filters">
       <mat-form-field>
         <mat-label i18n="@@postingQueue.filter.campus">Campus</mat-label>
         <mat-select [value]="campusFilter()" (valueChange)="campusFilter.set($event); load()">
@@ -53,6 +55,8 @@
       </mat-form-field>
       <button mat-stroked-button type="button" [disabled]="retrying()" (click)="retryFailed()" i18n="@@postingQueue.retryFailed">Retry failed</button>
     </div>
+      </div>
+    </app-filter-bar>
 
     @if (message()) {
     <p class="posting-queue-page__message" role="status">{{ message() }}</p>

@@ -22,6 +22,7 @@ import { AssetRegisterListComponent } from './asset-register-list.component';
 import { HandOverAssetDialog } from './hand-over-asset.dialog';
 import { RetireAssetDialog } from './retire-asset.dialog';
 import { TakeBackAssetDialog } from './take-back-asset.dialog';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 
 /**
  * Serialized assets and custody (EDP-68): loads the register and the custody of the chosen campus. Each change of an
@@ -38,12 +39,13 @@ import { TakeBackAssetDialog } from './take-back-asset.dialog';
     HasRightDirective,
     AssetRegisterListComponent,
     AssetCustodyListComponent,
-  ],
+    CreateFabComponent,],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './inventory.page.html',
   styleUrl: './inventory.page.css',
 })
 export class InventoryPage {
+  protected readonly fabModule = MODULE_CODES.inventory;
   private readonly inventory = inject(InventoryClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly dialog = inject(MatDialog);

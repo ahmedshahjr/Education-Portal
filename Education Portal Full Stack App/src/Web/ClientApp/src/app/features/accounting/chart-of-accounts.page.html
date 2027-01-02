@@ -17,7 +17,9 @@
   </div>
   }
 
-  <div class="chart-page__filters">
+  <app-filter-bar [searchable]="false">
+      <div filter-controls>
+        <div class="chart-page__filters">
     <mat-form-field>
       <mat-label i18n="@@accounting.filter.search">Search by number or name</mat-label>
       <input matInput [value]="search()" (input)="search.set($any($event.target).value)" />
@@ -44,6 +46,8 @@
       <span i18n="@@accounting.filter.leafOnly">Posting accounts only</span>
     </label>
   </div>
+      </div>
+    </app-filter-bar>
 
   <mat-card appearance="outlined" class="chart-page__card">
     @if (loading()) {
@@ -196,3 +200,5 @@
   </mat-card>
   }
 </section>
+
+<app-create-fab [module]="fabModule" (pressed)="add()" i18n-label="@@accounting.add" label="Add account" />

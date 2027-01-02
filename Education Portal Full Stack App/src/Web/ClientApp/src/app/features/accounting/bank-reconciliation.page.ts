@@ -35,6 +35,7 @@ import {
 import { BankPayoutDialog, BankPayoutDialogData } from './bank-payout.dialog';
 import { utcDay } from './financial-reports.logic';
 import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 
 /**
  * Bank and gateway payout reconciliation (EDP-47): records the payouts a bank or gateway reports as paid, and shows whether
@@ -53,13 +54,14 @@ import { requestedCampusId } from '../../shared/components/campus-filter/request
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
-  ],
+    CreateFabComponent,],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './bank-reconciliation.page.html',
   styleUrl: './bank-reconciliation.page.css',
 })
 export class BankReconciliationPage {
+  protected readonly fabModule = MODULE_CODES.accounting;
   private readonly accounting = inject(AccountingClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly fb = inject(FormBuilder);

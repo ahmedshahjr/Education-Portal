@@ -18,6 +18,8 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
 import { AccessRight, ModuleCode, SchoolEventDto, SchoolEventsClient } from '../../web-api-client';
 import { SchoolEventFormDialog } from './school-event-form.dialog';
 import { audienceLabel, fromDateInput, monthRange, toDateInput } from './school-events.logic';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
+import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
 
 /** An event as the table shows it. */
 interface EventRow {
@@ -34,13 +36,16 @@ interface EventRow {
  */
 @Component({
   selector: 'app-school-events-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, DataTableComponent, PageHeaderComponent],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, DataTableComponent, PageHeaderComponent,
+    CreateFabComponent,
+    FilterBarComponent,],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './school-events.page.html',
   styleUrl: '../academics/academics.css',
 })
 export class SchoolEventsPage implements OnInit {
+  protected readonly fabModule = ModuleCode.School;
   private readonly client = inject(SchoolEventsClient);
   private readonly dialog = inject(MatDialog);
   private readonly rights = inject(RightsService);

@@ -10,15 +10,18 @@ import { PageHeaderComponent } from '../../../shared/components/page-header/page
 import { ToastService } from '../../../shared/services/toast.service';
 import { AccessRight, SchoolDocumentDto, SchoolDocumentsClient } from '../../../web-api-client';
 import { DocumentAddDialog } from './document-add.dialog';
+import { CreateFabComponent } from '../../../shared/components/create-fab/create-fab.component';
 
 /** The school's checklist of documents an admission needs (EDP-29): the list, and the button that adds to it. */
 @Component({
   selector: 'app-document-checklist-page',
-  imports: [MatButtonModule, DataTableComponent, PageHeaderComponent],
+  imports: [MatButtonModule, DataTableComponent, PageHeaderComponent,
+    CreateFabComponent,],
   templateUrl: './document-checklist.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DocumentChecklistPage implements OnInit {
+  protected readonly fabModule = MODULE_CODES.admissions;
   private readonly client = inject(SchoolDocumentsClient);
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);

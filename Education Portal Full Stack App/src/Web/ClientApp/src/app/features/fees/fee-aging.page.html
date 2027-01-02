@@ -1,6 +1,8 @@
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
-    <div class="fee-aging__toolbar">
+    <app-filter-bar [searchable]="false">
+      <div filter-controls>
+        <div class="fee-aging__toolbar">
       <mat-form-field appearance="outline" class="fee-aging__campus">
         <mat-label i18n="@@fees.campus">Campus</mat-label>
         <mat-select [value]="campusId()" (selectionChange)="selectCampus($event.value)">
@@ -53,6 +55,8 @@
         <a mat-stroked-button class="fee-aging__export" [href]="exportUrl()" download i18n="@@fees.aging.export">Export CSV</a>
       }
     </div>
+      </div>
+    </app-filter-bar>
 
     @if (campusId() === null) {
       <app-empty-state

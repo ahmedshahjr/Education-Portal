@@ -23,6 +23,7 @@ import {
 import { admissionStatusLabel, classLevelLabel } from '../school-page/school-page.labels';
 import { rowsForCampus } from './class-offerings.logic';
 import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 
 /** A class offering as the table shows it, with its campus name resolved ("All campuses" when it has none). */
 interface OfferingRow extends IClassOfferingDto {
@@ -49,12 +50,13 @@ const offeringName = (offering: IClassOfferingDto): string => `${classLevelLabel
     CampusFilterComponent,
     AppIconComponent,
     HasRightDirective,
-  ],
+    CreateFabComponent,],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './class-offerings.page.html',
   styleUrl: './class-offerings.page.css',
 })
 export class ClassOfferingsPage {
+  protected readonly fabModule = ModuleCode.School;
   private readonly offeringsClient = inject(ClassOfferingsClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly toast = inject(ToastService);

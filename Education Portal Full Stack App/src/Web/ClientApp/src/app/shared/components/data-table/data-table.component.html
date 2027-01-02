@@ -1,23 +1,25 @@
 <div class="mm-table-wrap">
   @if (searchable()) {
-    <div class="mm-table-toolbar">
-      <div class="mm-table-toolbar__search">
-        <app-search-input [value]="searchTerm()" (valueChange)="searchTerm.set($event)" [placeholder]="searchPlaceholder()" />
-      </div>
-      <ng-container [ngTemplateOutlet]="clearButton" />
-      <div class="mm-table-toolbar__extra">
+    <app-filter-bar
+      [searchable]="true"
+      [searchPlaceholder]="searchPlaceholder()"
+      [(searchTerm)]="searchTerm"
+      [activeChips]="activeFilterChips()"
+      (chipRemove)="removeColumnFilter($event)"
+      (clearAll)="clearFiltersAndSearch()"
+    >
+      <div filter-actions class="mm-table-toolbar__extra">
         <ng-content select="[table-actions]" />
       </div>
-    </div>
-  } @else {
-    <ng-container [ngTemplateOutlet]="clearButton" />
+    </app-filter-bar>
+  } @else if (filtering()) {
+    <app-filter-bar
+      [searchable]="false"
+      [activeChips]="activeFilterChips()"
+      (chipRemove)="removeColumnFilter($event)"
+      (clearAll)="clearFilters()"
+    />
   }
-
-  <ng-template #clearButton>
-    @if (filtering()) {
-      <button mat-button type="button" class="mm-table-clear" (click)="clearFilters()" i18n="@@dataTable.clearFilters">Clear filters</button>
-    }
-  </ng-template>
 
   @if (loading()) {
     <app-loading-state variant="table" [rows]="5" />

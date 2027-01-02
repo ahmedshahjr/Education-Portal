@@ -64,3 +64,5 @@
     </button>
   </span>
 </ng-template>
+
+<app-create-fab [module]="fabModule" route="/class-offerings/new" [queryParams]="{ campusId: selectedCampusId() || null }" i18n-label="@@classOfferings.add" label="Add class offering" />

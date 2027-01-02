@@ -26,6 +26,7 @@ import { academicYearsOf } from '../exam-reports/exam-reports.logic';
 import { termStatusLabel, termStatusTone } from './exam-labels';
 import { ExamTermFormData, ExamTermFormDialog } from './exam-term-form.dialog';
 import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 
 /**
  * The exam terms of the school (EDP-36): a term groups the papers of one examination (for example "Mid-term 2026") for a campus,
@@ -42,12 +43,13 @@ import { requestedCampusId } from '../../shared/components/campus-filter/request
     DataTableComponent,
     PageHeaderComponent,
     StatusBadgeComponent,
-  ],
+    CreateFabComponent,],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './exam-terms.page.html',
   styleUrl: '../academics/academics.css',
 })
 export class ExamTermsPage implements OnInit {
+  protected readonly fabModule = MODULE_CODES.exams;
   private readonly termsClient = inject(ExamTermsClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly scalesClient = inject(GradingScalesClient);

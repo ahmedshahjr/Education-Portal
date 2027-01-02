@@ -29,6 +29,8 @@ import {
 import { HostelOutPassData, HostelOutPassDialog } from './hostel-out-pass.dialog';
 import { outPassStatusText } from './hostel-out-pass.logic';
 import type { HostelStudentOption } from './hostel-bed.dialog';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
+import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
 
 /**
  * The out-pass screen (EDP-72, EDP-89): a boarder's leave, asked for by staff, authorized once the guardian has consented, and
@@ -37,12 +39,15 @@ import type { HostelStudentOption } from './hostel-bed.dialog';
  */
 @Component({
   selector: 'app-hostel-out-passes-page',
-  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, DataTableComponent, EmptyStateComponent, HasRightDirective],
+  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, DataTableComponent, EmptyStateComponent, HasRightDirective,
+    CreateFabComponent,
+    FilterBarComponent,],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hostel-out-passes.page.html',
   styleUrl: './hostel-out-passes.page.css',
 })
 export class HostelOutPassesPage implements OnInit {
+  protected readonly fabModule = MODULE_CODES.hostel;
   private readonly hostel = inject(HostelClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly students = inject(StudentsClient);

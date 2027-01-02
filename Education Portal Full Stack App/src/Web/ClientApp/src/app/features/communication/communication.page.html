@@ -146,3 +146,5 @@
     <button mat-stroked-button type="button" [disabled]="retryingId() !== null" (click)="$event.stopPropagation(); retry(row.id)" i18n="@@communication.retryButton">Retry</button>
   }
 </ng-template>
+
+<app-create-fab [module]="communicationModule" route="/communication/new" i18n-label="@@communication.newBroadcast" label="New broadcast" />

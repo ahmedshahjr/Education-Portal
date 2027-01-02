@@ -112,3 +112,7 @@
     }
   </mat-card-content>
 </mat-card>
+
+@if (campusId() !== null) {
+  <app-create-fab [module]="fabModule" route="/fees/concessions/new" [queryParams]="{ campusId: campusId() }" i18n-label="@@fees.concession.proposeHeading" label="Propose concession" />
+}

@@ -30,6 +30,7 @@ import {
 import { ReasonDialog, ReasonDialogData } from '../finance-shared/reason.dialog';
 import { RECEIPT_SECTION_MAX_LENGTH, REVERSAL_REASON_MAX_LENGTH, utcDayStart } from './fee-receipts.logic';
 import { paymentMethodLabel } from './fee-counter.logic';
+import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
 
 /**
  * Counter receipts of a campus (EDP-42): the receipts taken, which were reversed, and reversing one with a reason.
@@ -47,7 +48,7 @@ import { paymentMethodLabel } from './fee-counter.logic';
     MatSelectModule,
     DataTableComponent,
     EmptyStateComponent,
-  ],
+    FilterBarComponent,],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [provideNativeDateAdapter()],
   templateUrl: './fee-receipts.page.html',

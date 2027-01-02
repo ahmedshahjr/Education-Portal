@@ -34,6 +34,8 @@ import {
 } from './chart-of-accounts.logic';
 import { AccountFormData, AccountFormDialog } from './account-form.dialog';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
+import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
 
 /**
  * The school's chart of accounts (EDP-44): the accounts by number, indented by tier. A user with the Create right adds
@@ -51,12 +53,14 @@ import { AppIconComponent } from '../../shared/components/app-icon/app-icon.comp
     MatInputModule,
     MatSelectModule,
     RouterLink,
-  ],
+    CreateFabComponent,
+    FilterBarComponent,],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './chart-of-accounts.page.html',
   styleUrl: './chart-of-accounts.page.css',
 })
 export class ChartOfAccountsPage {
+  protected readonly fabModule = MODULE_CODES.accounting;
   protected readonly expandLabel = $localize`:@@accounting.expand:Show child accounts`;
   protected readonly collapseLabel = $localize`:@@accounting.collapse:Hide child accounts`;
   private readonly client = inject(AccountingClient);

@@ -17,7 +17,7 @@ import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { EmptyStateComponent } from '../empty-state/empty-state.component';
 import { LoadingStateComponent } from '../loading-state/loading-state.component';
-import { SearchInputComponent } from '../search-input/search-input.component';
+import { FilterBarComponent, FilterChip } from '../filter-bar/filter-bar.component';
 
 /** The context a cell template receives: the row it is drawn for. */
 export interface DataTableCellContext<T> {
@@ -63,7 +63,7 @@ export type DataTableFilters = Readonly<Record<string, readonly string[]>>;
     MatPaginatorModule,
     MatSelectModule,
     MatSortModule,
-    SearchInputComponent,
+    FilterBarComponent,
     EmptyStateComponent,
     LoadingStateComponent,
   ],
@@ -100,6 +100,13 @@ export class DataTableComponent<T extends object> {
   /** The columns that have something ticked. */
   private readonly activeFilters = computed(() => this.columns().filter((column) => column.filter && this.chosen(column.key).length > 0));
   protected readonly filtering = computed(() => this.activeFilters().length > 0);
+  protected readonly activeFilterChips = computed<readonly FilterChip[]>(() =>
+    this.activeFilters().map((column) => ({
+      key: column.key,
+      label: column.header,
+      value: this.chosen(column.key).join(', '),
+    })),
+  );
 
   /** The values each filtered column offers: those of the rows, and a ticked one that no row has any more, so it can be unticked. */
   protected readonly filterOptions = computed<DataTableFilters>(() =>
@@ -159,6 +166,14 @@ export class DataTableComponent<T extends object> {
 
   protected clearFilters(): void {
     this.columnFilters.set({});
+  }
+
+  protected removeColumnFilter(key: string): void {
+    this.columnFilters.update((filters) => {
+      const next = { ...filters };
+      delete next[key];
+      return next;
+    });
   }
 
   protected clearFiltersAndSearch(): void {

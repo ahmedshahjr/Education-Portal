@@ -121,20 +121,20 @@ describe('DataTableComponent column filters', () => {
   });
 
   it('shows the clear button only while a filter is on, and it brings every row back', async () => {
-    expect(button('Clear filters')).toBeUndefined();
+    expect(button('Clear all')).toBeUndefined();
 
     await filterColumn(fixture, 'Route', 'North');
-    await click('Clear filters');
+    await click('Clear all');
 
     expect(plates()).toHaveLength(4);
-    expect(button('Clear filters')).toBeUndefined();
+    expect(button('Clear all')).toBeUndefined();
   });
 
   it('keeps the clear button on a table without a search box', async () => {
     fixture.componentInstance.searchable.set(false);
     await filterColumn(fixture, 'Route', 'North');
 
-    expect(button('Clear filters')).toBeDefined();
+    expect(button('Clear all')).toBeDefined();
   });
 
   it('keeps the headers when the filters leave no row, so they can be changed', async () => {

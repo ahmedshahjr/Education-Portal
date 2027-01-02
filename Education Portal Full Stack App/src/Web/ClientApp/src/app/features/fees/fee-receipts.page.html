@@ -1,6 +1,8 @@
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
-    <mat-form-field appearance="outline" class="fee-receipts__campus">
+    <app-filter-bar [searchable]="false">
+      <div filter-controls>
+        <mat-form-field appearance="outline" class="fee-receipts__campus">
       <mat-label i18n="@@fees.campus">Campus</mat-label>
       <mat-select [value]="campusId()" (selectionChange)="selectCampus($event.value)">
         @for (campus of campuses(); track campus.id) {
@@ -28,6 +30,8 @@
       <input matInput [formControl]="sectionFilter" [maxlength]="maxSectionFilter" placeholder="A" (blur)="selectSection()" (keyup.enter)="selectSection()" />
       <mat-error i18n="@@fees.receipts.filter.sectionError">Use up to 50 characters.</mat-error>
     </mat-form-field>
+      </div>
+    </app-filter-bar>
 
     @if (campusId() === null) {
       <app-empty-state

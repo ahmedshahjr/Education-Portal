@@ -11,9 +11,10 @@ import { problemMessages } from '../../core/http/problem-details';
 import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { SearchInputComponent } from '../../shared/components/search-input/search-input.component';
 import { AccessRight, HouseholdListItemDto, HouseholdsClient } from '../../web-api-client';
 import { NewHouseholdDialog } from './new-household.dialog';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
+import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
 
 /** A row of the households table. */
 interface HouseholdRow {
@@ -31,12 +32,15 @@ interface HouseholdRow {
  */
 @Component({
   selector: 'app-households-page',
-  imports: [MatButtonModule, MatCardModule, MatCheckboxModule, DataTableComponent, PageHeaderComponent, SearchInputComponent],
+  imports: [MatButtonModule, MatCardModule, MatCheckboxModule, DataTableComponent, PageHeaderComponent,
+    CreateFabComponent,
+    FilterBarComponent,],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './households.page.html',
   styleUrl: './households.css',
 })
 export class HouseholdsPage {
+  protected readonly fabModule = MODULE_CODES.students;
   private readonly client = inject(HouseholdsClient);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);

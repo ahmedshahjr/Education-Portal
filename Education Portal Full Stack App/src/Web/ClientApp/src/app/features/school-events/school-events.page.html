@@ -7,7 +7,9 @@
 
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
-    <form class="mm-ac__form" [formGroup]="range" (ngSubmit)="load()" novalidate>
+    <app-filter-bar [searchable]="false">
+      <div filter-controls>
+        <form class="mm-ac__form" [formGroup]="range" (ngSubmit)="load()" novalidate>
       <mat-form-field appearance="outline">
         <mat-label i18n="@@events.from">From</mat-label>
         <input matInput [matDatepicker]="fromPicker" [formControl]="pickerControl(range.controls.from)" [errorStateMatcher]="pickerErrorState(range.controls.from)" dir="ltr" />
@@ -24,6 +26,8 @@
         <button mat-stroked-button type="submit" i18n="@@events.show">Show events</button>
       </div>
     </form>
+      </div>
+    </app-filter-bar>
 
     @if (loadError(); as message) {
       <p class="mm-ac__error" role="alert">{{ message }}</p>
@@ -48,3 +52,5 @@
     </app-data-table>
   </mat-card-content>
 </mat-card>
+
+<app-create-fab [module]="fabModule" (pressed)="openForm()" i18n-label="@@events.add" label="Add event" />

@@ -13,6 +13,7 @@ import { sendFeeChange } from './fee-change';
 import { AccessRight, FeeHeadDto, FeeHeadsClient, ModuleCode, UpdateFeeHeadCommand } from '../../web-api-client';
 import { FeeHeadFormData, FeeHeadFormDialog } from './fee-head-form.dialog';
 import { taxClassificationLabel } from './fee-heads.logic';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 
 /**
  * Fee heads of the school (EDP-39): the list of tuition, lab, uniform and other heads. Adding and editing one open a
@@ -20,12 +21,14 @@ import { taxClassificationLabel } from './fee-heads.logic';
  */
 @Component({
   selector: 'app-fee-heads-page',
-  imports: [MatButtonModule, MatCardModule, AppIconComponent, DataTableComponent, EmptyStateComponent],
+  imports: [MatButtonModule, MatCardModule, AppIconComponent, DataTableComponent, EmptyStateComponent,
+    CreateFabComponent,],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fee-heads.page.html',
   styleUrl: './fee-heads.page.css',
 })
 export class FeeHeadsPage {
+  protected readonly fabModule = ModuleCode.Fees;
   private readonly heads = inject(FeeHeadsClient);
   private readonly dialog = inject(MatDialog);
   private readonly rights = inject(RightsService);

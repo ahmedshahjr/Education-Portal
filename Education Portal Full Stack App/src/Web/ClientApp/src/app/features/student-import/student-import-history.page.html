@@ -7,7 +7,9 @@
 
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
-    <div class="history__filters">
+    <app-filter-bar [searchable]="false">
+      <div filter-controls>
+        <div class="history__filters">
       <mat-form-field appearance="outline">
         <mat-label i18n="@@history.campus">Campus</mat-label>
         <mat-select [value]="campusId()" (valueChange)="filterBy($event)">
@@ -41,6 +43,8 @@
         <mat-datepicker #toPicker />
       </mat-form-field>
     </div>
+      </div>
+    </app-filter-bar>
 
     @if (rangeInvalid()) {
       <p class="history__range-error" role="alert" i18n="@@history.rangeInvalid">The end date must be on or after the start date.</p>

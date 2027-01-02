@@ -44,6 +44,7 @@ import {
 } from './fee-concessions.logic';
 import { ReasonDialog, ReasonDialogData } from '../finance-shared/reason.dialog';
 import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 
 /**
  * Fee concessions of a campus (EDP-40): the concessions proposed for its students, and the approver's decisions on them,
@@ -61,12 +62,13 @@ import { requestedCampusId } from '../../shared/components/campus-filter/request
     RouterLink,
     DataTableComponent,
     EmptyStateComponent,
-  ],
+    CreateFabComponent,],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fee-concessions.page.html',
   styleUrl: './fee-concessions.page.css',
 })
 export class FeeConcessionsPage {
+  protected readonly fabModule = ModuleCode.Fees;
   private readonly concessions = inject(FeeConcessionsClient);
   private readonly students = inject(StudentsClient);
   private readonly campusesClient = inject(CampusesClient);

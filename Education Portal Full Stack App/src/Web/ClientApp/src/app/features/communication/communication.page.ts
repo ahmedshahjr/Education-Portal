@@ -45,6 +45,7 @@ import {
   deliveryTimeline,
   isValidDeliveryRange,
 } from './communication.logic';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 
 /** A delivery log row as the table shows it. `log` is the API's row, for the detail view's timeline. */
 interface DeliveryRow {
@@ -79,7 +80,8 @@ interface BroadcastRow {
  */
 @Component({
   selector: 'app-communication-page',
-  imports: [RouterLink, HasRightDirective, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent, StatusBadgeComponent],
+  imports: [RouterLink, HasRightDirective, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent, StatusBadgeComponent,
+    CreateFabComponent,],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [provideNativeDateAdapter()],
   templateUrl: './communication.page.html',
