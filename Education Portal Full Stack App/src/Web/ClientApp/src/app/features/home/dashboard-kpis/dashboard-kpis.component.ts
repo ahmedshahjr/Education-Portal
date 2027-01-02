@@ -62,6 +62,10 @@ export class DashboardKpisComponent {
   protected readonly view = signal<DashboardViewName>('All');
   protected readonly viewOptions: readonly DashboardViewName[] = ['All', 'Principal', 'Accountant', 'HrManager', 'AcademicCoordinator', 'Admissions'];
 
+  /** Top 4 headline KPI cards highlighted above the remaining role-set pool cards. */
+  protected readonly headlineCards = computed(() => (this.cards() ?? []).slice(0, 4));
+  protected readonly remainingCards = computed(() => (this.cards() ?? []).slice(4));
+
   /** The same rule the server applies: the period's last day is not before its first day. Mirrored so the page says so first. */
   protected readonly periodValid = computed(() => {
     const from = this.from();

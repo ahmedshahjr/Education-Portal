@@ -4,42 +4,81 @@
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
 
+.mm-kpi-grid--headline {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.mm-kpi-grid--pool {
+  margin-block-start: 16px;
+}
+
+.mm-kpi-card {
+  border-radius: var(--mm-radius-card);
+  overflow: hidden;
+}
+
+.mm-kpi-card--headline {
+  border-top: 3px solid var(--mm-primary);
+}
+
 .mm-kpi-label {
   margin: 0;
-  color: var(--mm-on-surface-variant, inherit);
+  font-size: var(--mm-text-sm);
+  font-weight: 500;
+  line-height: var(--mm-line-height-body, 1.45);
+  color: var(--mm-text-muted, var(--mm-on-surface-variant, inherit));
 }
 
 // A long amount such as -PKR1,320,300.00 stays on one line: the figure shrinks with the card instead of wrapping (EDP-50).
 .mm-kpi-card mat-card-content {
   container-type: inline-size;
+  padding: 24px;
 }
 
 .mm-kpi-value {
-  margin: 4px 0 12px;
+  margin: 6px 0 12px;
   font-size: clamp(1.125rem, 10cqi, 2rem);
   white-space: nowrap;
-  font-weight: 600;
+  font-weight: 700;
+  color: var(--mm-text-primary);
 }
 
 .mm-kpi-campuses {
-  margin: 0;
+  margin: 0 0 8px;
   padding: 0;
   list-style: none;
+  font-size: var(--mm-text-sm);
 
   li {
     display: flex;
     justify-content: space-between;
+    gap: 8px;
     padding-block: 4px;
+    border-top: 1px solid var(--mm-border);
   }
+}
+
+.mm-kpi-open {
+  min-block-size: 44px;
+  padding-inline: 12px;
+  margin-inline-start: -12px;
 }
 
 .mm-kpi-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   margin-block-end: 16px;
+}
+
+.mm-kpi-period {
+  flex: 1 1 160px;
+  max-width: 220px;
+}
+
+.mm-kpi-action {
+  min-block-size: 44px;
 }
 
 .mm-kpi-error-box {
@@ -51,7 +90,7 @@
 }
 
 .mm-kpi-error {
-  margin: 0;
+  margin: 0 0 12px;
   color: var(--mm-error);
 }
 
@@ -62,6 +101,10 @@
 
 .mm-kpi-skeleton-card {
   border-radius: var(--mm-radius-card);
+
+  mat-card-content {
+    padding: 24px;
+  }
 }
 
 .mm-kpi-skeleton-line {

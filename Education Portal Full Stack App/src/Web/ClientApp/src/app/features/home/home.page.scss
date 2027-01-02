@@ -1,14 +1,90 @@
+.mm-home-greeting {
+  margin-block-end: 20px;
+
+  mat-card-content {
+    padding: 24px;
+  }
+}
+
 .mm-home-title {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   font-size: var(--mm-text-xl);
-  font-weight: 600;
+  font-weight: 700;
+  line-height: var(--mm-line-height-heading, 1.3);
+  color: var(--mm-text-primary);
 }
 
 .mm-home-text {
   margin: 0;
+  font-size: var(--mm-text-sm);
+  line-height: var(--mm-line-height-body, 1.55);
   color: var(--mm-text-muted);
-  /* A long email address has no break point, and must not widen a phone screen. */
-  overflow-wrap: anywhere;
+}
+
+.mm-home-shortcuts {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.mm-shortcut-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  min-height: 44px;
+  border-radius: var(--mm-radius-card);
+
+  &:focus-visible {
+    outline: 2px solid var(--mm-primary);
+    outline-offset: 2px;
+  }
+}
+
+.mm-shortcut-card {
+  height: 100%;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.mm-shortcut-card__body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 24px;
+}
+
+.mm-shortcut-card__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--mm-primary-container, rgba(99, 91, 255, 0.12));
+  color: var(--mm-primary);
+}
+
+.mm-shortcut-card__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mm-shortcut-card__label {
+  font-size: var(--mm-text-base);
+  font-weight: 600;
+  line-height: var(--mm-line-height-body, 1.4);
+  color: var(--mm-text-primary);
+}
+
+.mm-shortcut-card__context {
+  font-size: var(--mm-text-xs);
+  line-height: var(--mm-line-height-body, 1.4);
+  color: var(--mm-text-muted);
 }
 
 .mm-home-chart-placeholder {

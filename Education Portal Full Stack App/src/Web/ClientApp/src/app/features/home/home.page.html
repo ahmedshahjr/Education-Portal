@@ -3,14 +3,38 @@
 } @else {
   <app-page-header [title]="branding.schoolName()" subtitle="Dashboard" i18n-subtitle="@@home.subtitle" />
 
-  <mat-card class="mm-card mm-elevated">
+  <mat-card class="mm-card mm-elevated mm-home-greeting">
     <mat-card-content>
       <h2 class="mm-home-title" i18n="@@home.welcome">Welcome back</h2>
-      <p class="mm-home-text" i18n="@@home.signedInAs">You are signed in as <bdi>{{ auth.currentUser()?.email }}</bdi>.</p>
+      @if (isParentOrStudent()) {
+        <p class="mm-home-text" i18n="@@home.portalSubtitle">Quick links for your portal.</p>
+      } @else {
+        <p class="mm-home-text" i18n="@@home.staffSubtitle">Here is today's overview for {{ branding.schoolName() }}.</p>
+      }
     </mat-card-content>
   </mat-card>
 
-  <app-dashboard-kpis />
+  @if (isParentOrStudent()) {
+    <section class="mm-home-shortcuts" aria-label="Quick shortcuts" i18n-aria-label="@@home.shortcuts">
+      @for (item of shortcuts(); track item.id) {
+        <a [routerLink]="item.route" class="mm-shortcut-link">
+          <mat-card class="mm-card mm-elevated mm-shortcut-card">
+            <mat-card-content class="mm-shortcut-card__body">
+              <span class="mm-shortcut-card__icon" aria-hidden="true">
+                <app-icon [name]="item.icon" [size]="22" />
+              </span>
+              <span class="mm-shortcut-card__copy">
+                <span class="mm-shortcut-card__label">{{ item.label }}</span>
+                <span class="mm-shortcut-card__context">{{ item.context }}</span>
+              </span>
+            </mat-card-content>
+          </mat-card>
+        </a>
+      }
+    </section>
+  } @else {
+    <app-dashboard-kpis />
+  }
 
   @if (showCharts()) {
     @defer (on viewport) {

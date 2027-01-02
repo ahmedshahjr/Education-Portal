@@ -4675,6 +4675,9 @@
     "field.maxLength": "{$INTERPOLATION} is too long",
     "field.invalidDate": "Enter a valid date",
     "field.invalidFormat": "Enter a valid value",
-    "accessDenied.goBack": "Go back"
+    "accessDenied.goBack": "Go back",
+    "home.portalSubtitle": "Quick links for your portal.",
+    "home.staffSubtitle": "Here is today's overview for {$INTERPOLATION}.",
+    "home.shortcuts": "Quick shortcuts"
   }
 }

@@ -29,11 +29,11 @@
     <mat-datepicker #toPicker />
   </mat-form-field>
   @if (from() || to()) {
-    <button mat-button type="button" (click)="choosePeriod(null, null)" i18n="@@dashboard.kpi.periodClear">Clear period</button>
+    <button mat-button type="button" class="mm-kpi-action" (click)="choosePeriod(null, null)" i18n="@@dashboard.kpi.periodClear">Clear period</button>
   }
   @if (!isEmpty() && cards() !== null) {
-    <button mat-stroked-button type="button" (click)="exportCsv()" i18n="@@dashboard.kpi.export">Export CSV</button>
-    <button mat-stroked-button type="button" (click)="exportPdf()" i18n="@@dashboard.kpi.exportPdf">Export PDF</button>
+    <button mat-stroked-button type="button" class="mm-kpi-action" (click)="exportCsv()" i18n="@@dashboard.kpi.export">Export CSV</button>
+    <button mat-stroked-button type="button" class="mm-kpi-action" (click)="exportPdf()" i18n="@@dashboard.kpi.exportPdf">Export PDF</button>
   }
 </div>
 
@@ -51,7 +51,7 @@
     <button mat-stroked-button type="button" class="mm-kpi-retry" (click)="retry()" i18n="@@common.tryAgain">Try again</button>
   </div>
 } @else if (cards() === null) {
-  <div class="mm-kpi-grid mm-kpi-skeleton-grid" aria-busy="true" aria-label="Loading the dashboard…" i18n-aria-label="@@dashboard.kpi.loading">
+  <div class="mm-kpi-grid mm-kpi-grid--headline mm-kpi-skeleton-grid" aria-busy="true" aria-label="Loading the dashboard…" i18n-aria-label="@@dashboard.kpi.loading">
     @for (slot of skeletonPlaceholders; track slot) {
       <mat-card class="mm-card mm-kpi-skeleton-card" aria-hidden="true">
         <mat-card-content>
@@ -65,40 +65,68 @@
 } @else if (isEmpty()) {
   <p class="mm-kpi-empty" i18n="@@dashboard.kpi.empty">There are no dashboard figures for your modules and campuses yet.</p>
 } @else {
-  <div class="mm-kpi-grid">
-    @for (card of cards()!; track card.key) {
-      <mat-card class="mm-card mm-kpi-card">
-        <mat-card-content>
-          <p class="mm-kpi-label">{{ label(card) }}</p>
-          <p class="mm-kpi-value">{{ card.value | number }}</p>
-          @if (card.byCampus.length > 0) {
-            <ul class="mm-kpi-campuses">
-              @for (campus of card.byCampus; track campus.campusId) {
-                <li>
-                  <span>{{ campus.campusName }}</span>
-                  <span>{{ campus.value | number }}</span>
-                </li>
-              }
-            </ul>
-          }
-          @if (drillDown(card); as link) {
-            <a mat-button [routerLink]="link" [queryParams]="campusQuery()" class="mm-kpi-open" i18n="@@dashboard.kpi.open">Open</a>
-          }
-        </mat-card-content>
-      </mat-card>
-    }
-    @for (money of moneyCards(); track money.key) {
-      <mat-card class="mm-card mm-kpi-card">
-        <mat-card-content>
-          <p class="mm-kpi-label">{{ label(money) }}</p>
-          @for (total of money.totals; track total.currencyCode) {
-            <p class="mm-kpi-value">{{ total.amount | currency: total.currencyCode }}</p>
-          }
-          @if (drillDown(money); as link) {
-            <a mat-button [routerLink]="link" [queryParams]="campusQuery()" class="mm-kpi-open" i18n="@@dashboard.kpi.open">Open</a>
-          }
-        </mat-card-content>
-      </mat-card>
-    }
-  </div>
+  @if (headlineCards().length > 0) {
+    <div class="mm-kpi-grid mm-kpi-grid--headline">
+      @for (card of headlineCards(); track card.key) {
+        <mat-card class="mm-card mm-elevated mm-kpi-card mm-kpi-card--headline">
+          <mat-card-content>
+            <p class="mm-kpi-label">{{ label(card) }}</p>
+            <p class="mm-kpi-value">{{ card.value | number }}</p>
+            @if (card.byCampus.length > 0) {
+              <ul class="mm-kpi-campuses">
+                @for (campus of card.byCampus; track campus.campusId) {
+                  <li>
+                    <span>{{ campus.campusName }}</span>
+                    <span>{{ campus.value | number }}</span>
+                  </li>
+                }
+              </ul>
+            }
+            @if (drillDown(card); as link) {
+              <a mat-button [routerLink]="link" [queryParams]="campusQuery()" class="mm-kpi-open" i18n="@@dashboard.kpi.open">Open</a>
+            }
+          </mat-card-content>
+        </mat-card>
+      }
+    </div>
+  }
+
+  @if (remainingCards().length > 0 || moneyCards().length > 0) {
+    <div class="mm-kpi-grid mm-kpi-grid--pool">
+      @for (card of remainingCards(); track card.key) {
+        <mat-card class="mm-card mm-kpi-card">
+          <mat-card-content>
+            <p class="mm-kpi-label">{{ label(card) }}</p>
+            <p class="mm-kpi-value">{{ card.value | number }}</p>
+            @if (card.byCampus.length > 0) {
+              <ul class="mm-kpi-campuses">
+                @for (campus of card.byCampus; track campus.campusId) {
+                  <li>
+                    <span>{{ campus.campusName }}</span>
+                    <span>{{ campus.value | number }}</span>
+                  </li>
+                }
+              </ul>
+            }
+            @if (drillDown(card); as link) {
+              <a mat-button [routerLink]="link" [queryParams]="campusQuery()" class="mm-kpi-open" i18n="@@dashboard.kpi.open">Open</a>
+            }
+          </mat-card-content>
+        </mat-card>
+      }
+      @for (money of moneyCards(); track money.key) {
+        <mat-card class="mm-card mm-kpi-card">
+          <mat-card-content>
+            <p class="mm-kpi-label">{{ label(money) }}</p>
+            @for (total of money.totals; track total.currencyCode) {
+              <p class="mm-kpi-value">{{ total.amount | currency: total.currencyCode }}</p>
+            }
+            @if (drillDown(money); as link) {
+              <a mat-button [routerLink]="link" [queryParams]="campusQuery()" class="mm-kpi-open" i18n="@@dashboard.kpi.open">Open</a>
+            }
+          </mat-card-content>
+        </mat-card>
+      }
+    </div>
+  }
 }

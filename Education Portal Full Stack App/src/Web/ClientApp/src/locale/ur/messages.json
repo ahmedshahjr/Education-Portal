@@ -4675,6 +4675,9 @@
     "field.maxLength": "{$INTERPOLATION} بہت طویل ہے",
     "field.invalidDate": "درست تاریخ درج کریں",
     "field.invalidFormat": "درست قدر درج کریں",
-    "accessDenied.goBack": "واپس جائیں"
+    "accessDenied.goBack": "واپس جائیں",
+    "home.portalSubtitle": "آپ کے پورٹل کے فوری لنکس۔",
+    "home.staffSubtitle": "{$INTERPOLATION} کا آج کا خلاصہ یہاں ہے۔",
+    "home.shortcuts": "فوری شارٹ کٹس"
   }
 }
