@@ -7,6 +7,7 @@
 
 @if (loadError(); as message) {
   <app-empty-state
+    tone="error"
     icon="alert-triangle"
     title="Prices could not be loaded"
     i18n-title="@@pricing.loadError"
@@ -66,42 +67,54 @@
     @if (books(); as list) {
       @if (list.length === 0) {
         <p class="mm-pricing__hint" i18n="@@pricing.noBooks">No price books yet. A school can only be registered in a country with a price book.</p>
-      }
-      @for (book of list; track book.id) {
-        <section class="mm-pricing__book">
-          <div class="mm-pricing__book-title">
-            <h3>
-              <bdi dir="ltr">{{ book.countryCode }}</bdi> · <bdi dir="ltr">{{ book.currencyCode }}</bdi>
-            </h3>
-            <button mat-button type="button" [attr.aria-label]="setPriceLabel(book)" [disabled]="busy()" (click)="setPrice(book)" i18n="@@pricing.setPriceHeading">Set a price</button>
-            <span class="mm-crud-actions">
-              <button mat-icon-button type="button" [attr.aria-label]="editLabel(bookName(book))" [disabled]="busy()" (click)="editBook(book)">
-                <app-icon name="edit-3" [size]="16" />
-              </button>
-              <button mat-icon-button type="button" class="mm-delete-btn" [attr.aria-label]="deleteLabel(bookName(book))" [disabled]="busy()" (click)="deleteBook(book)">
-                <app-icon name="trash-2" [size]="16" />
-              </button>
-            </span>
-          </div>
-          <ul class="mm-pricing__list">
-            @for (price of book.prices; track $index) {
-              <li class="mm-pricing__row">
-                <span>{{ priceTargetName(price) }}</span>
-                <span>{{ price.billingCycle }}</span>
-                <bdi dir="ltr">{{ price.price }} {{ book.currencyCode }}</bdi>
+      } @else {
+        <mat-accordion multi class="mm-pricing__accordion">
+          @for (book of list; track book.id) {
+            <mat-expansion-panel [expanded]="$first" class="mm-pricing__book-panel">
+              <mat-expansion-panel-header>
+                <mat-panel-title class="mm-pricing__panel-title">
+                  <bdi dir="ltr">{{ book.countryCode }}</bdi> · <bdi dir="ltr">{{ book.currencyCode }}</bdi>
+                </mat-panel-title>
+                <mat-panel-description class="mm-pricing__panel-count">
+                  {{ book.prices.length }}
+                </mat-panel-description>
+              </mat-expansion-panel-header>
+
+              <div class="mm-pricing__book-title">
+                <button mat-stroked-button type="button" [attr.aria-label]="setPriceLabel(book)" [disabled]="busy()" (click)="setPrice(book)" i18n="@@pricing.setPriceHeading">Set a price</button>
                 <span class="mm-crud-actions">
-                  <button mat-icon-button type="button" [attr.aria-label]="editLabel(priceName(book, price))" [disabled]="busy()" (click)="setPrice(book, price)">
+                  <button mat-icon-button type="button" [attr.aria-label]="editLabel(bookName(book))" [disabled]="busy()" (click)="editBook(book)">
                     <app-icon name="edit-3" [size]="16" />
                   </button>
-                  <button mat-icon-button type="button" class="mm-delete-btn" [attr.aria-label]="deleteLabel(priceName(book, price))" [disabled]="busy()" (click)="removePrice(book, price)">
+                  <button mat-icon-button type="button" class="mm-delete-btn" [attr.aria-label]="deleteLabel(bookName(book))" [disabled]="busy()" (click)="deleteBook(book)">
                     <app-icon name="trash-2" [size]="16" />
                   </button>
                 </span>
-              </li>
-            }
-          </ul>
-        </section>
+              </div>
+
+              <ul class="mm-pricing__list">
+                @for (price of book.prices; track $index) {
+                  <li class="mm-pricing__row">
+                    <span class="mm-pricing__name">{{ priceTargetName(price) }}</span>
+                    <span>{{ price.billingCycle }}</span>
+                    <bdi dir="ltr">{{ price.price }} {{ book.currencyCode }}</bdi>
+                    <span class="mm-crud-actions">
+                      <button mat-icon-button type="button" [attr.aria-label]="editLabel(priceName(book, price))" [disabled]="busy()" (click)="setPrice(book, price)">
+                        <app-icon name="edit-3" [size]="16" />
+                      </button>
+                      <button mat-icon-button type="button" class="mm-delete-btn" [attr.aria-label]="deleteLabel(priceName(book, price))" [disabled]="busy()" (click)="removePrice(book, price)">
+                        <app-icon name="trash-2" [size]="16" />
+                      </button>
+                    </span>
+                  </li>
+                }
+              </ul>
+            </mat-expansion-panel>
+          }
+        </mat-accordion>
       }
+    } @else {
+      <app-loading-state />
     }
   </mat-card-content>
 </mat-card>

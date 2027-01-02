@@ -13,3 +13,10 @@
       color: var(--mm-text-muted);
       font-size: var(--mm-text-sm);
     }
+
+:host button,
+:host a[mat-stroked-button],
+:host a[mat-flat-button],
+:host a[mat-button] {
+  min-height: 44px;
+}

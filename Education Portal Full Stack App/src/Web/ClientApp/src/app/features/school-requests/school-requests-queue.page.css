@@ -60,3 +60,10 @@ h3 {
   gap: var(--mm-space-2);
   align-items: center;
 }
+
+:host button,
+:host a[mat-stroked-button],
+:host a[mat-flat-button],
+:host a[mat-button] {
+  min-height: 44px;
+}

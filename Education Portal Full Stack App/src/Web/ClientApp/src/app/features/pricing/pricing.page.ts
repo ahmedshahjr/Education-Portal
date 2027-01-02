@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
+import { MatExpansionModule } from '@angular/material/expansion';
 import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
@@ -25,7 +26,7 @@ import { PriceDialog, PriceDialogData } from './price.dialog';
  */
 @Component({
   selector: 'app-pricing-page',
-  imports: [MatButtonModule, MatCardModule, AppIconComponent, PageHeaderComponent, EmptyStateComponent, LoadingStateComponent],
+  imports: [MatButtonModule, MatCardModule, MatExpansionModule, AppIconComponent, PageHeaderComponent, EmptyStateComponent, LoadingStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pricing.page.html',
   styleUrl: './pricing.page.css',

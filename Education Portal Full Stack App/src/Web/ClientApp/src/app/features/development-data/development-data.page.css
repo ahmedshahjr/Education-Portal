@@ -28,3 +28,10 @@
 .mm-devdata__summary {
   margin: var(--mm-grid-gap) 0 0;
 }
+
+:host button,
+:host a[mat-stroked-button],
+:host a[mat-flat-button],
+:host a[mat-button] {
+  min-height: 44px;
+}
