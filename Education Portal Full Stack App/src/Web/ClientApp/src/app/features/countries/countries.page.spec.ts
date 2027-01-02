@@ -1,3 +1,5 @@
+import { of } from 'rxjs';
+import { MatDialog } from '@angular/material/dialog';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -43,12 +45,14 @@ describe('CountriesPage', () => {
       expect(row?.textContent).toContain('Asia/Karachi · PKR');
     });
 
-    // Adding and changing have their own page; the regional settings are a dialog.
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    // Adding and changing open CountryFormPage in a side-drawer dialog; regional settings remain a dialog.
+    const openSpy = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(false) } as never);
     const element = fixture.nativeElement as HTMLElement;
     [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Add country'))!.click();
+    expect(openSpy).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: {} }));
     element.querySelector<HTMLButtonElement>('[aria-label="Edit Pakistan"]')!.click();
-    expect(navigate.mock.calls.map(([commands]) => commands)).toEqual([['/countries', 'new'], ['/countries', '0190f3a0-0000-7000-8000-000000000001', 'edit']]);
+    expect(openSpy).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: { countryId: '0190f3a0-0000-7000-8000-000000000001' } }));
+    openSpy.mockRestore();
     element.querySelector<HTMLButtonElement>('[aria-label="Regional settings of Pakistan"]')!.click();
     expect((await openedDialog()).querySelector('.mm-form-dialog__hint')?.textContent).toBe('Pakistan');
     saveDialog();

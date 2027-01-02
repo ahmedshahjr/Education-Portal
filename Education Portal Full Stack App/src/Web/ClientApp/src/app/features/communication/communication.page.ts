@@ -1,6 +1,9 @@
+import { SIDE_DRAWER_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { BroadcastFormPage } from './broadcast-form.page';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatCardModule } from '@angular/material/card';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -83,6 +86,7 @@ interface BroadcastRow {
   styleUrl: '../academics/academics.css',
 })
 export class CommunicationPage implements OnInit {
+  private readonly drawerDialog = inject(MatDialog);
   private readonly broadcasts = inject(BroadcastsClient);
   private readonly deliveryLogs = inject(DeliveryLogsClient);
   private readonly campusesClient = inject(CampusesClient);
@@ -287,5 +291,20 @@ export class CommunicationPage implements OnInit {
         this.toast.error(problemMessages(error)[0]);
       },
     });
+  }
+
+  protected openBroadcastForm(event: MouseEvent): void {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    this.drawerDialog
+      .open<BroadcastFormPage, void, boolean>(BroadcastFormPage, SIDE_DRAWER_DIALOG)
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.load();
+        }
+      });
   }
 }

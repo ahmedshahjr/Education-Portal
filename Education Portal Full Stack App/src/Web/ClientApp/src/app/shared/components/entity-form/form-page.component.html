@@ -1,16 +1,47 @@
-<app-page-header [title]="heading()" [subtitle]="subtitle()" [breadcrumbs]="breadcrumbs()">
+<ng-template #projectedActions>
   <ng-content select="[formActions]" />
-</app-page-header>
+</ng-template>
 
-<div class="mm-card mm-form-page">
+@if (isDialog) {
+  <div class="mm-form-page__dialog-header">
+    <div class="mm-form-page__dialog-titles">
+      <h2 class="mm-form-page__dialog-heading">{{ heading() }}</h2>
+      @if (subtitle()) {
+        <p class="mm-form-page__dialog-subtitle">{{ subtitle() }}</p>
+      }
+    </div>
+    <div class="mm-form-page__dialog-actions">
+      <ng-container *ngTemplateOutlet="projectedActions" />
+      <button
+        mat-icon-button
+        type="button"
+        class="mm-form-page__dialog-close"
+        [disabled]="busy()"
+        (click)="requestClose()"
+        aria-label="Close"
+        i18n-aria-label="@@common.close"
+      >
+        <app-icon name="x" [size]="20" />
+      </button>
+    </div>
+  </div>
+} @else {
+  <app-page-header [title]="heading()" [subtitle]="subtitle()" [breadcrumbs]="breadcrumbs()">
+    <ng-container *ngTemplateOutlet="projectedActions" />
+  </app-page-header>
+}
+
+<div class="mm-form-page" [class.mm-card]="!isDialog" [class.mm-form-page--dialog]="isDialog">
   @for (message of errors(); track message) {
     <p class="mm-form-alert" role="alert">{{ message }}</p>
   }
-  <ng-content />
+  <div class="mm-form-page__body">
+    <ng-content />
+  </div>
   @if (editable()) {
     <div class="mm-form-page__bar">
       <span class="mm-form-page__note" role="status">{{ note() }}</span>
-      <button mat-stroked-button type="button" [disabled]="busy()" (click)="cancelled.emit()" i18n="@@common.cancel">Cancel</button>
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="requestClose()" i18n="@@common.cancel">Cancel</button>
       <button mat-flat-button type="submit" [disabled]="busy()">
         @if (busy()) {
           <ng-container i18n="@@form.saving">Saving...</ng-container>

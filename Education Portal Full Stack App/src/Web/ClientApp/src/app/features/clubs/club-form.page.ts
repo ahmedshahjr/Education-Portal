@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
@@ -45,10 +46,12 @@ export class ClubFormPage implements HasUnsavedChanges {
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly route = inject(ActivatedRoute).snapshot;
+  private readonly route = inject(ActivatedRoute, { optional: true })?.snapshot;
+  private readonly dialogRef = inject<MatDialogRef<ClubFormPage, boolean>>(MatDialogRef, { optional: true });
+  private readonly dialogData = inject<{ id?: string; campusId?: string | null } | null>(MAT_DIALOG_DATA, { optional: true });
 
   /** The club to edit, or null to add one. */
-  private readonly id = this.route.paramMap.get('id');
+  private readonly id = this.dialogData?.id ?? this.route?.paramMap.get('id') ?? null;
   protected readonly heading = this.id ? $localize`:@@clubs.editHeading:Edit club` : $localize`:@@clubs.addHeading:Add a club`;
   protected readonly breadcrumbs: readonly BreadcrumbItem[] = [{ label: $localize`:@@clubs.title:Clubs and activities`, route: '/clubs' }, { label: this.heading }];
   protected readonly categories = CLUB_CATEGORIES;
@@ -90,7 +93,7 @@ export class ClubFormPage implements HasUnsavedChanges {
       loadCampusOptions(campuses, this.campuses, () => undefined);
       this.loadClub(this.id);
     } else {
-      loadCampusOptions(campuses, this.campuses, (id) => this.startOnCampus(id), this.route.queryParamMap.get('campusId'));
+      loadCampusOptions(campuses, this.campuses, (id) => this.startOnCampus(id), (this.dialogData?.campusId ?? this.route?.queryParamMap.get('campusId') ?? null));
     }
   }
 
@@ -104,7 +107,11 @@ export class ClubFormPage implements HasUnsavedChanges {
     this.loadStaff(campusId);
   }
 
-  protected back(): void {
+  protected back(saved = false): void {
+    if (this.dialogRef) {
+      this.dialogRef.close(saved);
+      return;
+    }
     void this.router.navigate(['/clubs']);
   }
 
@@ -118,7 +125,7 @@ export class ClubFormPage implements HasUnsavedChanges {
       next: () => {
         this.form.markAsPristine();
         this.toast.success($localize`:@@clubs.saved:Club saved.`);
-        this.back();
+        this.back(true);
       },
       error: (error: unknown) => {
         this.busy.set(false);

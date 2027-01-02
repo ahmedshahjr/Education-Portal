@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, Observable, of } from 'rxjs';
@@ -33,11 +34,13 @@ const ALL_COUNTRIES = 100;
 export class CountryFormPage implements HasUnsavedChanges {
   private readonly client = inject(CountriesClient);
   private readonly router = inject(Router);
+  private readonly dialogRef = inject<MatDialogRef<CountryFormPage, boolean>>(MatDialogRef, { optional: true });
+  private readonly dialogData = inject<{ countryId?: string } | null>(MAT_DIALOG_DATA, { optional: true });
   private readonly toast = inject(ToastService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   /** The country to edit, or null to add one. */
-  protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get('countryId');
+  protected readonly id = this.dialogData?.countryId ?? inject(ActivatedRoute, { optional: true })?.snapshot.paramMap.get('countryId') ?? null;
   protected readonly heading = this.id ? $localize`:@@countries.editHeading:Edit country` : $localize`:@@countries.addTitle:Add a country`;
   protected readonly breadcrumbs: readonly BreadcrumbItem[] = [{ label: $localize`:@@countries.title:Countries and languages`, route: '/countries' }, { label: this.heading }];
 
@@ -91,7 +94,11 @@ export class CountryFormPage implements HasUnsavedChanges {
     return this.form.dirty;
   }
 
-  protected back(): void {
+  protected back(saved = false): void {
+    if (this.dialogRef) {
+      this.dialogRef.close(saved);
+      return;
+    }
     void this.router.navigate(['/countries']);
   }
 
@@ -112,7 +119,7 @@ export class CountryFormPage implements HasUnsavedChanges {
       next: () => {
         this.form.markAsPristine();
         this.toast.success($localize`:@@countries.saved:${changes.name}:COUNTRY: saved`);
-        this.back();
+        this.back(true);
       },
       error: (error: unknown) => {
         this.busy.set(false);

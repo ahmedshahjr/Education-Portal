@@ -3,6 +3,7 @@ import { FormArray, FormBuilder, FormControl, ReactiveFormsModule, Validators } 
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { problemMessages } from '../../core/http/problem-details';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
@@ -31,6 +32,7 @@ export const SCALE_NAME_MAX_LENGTH = 100;
 export class GradingScaleFormPage implements HasUnsavedChanges {
   private readonly client = inject(GradingScalesClient);
   private readonly router = inject(Router);
+  private readonly dialogRef = inject<MatDialogRef<GradingScaleFormPage, boolean>>(MatDialogRef, { optional: true });
   private readonly toast = inject(ToastService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -78,7 +80,11 @@ export class GradingScaleFormPage implements HasUnsavedChanges {
     }
   }
 
-  protected back(): void {
+  protected back(saved = false): void {
+    if (this.dialogRef) {
+      this.dialogRef.close(saved);
+      return;
+    }
     void this.router.navigate(['/exams'], { queryParams: { tab: 'scales' } });
   }
 
@@ -97,7 +103,7 @@ export class GradingScaleFormPage implements HasUnsavedChanges {
       next: () => {
         this.form.markAsPristine();
         this.toast.success($localize`:@@exams.scaleSaved:Grading scale saved.`);
-        this.back();
+        this.back(true);
       },
       error: (error: unknown) => {
         this.busy.set(false);

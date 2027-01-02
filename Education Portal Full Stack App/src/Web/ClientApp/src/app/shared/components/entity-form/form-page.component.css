@@ -2,9 +2,62 @@
   display: block;
 }
 
+.mm-form-page__dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px 16px;
+  background: var(--mm-bg-surface);
+  border-block-end: 1px solid var(--mm-border-color);
+}
+
+.mm-form-page__dialog-titles {
+  min-width: 0;
+}
+
+.mm-form-page__dialog-heading {
+  margin: 0;
+  font-size: var(--mm-text-lg);
+  font-weight: 700;
+  line-height: var(--mm-line-height-heading, 1.3);
+  color: var(--mm-text-primary);
+}
+
+.mm-form-page__dialog-subtitle {
+  margin: 4px 0 0;
+  font-size: var(--mm-text-sm);
+  line-height: var(--mm-line-height-body, 1.45);
+  color: var(--mm-text-muted);
+}
+
+.mm-form-page__dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.mm-form-page__dialog-close {
+  min-width: 44px;
+  min-height: 44px;
+}
+
 .mm-form-page {
   container: form-page / inline-size;
   padding: 0 24px;
+}
+
+.mm-form-page--dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  background: var(--mm-bg-surface);
+}
+
+.mm-form-page__body {
+  flex: 1 1 auto;
 }
 
 .mm-form-alert {
@@ -34,6 +87,7 @@
 
 .mm-form-page__bar > button {
   flex-shrink: 0;
+  min-height: 44px;
   white-space: nowrap;
 }
 

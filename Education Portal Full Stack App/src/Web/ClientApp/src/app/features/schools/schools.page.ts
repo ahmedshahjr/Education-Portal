@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { ToastService } from '../../shared/services/toast.service';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
+import { SIDE_DRAWER_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { SchoolFormPage } from './school-form.page';
 import { problemMessages } from '../../core/http/problem-details';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -56,6 +59,7 @@ export class SchoolsPage {
   private readonly client = inject(SchoolsClient);
   private readonly countriesClient = inject(CountriesClient);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
   private readonly confirmation = inject(ConfirmationService);
 
@@ -115,7 +119,14 @@ export class SchoolsPage {
 
   /** Adding a school has its own page: `/schools/new`. */
   protected addSchool(): void {
-    void this.router.navigate(['/schools', 'new']);
+    this.dialog
+      .open<SchoolFormPage, void, boolean>(SchoolFormPage, SIDE_DRAWER_DIALOG)
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.load();
+        }
+      });
   }
 
   protected assignCountry(school: SchoolSummaryDto, countryId: string | null): void {

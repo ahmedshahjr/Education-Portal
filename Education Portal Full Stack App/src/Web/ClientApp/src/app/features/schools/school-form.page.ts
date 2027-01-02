@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatDialogRef } from '@angular/material/dialog';
 import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
 import { problemMessages } from '../../core/http/problem-details';
@@ -35,6 +36,7 @@ const ALL_COUNTRIES = 100;
 export class SchoolFormPage implements HasUnsavedChanges {
   private readonly schools = inject(SchoolsClient);
   private readonly router = inject(Router);
+  private readonly dialogRef = inject<MatDialogRef<SchoolFormPage, boolean>>(MatDialogRef, { optional: true });
   private readonly toast = inject(ToastService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
@@ -73,7 +75,11 @@ export class SchoolFormPage implements HasUnsavedChanges {
     return this.form.dirty;
   }
 
-  protected back(): void {
+  protected back(saved = false): void {
+    if (this.dialogRef) {
+      this.dialogRef.close(saved);
+      return;
+    }
     void this.router.navigate(['/schools']);
   }
 
@@ -111,7 +117,7 @@ export class SchoolFormPage implements HasUnsavedChanges {
       next: () => {
         this.form.markAsPristine();
         this.toast.success($localize`:@@schools.created:${name}:SCHOOL: added. Its administrator signs in on ${domain}:DOMAIN: and must change the one-time password.`);
-        this.back();
+        this.back(true);
       },
       error: (error: unknown) => {
         this.busy.set(false);

@@ -4,7 +4,7 @@
   subtitle="The co-curricular clubs of each campus, their rosters and the achievements of their students."
   i18n-subtitle="@@clubs.subtitle"
 >
-  <a *appHasRight="[moduleSetup, rightCreate]" mat-flat-button routerLink="/clubs/new" [queryParams]="{ campusId: selectedCampusId() }" i18n="@@clubs.add">Add club</a>
+  <a *appHasRight="[moduleSetup, rightCreate]" mat-flat-button routerLink="/clubs/new" [queryParams]="{ campusId: selectedCampusId() }" (click)="openClubForm($event)" i18n="@@clubs.add">Add club</a>
 </app-page-header>
 
 @if (loadError(); as message) {
@@ -55,7 +55,7 @@
 <ng-template #actionsCell let-club>
   <div (click)="$event.stopPropagation()">
     <a mat-button [routerLink]="['/clubs', club.id]" i18n="@@clubs.manageRoster">Roster and achievements</a>
-    <a *appHasRight="[moduleSetup, rightEdit]" mat-button [routerLink]="['/clubs', club.id, 'edit']" i18n="@@clubs.edit">Edit</a>
+    <a *appHasRight="[moduleSetup, rightEdit]" mat-button [routerLink]="['/clubs', club.id, 'edit']" (click)="openClubForm($event, club.id)" i18n="@@clubs.edit">Edit</a>
     <button *appHasRight="[moduleSetup, rightEdit]" mat-button type="button" (click)="toggleStatus(club)">
       @if (club.isActive) {
         <span i18n="@@clubs.deactivate">Deactivate</span>

@@ -8,7 +8,8 @@ import { problemMessages } from '../../core/http/problem-details';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { FORM_DIALOG, SIDE_DRAWER_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { CountryFormPage } from './country-form.page';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { CountriesClient, CountryDto, LanguageDto } from '../../web-api-client';
 import { formatPreview } from './country-format';
@@ -86,11 +87,25 @@ export class CountriesPage {
   }
 
   protected add(): void {
-    void this.router.navigate(['/countries', 'new']);
+    this.dialog
+      .open<CountryFormPage, { countryId?: string }, boolean>(CountryFormPage, { ...SIDE_DRAWER_DIALOG, data: {} })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.load();
+        }
+      });
   }
 
   protected edit(country: CountryDto): void {
-    void this.router.navigate(['/countries', country.id, 'edit']);
+    this.dialog
+      .open<CountryFormPage, { countryId?: string }, boolean>(CountryFormPage, { ...SIDE_DRAWER_DIALOG, data: { countryId: country.id } })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.load();
+        }
+      });
   }
 
   protected editRegional(country: CountryDto): void {

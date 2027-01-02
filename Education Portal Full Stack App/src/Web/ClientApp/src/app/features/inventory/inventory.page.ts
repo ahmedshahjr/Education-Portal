@@ -5,14 +5,15 @@ import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { problemMessages } from '../../core/http/problem-details';
 import { MODULE_CODES } from '../../core/modules/modules.service';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
 import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { FORM_DIALOG, SIDE_DRAWER_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { AssetFormPage } from './asset-form.page';
 import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { ToastService } from '../../shared/services/toast.service';
 import { AccessRight, ActiveAssetCustodyDto, CampusesClient, InventoryClient, InventoryUnitDto } from '../../web-api-client';
@@ -29,7 +30,6 @@ import { TakeBackAssetDialog } from './take-back-asset.dialog';
 @Component({
   selector: 'app-inventory-page',
   imports: [
-    RouterLink,
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,
@@ -67,6 +67,17 @@ export class InventoryPage {
   selectCampus(id: string): void {
     this.campusId.set(id);
     this.load();
+  }
+
+  protected registerAsset(): void {
+    this.dialog
+      .open<AssetFormPage, { campusId?: string | null }, boolean>(AssetFormPage, { ...SIDE_DRAWER_DIALOG, data: { campusId: this.campusId() } })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.load();
+        }
+      });
   }
 
   protected handOver(unit: InventoryUnitDto): void {

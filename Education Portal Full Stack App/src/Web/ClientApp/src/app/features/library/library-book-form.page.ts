@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { problemMessages } from '../../core/http/problem-details';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
@@ -36,6 +37,8 @@ export class LibraryBookFormPage implements HasUnsavedChanges {
   private readonly library = inject(LibraryClient);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly dialogRef = inject<MatDialogRef<LibraryBookFormPage, boolean>>(MatDialogRef, { optional: true });
+  private readonly dialogData = inject<{ campusId?: string | null } | null>(MAT_DIALOG_DATA, { optional: true });
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly breadcrumbs: readonly BreadcrumbItem[] = [
@@ -59,7 +62,7 @@ export class LibraryBookFormPage implements HasUnsavedChanges {
   });
 
   constructor() {
-    const requested = inject(ActivatedRoute).snapshot.queryParamMap.get('campusId');
+    const requested = this.dialogData?.campusId ?? inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap.get('campusId') ?? null;
     loadCampusOptions(inject(CampusesClient), this.campuses, (id) => this.form.controls.campusId.setValue(id), requested);
   }
 
@@ -67,7 +70,11 @@ export class LibraryBookFormPage implements HasUnsavedChanges {
     return this.form.dirty;
   }
 
-  protected back(): void {
+  protected back(saved = false): void {
+    if (this.dialogRef) {
+      this.dialogRef.close(saved);
+      return;
+    }
     void this.router.navigate(['/library'], { queryParams: { campusId: this.form.controls.campusId.value || null } });
   }
 
@@ -92,7 +99,7 @@ export class LibraryBookFormPage implements HasUnsavedChanges {
       next: () => {
         this.form.markAsPristine();
         this.toast.success($localize`:@@library.added:The title and its copies are added.`);
-        this.back();
+        this.back(true);
       },
       error: (error: unknown) => {
         this.busy.set(false);

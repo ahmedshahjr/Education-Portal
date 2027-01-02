@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatCardModule } from '@angular/material/card';
 import { Router, RouterLink } from '@angular/router';
+import { SIDE_DRAWER_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { ClubFormPage } from './club-form.page';
 import { problemMessages } from '../../core/http/problem-details';
 import { MODULE_CODES } from '../../core/modules/modules.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
@@ -43,6 +46,7 @@ export class ClubsPage {
   private readonly campusesClient = inject(CampusesClient);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
 
   protected readonly moduleSetup = MODULE_CODES.academicSetup;
   protected readonly rightCreate = AccessRight.Create;
@@ -117,5 +121,23 @@ export class ClubsPage {
       },
       error: (error: unknown) => this.toast.error(problemMessages(error)[0]),
     });
+  }
+
+  protected openClubForm(event: MouseEvent, id?: string): void {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    this.dialog
+      .open<ClubFormPage, { id?: string; campusId?: string | null }, boolean>(ClubFormPage, {
+        ...SIDE_DRAWER_DIALOG,
+        data: { id, campusId: this.selectedCampusId() },
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.load();
+        }
+      });
   }
 }

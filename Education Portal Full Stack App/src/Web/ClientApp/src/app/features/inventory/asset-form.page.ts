@@ -5,6 +5,7 @@ import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router } from '@angular/router';
 import { problemMessages } from '../../core/http/problem-details';
@@ -37,6 +38,8 @@ export class AssetFormPage implements HasUnsavedChanges {
   private readonly inventory = inject(InventoryClient);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly dialogRef = inject<MatDialogRef<AssetFormPage, boolean>>(MatDialogRef, { optional: true });
+  private readonly dialogData = inject<{ campusId?: string | null } | null>(MAT_DIALOG_DATA, { optional: true });
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly breadcrumbs: readonly BreadcrumbItem[] = [
@@ -60,7 +63,7 @@ export class AssetFormPage implements HasUnsavedChanges {
 
   constructor() {
     const { campusId, purchasedOn, warrantyExpiresOn } = this.form.controls;
-    const requested = inject(ActivatedRoute).snapshot.queryParamMap.get('campusId');
+    const requested = this.dialogData?.campusId ?? inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap.get('campusId') ?? null;
     loadCampusOptions(inject(CampusesClient), this.campuses, (id) => campusId.setValue(id), requested);
     purchasedOn.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => warrantyExpiresOn.updateValueAndValidity());
   }
@@ -69,7 +72,11 @@ export class AssetFormPage implements HasUnsavedChanges {
     return this.form.dirty;
   }
 
-  protected back(): void {
+  protected back(saved = false): void {
+    if (this.dialogRef) {
+      this.dialogRef.close(saved);
+      return;
+    }
     void this.router.navigate(['/inventory'], { queryParams: { campusId: this.form.controls.campusId.value || null } });
   }
 
@@ -93,7 +100,7 @@ export class AssetFormPage implements HasUnsavedChanges {
       next: () => {
         this.form.markAsPristine();
         this.toast.success($localize`:@@inventory.registered:The asset is registered.`);
-        this.back();
+        this.back(true);
       },
       error: (error: unknown) => {
         this.busy.set(false);

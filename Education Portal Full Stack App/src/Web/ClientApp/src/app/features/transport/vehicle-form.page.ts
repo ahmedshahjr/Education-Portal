@@ -6,6 +6,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
@@ -67,10 +68,12 @@ export class VehicleFormPage implements HasUnsavedChanges {
   private readonly toast = inject(ToastService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly route = inject(ActivatedRoute).snapshot;
+  private readonly route = inject(ActivatedRoute, { optional: true })?.snapshot;
+  private readonly dialogRef = inject<MatDialogRef<VehicleFormPage, boolean>>(MatDialogRef, { optional: true });
+  private readonly dialogData = inject<{ vehicleId?: string; campusId?: string | null } | null>(MAT_DIALOG_DATA, { optional: true });
 
   /** The vehicle to edit, or null to add one. */
-  protected readonly id = this.route.paramMap.get('vehicleId');
+  protected readonly id = this.dialogData?.vehicleId ?? this.route?.paramMap.get('vehicleId') ?? null;
   protected readonly heading = this.id ? $localize`:@@transport.form.editVehicleTitle:Edit vehicle` : $localize`:@@transport.form.vehicleTitle:Add a vehicle`;
   protected readonly breadcrumbs: readonly BreadcrumbItem[] = [
     { label: $localize`:@@transport.breadcrumb:Transport`, route: '/transport' },
@@ -110,7 +113,7 @@ export class VehicleFormPage implements HasUnsavedChanges {
       this.form.controls.campusId.disable();
       this.loadVehicle(this.id);
     } else {
-      this.chooseCampus(this.route.queryParamMap.get('campusId') ?? '');
+      this.chooseCampus((this.dialogData?.campusId ?? this.route?.queryParamMap.get('campusId') ?? ''));
     }
   }
 
@@ -124,7 +127,11 @@ export class VehicleFormPage implements HasUnsavedChanges {
     this.loadStaff(campusId);
   }
 
-  protected back(): void {
+  protected back(saved = false): void {
+    if (this.dialogRef) {
+      this.dialogRef.close(saved);
+      return;
+    }
     void this.router.navigate(['/transport'], { queryParams: { campusId: this.form.getRawValue().campusId || null } });
   }
 
@@ -163,7 +170,7 @@ export class VehicleFormPage implements HasUnsavedChanges {
       next: () => {
         this.form.markAsPristine();
         this.toast.success(done);
-        this.back();
+        this.back(true);
       },
       error: (error: unknown) => {
         this.busy.set(false);

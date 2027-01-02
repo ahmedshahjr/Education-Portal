@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
@@ -41,6 +42,7 @@ export class BroadcastFormPage implements HasUnsavedChanges {
   private readonly broadcasts = inject(BroadcastsClient);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly dialogRef = inject<MatDialogRef<BroadcastFormPage, boolean>>(MatDialogRef, { optional: true });
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly breadcrumbs: readonly BreadcrumbItem[] = [
@@ -96,7 +98,11 @@ export class BroadcastFormPage implements HasUnsavedChanges {
     return this.form.dirty;
   }
 
-  protected back(): void {
+  protected back(saved = false): void {
+    if (this.dialogRef) {
+      this.dialogRef.close(saved);
+      return;
+    }
     void this.router.navigate(['/communication']);
   }
 
@@ -125,7 +131,7 @@ export class BroadcastFormPage implements HasUnsavedChanges {
         next: (queued) => {
           this.form.markAsPristine();
           this.toast.success($localize`:@@communication.sent:Queued for ${queued}:count: people.`);
-          this.back();
+          this.back(true);
         },
         error: (error: unknown) => {
           this.busy.set(false);

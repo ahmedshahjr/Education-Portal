@@ -1,3 +1,5 @@
+import { of } from 'rxjs';
+import { MatDialog } from '@angular/material/dialog';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -157,13 +159,13 @@ describe('SchoolsPage', () => {
     expect(element.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('');
   });
 
-  it('opens the page that adds a school, and shows no form in the list', async () => {
+  it('opens the drawer dialog that adds a school, and shows no inline form in the list', async () => {
     const { element } = await render();
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const openSpy = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(false) } as never);
 
     [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Add school')!.click();
 
-    expect(navigate).toHaveBeenCalledWith(['/schools', 'new']);
+    expect(openSpy).toHaveBeenCalled();
     expect(element.querySelector('form')).toBeNull();
   });
 

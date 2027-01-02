@@ -31,7 +31,7 @@
         <button *appHasRight="[moduleLibrary, rightEdit]" mat-stroked-button type="button" (click)="settleFine()" i18n="@@library.settleHeading">Pay an overdue fine</button>
         <button *appHasRight="[moduleLibrary, rightEdit]" mat-stroked-button type="button" (click)="takeBack('')" i18n="@@library.returnHeading">Take a copy back</button>
         <button *appHasRight="[moduleLibrary, rightEdit]" mat-stroked-button type="button" (click)="lend()" i18n="@@library.issueHeading">Lend a copy</button>
-        <a *appHasRight="[moduleLibrary, rightCreate]" mat-flat-button routerLink="/library/books/new" [queryParams]="{ campusId: campusId() }" i18n="@@library.addHeading">Add a title</a>
+        <a *appHasRight="[moduleLibrary, rightCreate]" mat-flat-button routerLink="/library/books/new" [queryParams]="{ campusId: campusId() }" (click)="openBookForm($event)" i18n="@@library.addHeading">Add a title</a>
       </div>
       <form class="library__filters" [formGroup]="filterForm" role="search">
         <mat-form-field appearance="outline" class="library__search">

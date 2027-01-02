@@ -1,3 +1,4 @@
+import { LibraryBookFormPage } from './library-book-form.page';
 import { ComponentType } from '@angular/cdk/portal';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -16,7 +17,7 @@ import { CampusOption } from '../../shared/components/campus-filter/campus-filte
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { FORM_DIALOG, SIDE_DRAWER_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { AccessRight, CampusesClient, LibraryCatalogDto, LibraryClient, LibraryCopyStatus } from '../../web-api-client';
 import { LendCopyDialog } from './lend-copy.dialog';
@@ -170,5 +171,23 @@ export class LibraryPage {
 
   closeBook(): void {
     this.detailId.set(null);
+  }
+
+  protected openBookForm(event: MouseEvent): void {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    this.dialog
+      .open<LibraryBookFormPage, { campusId?: string | null }, boolean>(LibraryBookFormPage, {
+        ...SIDE_DRAWER_DIALOG,
+        data: { campusId: this.campusId() },
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.load();
+        }
+      });
   }
 }

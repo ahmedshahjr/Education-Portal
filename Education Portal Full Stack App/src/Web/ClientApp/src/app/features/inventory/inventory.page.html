@@ -27,7 +27,7 @@
     } @else {
       <div class="inventory__toolbar">
         <h2 class="inventory__heading" i18n="@@inventory.registerListHeading">Asset register</h2>
-        <a *appHasRight="[moduleInventory, rightCreate]" mat-flat-button routerLink="/inventory/new" [queryParams]="{ campusId: campusId() }" i18n="@@inventory.registerHeading">Register an asset</a>
+        <button *appHasRight="[moduleInventory, rightCreate]" mat-flat-button type="button" (click)="registerAsset()" i18n="@@inventory.registerHeading">Register an asset</button>
       </div>
       <app-asset-register-list
         [units]="units()"

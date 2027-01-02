@@ -4,7 +4,7 @@
   subtitle="Send a message by email to everyone, staff, parents or students, and follow what was delivered."
   i18n-subtitle="@@communication.subtitle"
 >
-  <a *appHasRight="[communicationModule, rightCreate]" mat-flat-button routerLink="/communication/new" i18n="@@communication.newMessage">New message</a>
+  <a *appHasRight="[communicationModule, rightCreate]" mat-flat-button routerLink="/communication/new" (click)="openBroadcastForm($event)" i18n="@@communication.newMessage">New message</a>
 </app-page-header>
 
 <mat-card class="mm-card mm-elevated">

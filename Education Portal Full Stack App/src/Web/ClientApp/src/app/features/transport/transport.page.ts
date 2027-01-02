@@ -1,3 +1,4 @@
+import { VehicleFormPage } from './vehicle-form.page';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -12,7 +13,7 @@ import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../..
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
-import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { FORM_DIALOG, SIDE_DRAWER_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
 import { RightsService } from '../../core/rights/rights.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { AccessRight, AllocationState, CampusesClient, ClassLevel, ModuleCode, TransportAllocationDto, TransportClient, TransportRouteDto, VehicleDto } from '../../web-api-client';
@@ -200,5 +201,23 @@ export class TransportPage {
         this.toast.error(error);
       },
     });
+  }
+
+  protected openVehicleForm(event: MouseEvent, vehicleId?: string): void {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    this.dialog
+      .open<VehicleFormPage, { vehicleId?: string; campusId?: string | null }, boolean>(VehicleFormPage, {
+        ...SIDE_DRAWER_DIALOG,
+        data: { vehicleId, campusId: this.campusId() },
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) {
+          this.load();
+        }
+      });
   }
 }
