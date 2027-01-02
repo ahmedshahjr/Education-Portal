@@ -105,7 +105,7 @@ export const routes: Routes = [
       },
       {
         path: 'settings/api-tokens',
-        canActivate: [administratorGuard],
+        canActivate: [anyRightGuard(AccessRight.View)],
         loadComponent: () =>
           import('./features/access-tokens/access-tokens.page').then(
             (m) => m.AccessTokensPage,
@@ -113,7 +113,7 @@ export const routes: Routes = [
       },
       {
         path: 'settings/api-tokens/new',
-        canActivate: [administratorGuard],
+        canActivate: [anyRightGuard(AccessRight.View)],
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/access-tokens/access-token-form.page').then(
