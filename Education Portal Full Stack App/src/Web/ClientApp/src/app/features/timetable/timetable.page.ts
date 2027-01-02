@@ -18,6 +18,7 @@ import {
 } from '../../web-api-client';
 import { fromApiTime } from '../academic-calendar/academic-calendar.logic';
 import { compareLessons, weekdayLabel } from './timetable.logic';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 
 /** A lesson as the table shows it. */
 interface LessonRow extends ITimetableSlotDto {
@@ -39,12 +40,13 @@ interface LessonRow extends ITimetableSlotDto {
     AppIconComponent,
     DataTableComponent,
     PageHeaderComponent,
-  ],
+    CreateFabComponent,],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './timetable.page.html',
   styleUrl: '../academics/academics.css',
 })
 export class TimetablePage implements OnInit {
+  protected readonly fabModule = ModuleCode.Timetable;
   private readonly client = inject(TimetableSlotsClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly rights = inject(RightsService);

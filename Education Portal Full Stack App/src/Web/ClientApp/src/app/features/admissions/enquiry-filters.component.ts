@@ -7,11 +7,13 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
 import { EnquiryFilters } from './enquiry-filters';
+import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
 
 /** The submitted-date range of the enquiries table (EDP-28). The other filters are on the column headers. */
 @Component({
   selector: 'app-enquiry-filters',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule],
+  imports: [ReactiveFormsModule, MatButtonModule, MatDatepickerModule, MatFormFieldModule, MatInputModule,
+    FilterBarComponent,],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './enquiry-filters.component.html',

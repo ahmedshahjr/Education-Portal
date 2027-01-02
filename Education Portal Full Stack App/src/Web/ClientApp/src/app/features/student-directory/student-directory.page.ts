@@ -16,6 +16,7 @@ import { CampusScopeService } from '../../core/campus/campus-scope.service';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { FilterBarComponent, FilterChip } from '../../shared/components/filter-bar/filter-bar.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { saveDownload } from '../../shared/files/save-file';
@@ -70,6 +71,7 @@ type RowAction = 'view' | ProfileAction;
     AppIconComponent,
     DataTableComponent,
     StatusBadgeComponent,
+    FilterBarComponent,
     PageHeaderComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,6 +80,34 @@ type RowAction = 'view' | ProfileAction;
 })
 export class StudentDirectoryPage {
   protected readonly exportDisabledReason = $localize`:@@students.exportNeedsCampus:Choose a campus to export its students.`;
+  protected readonly filterTick = signal(0);
+  protected readonly activeFilterChips = computed<readonly FilterChip[]>(() => {
+    this.filterTick();
+    const v = this.filters.getRawValue();
+    const chips: FilterChip[] = [];
+    if (v.status) chips.push({ key: 'status', label: $localize`:@@students.filterStatus:Status`, value: this.statusLabel(v.status as StudentStatus) });
+    if (v.grade) chips.push({ key: 'grade', label: $localize`:@@students.filterGrade:Grade`, value: this.gradeLabel(v.grade as ClassLevel) });
+    if (v.gender) chips.push({ key: 'gender', label: $localize`:@@students.filterGender:Gender`, value: this.genderLabel(v.gender as Gender) });
+    if (v.academicYear?.trim()) chips.push({ key: 'academicYear', label: $localize`:@@students.filterYear:Academic year`, value: v.academicYear.trim() });
+    if (v.section) {
+      const sec = this.sections().find((s) => s.sectionId === v.section);
+      chips.push({ key: 'section', label: $localize`:@@students.filterSection:Section`, value: sec?.name ?? v.section });
+    }
+    return chips;
+  });
+
+  protected removeFilterChip(key: string): void {
+    const ctrl = this.filters.get(key);
+    if (ctrl) {
+      ctrl.setValue('');
+      this.filterTick.update((n) => n + 1);
+    }
+  }
+
+  protected clearAllFilters(): void {
+    this.filters.reset({ search: '', status: '', gender: '', academicYear: '', grade: '', section: '' });
+    this.filterTick.update((n) => n + 1);
+  }
   private readonly client = inject(StudentsClient);
   private readonly toast = inject(ToastService);
   private readonly document = inject(DOCUMENT);

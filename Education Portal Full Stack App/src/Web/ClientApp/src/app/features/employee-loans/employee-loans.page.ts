@@ -30,6 +30,7 @@ import {
   UserDetailsClient,
   UserDetailsDto,
 } from '../../web-api-client';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 
 /**
  * Employee loans of one campus (HR & Payroll, EDP-58): the loans with their balance and repayment schedule. Requesting a
@@ -38,12 +39,14 @@ import {
  */
 @Component({
   selector: 'app-employee-loans-page',
-  imports: [DataTableComponent, EmptyStateComponent, CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule],
+  imports: [DataTableComponent, EmptyStateComponent, CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule,
+    CreateFabComponent,],
   templateUrl: './employee-loans.page.html',
   styleUrl: './employee-loans.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmployeeLoansPage {
+  protected readonly fabModule = ModuleCode.HrPayroll;
   private readonly loans = inject(EmployeeLoanClient);
   private readonly campuses = inject(CampusesClient);
   private readonly people = inject(UserDetailsClient);

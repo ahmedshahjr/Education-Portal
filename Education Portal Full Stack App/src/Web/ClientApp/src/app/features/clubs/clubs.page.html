@@ -65,3 +65,5 @@
     </button>
   </div>
 </ng-template>
+
+<app-create-fab [module]="fabModule" route="/clubs/new" [queryParams]="{ campusId: selectedCampusId() || null }" i18n-label="@@clubs.add" label="Add club" />

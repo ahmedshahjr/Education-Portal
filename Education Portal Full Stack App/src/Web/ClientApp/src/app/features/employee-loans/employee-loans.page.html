@@ -70,3 +70,7 @@
 <ng-template #dueMonthCell let-row>{{ row.dueMonth | calendarDate }}</ng-template>
 
 <ng-template #payrollMonthCell let-row>{{ row.payrollMonth | calendarDate }}</ng-template>
+
+@if (campusList().length > 0) {
+  <app-create-fab [module]="fabModule" (pressed)="request()" i18n-label="@@employeeLoans.form.request" label="Request loan" />
+}

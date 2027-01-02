@@ -29,6 +29,7 @@ import {
 } from '../../web-api-client';
 import { gradeBreakdown, nextAcademicYear } from './fee-schedules.logic';
 import { taxClassificationLabel } from './fee-heads.logic';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 
 /**
  * Fee schedules of a campus (EDP-39): the amount of each fee head for each grade and year, with the
@@ -36,12 +37,14 @@ import { taxClassificationLabel } from './fee-heads.logic';
  */
 @Component({
   selector: 'app-fee-schedules-page',
-  imports: [MatTableModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, RouterLink, AppIconComponent, DataTableComponent, EmptyStateComponent],
+  imports: [MatTableModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, RouterLink, AppIconComponent, DataTableComponent, EmptyStateComponent,
+    CreateFabComponent,],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fee-schedules.page.html',
   styleUrl: './fee-schedules.page.css',
 })
 export class FeeSchedulesPage {
+  protected readonly fabModule = ModuleCode.Fees;
   private readonly schedules = inject(FeeSchedulesClient);
   private readonly feeHeads = inject(FeeHeadsClient);
   private readonly campusesClient = inject(CampusesClient);

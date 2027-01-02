@@ -35,6 +35,7 @@ import { BadgeTone, StatusBadgeComponent } from '../../shared/components/status-
 import { clearanceStandingLabel, clearanceStatusLabel, clearanceTypeLabel, departmentLabel, trackLabel } from '../staff/staff.logic';
 import { StaffClearanceRecordData, StaffClearanceRecordDialog } from './staff-clearance-record.dialog';
 import { StaffClearanceStatusData, StaffClearanceStatusDialog } from './staff-clearance-status.dialog';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 
 /**
  * The staff clearances of one campus (HR & Payroll, EDP-53): each licence or certificate with its standing today. Recording
@@ -43,12 +44,14 @@ import { StaffClearanceStatusData, StaffClearanceStatusDialog } from './staff-cl
  */
 @Component({
   selector: 'app-staff-clearances-page',
-  imports: [DataTableComponent, EmptyStateComponent, MatTableModule, ReactiveFormsModule, MatButtonModule, AppIconComponent, MatCardModule, MatFormFieldModule, MatSelectModule, CalendarDatePipe, LocalDatePipe, StatusBadgeComponent],
+  imports: [DataTableComponent, EmptyStateComponent, MatTableModule, ReactiveFormsModule, MatButtonModule, AppIconComponent, MatCardModule, MatFormFieldModule, MatSelectModule, CalendarDatePipe, LocalDatePipe, StatusBadgeComponent,
+    CreateFabComponent,],
   templateUrl: './staff-clearances.page.html',
   styleUrl: './staff-clearances.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StaffClearancesPage {
+  protected readonly fabModule = ModuleCode.HrPayroll;
   private readonly clearanceApi = inject(StaffClearancesClient);
   private readonly campuses = inject(CampusesClient);
   private readonly people = inject(UserDetailsClient);

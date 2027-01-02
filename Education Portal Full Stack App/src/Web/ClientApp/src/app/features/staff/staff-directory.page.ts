@@ -21,6 +21,7 @@ import {
 } from '../../web-api-client';
 import { complianceLabel, contractLabel, departmentLabel, employmentStatusLabel, staffPhotoUrl, subjectLabel, trackLabel } from './staff.logic';
 import { initials } from './staff-directory.logic';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 
 /** A row of the staff directory table. */
 interface StaffRow {
@@ -66,12 +67,14 @@ const STATUS_TONES: Record<StaffEmploymentStatus, BadgeTone> = {
  */
 @Component({
   selector: 'app-staff-directory-page',
-  imports: [MatButtonModule, MatCardModule, RouterLink, AppIconComponent, DataTableComponent, StatusBadgeComponent, PageHeaderComponent],
+  imports: [MatButtonModule, MatCardModule, RouterLink, AppIconComponent, DataTableComponent, StatusBadgeComponent, PageHeaderComponent,
+    CreateFabComponent,],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './staff-directory.page.html',
   styleUrl: './staff.css',
 })
 export class StaffDirectoryPage implements OnInit {
+  protected readonly fabModule = ModuleCode.HrPayroll;
   private readonly baseUrl = inject(API_BASE_URL, { optional: true }) ?? '';
   private readonly client = inject(StaffProfilesClient);
   private readonly router = inject(Router);

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, DOCUMENT, inj
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { RouterLink } from '@angular/router';
+import { Params, RouterLink } from '@angular/router';
 import { LayoutService } from '../../../core/layout/layout.service';
 import { RightsService } from '../../../core/rights/rights.service';
 import { AccessRight, ModuleCode } from '../../../web-api-client';
@@ -32,6 +32,7 @@ export class CreateFabComponent {
   readonly label = input.required<string>();
   readonly icon = input<AppIconName>('plus');
   readonly route = input<string | readonly string[] | null>(null);
+  readonly queryParams = input<Params | null>(null);
   readonly pressed = output<void>();
 
   private readonly hiddenByScroll = signal(false);

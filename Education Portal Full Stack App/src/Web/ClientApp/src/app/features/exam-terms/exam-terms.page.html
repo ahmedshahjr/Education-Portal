@@ -45,3 +45,5 @@
 <ng-template #actionsCell let-term>
   <a mat-stroked-button [routerLink]="['/exam-terms', term.id]" [attr.aria-label]="openLabel(term)" i18n="@@markSheets.open">Open</a>
 </ng-template>
+
+<app-create-fab [module]="fabModule" (pressed)="openForm()" i18n-label="@@examTerms.add" label="New exam term" />

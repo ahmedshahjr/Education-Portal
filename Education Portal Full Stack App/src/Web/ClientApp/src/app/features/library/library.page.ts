@@ -27,6 +27,7 @@ import { LibraryTitleDetailComponent } from './library-title-detail.component';
 import { copyStatusLabel, SEARCH_MAX_LENGTH } from './library.logic';
 import { LoanBarcodeData, LoanBarcodeDialog } from './loan-barcode.dialog';
 import { WriteOffCopyData, WriteOffCopyDialog } from './write-off-copy.dialog';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 
 /**
  * The library (EDP-67): searches the catalogue of the chosen campus and lays out the title detail and the open loans.
@@ -48,12 +49,13 @@ import { WriteOffCopyData, WriteOffCopyDialog } from './write-off-copy.dialog';
     HasRightDirective,
     LibraryLoansListComponent,
     LibraryTitleDetailComponent,
-  ],
+    CreateFabComponent,],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './library.page.html',
   styleUrl: './library.page.css',
 })
 export class LibraryPage {
+  protected readonly fabModule = MODULE_CODES.library;
   private readonly library = inject(LibraryClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly formBuilder = inject(FormBuilder);

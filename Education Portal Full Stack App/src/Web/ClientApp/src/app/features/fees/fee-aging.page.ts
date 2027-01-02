@@ -18,6 +18,7 @@ import { utcDayStart } from './fee-receipts.logic';
 import { AGING_BUCKETS, AGING_SECTION_MAX_LENGTH, agingBucketLabel, agingExportUrl, lastModeLabel } from './fee-aging.logic';
 import { formatFeeMoney } from './fee-money';
 import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
+import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
 
 /**
  * Defaulter aging (EDP-42): overdue fee balances of a campus in four buckets by days past due, with the invoices behind them.
@@ -25,7 +26,8 @@ import { requestedCampusId } from '../../shared/components/campus-filter/request
  */
 @Component({
   selector: 'app-fee-aging-page',
-  imports: [MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, EmptyStateComponent],
+  imports: [MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, EmptyStateComponent,
+    FilterBarComponent,],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [provideNativeDateAdapter()],
   templateUrl: './fee-aging.page.html',

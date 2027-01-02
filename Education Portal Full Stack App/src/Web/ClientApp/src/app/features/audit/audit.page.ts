@@ -15,6 +15,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ChangeAuditClient, ChangeAuditDto } from '../../web-api-client';
+import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
 
 /** The marker the server stores in place of a personal value (ADR-023). */
 const HIDDEN = '(hidden)';
@@ -71,7 +72,7 @@ const PAGE_SIZE = 25;
     LoadingStateComponent,
     EmptyStateComponent,
     LocalDatePipe,
-  ],
+    FilterBarComponent,],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audit.page.html',

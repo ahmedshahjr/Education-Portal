@@ -17,7 +17,9 @@
     [description]="message"
   />
 } @else {
-  <div class="mm-payroll__filters">
+  <app-filter-bar [searchable]="false">
+      <div filter-controls>
+        <div class="mm-payroll__filters">
     <mat-form-field class="mm-payroll__campus">
       <mat-label i18n="@@payrollRuns.filter.campus">Campus</mat-label>
       <mat-select [value]="selectedCampusId()" (selectionChange)="selectCampus($event.value)">
@@ -38,6 +40,8 @@
       <button mat-stroked-button type="button" (click)="clearFilters()" i18n="@@payrollRuns.filter.clearMonth">Clear month</button>
     </form>
   </div>
+      </div>
+    </app-filter-bar>
 
   @if (runs(); as list) {
     @if (list.length === 0) {
@@ -90,3 +94,7 @@
     <app-payroll-run-actions [run]="run" (changed)="load()" />
   </div>
 </ng-template>
+
+@if (campuses().length > 0) {
+  <app-create-fab [module]="fabModule" (pressed)="prepare()" i18n-label="@@payrollRuns.prepareHeading" label="Prepare a payroll run" />
+}

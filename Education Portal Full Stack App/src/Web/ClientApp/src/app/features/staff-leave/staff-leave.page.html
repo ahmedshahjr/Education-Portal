@@ -122,3 +122,5 @@
 </ng-template>
 
 <ng-template #detailsCell let-row><button mat-button type="button" (click)="openDetail(row)" i18n="@@staffLeave.action.details">Details</button></ng-template>
+
+<app-create-fab [module]="fabModule" (pressed)="apply()" i18n-label="@@staffLeave.form.apply" label="Apply for leave" />

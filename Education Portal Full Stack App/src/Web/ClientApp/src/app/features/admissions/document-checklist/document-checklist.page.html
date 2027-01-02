@@ -24,3 +24,5 @@
     <button table-actions mat-flat-button type="button" (click)="add()" i18n="@@documentChecklist.add">Add document</button>
   }
 </app-data-table>
+
+<app-create-fab [module]="fabModule" (pressed)="add()" i18n-label="@@documentChecklist.add" label="Add document" />

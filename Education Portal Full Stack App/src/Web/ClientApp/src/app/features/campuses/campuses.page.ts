@@ -16,6 +16,7 @@ import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confir
 import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import {
@@ -43,6 +44,7 @@ import {
     PageHeaderComponent,
     EmptyStateComponent,
     StatusBadgeComponent,
+    CreateFabComponent,
     AppIconComponent,
     DataTableComponent,
   ],

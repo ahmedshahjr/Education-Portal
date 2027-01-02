@@ -80,3 +80,7 @@
     }
   </mat-card-content>
 </mat-card>
+
+@if (campusId() !== null) {
+  <app-create-fab [module]="fabModule" route="/library/books/new" [queryParams]="{ campusId: campusId() }" i18n-label="@@library.addBook" label="Add book" />
+}

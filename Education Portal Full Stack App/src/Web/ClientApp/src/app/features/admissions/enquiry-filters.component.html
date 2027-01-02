@@ -1,3 +1,5 @@
+<app-filter-bar [searchable]="false">
+  <div filter-controls>
 <form class="mm-adm__filters" [formGroup]="filterForm" (ngSubmit)="apply()" aria-label="Filter enquiries" i18n-aria-label="@@admissions.filtersLabel">
   <mat-form-field appearance="outline" subscriptSizing="dynamic">
     <mat-label i18n="@@admissions.filterFrom">Submitted from</mat-label>
@@ -16,3 +18,5 @@
   }
   <button mat-stroked-button type="button" (click)="clearDates()" i18n="@@admissions.clearDates">Clear dates</button>
 </form>
+  </div>
+</app-filter-bar>

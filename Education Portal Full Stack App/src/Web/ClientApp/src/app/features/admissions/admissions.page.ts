@@ -7,6 +7,7 @@ import { MODULE_CODES } from '../../core/modules/modules.service';
 import { RightsService } from '../../core/rights/rights.service';
 import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 import { FORM_DIALOG } from '../../shared/components/entity-form/form-dialog.component';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import {
   AccessRight,
@@ -33,6 +34,7 @@ import { ProvisionalChildrenComponent } from './provisional-children.component';
     ProvisionalChildrenComponent,
     EnquiryFiltersComponent,
     EnquiryTableComponent,
+    CreateFabComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admissions.page.html',
@@ -43,6 +45,7 @@ export class AdmissionsPage implements OnInit {
   private readonly provisionalClient = inject(ProvisionalEnrolmentsClient);
   private readonly dialog = inject(MatDialog);
   private readonly rights = inject(RightsService);
+  protected readonly admissionsModule = MODULE_CODES.admissions;
   protected readonly campusScope = inject(CampusScopeService);
 
   protected readonly enquiries = signal<readonly AdmissionEnquiryDto[]>([]);

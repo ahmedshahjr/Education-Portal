@@ -21,3 +21,7 @@
     />
   </mat-card-content>
 </mat-card>
+
+@if (canRecord()) {
+  <app-create-fab [module]="admissionsModule" label="Record enquiry" i18n-label="@@admissions.add" route="/admissions/new" />
+}

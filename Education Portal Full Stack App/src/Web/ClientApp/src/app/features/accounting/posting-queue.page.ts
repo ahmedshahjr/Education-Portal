@@ -22,6 +22,7 @@ import {
   RetryFailedPostingsResult,
 } from '../../web-api-client';
 import { utcDateOrUndefined } from './posting-queue.logic';
+import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
 
 /**
  * The sub-ledger posting queue (EDP-46): the fee postings to the general ledger with their status, retry count and linked voucher,
@@ -40,7 +41,7 @@ import { utcDateOrUndefined } from './posting-queue.logic';
     MatInputModule,
     MatSelectModule,
     RouterLink,
-  ],
+    FilterBarComponent,],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './posting-queue.page.html',

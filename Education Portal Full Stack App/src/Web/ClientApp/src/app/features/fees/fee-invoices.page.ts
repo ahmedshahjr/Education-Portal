@@ -56,6 +56,8 @@ import {
   VOID_REASON_MAX_LENGTH,
 } from './fee-invoices.logic';
 import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
+import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
 
 /**
  * Fee invoices of a campus (EDP-41): the invoices of one billing period, and the steps on them, each asked for in its
@@ -73,12 +75,14 @@ import { requestedCampusId } from '../../shared/components/campus-filter/request
     MatSelectModule,
     DataTableComponent,
     EmptyStateComponent,
-  ],
+    CreateFabComponent,
+    FilterBarComponent,],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fee-invoices.page.html',
   styleUrl: './fee-invoices.page.css',
 })
 export class FeeInvoicesPage {
+  protected readonly fabModule = ModuleCode.Fees;
   private readonly invoices = inject(FeeInvoicesClient);
   private readonly countryPacks = inject(CountryPacksClient);
   private readonly campusesClient = inject(CampusesClient);

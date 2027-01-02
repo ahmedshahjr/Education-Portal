@@ -31,6 +31,8 @@ import {
 import { PayrollPrepareData, PayrollPrepareDialog } from './payroll-prepare.dialog';
 import { PayrollRunActionsComponent } from './payroll-run-actions.component';
 import { billingMonthOf, payrollStatusLabel } from './payroll-runs.logic';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
+import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
 
 /**
  * HR & Payroll: the monthly payroll runs of a campus (EDP-59). A run is prepared by one person, approved by a second one,
@@ -55,13 +57,15 @@ import { billingMonthOf, payrollStatusLabel } from './payroll-runs.logic';
     LoadingStateComponent,
     PageHeaderComponent,
     PayrollRunActionsComponent,
-  ],
+    CreateFabComponent,
+    FilterBarComponent,],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './payroll-runs.page.html',
   styleUrl: './payroll-runs.page.css',
 })
 export class PayrollRunsPage {
+  protected readonly fabModule = ModuleCode.HrPayroll;
   private readonly runsClient = inject(PayrollRunsClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly rights = inject(RightsService);

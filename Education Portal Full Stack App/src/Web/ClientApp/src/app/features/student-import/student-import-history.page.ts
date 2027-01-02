@@ -13,6 +13,7 @@ import { ToastService } from '../../shared/services/toast.service';
 import { CampusDto, CampusesClient } from '../../web-api-client';
 import { hasErrorReport, ImportBatch, ImportHistoryFilter, ImportOutcome, isImportRangeValid } from './student-import-history.logic';
 import { StudentImportHistoryService } from './student-import-history.service';
+import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
 
 /**
  * The history of student imports (EDP-32): every commit, completed or failed, with its batch id, its uploader and its
@@ -31,7 +32,7 @@ import { StudentImportHistoryService } from './student-import-history.service';
     MatInputModule,
     MatSelectModule,
     PageHeaderComponent,
-  ],
+    FilterBarComponent,],
   providers: [provideNativeDateAdapter()],
   templateUrl: './student-import-history.page.html',
   styleUrl: './student-import-history.page.css',

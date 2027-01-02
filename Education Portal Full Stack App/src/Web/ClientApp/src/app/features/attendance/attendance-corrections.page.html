@@ -7,7 +7,9 @@
 
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
-    <div class="mm-ac__filters">
+    <app-filter-bar [searchable]="false">
+      <div filter-controls>
+        <div class="mm-ac__filters">
       <app-campus-filter [campuses]="campusOptions()" [value]="campusId()" (selected)="setCampus($event)" />
       <mat-form-field appearance="outline">
         <mat-label i18n="@@attendance.colSection">Section</mat-label>
@@ -49,6 +51,8 @@
         <mat-datepicker #toPicker />
       </mat-form-field>
     </div>
+      </div>
+    </app-filter-bar>
     @if (loadError(); as message) {
       <app-empty-state
         tone="error"

@@ -1,6 +1,8 @@
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
-    <mat-form-field appearance="outline" class="fee-invoices__campus">
+    <app-filter-bar [searchable]="false">
+      <div filter-controls>
+        <mat-form-field appearance="outline" class="fee-invoices__campus">
       <mat-label i18n="@@fees.campus">Campus</mat-label>
       <mat-select [value]="campusId()" (selectionChange)="selectCampus($event.value)">
         @for (campus of campuses(); track campus.id) {
@@ -34,6 +36,8 @@
     <mat-checkbox class="fee-invoices__overdue" [checked]="overdueOnly()" (change)="selectOverdueOnly($event.checked)" i18n="@@fees.filter.overdue">
       Overdue only
     </mat-checkbox>
+      </div>
+    </app-filter-bar>
 
     @if (campusId() === null) {
       <app-empty-state
@@ -145,3 +149,7 @@
     }
   </div>
 </ng-template>
+
+@if (campusId() !== null) {
+  <app-create-fab [module]="fabModule" (pressed)="bill()" i18n-label="@@fees.billHeading" label="Bill a period" />
+}

@@ -1,6 +1,6 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -8,12 +8,17 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTabsModule } from '@angular/material/tabs';
 import { provideNativeDateAdapter } from '@angular/material/core';
-import { RouterLink } from '@angular/router';
 import { ConnectivityService } from '../../../core/http/connectivity.service';
+import { RightsService } from '../../../core/rights/rights.service';
+import { BarChartItem } from '../../../shared/components/bar-chart/bar-chart.component';
 import { CampusFilterComponent, CampusOption } from '../../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../../shared/components/campus-filter/load-campus-options';
-import { AcademicYearDto, AcademicYearsClient, CampusesClient, DashboardKpisDto, KpiCardDto, KpiMoneyCardDto } from '../../../web-api-client';
+import { DonutSlice } from '../../../shared/components/donut-chart/donut-chart.component';
+import { StatCardComponent, StatCardTone } from '../../../shared/components/stat-card/stat-card.component';
+import { AppIconName } from '../../../shared/models/navigation.models';
+import { AccessRight, AcademicYearDto, AcademicYearsClient, CampusesClient, DashboardKpisDto, KpiCardDto, KpiMoneyCardDto, ModuleCode } from '../../../web-api-client';
 import { DashboardKpisApi, DashboardViewName } from './dashboard-kpis.api';
 import { FEE_KPI_ROUTES, feeKpiLabels } from './fee-kpi-cards';
 import { SCHOOL_KPI_ROUTES, schoolKpiLabels } from './school-kpi-cards';
@@ -28,14 +33,58 @@ function isForbiddenError(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'status' in error && (error as { status: unknown }).status === 403;
 }
 
+/** Canonical top-4 headline KPI keys; narrower roles fall back to their own returned count cards. */
+export const HEADLINE_KPI_KEYS = [
+  'active-students',
+  'active-staff',
+  'attendance-rate',
+  'fee-collection-rate',
+] as const;
+
+/** Headline money KPIs promoted when a role (e.g. Accountant) has fewer than 4 count cards. */
+export const HEADLINE_MONEY_KEYS = [
+  'fees-collected',
+  'fees-billed',
+  'cash-bank-position',
+  'profit-and-loss',
+] as const;
+
+export interface DashboardFeesChartData {
+  readonly donutSlices: readonly DonutSlice[];
+  readonly donutTotal: string;
+  readonly donutSummary: string;
+  readonly collectionItems: readonly BarChartItem[];
+}
+
+export interface KpiCardGroup {
+  readonly id: 'students' | 'finance' | 'staff' | 'academics';
+  readonly label: string;
+  readonly cards: readonly KpiCardDto[];
+  readonly moneyCards: readonly KpiMoneyCardDto[];
+}
+
 /**
- * The live KPI cards of the school dashboard (EDP-50). The server decides which cards the user may see and filters every number
- * by campus and period; this component shows them, filters by campus and period, links each card to its screen and exports what
- * is on screen. A card the server leaves out is not drawn, so a user without a module or right sees fewer cards, not zeros.
+ * School dashboard KPIs (EDP-50 / UI-3.2):
+ * - Top: 4 headline KPI stat tiles (whole-card tappable with corner › when user has permission; no separate Open button).
+ * - Middle: projected charts + recent admissions slot.
+ * - Bottom: Filters + Export CSV/PDF + remaining role cards grouped into pill tabs (Students, Finance, Staff, Academics).
+ * Server enforces role/campus/module access; card-set picker never widens access.
  */
 @Component({
   selector: 'app-dashboard-kpis',
-  imports: [CurrencyPipe, DecimalPipe, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, RouterLink, CampusFilterComponent],
+  imports: [
+    CurrencyPipe,
+    DecimalPipe,
+    MatButtonModule,
+    MatCardModule,
+    MatDatepickerModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatTabsModule,
+    CampusFilterComponent,
+    StatCardComponent,
+  ],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard-kpis.component.html',
@@ -46,7 +95,10 @@ export class DashboardKpisComponent {
   private readonly campusesClient = inject(CampusesClient);
   private readonly yearsClient = inject(AcademicYearsClient);
   private readonly connectivity = inject(ConnectivityService);
+  private readonly rights = inject(RightsService);
   private readonly destroyRef = inject(DestroyRef);
+
+  readonly feesChartsChange = output<DashboardFeesChartData>();
 
   protected readonly skeletonPlaceholders = [1, 2, 3, 4] as const;
   protected readonly cards = signal<KpiCardDto[] | null>(null);
@@ -62,11 +114,109 @@ export class DashboardKpisComponent {
   protected readonly view = signal<DashboardViewName>('All');
   protected readonly viewOptions: readonly DashboardViewName[] = ['All', 'Principal', 'Accountant', 'HrManager', 'AcademicCoordinator', 'Admissions'];
 
-  /** Top 4 headline KPI cards highlighted above the remaining role-set pool cards. */
-  protected readonly headlineCards = computed(() => (this.cards() ?? []).slice(0, 4));
-  protected readonly remainingCards = computed(() => (this.cards() ?? []).slice(4));
+  /** Top 4 headline KPI cards: prioritizes the 4 canonical school KPIs, then fills from remaining count cards for narrower roles. */
+  protected readonly headlineCards = computed<readonly KpiCardDto[]>(() => {
+    const all = this.cards() ?? [];
+    const picked: KpiCardDto[] = [];
+    const pickedKeys = new Set<string>();
+    for (const key of HEADLINE_KPI_KEYS) {
+      const match = all.find((c) => c.key === key);
+      if (match) {
+        picked.push(match);
+        pickedKeys.add(match.key);
+      }
+    }
+    for (const card of all) {
+      if (picked.length >= 4) {
+        break;
+      }
+      if (!pickedKeys.has(card.key)) {
+        picked.push(card);
+        pickedKeys.add(card.key);
+      }
+    }
+    return picked;
+  });
 
-  /** The same rule the server applies: the period's last day is not before its first day. Mirrored so the page says so first. */
+  /** Money cards promoted into the top-4 headline row when fewer than 4 count cards exist (e.g. Accountant view). */
+  protected readonly headlineMoneyCards = computed<readonly KpiMoneyCardDto[]>(() => {
+    const slots = 4 - this.headlineCards().length;
+    if (slots <= 0) {
+      return [];
+    }
+    const all = this.moneyCards();
+    const picked: KpiMoneyCardDto[] = [];
+    const pickedKeys = new Set<string>();
+    for (const key of HEADLINE_MONEY_KEYS) {
+      if (picked.length >= slots) break;
+      const match = all.find((m) => m.key === key);
+      if (match) {
+        picked.push(match);
+        pickedKeys.add(match.key);
+      }
+    }
+    for (const card of all) {
+      if (picked.length >= slots) break;
+      if (!pickedKeys.has(card.key)) {
+        picked.push(card);
+        pickedKeys.add(card.key);
+      }
+    }
+    return picked;
+  });
+
+  protected readonly remainingCards = computed<readonly KpiCardDto[]>(() => {
+    const headlineKeys = new Set(this.headlineCards().map((c) => c.key));
+    return (this.cards() ?? []).filter((c) => !headlineKeys.has(c.key));
+  });
+
+  protected readonly remainingMoneyCards = computed<readonly KpiMoneyCardDto[]>(() => {
+    const headlineKeys = new Set(this.headlineMoneyCards().map((c) => c.key));
+    return this.moneyCards().filter((c) => !headlineKeys.has(c.key));
+  });
+
+  /** Remaining count + money cards grouped into domain pill tabs so 27 cards are never dumped at once. */
+  protected readonly cardGroups = computed<readonly KpiCardGroup[]>(() => {
+    const rem = this.remainingCards();
+    const money = this.remainingMoneyCards();
+    const groups: KpiCardGroup[] = [
+      {
+        id: 'students',
+        label: $localize`:@@students.title:Students`,
+        cards: rem.filter((c) => c.module === 'Students' || c.module === 'Admissions' || c.module === 'Attendance'),
+        moneyCards: [],
+      },
+      {
+        id: 'finance',
+        label: $localize`:@@nav.finance:Finance`,
+        cards: rem.filter((c) => c.module === 'Fees' || c.module === 'Accounting'),
+        moneyCards: money,
+      },
+      {
+        id: 'staff',
+        label: $localize`:@@nav.staff:Staff`,
+        cards: rem.filter((c) => c.module === 'Staff' || c.module === 'HrPayroll'),
+        moneyCards: [],
+      },
+      {
+        id: 'academics',
+        label: $localize`:@@nav.academics:Academics`,
+        cards: rem.filter(
+          (c) =>
+            c.module !== 'Students' &&
+            c.module !== 'Admissions' &&
+            c.module !== 'Attendance' &&
+            c.module !== 'Fees' &&
+            c.module !== 'Accounting' &&
+            c.module !== 'Staff' &&
+            c.module !== 'HrPayroll'
+        ),
+        moneyCards: [],
+      },
+    ];
+    return groups.filter((g) => g.cards.length > 0 || g.moneyCards.length > 0);
+  });
+
   protected readonly periodValid = computed(() => {
     const from = this.from();
     const to = this.to();
@@ -89,9 +239,40 @@ export class DashboardKpisComponent {
         untracked(() => this.load());
       }
     });
+
+    effect(() => {
+      const cards = this.cards() ?? [];
+      const money = this.moneyCards();
+      this.feesChartsChange.emit(this.buildFeesChartData(cards, money));
+    });
   }
 
-  /** Sets the period to an academic year's first and last day, or clears the period for `null`. */
+  protected kpiTone(card: { module?: string }): StatCardTone {
+    switch (card.module) {
+      case 'Students': return 'primary';
+      case 'Staff': return 'secondary';
+      case 'Attendance': return 'success';
+      case 'Fees':
+      case 'Accounting': return 'warning';
+      case 'Admissions': return 'info';
+      case 'HrPayroll': return 'error';
+      default: return 'primary';
+    }
+  }
+
+  protected kpiIcon(card: { module?: string }): AppIconName {
+    switch (card.module) {
+      case 'Students': return 'users';
+      case 'Staff': return 'user-circle';
+      case 'Attendance': return 'calendar';
+      case 'Fees':
+      case 'Accounting': return 'dollar-sign';
+      case 'Admissions': return 'user-plus';
+      case 'HrPayroll': return 'file-text';
+      default: return 'bar-chart-3';
+    }
+  }
+
   protected chooseYear(yearId: string | null): void {
     const year = this.years().find((y) => y.id === yearId);
     if (!year) {
@@ -103,19 +284,16 @@ export class DashboardKpisComponent {
     this.selectedYear.set(yearId);
   }
 
-  /** Filters every card to one campus, or to all campuses for `null`. */
   protected choose(campusId: string | null): void {
     this.selectedCampus.set(campusId);
     this.load();
   }
 
-  /** Shows one card set: all of them, the principal's or the accountant's. */
   protected chooseView(view: DashboardViewName): void {
     this.view.set(view);
     this.load();
   }
 
-  /** Sets the first and last day of the period and reloads the cards. An incomplete or reversed period is not sent. */
   protected choosePeriod(from: Date | null, to: Date | null): void {
     this.selectedYear.set(null);
     this.from.set(from);
@@ -154,12 +332,38 @@ export class DashboardKpisComponent {
       });
   }
 
-  /** The label of a KPI card, by its key. Unknown keys are not shown. */
+  private buildFeesChartData(cards: readonly KpiCardDto[], money: readonly KpiMoneyCardDto[]): DashboardFeesChartData {
+    const rateCard = cards.find((c) => c.key === 'fee-collection-rate');
+    let donutSlices: DonutSlice[] = [];
+    let donutTotal = '';
+    let donutSummary = '';
+    if (rateCard) {
+      const paid = Math.max(0, Math.min(100, Math.round(rateCard.value)));
+      const remaining = Math.max(0, 100 - paid);
+      donutSlices = [
+        { key: 'paid', label: $localize`:@@dashboard.kpi.feesCollected:Fees collected`, count: paid, color: '#00ceb6' },
+        { key: 'outstanding', label: $localize`:@@dashboard.kpi.feesNotDue:Fees not yet due`, count: remaining, color: '#ffae1f' },
+      ];
+      donutTotal = `${paid}%`;
+      donutSummary = `${paid}% / ${remaining}%`;
+    }
+
+    const bucketKeys = ['fees-collected', 'fees-not-due', 'fees-overdue-1-30', 'fees-overdue-31-60', 'fees-overdue'] as const;
+    const collectionItems: BarChartItem[] = [];
+    for (const key of bucketKeys) {
+      const match = money.find((m) => m.key === key);
+      if (match && match.totals.length > 0) {
+        const primaryTotal = match.totals[0].amount;
+        collectionItems.push({ name: this.label(match), value: primaryTotal });
+      }
+    }
+    return { donutSlices, donutTotal, donutSummary, collectionItems };
+  }
+
   protected label(card: { key: string }): string {
     return { ...schoolKpiLabels(), ...feeKpiLabels() }[card.key] ?? '';
   }
 
-  /** The name of a card set, shown in the view picker. */
   protected viewLabel(view: DashboardViewName): string {
     switch (view) {
       case 'Principal':
@@ -177,17 +381,28 @@ export class DashboardKpisComponent {
     }
   }
 
-  /** The campus the drill-down opens with: the campus chosen on the dashboard, or none for every campus. */
   protected campusQuery(): { campusId: string | null } {
     return { campusId: this.selectedCampus() };
   }
 
-  /** The screen a card drills into, or null when the card has none. */
-  protected drillDown(card: { key: string }): string | null {
-    return SCHOOL_KPI_ROUTES[card.key] ?? FEE_KPI_ROUTES[card.key] ?? null;
+  /**
+   * The screen a card drills into, or null when the card has no route OR the user does not hold View permission
+   * for its module (so non-permitted cards render as static tiles with no › arrow).
+   */
+  protected drillDown(card: { key: string; module?: string }): string | null {
+    const route = SCHOOL_KPI_ROUTES[card.key] ?? FEE_KPI_ROUTES[card.key] ?? null;
+    if (!route) {
+      return null;
+    }
+    if (this.rights.loaded() && card.module) {
+      const campusId = this.selectedCampus() ?? undefined;
+      if (!this.rights.can(card.module as ModuleCode, AccessRight.View, campusId)) {
+        return null;
+      }
+    }
+    return route;
   }
 
-  /** The dashboard table as a PDF: the title, the campus and period on screen, then every row (EDP-50). */
   protected exportPdf(): void {
     const cards = this.cards();
     if (!cards || this.isEmpty()) {
@@ -204,7 +419,6 @@ export class DashboardKpisComponent {
     this.download('Pdf', () => kpiRowsToPdf(rows, title, subtitle), 'dashboard-kpis.pdf');
   }
 
-  /** Exports the cards on screen as CSV, so the file shows the same numbers as the page. */
   protected exportCsv(): void {
     const cards = this.cards();
     if (!cards || this.isEmpty()) {
@@ -215,7 +429,6 @@ export class DashboardKpisComponent {
     this.download('Csv', () => new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'dashboard-kpis.csv');
   }
 
-  /** Records the export first; a file is written only once the server has logged it. */
   private download(format: 'Csv' | 'Pdf', build: () => Blob, fileName: string): void {
     this.exportFailed.set(false);
     this.dashboard

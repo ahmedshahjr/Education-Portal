@@ -32,6 +32,8 @@ import {
 } from '../../web-api-client';
 import { isVoucherBetween, REVERSAL_REASON_MAX_LENGTH, voucherDateKey } from './vouchers.logic';
 import { VoucherAttachmentsComponent } from './voucher-attachments.component';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
+import { FilterBarComponent } from '../../shared/components/filter-bar/filter-bar.component';
 
 /**
  * Manual journal vouchers (EDP-45): the school's vouchers with their details, the approval of a voucher by a second person,
@@ -52,13 +54,15 @@ import { VoucherAttachmentsComponent } from './voucher-attachments.component';
     MatInputModule,
     MatSelectModule,
     VoucherAttachmentsComponent,
-  ],
+    CreateFabComponent,
+    FilterBarComponent,],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vouchers.page.html',
   styleUrl: './vouchers.page.css',
 })
 export class VouchersPage {
+  protected readonly fabModule = MODULE_CODES.accounting;
   private readonly vouchersClient = inject(JournalVouchersClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly toast = inject(ToastService);

@@ -19,17 +19,39 @@
     </div>
   } @else {
     <div class="mm-grid">
+      @if (feesDonutSlices().length > 0) {
+        <div class="mm-col-6 mm-col-md-12">
+          <mat-card class="mm-card mm-elevated mm-school-overview__card">
+            <mat-card-content>
+              <h2 class="mm-school-overview__title" i18n="@@dashboard.kpi.feesCollectedPct">Fees collected of billed</h2>
+              <app-donut-chart [slices]="feesDonutSlices()" [total]="feesDonutTotal()" [summary]="feesDonutSummary()" />
+            </mat-card-content>
+          </mat-card>
+        </div>
+      }
+      @if (feeCollectionItems().length > 0) {
+        <div class="mm-col-6 mm-col-md-12">
+          <mat-card class="mm-card mm-elevated mm-school-overview__card">
+            <mat-card-content>
+              <h2 class="mm-school-overview__title" i18n="@@dashboard.kpi.feesCollected">Fees collected</h2>
+              <app-bar-chart variant="area" color="#8965e5" [items]="feeCollectionItems()" />
+            </mat-card-content>
+          </mat-card>
+        </div>
+      }
       @for (chart of charts(); track chart.title) {
         <div class="mm-col-6 mm-col-md-12">
           <mat-card class="mm-card mm-elevated mm-school-overview__card">
             <mat-card-content>
               <h2 class="mm-school-overview__title">{{ chart.title }}</h2>
-              <app-bar-chart [items]="chart.items" />
+              <app-bar-chart [variant]="chart.variant" [color]="chart.color" [unit]="chart.unit ?? ''" [items]="chart.items" />
             </mat-card-content>
           </mat-card>
         </div>
       } @empty {
-        <p class="mm-col-12" i18n="@@overview.school.empty">There are no charts for your modules and campuses yet.</p>
+        @if (feesDonutSlices().length === 0 && feeCollectionItems().length === 0) {
+          <p class="mm-col-12" i18n="@@overview.school.empty">There are no charts for your modules and campuses yet.</p>
+        }
       }
     </div>
   }

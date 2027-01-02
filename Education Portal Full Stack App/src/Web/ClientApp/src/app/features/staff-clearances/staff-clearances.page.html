@@ -85,3 +85,7 @@
   }
   <button mat-button type="button" (click)="showHistory(row)" i18n="@@staffClearances.col.history">History</button>
 </ng-template>
+
+@if (view.controls.campusId.value) {
+  <app-create-fab [module]="fabModule" (pressed)="record()" i18n-label="@@staffClearances.form.record" label="Record clearance" />
+}

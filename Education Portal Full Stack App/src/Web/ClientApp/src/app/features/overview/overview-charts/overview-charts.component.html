@@ -7,10 +7,7 @@
           @if (schoolTotal() === 0) {
             <p class="mm-chart-card__empty" i18n="@@overview.chart.noSchools">No schools yet, so there is nothing to chart.</p>
           } @else {
-            <ng-container
-              [ngTemplateOutlet]="donut"
-              [ngTemplateOutletContext]="{ slices: activeSlices(), total: schoolTotal(), summary: activeSummary(), classPrefix: 'active' }"
-            />
+            <app-donut-chart [slices]="activeSlices()" [total]="schoolTotal()" [summary]="activeSummary()" />
           }
         </mat-card-content>
       </mat-card>
@@ -23,10 +20,7 @@
           @if (schoolTotal() === 0) {
             <p class="mm-chart-card__empty" i18n="@@overview.chart.noSchools">No schools yet, so there is nothing to chart.</p>
           } @else {
-            <ng-container
-              [ngTemplateOutlet]="donut"
-              [ngTemplateOutletContext]="{ slices: subscriptionSlices(), total: schoolTotal(), summary: subscriptionSummary(), classPrefix: 'sub' }"
-            />
+            <app-donut-chart [slices]="subscriptionSlices()" [total]="schoolTotal()" [summary]="subscriptionSummary()" />
           }
         </mat-card-content>
       </mat-card>
@@ -39,41 +33,10 @@
           @if (!hasCampuses()) {
             <p class="mm-chart-card__empty" i18n="@@overview.chart.noCampuses">No campuses yet, so there is nothing to chart.</p>
           } @else {
-            <app-bar-chart [items]="campusBars()" />
+            <app-bar-chart variant="bar" [items]="campusBars()" />
           }
         </mat-card-content>
       </mat-card>
     </div>
   </div>
 </section>
-
-<ng-template #donut let-slices="slices" let-total="total" let-summary="summary" let-classPrefix="classPrefix">
-  <div class="mm-donut">
-    <svg class="mm-donut__svg" viewBox="0 0 100 100" role="img" [attr.aria-label]="summary" focusable="false">
-      <circle class="mm-donut__track" cx="50" cy="50" [attr.r]="radius" transform="rotate(-90 50 50)" />
-      @for (slice of slices; track slice.key) {
-        @if (slice.count > 0) {
-          <circle
-            [class]="'mm-donut__segment mm-donut__segment--' + classPrefix + '-' + slice.key"
-            cx="50"
-            cy="50"
-            [attr.r]="radius"
-            [attr.stroke-dasharray]="slice.dash"
-            [attr.stroke-dashoffset]="slice.offset"
-            transform="rotate(-90 50 50)"
-          />
-        }
-      }
-      <text class="mm-donut__total" x="50" y="50" text-anchor="middle" dominant-baseline="central">{{ total }}</text>
-    </svg>
-    <ul class="mm-chart-legend">
-      @for (slice of slices; track slice.key) {
-        <li class="mm-chart-legend__item">
-          <span class="mm-chart-legend__swatch mm-chart-legend__swatch--{{ classPrefix }}-{{ slice.key }}" aria-hidden="true"></span>
-          <span class="mm-chart-legend__label">{{ slice.label }}</span>
-          <strong class="mm-chart-legend__value">{{ slice.count }}</strong>
-        </li>
-      }
-    </ul>
-  </div>
-</ng-template>

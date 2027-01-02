@@ -118,3 +118,7 @@
     }
   </mat-card-content>
 </mat-card>
+
+@if (campusId() !== null) {
+  <app-create-fab [module]="fabModule" route="/fees/schedules/new" [queryParams]="{ campusId: campusId() }" i18n-label="@@fees.schedule.addHeading" label="Set fee schedule" />
+}

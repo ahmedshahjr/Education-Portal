@@ -22,7 +22,9 @@
       </div>
     </div>
 
-    <div class="vouchers-page__filters">
+    <app-filter-bar [searchable]="false">
+      <div filter-controls>
+        <div class="vouchers-page__filters">
       <mat-form-field>
         <mat-label i18n="@@vouchers.filter.from">From</mat-label>
         <input matInput [matDatepicker]="fromPicker" [value]="toPickerDate(fromDate())" (dateChange)="fromDate.set(fromPickerDate($event.value))" />
@@ -36,6 +38,8 @@
         <mat-datepicker #toPicker />
       </mat-form-field>
     </div>
+      </div>
+    </app-filter-bar>
 
     @if (vouchers().length === 0) {
     <p class="vouchers-page__hint" i18n="@@vouchers.empty">No vouchers yet.</p>
@@ -136,3 +140,5 @@
     }
   </div>
 </ng-template>
+
+<app-create-fab [module]="fabModule" route="/journal-vouchers/new" i18n-label="@@vouchers.postTitle" label="Post a voucher" />

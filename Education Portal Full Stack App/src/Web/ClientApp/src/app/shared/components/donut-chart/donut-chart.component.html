@@ -1,0 +1,32 @@
+<div class="mm-donut" role="img" [attr.aria-label]="summary()">
+  <div class="mm-donut__canvas">
+    @if (canRenderChart) {
+      <apx-chart
+        [series]="series()"
+        [labels]="labels()"
+        [colors]="colors()"
+        [chart]="chart()"
+        [plotOptions]="plotOptions()"
+        [dataLabels]="dataLabels"
+        [legend]="legend"
+        [stroke]="stroke"
+        [states]="states"
+        [theme]="theme()"
+        [tooltip]="tooltip()"
+      />
+    } @else {
+      <div class="mm-donut__fallback" aria-hidden="true">
+        <strong class="mm-donut__total">{{ total() }}</strong>
+      </div>
+    }
+  </div>
+  <ul class="mm-chart-legend">
+    @for (slice of slices(); track slice.key) {
+      <li class="mm-chart-legend__item">
+        <span class="mm-chart-legend__swatch" [style.background]="slice.color" aria-hidden="true"></span>
+        <span class="mm-chart-legend__label">{{ slice.label }}</span>
+        <strong class="mm-chart-legend__value">{{ slice.count }}</strong>
+      </li>
+    }
+  </ul>
+</div>

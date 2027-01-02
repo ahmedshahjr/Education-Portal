@@ -12,6 +12,7 @@ import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confir
 import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { ModuleCode, ModulesClient, SchoolRoleDto, SchoolRolesClient } from '../../web-api-client';
@@ -33,12 +34,14 @@ import type { RoleModule } from './role-form.base';
     AppIconComponent,
     DataTableComponent,
     StatusBadgeComponent,
+    CreateFabComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './roles.page.html',
   styleUrl: './roles.page.css',
 })
 export class RolesPage {
+  protected readonly rolesModule = ModuleCode.UsersRoles;
   private readonly rolesClient = inject(SchoolRolesClient);
   private readonly modulesClient = inject(ModulesClient);
   private readonly toast = inject(ToastService);

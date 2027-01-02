@@ -15,6 +15,7 @@ import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { ToastService } from '../../shared/services/toast.service';
 import { AccessRight, CampusDto, CampusesClient, ClubsClient, IClubDto, SetClubStatusCommand } from '../../web-api-client';
 import { clubCategoryLabel } from './clubs.logic';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 
 /** A club as the table shows it, with its campus name for the list. */
 interface ClubRow extends IClubDto {
@@ -37,11 +38,12 @@ interface ClubRow extends IClubDto {
     EmptyStateComponent,
     CampusFilterComponent,
     HasRightDirective,
-  ],
+    CreateFabComponent,],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './clubs.page.html',
 })
 export class ClubsPage {
+  protected readonly fabModule = MODULE_CODES.academicSetup;
   private readonly clubsClient = inject(ClubsClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly toast = inject(ToastService);

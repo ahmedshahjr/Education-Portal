@@ -35,6 +35,7 @@ import { LeaveBalanceTableComponent } from './leave-balance-table.component';
 import { StaffLeaveAllowanceData, StaffLeaveAllowanceDialog } from './staff-leave-allowance.dialog';
 import { LeaveAnswer, StaffLeaveAnswerData, StaffLeaveAnswerDialog } from './staff-leave-answer.dialog';
 import { StaffLeaveApplyData, StaffLeaveApplyDialog } from './staff-leave-apply.dialog';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 
 /**
  * Staff leave of one campus (HR & Payroll, EDP-57): the applications on the campus, and buttons that open a dialog to apply
@@ -43,12 +44,14 @@ import { StaffLeaveApplyData, StaffLeaveApplyDialog } from './staff-leave-apply.
  */
 @Component({
   selector: 'app-staff-leave-page',
-  imports: [DataTableComponent, EmptyStateComponent, LeaveBalanceTableComponent, CalendarDatePipe, LocalDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [DataTableComponent, EmptyStateComponent, LeaveBalanceTableComponent, CalendarDatePipe, LocalDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+    CreateFabComponent,],
   templateUrl: './staff-leave.page.html',
   styleUrl: './staff-leave.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StaffLeavePage {
+  protected readonly fabModule = ModuleCode.HrPayroll;
   private readonly leave = inject(LeaveClient);
   private readonly campuses = inject(CampusesClient);
   private readonly people = inject(UserDetailsClient);

@@ -39,6 +39,7 @@ import {
 } from '../../web-api-client';
 import { exitDepartmentLabel, exitStatusLabel, exitTypeLabel, isStaffMember, filterExits, departmentOf } from './exit-clearances.logic';
 import { ExitStartData, ExitStartDialog } from './exit-start.dialog';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 
 /**
  * HR & Payroll: staff who are leaving. An exit is opened with a reason and exit date, each department (Library, Inventory,
@@ -60,13 +61,14 @@ import { ExitStartData, ExitStartDialog } from './exit-start.dialog';
     EmptyStateComponent,
     LoadingStateComponent,
     PageHeaderComponent,
-  ],
+    CreateFabComponent,],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './exit-clearances.page.html',
   styleUrl: './exit-clearances.page.css',
 })
 export class ExitClearancesPage {
+  protected readonly fabModule = ModuleCode.HrPayroll;
   private readonly exitsClient = inject(ExitClearancesClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly peopleClient = inject(UserDetailsClient);
