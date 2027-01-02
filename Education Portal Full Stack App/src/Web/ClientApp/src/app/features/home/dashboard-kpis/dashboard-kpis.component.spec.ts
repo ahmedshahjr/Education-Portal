@@ -60,9 +60,9 @@ describe('DashboardKpisComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(element.querySelector('.mm-kpi-label')?.textContent).toContain('Active students');
+      expect(element.querySelector('.mm-stat-card__label, .mm-kpi-label')?.textContent).toContain('Active students');
     });
-    expect(element.querySelector('.mm-kpi-value')?.textContent).toContain('12');
+    expect(element.querySelector('.mm-stat-card__value, .mm-kpi-value')?.textContent).toContain('12');
     expect(element.querySelector('.mm-kpi-campuses')?.textContent).toContain('Main Campus');
     expect(element.querySelectorAll('.mm-kpi-card')).toHaveLength(2);
     expect(element.querySelector('a.mm-kpi-open')?.getAttribute('href')).toBe('/students');
@@ -77,10 +77,10 @@ describe('DashboardKpisComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(element.querySelector('.mm-kpi-label')?.textContent).toContain('Fees collected');
+      expect(element.querySelector('.mm-stat-card__label, .mm-kpi-label')?.textContent).toContain('Fees collected');
     });
-    expect(element.querySelector('.mm-kpi-value')?.textContent).toContain('AED');
-    expect(element.querySelector('.mm-kpi-value')?.textContent).toContain('650');
+    expect(element.querySelector('.mm-stat-card__value, .mm-kpi-value')?.textContent).toContain('AED');
+    expect(element.querySelector('.mm-stat-card__value, .mm-kpi-value')?.textContent).toContain('650');
     expect(element.querySelector('a.mm-kpi-open')?.getAttribute('href')).toBe('/fees/receipts');
   });
 
@@ -148,7 +148,7 @@ describe('DashboardKpisComponent', () => {
     );
     fixture.detectChanges();
 
-    const label = (fixture.nativeElement as HTMLElement).querySelector('.mm-kpi-label')?.textContent ?? '';
+    const label = (fixture.nativeElement as HTMLElement).querySelector('.mm-stat-card__label, .mm-kpi-label')?.textContent ?? '';
     return { label, drill: fixture.componentInstance['drillDown'](card) };
   };
 
@@ -218,7 +218,7 @@ describe('DashboardKpisComponent', () => {
     expect(sent.request.params.get('view')).toBe('Accountant');
     sent.flush({ cards: [], moneyCards: [feesCard] });
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('.mm-kpi-label')?.textContent).toContain('Fees collected');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.mm-stat-card__label, .mm-kpi-label')?.textContent).toContain('Fees collected');
   });
 
   /** Opens one card set, answers the server with its cards, and returns the labels shown on screen. */
@@ -234,7 +234,7 @@ describe('DashboardKpisComponent', () => {
     expect(sent.request.params.get('view')).toBe(view);
     sent.flush({ cards, moneyCards: [] });
     fixture.detectChanges();
-    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.mm-kpi-label')).map((el) => el.textContent ?? '');
+    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.mm-stat-card__label, .mm-kpi-label')).map((el) => el.textContent ?? '');
   };
 
   it('asks the server for the HR manager card set and shows the pending leave requests', () => {
@@ -329,7 +329,7 @@ describe('DashboardKpisComponent', () => {
     http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [studentsCard], moneyCards: [] });
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(element.querySelector('.mm-kpi-label')?.textContent).toContain('Active students');
+      expect(element.querySelector('.mm-stat-card__label, .mm-kpi-label')?.textContent).toContain('Active students');
     });
   });
 
@@ -344,7 +344,7 @@ describe('DashboardKpisComponent', () => {
       fixture.detectChanges();
       expect(element.querySelector('[role="alert"]')).not.toBeNull();
     });
-    expect(element.querySelector('.mm-kpi-value')).toBeNull();
+    expect(element.querySelector('.mm-stat-card__value, .mm-kpi-value')).toBeNull();
   });
 
   /** Renders one card and returns the Export CSV button. */

@@ -13,6 +13,7 @@
       @if (subtitle()) {
         <span class="mm-stat-card__subtitle">{{ subtitle() }}</span>
       }
+      <ng-content />
     </span>
   </a>
 } @else {
@@ -30,6 +31,7 @@
       @if (subtitle()) {
         <span class="mm-stat-card__subtitle">{{ subtitle() }}</span>
       }
+      <ng-content />
     </span>
   </div>
 }

@@ -12,6 +12,7 @@ import { ConfirmDialogData } from '../../shared/components/confirm-dialog/confir
 import { ConfirmationService } from '../../shared/components/confirm-dialog/confirmation.service';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { CreateFabComponent } from '../../shared/components/create-fab/create-fab.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { AccessRight, ModuleCode, UserDetailsClient, UserDetailsDto } from '../../web-api-client';
@@ -33,12 +34,14 @@ import { AccessRight, ModuleCode, UserDetailsClient, UserDetailsDto } from '../.
     StatusBadgeComponent,
     AppIconComponent,
     DataTableComponent,
+    CreateFabComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './people.page.html',
   styleUrl: './people.page.css',
 })
 export class PeoplePage {
+  protected readonly staffModule = ModuleCode.Staff;
   private readonly peopleClient = inject(UserDetailsClient);
   private readonly toast = inject(ToastService);
   private readonly confirmation = inject(ConfirmationService);

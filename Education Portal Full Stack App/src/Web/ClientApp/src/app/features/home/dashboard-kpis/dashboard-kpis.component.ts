@@ -12,6 +12,8 @@ import { provideNativeDateAdapter } from '@angular/material/core';
 import { RouterLink } from '@angular/router';
 import { ConnectivityService } from '../../../core/http/connectivity.service';
 import { CampusFilterComponent, CampusOption } from '../../../shared/components/campus-filter/campus-filter.component';
+import { StatCardComponent, StatCardTone } from '../../../shared/components/stat-card/stat-card.component';
+import { AppIconName } from '../../../shared/models/navigation.models';
 import { loadCampusOptions } from '../../../shared/components/campus-filter/load-campus-options';
 import { AcademicYearDto, AcademicYearsClient, CampusesClient, DashboardKpisDto, KpiCardDto, KpiMoneyCardDto } from '../../../web-api-client';
 import { DashboardKpisApi, DashboardViewName } from './dashboard-kpis.api';
@@ -35,7 +37,7 @@ function isForbiddenError(error: unknown): boolean {
  */
 @Component({
   selector: 'app-dashboard-kpis',
-  imports: [CurrencyPipe, DecimalPipe, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, RouterLink, CampusFilterComponent],
+  imports: [CurrencyPipe, DecimalPipe, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, RouterLink, CampusFilterComponent, StatCardComponent],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard-kpis.component.html',
@@ -49,6 +51,30 @@ export class DashboardKpisComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly skeletonPlaceholders = [1, 2, 3, 4] as const;
+
+  protected kpiTone(card: KpiCardDto): StatCardTone {
+    switch (card.module) {
+      case 'Students': return 'primary';
+      case 'Staff': return 'secondary';
+      case 'Attendance': return 'success';
+      case 'Fees': return 'warning';
+      case 'Admissions': return 'info';
+      case 'HrPayroll': return 'error';
+      default: return 'primary';
+    }
+  }
+
+  protected kpiIcon(card: KpiCardDto): AppIconName {
+    switch (card.module) {
+      case 'Students': return 'users';
+      case 'Staff': return 'user-circle';
+      case 'Attendance': return 'calendar';
+      case 'Fees': return 'dollar-sign';
+      case 'Admissions': return 'user-plus';
+      case 'HrPayroll': return 'file-text';
+      default: return 'bar-chart-3';
+    }
+  }
   protected readonly cards = signal<KpiCardDto[] | null>(null);
   protected readonly moneyCards = signal<KpiMoneyCardDto[]>([]);
   protected readonly failed = signal(false);

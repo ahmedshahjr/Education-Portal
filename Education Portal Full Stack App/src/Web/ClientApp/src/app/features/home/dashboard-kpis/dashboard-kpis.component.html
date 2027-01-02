@@ -68,25 +68,27 @@
   @if (headlineCards().length > 0) {
     <div class="mm-kpi-grid mm-kpi-grid--headline">
       @for (card of headlineCards(); track card.key) {
-        <mat-card class="mm-card mm-elevated mm-kpi-card mm-kpi-card--headline">
-          <mat-card-content>
-            <p class="mm-kpi-label">{{ label(card) }}</p>
-            <p class="mm-kpi-value">{{ card.value | number }}</p>
-            @if (card.byCampus.length > 0) {
-              <ul class="mm-kpi-campuses">
-                @for (campus of card.byCampus; track campus.campusId) {
-                  <li>
-                    <span>{{ campus.campusName }}</span>
-                    <span>{{ campus.value | number }}</span>
-                  </li>
-                }
-              </ul>
-            }
-            @if (drillDown(card); as link) {
-              <a mat-button [routerLink]="link" [queryParams]="campusQuery()" class="mm-kpi-open" i18n="@@dashboard.kpi.open">Open</a>
-            }
-          </mat-card-content>
-        </mat-card>
+        <app-stat-card
+          class="mm-kpi-card mm-kpi-card--headline"
+          [label]="label(card)"
+          [value]="(card.value | number) ?? '0'"
+          [icon]="kpiIcon(card)"
+          [tone]="kpiTone(card)"
+        >
+          @if (card.byCampus.length > 0) {
+            <ul class="mm-kpi-campuses">
+              @for (campus of card.byCampus; track campus.campusId) {
+                <li>
+                  <span>{{ campus.campusName }}</span>
+                  <span>{{ campus.value | number }}</span>
+                </li>
+              }
+            </ul>
+          }
+          @if (drillDown(card); as link) {
+            <a mat-button [routerLink]="link" [queryParams]="campusQuery()" class="mm-kpi-open" i18n="@@dashboard.kpi.open">Open</a>
+          }
+        </app-stat-card>
       }
     </div>
   }
