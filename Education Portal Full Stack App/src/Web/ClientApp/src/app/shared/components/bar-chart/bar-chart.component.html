@@ -1,11 +1,26 @@
-<ul class="mm-bar-chart">
-  @for (bar of bars(); track $index) {
-    <li class="mm-bar-chart__row">
-      <span class="mm-bar-chart__name">{{ bar.name }}</span>
-      <span class="mm-bar-chart__track" aria-hidden="true">
-        <span class="mm-bar-chart__fill" [style.inline-size.%]="bar.width"></span>
-      </span>
-      <strong class="mm-bar-chart__value">{{ bar.value ?? '—' }}</strong>
-    </li>
+<div class="mm-apx-chart">
+  @if (canRenderChart) {
+    <apx-chart
+      [series]="series()"
+      [chart]="chart()"
+      [colors]="colors()"
+      [plotOptions]="plotOptions()"
+      [stroke]="stroke()"
+      [fill]="fill()"
+      [xaxis]="xaxis()"
+      [yaxis]="yaxis()"
+      [grid]="grid()"
+      [dataLabels]="dataLabels"
+      [theme]="theme()"
+      [tooltip]="tooltip()"
+    />
   }
-</ul>
+  <ul class="mm-bar-chart mm-sr-only">
+    @for (bar of items(); track $index) {
+      <li class="mm-bar-chart__row">
+        <span class="mm-bar-chart__name">{{ bar.name }}</span>
+        <strong class="mm-bar-chart__value">{{ bar.value ?? '—' }}</strong>
+      </li>
+    }
+  </ul>
+</div>
