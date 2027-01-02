@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DashboardViewName } from './dashboard-kpis.api';
+import { RightsService } from '../../../core/rights/rights.service';
 import { DashboardKpisComponent } from './dashboard-kpis.component';
 import { csvCell, kpiCardsToCsv } from './kpi-csv';
 
@@ -65,7 +66,7 @@ describe('DashboardKpisComponent', () => {
     expect(element.querySelector('.mm-stat-card__value, .mm-kpi-value')?.textContent).toContain('12');
     expect(element.querySelector('.mm-kpi-campuses')?.textContent).toContain('Main Campus');
     expect(element.querySelectorAll('.mm-kpi-card')).toHaveLength(2);
-    expect(element.querySelector('a.mm-kpi-open')?.getAttribute('href')).toBe('/students');
+    expect(element.querySelector('a.mm-stat-card--link')?.getAttribute('href')).toBe('/students');
   });
 
   it('draws the fees card in its currency and links it to the receipts screen', async () => {
@@ -81,7 +82,7 @@ describe('DashboardKpisComponent', () => {
     });
     expect(element.querySelector('.mm-stat-card__value, .mm-kpi-value')?.textContent).toContain('AED');
     expect(element.querySelector('.mm-stat-card__value, .mm-kpi-value')?.textContent).toContain('650');
-    expect(element.querySelector('a.mm-kpi-open')?.getAttribute('href')).toBe('/fees/receipts');
+    expect(element.querySelector('a.mm-stat-card--link')?.getAttribute('href')).toBe('/fees/receipts');
   });
 
   it('asks the server again for one campus when the campus filter changes', async () => {
@@ -107,7 +108,7 @@ describe('DashboardKpisComponent', () => {
     http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [studentsCard], moneyCards: [] });
     fixture.detectChanges();
 
-    const link = (fixture.nativeElement as HTMLElement).querySelector('a.mm-kpi-open');
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a.mm-stat-card--link');
     expect(link?.getAttribute('href')).toBe('/students?campusId=c2');
   });
 
@@ -389,6 +390,55 @@ describe('DashboardKpisComponent', () => {
 
     expect(createUrl).not.toHaveBeenCalled();
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('The export could not be made');
+  });
+
+  it('caps headline row at 4 KPIs and groups remaining cards into domain pill tabs', async () => {
+    const fixture = TestBed.createComponent(DashboardKpisComponent);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({
+      cards: [
+        studentsCard,
+        staffCard,
+        { key: 'attendance-rate', module: 'Attendance', value: 94, byCampus: [] },
+        { key: 'fee-collection-rate', module: 'Fees', value: 82, byCampus: [] },
+        { key: 'open-enquiries', module: 'Admissions', value: 7, byCampus: [] },
+        { key: 'pending-leaves', module: 'HrPayroll', value: 2, byCampus: [] },
+      ],
+      moneyCards: [feesCard],
+    });
+    answerCampuses();
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelectorAll('.mm-kpi-card--headline')).toHaveLength(4);
+    });
+    expect(element.querySelector('.mm-kpi-tabs')).not.toBeNull();
+    expect(element.querySelectorAll('.mm-kpi-card--headline a.mm-stat-card--link')).toHaveLength(4);
+    expect(element.querySelectorAll('.mm-kpi-card--headline .mm-stat-card__arrow')).toHaveLength(4);
+  });
+
+  it('renders non-permitted cards as static tiles with no link and no corner arrow', async () => {
+    const rights = TestBed.inject(RightsService);
+    vi.spyOn(rights, 'loaded').mockReturnValue(true);
+    vi.spyOn(rights, 'can').mockImplementation((module) => module === 'Students');
+
+    const fixture = TestBed.createComponent(DashboardKpisComponent);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({
+      cards: [studentsCard, staffCard],
+      moneyCards: [],
+    });
+    answerCampuses();
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelectorAll('.mm-kpi-card')).toHaveLength(2);
+    });
+    expect(element.querySelectorAll('a.mm-stat-card--link')).toHaveLength(1);
+    expect(element.querySelectorAll('.mm-stat-card__arrow')).toHaveLength(1);
+    expect(element.querySelectorAll('div.mm-stat-card')).toHaveLength(1);
   });
 });
 

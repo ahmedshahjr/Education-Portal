@@ -1,0 +1,24 @@
+@if (visible()) {
+  <mat-card class="mm-card mm-elevated mm-recent-adm">
+    <mat-card-content>
+      <div class="mm-recent-adm__head">
+        <h2 class="mm-recent-adm__title" i18n="@@admissions.title">Admission enquiries</h2>
+        <a class="mm-recent-adm__all" routerLink="/admissions" i18n="@@dashboard.kpi.open">Open</a>
+      </div>
+      <ul class="mm-recent-adm__list">
+        @for (item of items(); track item.id) {
+          <li>
+            <a class="mm-recent-adm__row" [routerLink]="['/admissions', item.id]">
+              <span class="mm-recent-adm__meta">
+                <strong class="mm-recent-adm__name">{{ item.childName }}</strong>
+                <span class="mm-recent-adm__sub">{{ item.code }} · {{ item.campusName }}</span>
+              </span>
+              <app-status-badge [tone]="statusTone(item.status)">{{ item.status }}</app-status-badge>
+              <span class="mm-recent-adm__arrow" aria-hidden="true">›</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </mat-card-content>
+  </mat-card>
+}

@@ -1,37 +1,28 @@
+<ng-template #cardBody>
+  <span class="mm-stat-card__icon" aria-hidden="true">
+    <app-icon [name]="icon()" [size]="20" />
+  </span>
+  <span class="mm-stat-card__body">
+    <span class="mm-stat-card__label">{{ label() }}</span>
+    @if (loading()) {
+      <span class="mm-stat-card__skeleton" aria-busy="true"></span>
+    } @else {
+      <span class="mm-stat-card__value">{{ value() }}</span>
+    }
+    @if (subtitle()) {
+      <span class="mm-stat-card__subtitle">{{ subtitle() }}</span>
+    }
+    <ng-content />
+  </span>
+</ng-template>
+
 @if (route(); as target) {
-  <a class="mm-stat-card mm-stat-card--link" [class]="toneClass()" [routerLink]="target">
-    <span class="mm-stat-card__icon" aria-hidden="true">
-      <app-icon [name]="icon()" [size]="20" />
-    </span>
-    <span class="mm-stat-card__body">
-      <span class="mm-stat-card__label">{{ label() }}</span>
-      @if (loading()) {
-        <span class="mm-stat-card__skeleton" aria-busy="true"></span>
-      } @else {
-        <span class="mm-stat-card__value">{{ value() }}</span>
-      }
-      @if (subtitle()) {
-        <span class="mm-stat-card__subtitle">{{ subtitle() }}</span>
-      }
-      <ng-content />
-    </span>
+  <a class="mm-stat-card mm-stat-card--link" [class]="toneClass()" [routerLink]="target" [queryParams]="queryParams()">
+    <ng-container [ngTemplateOutlet]="cardBody" />
+    <span class="mm-stat-card__arrow" aria-hidden="true">›</span>
   </a>
 } @else {
   <div class="mm-stat-card" [class]="toneClass()">
-    <span class="mm-stat-card__icon" aria-hidden="true">
-      <app-icon [name]="icon()" [size]="20" />
-    </span>
-    <span class="mm-stat-card__body">
-      <span class="mm-stat-card__label">{{ label() }}</span>
-      @if (loading()) {
-        <span class="mm-stat-card__skeleton" aria-busy="true"></span>
-      } @else {
-        <span class="mm-stat-card__value">{{ value() }}</span>
-      }
-      @if (subtitle()) {
-        <span class="mm-stat-card__subtitle">{{ subtitle() }}</span>
-      }
-      <ng-content />
-    </span>
+    <ng-container [ngTemplateOutlet]="cardBody" />
   </div>
 }

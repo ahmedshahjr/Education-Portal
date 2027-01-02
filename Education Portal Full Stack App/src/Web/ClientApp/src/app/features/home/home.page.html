@@ -33,29 +33,37 @@
       }
     </section>
   } @else {
-    <app-dashboard-kpis />
-  }
-
-  @if (showCharts()) {
-    @defer (on viewport) {
-      <app-school-overview />
-    } @placeholder {
-      <div class="mm-grid mm-home-chart-placeholder" aria-busy="true" aria-label="Loading the charts…" i18n-aria-label="@@overview.chart.loading">
-        <div class="mm-col-6 mm-col-md-12" aria-hidden="true">
-          <mat-card class="mm-card mm-elevated">
-            <mat-card-content>
-              <div class="mm-home-skeleton-bar"></div>
-            </mat-card-content>
-          </mat-card>
-        </div>
-        <div class="mm-col-6 mm-col-md-12" aria-hidden="true">
-          <mat-card class="mm-card mm-elevated">
-            <mat-card-content>
-              <div class="mm-home-skeleton-bar"></div>
-            </mat-card-content>
-          </mat-card>
-        </div>
+    <app-dashboard-kpis (feesChartsChange)="onFeesCharts($event)">
+      <div dashboard-middle class="mm-home-middle">
+        @if (showCharts()) {
+          @defer (on viewport) {
+            <app-school-overview
+              [feesDonutSlices]="feesCharts().donutSlices"
+              [feesDonutTotal]="feesCharts().donutTotal"
+              [feesDonutSummary]="feesCharts().donutSummary"
+              [feeCollectionItems]="feesCharts().collectionItems"
+            />
+          } @placeholder {
+            <div class="mm-grid mm-home-chart-placeholder" aria-busy="true" aria-label="Loading the charts…" i18n-aria-label="@@overview.chart.loading">
+              <div class="mm-col-6 mm-col-md-12" aria-hidden="true">
+                <mat-card class="mm-card mm-elevated">
+                  <mat-card-content>
+                    <div class="mm-home-skeleton-bar"></div>
+                  </mat-card-content>
+                </mat-card>
+              </div>
+              <div class="mm-col-6 mm-col-md-12" aria-hidden="true">
+                <mat-card class="mm-card mm-elevated">
+                  <mat-card-content>
+                    <div class="mm-home-skeleton-bar"></div>
+                  </mat-card-content>
+                </mat-card>
+              </div>
+            </div>
+          }
+        }
+        <app-recent-admissions-card />
       </div>
-    }
+    </app-dashboard-kpis>
   }
 }
