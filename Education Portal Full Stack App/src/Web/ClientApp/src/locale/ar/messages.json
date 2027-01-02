@@ -4674,6 +4674,7 @@
     "field.max": "تتجاوز القيمة الحد الأقصى المسموح به",
     "field.maxLength": "{$INTERPOLATION} طويل جداً",
     "field.invalidDate": "أدخل تاريخاً صحيحاً",
-    "field.invalidFormat": "أدخل قيمة صحيحة"
+    "field.invalidFormat": "أدخل قيمة صحيحة",
+    "accessDenied.goBack": "العودة"
   }
 }

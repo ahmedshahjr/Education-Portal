@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { Location } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { AccessNoticeComponent } from '../../shared/components/access-notice/access-notice.component';
@@ -15,6 +16,12 @@ import { AccessNoticeComponent } from '../../shared/components/access-notice/acc
   styleUrl: './access-denied.page.scss',
 })
 export class AccessDeniedPage {
+  private readonly location = inject(Location);
+
   protected readonly title = $localize`:@@accessDenied.title:You cannot open this page`;
   protected readonly message = $localize`:@@accessDenied.message:This page is not available for your role or your school. Ask your school administrator if you need access.`;
+
+  protected goBack(): void {
+    this.location.back();
+  }
 }

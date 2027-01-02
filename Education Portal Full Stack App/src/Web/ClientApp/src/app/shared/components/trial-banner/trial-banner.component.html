@@ -1,5 +1,5 @@
 @if (daysLeft() !== null) {
-  <div class="mm-trial-banner" role="status">
+  <div class="mm-trial-banner" [class.mm-trial-banner--subtle]="tone() === 'subtle'" role="status">
     @if (daysLeft() === 0) {
       <span i18n="@@trial.endsToday">The free trial ends today.</span>
     } @else {

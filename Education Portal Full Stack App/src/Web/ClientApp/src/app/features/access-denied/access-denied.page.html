@@ -1,3 +1,6 @@
-<app-access-notice [title]="title" [message]="message">
-  <a mat-flat-button color="primary" routerLink="/" i18n="@@accessDenied.home">Go to my home</a>
-</app-access-notice>
+<section class="mm-error-page">
+  <app-access-notice icon="lock" [title]="title" [message]="message">
+    <a mat-flat-button color="primary" routerLink="/" class="mm-error-cta" i18n="@@accessDenied.home">Go to my home</a>
+    <button mat-stroked-button type="button" class="mm-error-cta mm-error-cta--secondary" (click)="goBack()" i18n="@@accessDenied.goBack">Go back</button>
+  </app-access-notice>
+</section>

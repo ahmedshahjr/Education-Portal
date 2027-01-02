@@ -3,5 +3,13 @@
   background-color: var(--mm-error);
   color: var(--mm-on-error);
   font-size: var(--mm-text-sm);
+  line-height: var(--mm-line-height-body, 1.5);
   text-align: center;
+}
+
+.mm-trial-banner--subtle {
+  background-color: var(--mm-warning-tint, var(--mm-primary-container));
+  color: var(--mm-text-primary);
+  border-bottom: 1px solid var(--mm-border);
+  font-weight: 500;
 }

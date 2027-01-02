@@ -1,3 +1,22 @@
-<app-access-notice [title]="title" [message]="message">
-  <a mat-flat-button color="primary" routerLink="/" i18n="@@notFound.home">Go to my home</a>
-</app-access-notice>
+<section class="mm-error-page">
+  <div class="mm-error-illustration" aria-hidden="true">
+    <svg viewBox="0 0 240 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="mm-error-illustration__svg">
+      <rect x="20" y="16" width="200" height="88" rx="20" fill="var(--mm-primary-container, rgba(99, 91, 255, 0.1))" />
+      <circle cx="56" cy="40" r="10" fill="var(--mm-primary)" opacity="0.22" />
+      <circle cx="192" cy="84" r="14" fill="var(--mm-secondary, var(--mm-primary))" opacity="0.18" />
+      <text
+        x="120"
+        y="74"
+        text-anchor="middle"
+        fill="var(--mm-primary)"
+        font-size="44"
+        font-weight="800"
+        letter-spacing="-1"
+        font-family="inherit"
+      >404</text>
+    </svg>
+  </div>
+  <app-access-notice icon="search" [title]="title" [message]="message">
+    <a mat-flat-button color="primary" routerLink="/" class="mm-error-cta" i18n="@@notFound.home">Go to my home</a>
+  </app-access-notice>
+</section>

@@ -4674,6 +4674,7 @@
     "field.max": "Value exceeds the allowed maximum",
     "field.maxLength": "{$INTERPOLATION} is too long",
     "field.invalidDate": "Enter a valid date",
-    "field.invalidFormat": "Enter a valid value"
+    "field.invalidFormat": "Enter a valid value",
+    "accessDenied.goBack": "Go back"
   }
 }

@@ -1,0 +1,19 @@
+.mm-error-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 16px 48px;
+}
+
+.mm-error-cta {
+  min-height: 44px;
+  height: 44px;
+  padding-inline: 24px;
+  border-radius: var(--mm-radius-pill);
+  font-weight: 600;
+}
+
+.mm-error-cta--secondary {
+  border-color: var(--mm-border-pill, var(--mm-border));
+  color: var(--mm-text-primary);
+}

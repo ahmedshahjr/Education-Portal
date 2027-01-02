@@ -22,6 +22,9 @@ export class TrialBannerComponent implements OnInit {
   /** The days from the public trial notice (`null`: no trial). Left out, the banner loads the signed-in school's subscription. */
   readonly daysRemaining = input<number | null | undefined>(undefined);
 
+  /** Visual emphasis: `'subtle'` softens the strip on unauthenticated auth pages. */
+  readonly tone = input<'default' | 'subtle'>('default');
+
   private readonly loaded = signal<number | null>(null);
 
   /** The whole days left of the trial, or null when there is no trial. */
