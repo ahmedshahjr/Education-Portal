@@ -945,3 +945,15 @@ body:has(app-form-page) {
   direction: ltr;
   unicode-bidi: isolate;
 }
+
+// Urdu Nastaliq vertical breathing room to prevent ascender/descender clipping (UI-4.3)
+[lang='ur'] {
+  .mat-expansion-panel-header,
+  .mdc-tab__text-label,
+  .mdc-button__label,
+  .mat-mdc-chip-action-label,
+  .mm-drawer-dialog .mat-mdc-dialog-title {
+    line-height: 2.1;
+    overflow: visible;
+  }
+}
