@@ -411,8 +411,12 @@ mat-tab-group.mm-pill-tabs {
 }
 
 // Accessible Focus & Reduced Motion
-:focus-visible {
-  outline: 2px solid var(--mm-primary);
+:focus-visible,
+.mdc-tab:focus-visible,
+.mat-expansion-panel-header:focus-visible,
+.mdc-button:focus-visible,
+.mdc-icon-button:focus-visible {
+  outline: 2px solid var(--mm-primary) !important;
   outline-offset: 2px;
 }
 
