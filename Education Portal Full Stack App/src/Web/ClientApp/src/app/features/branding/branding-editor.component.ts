@@ -9,7 +9,6 @@ import { brandingImageUrl } from '../../core/branding/branding.service';
 import { accentPalette, AccentPalette } from '../../core/branding/accent-palette';
 import { contrastRatio } from '../../core/branding/contrast';
 import { sidebarPalette } from '../../core/branding/sidebar-palette';
-import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { BrandingDto, BrandingImageKind } from '../../web-api-client';
 import { BrandingChanges, FAVICON_TYPES, fileProblem, LOGO_TYPES } from './branding-changes';
 import { ImageViewerComponent, ImageViewerData } from './image-viewer.component';
@@ -26,7 +25,7 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
  */
 @Component({
   selector: 'app-branding-editor',
-  imports: [MatCardModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule, AppIconComponent],
+  imports: [MatCardModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './branding-editor.component.html',
   styleUrl: './branding-editor.component.scss',
@@ -54,6 +53,7 @@ export class BrandingEditorComponent {
   protected readonly favicon = linkedSignal<BrandingDto, File | null>({ source: this.branding, computation: () => null });
   protected readonly removeFavicon = linkedSignal({ source: this.branding, computation: () => false });
   protected readonly fileError = signal<string | null>(null);
+  protected readonly previewDark = signal(false);
 
   protected readonly accentValid = computed(() => HEX_COLOR.test(this.accentColor()));
   protected readonly sidebarValid = computed(() => !this.customSidebar() || HEX_COLOR.test(this.sidebarColor()));
@@ -86,9 +86,10 @@ export class BrandingEditorComponent {
   /** A live preview of the sidebar with the chosen colour; the text colour is picked for contrast. */
   protected readonly preview = computed(() => {
     const palette = this.customSidebar() && this.sidebarValid() ? sidebarPalette(this.sidebarColor()) : null;
+    const dark = this.previewDark();
     return {
-      background: palette?.['--mm-sidebar-bg'] ?? 'var(--mm-bg-surface)',
-      text: palette?.['--mm-sidebar-text'] ?? 'var(--mm-text-primary)',
+      background: palette?.['--mm-sidebar-bg'] ?? (dark ? '#1a2537' : 'var(--mm-bg-surface)'),
+      text: palette?.['--mm-sidebar-text'] ?? (dark ? '#f1f5f9' : 'var(--mm-text-primary)'),
       logo: this.logoPreview() ?? this.currentLogoUrl(),
     };
   });

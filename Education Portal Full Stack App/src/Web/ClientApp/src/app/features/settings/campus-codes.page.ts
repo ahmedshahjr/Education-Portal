@@ -8,6 +8,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ToastService } from '../../shared/services/toast.service';
 import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { problemMessages } from '../../core/http/problem-details';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { AccessRight, CampusesClient, CampusSettingsDto, ModuleCode, UpdateCampusSettingsCommand } from '../../web-api-client';
@@ -21,7 +22,7 @@ const PREFIX_PATTERN = /^[a-z0-9]*$/i;
  */
 @Component({
   selector: 'app-campus-codes-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule, PageHeaderComponent, LoadingStateComponent, HasRightDirective],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule, PageHeaderComponent, EmptyStateComponent, LoadingStateComponent, HasRightDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './campus-codes.page.html',
   styleUrl: './campus-codes.page.css',
@@ -36,6 +37,7 @@ export class CampusCodesPage {
   /** The codes as the server holds them, or null while they load. */
   protected readonly settings = signal<CampusSettingsDto | null>(null);
   protected readonly busy = signal(false);
+  protected readonly loadError = signal<string | null>(null);
   protected readonly errors = signal<readonly string[]>([]);
 
   protected readonly form = this.formBuilder.nonNullable.group({
@@ -48,13 +50,18 @@ export class CampusCodesPage {
   }
 
   protected load(): void {
+    this.loadError.set(null);
     this.campusesClient.getCampusSettings().subscribe({
       next: (settings) => {
         this.settings.set(settings);
         this.form.reset({ prefixEnabled: settings.prefixEnabled, prefix: settings.prefix ?? '' });
         this.updatePrefixValidation();
       },
-      error: (error: unknown) => this.errors.set(problemMessages(error)),
+      error: (error: unknown) => {
+        const messages = problemMessages(error);
+        this.loadError.set(messages[0] ?? 'Could not load campus codes.');
+        this.errors.set(messages);
+      },
     });
   }
 

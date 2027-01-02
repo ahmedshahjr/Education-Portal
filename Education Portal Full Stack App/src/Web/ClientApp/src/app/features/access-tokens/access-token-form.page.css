@@ -15,3 +15,9 @@
   user-select: all;
   margin-block: 0.75rem;
 }
+
+:host button,
+:host a[mat-flat-button],
+:host a[mat-stroked-button] {
+  min-height: 44px;
+}

@@ -4678,6 +4678,8 @@
     "accessDenied.goBack": "العودة",
     "home.portalSubtitle": "روابط سريعة لبوابتك.",
     "home.staffSubtitle": "إليك ملخص اليوم لـ {$INTERPOLATION}.",
-    "home.shortcuts": "اختصارات سريعة"
+    "home.shortcuts": "اختصارات سريعة",
+    "branding.previewDark": "داكن",
+    "campusCodes.loadError": "تعذر تحميل رموز الحرم"
   }
 }

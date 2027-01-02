@@ -4678,6 +4678,8 @@
     "accessDenied.goBack": "Go back",
     "home.portalSubtitle": "Quick links for your portal.",
     "home.staffSubtitle": "Here is today's overview for {$INTERPOLATION}.",
-    "home.shortcuts": "Quick shortcuts"
+    "home.shortcuts": "Quick shortcuts",
+    "branding.previewDark": "Dark",
+    "campusCodes.loadError": "Campus codes could not be loaded"
   }
 }

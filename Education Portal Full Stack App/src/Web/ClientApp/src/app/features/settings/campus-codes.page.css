@@ -14,3 +14,9 @@
   margin: var(--mm-space-2) 0 0;
   color: var(--mm-error);
 }
+
+:host button,
+:host a[mat-flat-button],
+:host a[mat-stroked-button] {
+  min-height: 44px;
+}

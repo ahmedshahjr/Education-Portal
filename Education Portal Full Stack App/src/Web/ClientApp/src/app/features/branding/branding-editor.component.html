@@ -114,7 +114,10 @@
 
     <mat-card class="mm-card mm-elevated" aria-label="Preview" i18n-aria-label="@@branding.preview">
       <mat-card-content>
-        <h3 class="mm-branding__label" i18n="@@branding.preview">Preview</h3>
+        <div class="mm-branding__preview-head">
+          <h3 class="mm-branding__label" i18n="@@branding.preview">Preview</h3>
+          <mat-slide-toggle [checked]="previewDark()" (change)="previewDark.set($event.checked)" i18n="@@branding.previewDark">Dark</mat-slide-toggle>
+        </div>
         <div
           class="mm-branding__preview"
           [style.background-color]="preview().background"

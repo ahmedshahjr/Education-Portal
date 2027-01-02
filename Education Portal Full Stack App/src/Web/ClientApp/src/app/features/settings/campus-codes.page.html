@@ -7,7 +7,18 @@
 
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
-    @if (settings(); as current) {
+    @if (loadError(); as message) {
+      <app-empty-state
+        tone="error"
+        icon="alert-triangle"
+        title="Campus codes could not be loaded"
+        i18n-title="@@campusCodes.loadError"
+        [description]="message"
+        actionLabel="Try again"
+        i18n-actionLabel="@@common.retry"
+        (action)="load()"
+      />
+    } @else if (settings(); as current) {
       <form class="mm-campus-codes__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
         <mat-slide-toggle formControlName="prefixEnabled" (change)="updatePrefixValidation()" i18n="@@campuses.prefixOn">Show a prefix in front of every campus code</mat-slide-toggle>
         <mat-form-field appearance="outline">

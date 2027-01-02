@@ -4678,6 +4678,8 @@
     "accessDenied.goBack": "واپس جائیں",
     "home.portalSubtitle": "آپ کے پورٹل کے فوری لنکس۔",
     "home.staffSubtitle": "{$INTERPOLATION} کا آج کا خلاصہ یہاں ہے۔",
-    "home.shortcuts": "فوری شارٹ کٹس"
+    "home.shortcuts": "فوری شارٹ کٹس",
+    "branding.previewDark": "ڈارک",
+    "campusCodes.loadError": "کیمپس کوڈز لوڈ نہیں ہو سکے"
   }
 }

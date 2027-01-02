@@ -125,3 +125,14 @@
   background-color: var(--mm-primary);
   color: var(--mm-branding-preview-text, inherit);
 }
+
+.mm-branding__preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mm-space-2);
+}
+
+:host button {
+  min-height: 44px;
+}
